@@ -20,6 +20,9 @@ const fontFamily = Object.fromEntries(
 
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
+  // app.json fija userInterfaceStyle: 'light' y Expo setea el esquema a mano en web;
+  // con darkMode 'media' NativeWind lo rechaza.
+  darkMode: 'class',
   // The preset ships as CommonJS without a typed module entry.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   presets: [require('nativewind/preset')],
