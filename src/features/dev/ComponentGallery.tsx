@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { colors, radii, typeScale } from '@/design/tokens';
+import { AddToCalendar } from '@/features/calendar/AddToCalendar';
+import { bookedClassToEvent } from '@/features/calendar/calendarEvent';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
@@ -39,6 +41,15 @@ function Swatches() {
     </View>
   );
 }
+
+const SAMPLE_EVENT = bookedClassToEvent({
+  bookingId: 'galeria-1',
+  className: 'Funcional',
+  businessName: 'Estudio Sol',
+  businessAddress: 'Av. Corrientes 1234, CABA',
+  start: new Date('2026-12-15T19:00:00-03:00'),
+  end: new Date('2026-12-15T20:00:00-03:00'),
+});
 
 const TYPE_SAMPLES: { name: keyof typeof typeScale; className: string }[] = [
   { name: 'display', className: 'font-display text-display' },
@@ -115,6 +126,7 @@ export function ComponentGallery() {
           <StatusChip status="confirmed" />
           <Text className="font-heading text-title text-ink">Funcional, martes 19 h</Text>
           <Text className="font-body text-body text-inkSoft">Quedan 3 lugares de 12.</Text>
+          <AddToCalendar event={SAMPLE_EVENT} />
           <Button label="Cancelar turno" variant="ghost" onPress={() => {}} />
         </Card>
         <Card>
