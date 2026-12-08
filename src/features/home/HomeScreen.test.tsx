@@ -30,4 +30,15 @@ describe('HomeScreen', () => {
 
     expect(mockPush).toHaveBeenCalledWith(path);
   });
+
+  it.each([
+    ['Términos y condiciones', '/terminos'],
+    ['Política de privacidad', '/privacidad'],
+  ])('links to "%s"', async (label, path) => {
+    await render(<HomeScreen />);
+
+    await fireEvent.press(screen.getByRole('link', { name: label }));
+
+    expect(mockPush).toHaveBeenCalledWith(path);
+  });
 });

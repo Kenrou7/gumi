@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { Button } from '@/ui/Button';
 import { GummyBlob } from '@/ui/GummyBlob';
 import { Screen } from '@/ui/Screen';
+import { TextLink } from '@/ui/TextLink';
 
 export function HomeScreen() {
   const router = useRouter();
@@ -34,6 +35,10 @@ export function HomeScreen() {
             block
             onPress={() => router.push('/profe')}
           />
+        </View>
+        <View className="flex-row flex-wrap justify-center gap-5">
+          <TextLink label="Términos y condiciones" href="/terminos" />
+          <TextLink label="Política de privacidad" href="/privacidad" />
         </View>
       </View>
     </Screen>
