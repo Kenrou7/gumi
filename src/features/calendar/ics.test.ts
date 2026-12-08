@@ -102,6 +102,18 @@ describe('foldIcsLine', () => {
       expect(octets(part)).toBeLessThanOrEqual(75);
     }
   });
+
+  it('keeps 4-byte characters like emoji whole', () => {
+    const line = `SUMMARY:${'🧘'.repeat(30)}`;
+    const folded = foldIcsLine(line);
+    const parts = folded.split('\r\n');
+    expect(parts.length).toBeGreaterThan(1);
+    expect(folded.replace(/\r\n /g, '')).toBe(line);
+    for (const part of parts) {
+      expect(octets(part)).toBeLessThanOrEqual(75);
+      expect(part).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    }
+  });
 });
 
 describe('icsFileName', () => {
