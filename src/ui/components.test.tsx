@@ -1,0 +1,104 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { Button } from './Button';
+import { EmptyState } from './EmptyState';
+import { ScreenHeader } from './ScreenHeader';
+import { StatusChip } from './StatusChip';
+import { TextField } from './TextField';
+
+describe('Button', () => {
+  it('runs its action when pressed', async () => {
+    const onPress = jest.fn();
+    await render(<Button label="Reservar" onPress={onPress} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['disabled', { disabled: true }],
+    ['loading', { loading: true }],
+  ])('ignores presses while %s', async (_state, props) => {
+    const onPress = jest.fn();
+    await render(<Button label="Reservar" onPress={onPress} {...props} />);
+
+    const button = screen.getByRole('button', { name: 'Reservar' });
+    await fireEvent.press(button);
+
+    expect(onPress).not.toHaveBeenCalled();
+    expect(button).toBeDisabled();
+  });
+
+  it('tells assistive tech when it is busy', async () => {
+    await render(<Button label="Reservando" loading onPress={() => {}} />);
+
+    expect(screen.getByRole('button', { name: 'Reservando' })).toBeBusy();
+  });
+});
+
+describe('TextField', () => {
+  it('is labelled and shows its hint', async () => {
+    await render(<TextField label="Email" hint="Te mandamos un link." />);
+
+    expect(screen.getByLabelText('Email')).toBeTruthy();
+    expect(screen.getByText('Te mandamos un link.')).toBeTruthy();
+  });
+
+  it('shows the error instead of the hint', async () => {
+    await render(<TextField label="Email" hint="Te mandamos un link." error="Falta la @." />);
+
+    expect(screen.getByText('Falta la @.')).toBeTruthy();
+    expect(screen.queryByText('Te mandamos un link.')).toBeNull();
+  });
+
+  it('forwards typed text', async () => {
+    const onChangeText = jest.fn();
+    await render(<TextField label="Nombre" onChangeText={onChangeText} />);
+
+    await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Lu');
+
+    expect(onChangeText).toHaveBeenCalledWith('Lu');
+  });
+});
+
+describe('StatusChip', () => {
+  it('names the booking state in Spanish', async () => {
+    await render(<StatusChip status="waitlist" />);
+
+    expect(screen.getByText('En lista de espera')).toBeTruthy();
+    expect(screen.getByLabelText('Estado: En lista de espera')).toBeTruthy();
+  });
+});
+
+describe('ScreenHeader', () => {
+  it('renders the title as a header', async () => {
+    await render(<ScreenHeader title="Agenda" subtitle="Tus clases de la semana." />);
+
+    expect(screen.getByRole('header', { name: 'Agenda' })).toBeTruthy();
+    expect(screen.getByText('Tus clases de la semana.')).toBeTruthy();
+  });
+});
+
+describe('EmptyState', () => {
+  it('offers the next step when there is one', async () => {
+    const onPress = jest.fn();
+    await render(
+      <EmptyState
+        title="No tenés turnos"
+        body="Elegí una clase."
+        action={{ label: 'Ver clases', onPress }}
+      />,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver clases' }));
+
+    expect(onPress).toHaveBeenCalled();
+  });
+
+  it('has no button when there is nothing to do', async () => {
+    await render(<EmptyState title="Todo al día" body="No hay nada pendiente." />);
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});

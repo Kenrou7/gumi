@@ -1,0 +1,52 @@
+import { STATUS_APPEARANCE, statusColors, type BookingStatus } from '@/ui/status';
+
+import { AA, contrastRatio, relativeLuminance } from './contrast';
+import { colors } from './tokens';
+
+describe('contrastRatio', () => {
+  it('is 21 for black on white and symmetric', () => {
+    expect(contrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
+    expect(contrastRatio('#FFFFFF', '#000000')).toBeCloseTo(21, 5);
+  });
+
+  it('is 1 for identical colors', () => {
+    expect(contrastRatio('#C2185B', '#C2185B')).toBe(1);
+  });
+
+  it('rejects malformed colors', () => {
+    expect(() => relativeLuminance('red')).toThrow('#RRGGBB');
+    expect(() => relativeLuminance('#FFF')).toThrow('#RRGGBB');
+  });
+});
+
+describe('palette accessibility (AA)', () => {
+  const textPairs: [string, keyof typeof colors, keyof typeof colors][] = [
+    ['body text on canvas', 'ink', 'canvas'],
+    ['secondary text on canvas', 'inkSoft', 'canvas'],
+    ['secondary text on cards', 'inkSoft', 'surface'],
+    ['secondary text on inputs', 'inkSoft', 'sunken'],
+    ['primary button label', 'white', 'raspberry'],
+    ['pressed primary button label', 'white', 'raspberryPressed'],
+    ['secondary button label', 'raspberry', 'raspberrySoft'],
+    ['link-style text on canvas', 'raspberry', 'canvas'],
+    ['error message', 'danger', 'surface'],
+    ['error toast', 'danger', 'dangerSoft'],
+    ['success toast', 'mint', 'mintSoft'],
+  ];
+
+  it.each(textPairs)('%s meets 4.5:1', (_name, fg, bg) => {
+    expect(contrastRatio(colors[fg], colors[bg])).toBeGreaterThanOrEqual(AA.text);
+  });
+
+  it.each(Object.keys(STATUS_APPEARANCE) as BookingStatus[])(
+    'status chip "%s" meets 4.5:1',
+    (status) => {
+      const { text, background } = statusColors(status);
+      expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(AA.text);
+    },
+  );
+
+  it('input outline is visible against the surface (3:1)', () => {
+    expect(contrastRatio(colors.outline, colors.surface)).toBeGreaterThanOrEqual(AA.ui);
+  });
+});

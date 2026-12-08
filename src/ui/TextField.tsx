@@ -1,0 +1,49 @@
+import { useId, useState } from 'react';
+import { Text, TextInput, View, type TextInputProps } from 'react-native';
+
+import { colors } from '@/design/tokens';
+
+type TextFieldProps = Omit<TextInputProps, 'style' | 'className' | 'placeholderTextColor'> & {
+  label: string;
+  hint?: string;
+  error?: string;
+};
+
+export function TextField({ label, hint, error, onFocus, onBlur, ...inputProps }: TextFieldProps) {
+  const [focused, setFocused] = useState(false);
+  const helpId = useId();
+  const help = error ?? hint;
+  const border = error ? 'border-danger' : focused ? 'border-raspberry' : 'border-outline';
+
+  return (
+    <View className="gap-1 self-stretch">
+      <Text className="font-bodyStrong text-small text-ink">{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        accessibilityHint={help}
+        aria-describedby={help ? helpId : undefined}
+        aria-invalid={error ? true : undefined}
+        placeholderTextColor={colors.inkSoft}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        className={`min-h-[48px] rounded-input border-2 bg-surface px-4 font-body text-body text-ink ${border}`}
+        {...inputProps}
+      />
+      {help ? (
+        <Text
+          nativeID={helpId}
+          accessibilityLiveRegion={error ? 'polite' : 'none'}
+          className={`font-body text-caption ${error ? 'text-danger' : 'text-inkSoft'}`}
+        >
+          {help}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
