@@ -4,7 +4,7 @@ mode = "dev"                 # directo a main
 hosting = "cloudflare"
 
 [trello]
-board = "PENDIENTE"          # id del board de Trello; el bot tiene que ser miembro
+board = "6b176bbd11d47034f9aec319"
 
 [commands]
 test = "npm run check"       # lint + typecheck + tests
