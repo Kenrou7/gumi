@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Gumi",
+    "slug": "gumi",
+    "scheme": "gumi",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

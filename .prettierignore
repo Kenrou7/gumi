@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.expo/
+coverage/
+wip/
+package-lock.json
+.claude/
+.agent/
+# Documentos del dueño: no se reformatean.
+CLAUDE.md
+docs/
