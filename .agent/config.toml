@@ -11,9 +11,8 @@ test = "npm run check"       # lint + typecheck + tests
 build = "npm run build:web"
 
 [review.limits]
-work = { types = ["bug", "task"], max = 1 }  # una sola carta de feat/bug en revisión (pedido de Dani, 2026-12-08)
-test = { types = ["test"], max = 1 }
-security = { types = ["security"], max = 1 }
+# Un solo grupo con todos los tipos: como mucho 1 carta en revisión, sea del tipo que sea.
+all = { types = ["bug", "task", "test", "security"], max = 1 }
 
 [agent]
 max_run_minutes = 120
