@@ -1,0 +1,98 @@
+import type { LegalDocument } from '../legalDocument';
+
+/** Draft written for Ley 25.326 (Argentina), pending legal review before launch. */
+export const PRIVACY: LegalDocument = {
+  kind: 'privacy',
+  title: 'Política de privacidad',
+  version: '2026-12-08',
+  status: 'draft',
+  path: '/privacidad',
+  summary:
+    'Qué datos tuyos guardamos, para qué los usamos y cómo podés consultarlos, corregirlos o pedir que los borremos.',
+  sections: [
+    {
+      heading: 'Responsable de los datos',
+      paragraphs: [
+        'El responsable de la base de datos es [a completar: razón social, CUIT y domicilio], con domicilio en la República Argentina. Podés contactarnos en [a completar: email de contacto].',
+        'Cada comercio que usa Gumi también es responsable de los datos de sus alumnos que carga o consulta en la app. Gumi los trata por cuenta del comercio y solo para prestarle el servicio.',
+      ],
+    },
+    {
+      heading: 'Qué datos guardamos',
+      paragraphs: [
+        'De tu cuenta: nombre, email y, si entrás con Google, tu foto de perfil.',
+        'De tu actividad: comercios que seguís, reservas, asistencias, cancelaciones, créditos y sus movimientos.',
+        'De los comercios: nombre, dirección, horarios, planes contratados y datos de facturación.',
+        'De los pagos: el resultado y el identificador de la operación que nos informa Mercado Pago. No guardamos datos de tarjetas.',
+        'Técnicos: datos mínimos para que la app funcione y sea segura, como la sesión iniciada y registros de errores.',
+      ],
+    },
+    {
+      heading: 'Para qué los usamos',
+      paragraphs: [
+        'Para prestar el servicio: gestionar reservas, créditos y cancelaciones, y mostrarle al comercio quién viene a cada clase.',
+        'Para avisarte sobre tus turnos (recordatorios, cambios, lugares liberados) por email o notificaciones.',
+        'Para cobrar los planes de los comercios, prevenir fraudes y mejorar la app.',
+        'No vendemos tus datos ni los usamos para publicidad de terceros.',
+      ],
+    },
+    {
+      heading: 'Base legal',
+      paragraphs: [
+        'Tratamos tus datos con tu consentimiento, que das al aceptar esta política al registrarte, y porque son necesarios para prestarte el servicio que pediste (Ley 25.326, artículo 5).',
+      ],
+    },
+    {
+      heading: 'Con quién los compartimos',
+      paragraphs: [
+        'Con el comercio donde reservás, que ve tu nombre, tus reservas y tus créditos en ese comercio.',
+        'Con proveedores que nos ayudan a prestar el servicio: alojamiento de datos y servidores (Supabase, Cloudflare), envío de emails (Resend) y pagos (Mercado Pago). Solo reciben lo necesario y deben protegerlos.',
+        'Con autoridades, cuando una ley o una orden judicial lo exija.',
+      ],
+    },
+    {
+      heading: 'Transferencia internacional',
+      paragraphs: [
+        'Algunos de estos proveedores guardan los datos en servidores fuera de la Argentina. Al aceptar esta política, consentís esa transferencia, que se hace con proveedores que ofrecen niveles de protección adecuados (Ley 25.326, artículo 12).',
+      ],
+    },
+    {
+      heading: 'Cuánto tiempo los guardamos',
+      paragraphs: [
+        'Mientras tu cuenta esté activa. Si la das de baja, borramos o anonimizamos tus datos dentro de los 30 días, salvo los que debamos conservar por obligaciones legales o fiscales, que se guardan solo por el plazo que la ley exige.',
+      ],
+    },
+    {
+      heading: 'Tus derechos',
+      paragraphs: [
+        'Podés pedir acceso a tus datos, que los corrijamos, actualicemos o borremos, escribiéndonos al email de contacto. Respondemos el pedido de acceso dentro de los 10 días corridos y el de corrección o supresión dentro de los 5 días hábiles.',
+        'El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto conforme lo establecido en el artículo 14, inciso 3 de la Ley Nº 25.326.',
+        'La Agencia de Acceso a la Información Pública, en su carácter de Órgano de Control de la Ley Nº 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.',
+      ],
+    },
+    {
+      heading: 'Seguridad',
+      paragraphs: [
+        'Protegemos los datos con conexiones cifradas y controles de acceso: cada comercio y cada alumno solo ve lo que le corresponde. Si ocurre un incidente que afecte tus datos, te avisamos.',
+      ],
+    },
+    {
+      heading: 'Almacenamiento en tu dispositivo',
+      paragraphs: [
+        'Usamos el almacenamiento del navegador o del teléfono solo para mantener tu sesión iniciada y tus preferencias. No usamos cookies de publicidad.',
+      ],
+    },
+    {
+      heading: 'Menores de edad',
+      paragraphs: [
+        'Si sos menor de 18 años, necesitás la autorización de tu madre, padre o tutor para registrarte. Si un adulto responsable detecta que un menor cargó datos sin autorización, puede pedirnos que los borremos.',
+      ],
+    },
+    {
+      heading: 'Cambios en esta política',
+      paragraphs: [
+        'Si cambiamos esta política, publicamos la nueva versión con su fecha y te pedimos que la aceptes de nuevo la próxima vez que entres.',
+      ],
+    },
+  ],
+};
