@@ -1,0 +1,19 @@
+# Configuración del proyecto para kanbot.
+name = "gumi"
+mode = "dev"                 # directo a main
+hosting = "cloudflare"
+
+[trello]
+board = "PENDIENTE"          # id del board de Trello; el bot tiene que ser miembro
+
+[commands]
+test = "npm run check"       # lint + typecheck + tests
+build = "npm run build:web"
+
+[review.limits]
+work = { types = ["bug", "task"], max = 4 }
+test = { types = ["test"], max = 1 }
+security = { types = ["security"], max = 1 }
+
+[agent]
+max_run_minutes = 120

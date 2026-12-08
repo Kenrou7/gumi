@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": ["Edit", "Write", "Bash(git:*)", "Bash(npm:*)", "Bash(npx:*)", "Bash(node:*)",
+              "Bash(supabase:*)", "Bash(gh:*)", "Bash(kanbot:*)"],
+    "deny": ["Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(rm -rf:*)",
+             "Read(./.env)", "Read(./.env.*)", "Read(~/.config/kanbot/**)",
+             "Bash(env)", "Bash(printenv:*)"]
+  }
+}
