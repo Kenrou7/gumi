@@ -1,9 +1,32 @@
 {
   "permissions": {
-    "allow": ["Edit", "Write", "Bash(git:*)", "Bash(npm:*)", "Bash(npx:*)", "Bash(node:*)",
-              "Bash(supabase:*)", "Bash(gh:*)", "Bash(kanbot:*)"],
-    "deny": ["Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(rm -rf:*)",
-             "Read(./.env)", "Read(./.env.*)", "Read(~/.config/kanbot/**)",
-             "Bash(env)", "Bash(printenv:*)"]
+    "allow": [
+      "Edit",
+      "Write",
+      "Bash(git:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(node:*)",
+      "Bash(supabase:*)",
+      "Bash(gh:*)",
+      "Bash(kanbot:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(rm -rf:*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(~/.config/kanbot/**)",
+      "Bash(env)",
+      "Bash(printenv:*)"
+    ]
+  },
+  "enabledPlugins": {
+    "frontend-design@claude-plugins-official": true,
+    "insecure-defaults@trailofbits": true,
+    "sharp-edges@trailofbits": true,
+    "differential-review@trailofbits": true,
+    "supply-chain-risk-auditor@trailofbits": true
   }
 }
