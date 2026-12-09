@@ -1,0 +1,531 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      booking: {
+        Row: {
+          business_id: string;
+          cancelled_at: string | null;
+          created_at: string;
+          id: string;
+          session_id: string;
+          status: Database['public']['Enums']['booking_status'];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          cancelled_at?: string | null;
+          created_at?: string;
+          id?: string;
+          session_id: string;
+          status?: Database['public']['Enums']['booking_status'];
+          user_id: string;
+        };
+        Update: {
+          business_id?: string;
+          cancelled_at?: string | null;
+          created_at?: string;
+          id?: string;
+          session_id?: string;
+          status?: Database['public']['Enums']['booking_status'];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'booking_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'booking_business_id_user_id_fkey';
+            columns: ['business_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'membership';
+            referencedColumns: ['business_id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'booking_session_id_business_id_fkey';
+            columns: ['session_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'class_session';
+            referencedColumns: ['id', 'business_id'];
+          },
+        ];
+      };
+      business: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          owner_id: string;
+          slug: string;
+          timezone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          owner_id: string;
+          slug: string;
+          timezone?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          owner_id?: string;
+          slug?: string;
+          timezone?: string;
+        };
+        Relationships: [];
+      };
+      class_session: {
+        Row: {
+          business_id: string;
+          capacity: number;
+          created_at: string;
+          ends_at: string;
+          id: string;
+          instructor_id: string;
+          starts_at: string;
+          status: Database['public']['Enums']['session_status'];
+          template_id: string | null;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          capacity: number;
+          created_at?: string;
+          ends_at: string;
+          id?: string;
+          instructor_id: string;
+          starts_at: string;
+          status?: Database['public']['Enums']['session_status'];
+          template_id?: string | null;
+          title: string;
+        };
+        Update: {
+          business_id?: string;
+          capacity?: number;
+          created_at?: string;
+          ends_at?: string;
+          id?: string;
+          instructor_id?: string;
+          starts_at?: string;
+          status?: Database['public']['Enums']['session_status'];
+          template_id?: string | null;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'class_session_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'class_session_instructor_id_business_id_fkey';
+            columns: ['instructor_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'instructor';
+            referencedColumns: ['id', 'business_id'];
+          },
+          {
+            foreignKeyName: 'class_session_template_id_business_id_fkey';
+            columns: ['template_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'class_template';
+            referencedColumns: ['id', 'business_id'];
+          },
+        ];
+      };
+      class_template: {
+        Row: {
+          active: boolean;
+          business_id: string;
+          capacity: number;
+          created_at: string;
+          duration_minutes: number;
+          id: string;
+          instructor_id: string;
+          start_time: string;
+          title: string;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          business_id: string;
+          capacity: number;
+          created_at?: string;
+          duration_minutes: number;
+          id?: string;
+          instructor_id: string;
+          start_time: string;
+          title: string;
+          weekday: number;
+        };
+        Update: {
+          active?: boolean;
+          business_id?: string;
+          capacity?: number;
+          created_at?: string;
+          duration_minutes?: number;
+          id?: string;
+          instructor_id?: string;
+          start_time?: string;
+          title?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'class_template_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'class_template_instructor_id_business_id_fkey';
+            columns: ['instructor_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'instructor';
+            referencedColumns: ['id', 'business_id'];
+          },
+        ];
+      };
+      credit_ledger: {
+        Row: {
+          booking_id: string | null;
+          business_id: string;
+          created_at: string;
+          created_by: string | null;
+          delta: number;
+          id: string;
+          note: string | null;
+          pack_id: string | null;
+          reason: Database['public']['Enums']['ledger_reason'];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          booking_id?: string | null;
+          business_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          delta: number;
+          id?: string;
+          note?: string | null;
+          pack_id?: string | null;
+          reason: Database['public']['Enums']['ledger_reason'];
+          user_id: string;
+        };
+        Update: {
+          booking_id?: string | null;
+          business_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          delta?: number;
+          id?: string;
+          note?: string | null;
+          pack_id?: string | null;
+          reason?: Database['public']['Enums']['ledger_reason'];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'credit_ledger_booking_id_business_id_fkey';
+            columns: ['booking_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'booking';
+            referencedColumns: ['id', 'business_id'];
+          },
+          {
+            foreignKeyName: 'credit_ledger_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'credit_ledger_business_id_user_id_fkey';
+            columns: ['business_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'membership';
+            referencedColumns: ['business_id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'credit_ledger_pack_id_business_id_fkey';
+            columns: ['pack_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'credit_pack';
+            referencedColumns: ['id', 'business_id'];
+          },
+        ];
+      };
+      credit_pack: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          created_by: string;
+          expires_at: string;
+          id: string;
+          quantity: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          created_by: string;
+          expires_at: string;
+          id?: string;
+          quantity: number;
+          user_id: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          created_by?: string;
+          expires_at?: string;
+          id?: string;
+          quantity?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'credit_pack_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'credit_pack_business_id_user_id_fkey';
+            columns: ['business_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'membership';
+            referencedColumns: ['business_id', 'user_id'];
+          },
+        ];
+      };
+      instructor: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          display_name: string;
+          id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          display_name: string;
+          id?: string;
+          user_id: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          display_name?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'instructor_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      membership: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          full_name: string;
+          id: string;
+          status: Database['public']['Enums']['membership_status'];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          full_name: string;
+          id?: string;
+          status?: Database['public']['Enums']['membership_status'];
+          user_id: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          full_name?: string;
+          id?: string;
+          status?: Database['public']['Enums']['membership_status'];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'membership_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      is_business_member: { Args: { p_business_id: string }; Returns: boolean };
+      is_business_staff: { Args: { p_business_id: string }; Returns: boolean };
+    };
+    Enums: {
+      booking_status: 'pending' | 'confirmed' | 'cancelled' | 'attended' | 'no_show';
+      ledger_reason:
+        | 'pack_load'
+        | 'booking'
+        | 'cancel_refund'
+        | 'late_cancel'
+        | 'manual_adjustment'
+        | 'expiration';
+      membership_status: 'active' | 'blocked';
+      session_status: 'scheduled' | 'cancelled';
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      booking_status: ['pending', 'confirmed', 'cancelled', 'attended', 'no_show'],
+      ledger_reason: [
+        'pack_load',
+        'booking',
+        'cancel_refund',
+        'late_cancel',
+        'manual_adjustment',
+        'expiration',
+      ],
+      membership_status: ['active', 'blocked'],
+      session_status: ['scheduled', 'cancelled'],
+    },
+  },
+} as const;

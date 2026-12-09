@@ -13,6 +13,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "db:types": "supabase gen types typescript --schema public > src/lib/supabase/database.types.ts && prettier --write src/lib/supabase/database.types.ts",
+    "db:test": "supabase test db",
     "test": "jest",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test -- --ci"
   },
@@ -21,6 +23,7 @@
     "@expo-google-fonts/figtree": "^0.4.1",
     "@expo/metro-runtime": "~58.0.18",
     "@expo/vector-icons": "^15.0.2",
+    "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.0.0",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
@@ -48,6 +51,7 @@
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
     "prettier": "^3.10.2",
+    "supabase": "^3.5.0",
     "typescript": "~6.0.3"
   }
 }
