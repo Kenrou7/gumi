@@ -21,3 +21,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build:web
+        env:
+          # Placeholders: the static export only needs them to exist; nothing connects to them.
+          # The real values come from the hosting environment when deploying (Cloudflare Pages).
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
