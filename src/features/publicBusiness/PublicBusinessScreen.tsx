@@ -48,6 +48,11 @@ function joinErrorMessage(error: unknown): string {
 export function PublicBusinessScreen() {
   const params = useLocalSearchParams<{ slug: string }>();
   const slug = Array.isArray(params.slug) ? (params.slug[0] ?? '') : params.slug;
+  return <BusinessSchedule slug={slug} />;
+}
+
+/** The shop and its bookable classes; shared by the public link and the student's Clases tab. */
+export function BusinessSchedule({ slug }: { slug: string }) {
   const router = useRouter();
   const showToast = useToast();
   const { access } = useAuth();

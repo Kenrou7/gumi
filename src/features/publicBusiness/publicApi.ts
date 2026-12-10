@@ -96,3 +96,15 @@ export async function joinBusiness(client: TypedSupabaseClient, slug: string): P
   const { error } = await client.rpc('join_business', { p_slug: slug });
   throwIfError(error);
 }
+
+/** Slug of the shop the signed-in student joined most recently, or null if none yet. */
+export async function loadMyBusinessSlug(client: TypedSupabaseClient): Promise<string | null> {
+  const { data, error } = await client
+    .from('membership')
+    .select('business:business_id(slug)')
+    .eq('status', 'active')
+    .order('created_at', { ascending: false })
+    .limit(1);
+  throwIfError(error);
+  return data?.[0]?.business?.slug ?? null;
+}
