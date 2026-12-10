@@ -27,6 +27,10 @@ insert into public.business (id, name, slug, owner_id)
 values ('00000000-0000-4000-8000-000000000001', 'Estudio Gumi', 'estudio-gumi',
         '00000000-0000-4000-8000-0000000000a1');
 
+-- Plan Gratis activo: sin suscripción el comercio no figura en Explorar.
+insert into public.subscription (business_id, plan_id)
+select '00000000-0000-4000-8000-000000000001', p.id from public.plan p where p.code = 'free';
+
 insert into public.instructor (id, business_id, user_id, display_name)
 values ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000001',
         '00000000-0000-4000-8000-0000000000a1', 'Profe Gumi');

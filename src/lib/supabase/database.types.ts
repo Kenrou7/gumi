@@ -66,6 +66,7 @@ export type Database = {
           default_capacity: number;
           description: string | null;
           id: string;
+          listed_in_explore: boolean;
           logo_path: string | null;
           name: string;
           owner_id: string;
@@ -82,6 +83,7 @@ export type Database = {
           default_capacity?: number;
           description?: string | null;
           id?: string;
+          listed_in_explore?: boolean;
           logo_path?: string | null;
           name: string;
           owner_id: string;
@@ -97,6 +99,7 @@ export type Database = {
           default_capacity?: number;
           description?: string | null;
           id?: string;
+          listed_in_explore?: boolean;
           logo_path?: string | null;
           name?: string;
           owner_id?: string;
@@ -726,13 +729,25 @@ export type Database = {
       };
       is_business_member: { Args: { p_business_id: string }; Returns: boolean };
       is_business_staff: { Args: { p_business_id: string }; Returns: boolean };
+      is_reserved_slug: { Args: { p_slug: string }; Returns: boolean };
       is_slug_available: { Args: { p_slug: string }; Returns: boolean };
       join_business: { Args: { p_slug: string }; Returns: string };
+      list_public_businesses: {
+        Args: { p_limit?: number; p_offset?: number; p_query?: string };
+        Returns: {
+          address: string;
+          description: string;
+          name: string;
+          slug: string;
+          upcoming_classes: number;
+        }[];
+      };
       mark_attendance: { Args: { p_attended: boolean; p_booking_id: string }; Returns: undefined };
       my_role: { Args: Record<PropertyKey, never>; Returns: string };
       next_usable_pack: { Args: { p_business_id: string; p_user_id: string }; Returns: string };
       reject_pending_booking: { Args: { p_booking_id: string }; Returns: undefined };
       release_stale_pending_bookings: { Args: Record<PropertyKey, never>; Returns: number };
+      search_key: { Args: { p_text: string }; Returns: string };
     };
     Enums: {
       booking_status: 'pending' | 'confirmed' | 'cancelled' | 'attended' | 'no_show';
