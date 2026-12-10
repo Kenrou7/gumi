@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { loadMyBusiness } from '@/features/business/businessApi';
+import { SessionHistory } from '@/features/teacher/SessionHistory';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -195,6 +196,8 @@ export function ScheduleScreen() {
               </Card>
             </View>
           ) : null}
+
+          <SessionHistory businessId={data.businessId} />
         </>
       ) : null}
     </Screen>

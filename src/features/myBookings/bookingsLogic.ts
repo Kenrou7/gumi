@@ -1,0 +1,86 @@
+export type MyBooking = {
+  bookingId: string;
+  sessionId: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  status: 'pending' | 'confirmed' | 'cancelled' | 'attended' | 'no_show';
+  sessionCancelled: boolean;
+  businessName: string;
+  businessAddress: string;
+  /** Last moment to cancel a confirmed booking; null when the shop doesn't allow cancelling. */
+  cancelDeadline: string | null;
+};
+
+/** A booking still holding a spot in a class that hasn't started and wasn't called off. */
+export function isUpcoming(booking: MyBooking, now: Date): boolean {
+  return (
+    (booking.status === 'pending' || booking.status === 'confirmed') &&
+    !booking.sessionCancelled &&
+    new Date(booking.startsAt).getTime() > now.getTime()
+  );
+}
+
+/**
+ * Pending bookings hold no credit, so they can always be released; confirmed ones follow the
+ * shop's rule (deadline, or never when cancelling is off). The RPC enforces it again.
+ */
+export function canCancel(booking: MyBooking, now: Date): boolean {
+  if (!isUpcoming(booking, now)) return false;
+  if (booking.status === 'pending') return true;
+  return (
+    booking.cancelDeadline !== null && now.getTime() <= new Date(booking.cancelDeadline).getTime()
+  );
+}
+
+/** Why an upcoming booking can't be cancelled; null when it can (or isn't upcoming). */
+export function cancelBlockedReason(booking: MyBooking, now: Date): string | null {
+  if (!isUpcoming(booking, now) || canCancel(booking, now)) return null;
+  return booking.cancelDeadline === null
+    ? 'Este comercio no permite cancelar turnos.'
+    : 'Ya pasó el plazo para cancelar y recuperar el crédito.';
+}
+
+export type SplitBookings = { upcoming: MyBooking[]; history: MyBooking[] };
+
+/** Upcoming soonest-first; history (past, cancelled, attended…) most recent first. */
+export function splitBookings(bookings: MyBooking[], now: Date): SplitBookings {
+  const byStart = (a: MyBooking, b: MyBooking) =>
+    new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
+  const upcoming = bookings.filter((b) => isUpcoming(b, now)).sort(byStart);
+  const history = bookings.filter((b) => !isUpcoming(b, now)).sort((a, b) => byStart(b, a));
+  return { upcoming, history };
+}
+
+const HISTORY_LABEL: Record<MyBooking['status'], string> = {
+  pending: 'Sin confirmar',
+  confirmed: 'No se registró asistencia',
+  attended: 'Asististe',
+  no_show: 'Faltaste',
+  cancelled: 'Cancelado',
+};
+
+/** Label for a history row; a class the teacher called off reads as cancelled. */
+export function historyLabel(booking: MyBooking): string {
+  return booking.sessionCancelled ? HISTORY_LABEL.cancelled : HISTORY_LABEL[booking.status];
+}
+
+const CANCEL_ERRORS: Record<string, string> = {
+  cancellation_too_late: 'Ya pasó el plazo para cancelar este turno.',
+  cancellation_disabled: 'Este comercio no permite cancelar turnos.',
+  session_past: 'Esa clase ya empezó.',
+  booking_not_cancellable: 'Ese turno ya estaba cancelado.',
+  booking_not_found: 'No encontramos ese turno.',
+};
+
+/** Spanish message for a failed cancel_booking call (RPC error codes arrive in the message). */
+export function cancelErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  const code = Object.keys(CANCEL_ERRORS).find((key) => message.includes(key));
+  return (code && CANCEL_ERRORS[code]) || 'No pudimos cancelar. Probá de nuevo.';
+}
+
+export function creditsText(credits: number): string {
+  if (credits === 0) return 'No te quedan créditos';
+  return credits === 1 ? '1 crédito disponible' : `${credits} créditos disponibles`;
+}

@@ -141,3 +141,31 @@ export async function addOverCapacity(
   });
   throwIfError(error);
 }
+
+export type SessionHistoryEntry = {
+  sessionId: string;
+  title: string;
+  startsAt: string;
+  cancelled: boolean;
+  attended: number;
+  noShow: number;
+  booked: number;
+};
+
+/** The last classes that already started, with how many people came. */
+export async function loadSessionHistory(
+  client: TypedSupabaseClient,
+  businessId: string,
+): Promise<SessionHistoryEntry[]> {
+  const { data, error } = await client.rpc('get_session_history', { p_business_id: businessId });
+  throwIfError(error);
+  return (data ?? []).map((row) => ({
+    sessionId: row.session_id,
+    title: row.title,
+    startsAt: row.starts_at,
+    cancelled: row.cancelled,
+    attended: row.attended,
+    noShow: row.no_show,
+    booked: row.booked,
+  }));
+}
