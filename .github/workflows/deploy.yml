@@ -1,0 +1,53 @@
+name: Deploy
+
+# Runs after CI passes on main (or by hand from the Actions tab). Never on pull requests.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer push waits for the running one instead of racing it.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Migraciones de Supabase
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The commit CI approved, not whatever main points to now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Revisar secretos
+        run: |
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Falta el secreto $name (Settings → Secrets and variables → Actions)."
+              exit 1
+            fi
+          done
+      - name: Conectar con el proyecto
+        run: |
+          if ! supabase link --project-ref "$SUPABASE_PROJECT_REF"; then
+            echo "::error::No se pudo conectar con Supabase: el token puede estar vencido, sin permisos o el project ref estar mal. Renovalo con 'gh secret set SUPABASE_ACCESS_TOKEN'."
+            exit 1
+          fi
+      - name: Aplicar migraciones
+        # Seeds are local-only test data: never loaded in the cloud.
+        run: supabase db push --linked
