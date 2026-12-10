@@ -51,4 +51,4 @@ jobs:
           echo "::add-mask::$password"
           db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${password}@${SUPABASE_POOLER_HOST}:5432/postgres"
           echo "::add-mask::$db_url"
-          supabase db push --db-url "$db_url"
+          supabase db push --db-url "$db_url" --yes
