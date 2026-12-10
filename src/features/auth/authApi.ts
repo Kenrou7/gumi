@@ -82,14 +82,13 @@ export async function loadAccessState(
 export async function completeOnboarding(
   client: TypedSupabaseClient,
   userId: string,
-  { fullName, phone }: ProfileInput,
+  { fullName }: ProfileInput,
   now: Date = new Date(),
 ): Promise<void> {
-  const trimmedPhone = phone.trim();
+  // The phone is asked later, when a feature needs it (e.g. WhatsApp reminders).
   const { error: profileError } = await client.from('profile').upsert({
     user_id: userId,
     full_name: fullName.trim(),
-    phone: trimmedPhone.length > 0 ? trimmedPhone : null,
   });
   throwIfError(profileError);
 

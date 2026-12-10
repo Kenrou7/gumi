@@ -1,5 +1,4 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_PATTERN = /^\+?[0-9 ()-]{6,20}$/;
 
 export const OTP_LENGTH = 6;
 
@@ -20,16 +19,29 @@ export function isCompleteCode(code: string): boolean {
   return code.length === OTP_LENGTH;
 }
 
-export type ProfileInput = { fullName: string; phone: string };
+export type ProfileInput = { fullName: string };
 export type ProfileErrors = Partial<Record<keyof ProfileInput, string>>;
 
-/** The phone is optional; the name is required. Empty result means valid. */
-export function validateProfile({ fullName, phone }: ProfileInput): ProfileErrors {
+/** The name is required. Empty result means valid. */
+export function validateProfile({ fullName }: ProfileInput): ProfileErrors {
   const errors: ProfileErrors = {};
   if (fullName.trim().length === 0) errors.fullName = 'Contanos cómo te llamás.';
-  const trimmedPhone = phone.trim();
-  if (trimmedPhone.length > 0 && !PHONE_PATTERN.test(trimmedPhone)) {
-    errors.phone = 'Revisá el teléfono: solo números, espacios, + y guiones.';
-  }
   return errors;
+}
+
+/**
+ * The name an identity provider already gave us (Google fills `full_name` and `name`), or ''.
+ * Email sign-ins carry no name, so the onboarding asks for it.
+ */
+export function nameFromMetadata(metadata: Record<string, unknown> | undefined): string {
+  for (const key of ['full_name', 'name']) {
+    const value = metadata?.[key];
+    if (typeof value === 'string' && value.trim().length > 0) return value.trim();
+  }
+  return '';
+}
+
+/** "Ana María Pérez" → "Ana", for a friendly greeting. */
+export function firstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] ?? '';
 }

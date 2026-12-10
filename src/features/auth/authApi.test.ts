@@ -109,15 +109,15 @@ describe('loadAccessState', () => {
 });
 
 describe('completeOnboarding', () => {
-  it('stores the profile (empty phone as null) and both acceptances with the current versions', async () => {
+  it('stores the trimmed name and both acceptances with the current versions', async () => {
     const { client, upserts } = fakeClient({ profile: {}, legal_acceptance: {} });
     const now = new Date('2026-12-10T15:00:00Z');
 
-    await completeOnboarding(client, 'u1', { fullName: ' Ana Pérez ', phone: ' ' }, now);
+    await completeOnboarding(client, 'u1', { fullName: ' Ana Pérez ' }, now);
 
     expect(upserts[0]).toMatchObject({
       table: 'profile',
-      rows: { user_id: 'u1', full_name: 'Ana Pérez', phone: null },
+      rows: { user_id: 'u1', full_name: 'Ana Pérez' },
     });
     expect(upserts[1]?.rows).toEqual([
       {
@@ -137,9 +137,7 @@ describe('completeOnboarding', () => {
 
   it('does not record acceptances if the profile could not be saved', async () => {
     const { client, upserts } = fakeClient({ profile: { error: { message: 'nope' } } });
-    await expect(completeOnboarding(client, 'u1', { fullName: 'Ana', phone: '' })).rejects.toThrow(
-      'nope',
-    );
+    await expect(completeOnboarding(client, 'u1', { fullName: 'Ana' })).rejects.toThrow('nope');
     expect(upserts.map((u) => u.table)).toEqual(['profile']);
   });
 });

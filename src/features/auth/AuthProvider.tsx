@@ -13,6 +13,7 @@ import { getSupabase } from '@/lib/supabase/client';
 
 import type { AccessState } from './accessState';
 import { loadAccessState, signOut as signOutApi } from './authApi';
+import { nameFromMetadata } from './validation';
 
 type AuthContextValue = {
   access: AccessState;
@@ -32,6 +33,11 @@ export function useAuth(): AuthContextValue {
 /** The signed-in user id, or null. Only meaningful once `access` left `loading`. */
 export function useUserId(): string | null {
   return useContext(SessionContext)?.user.id ?? null;
+}
+
+/** The name the sign-in provider gave us (Google), or '' for email sign-ins. */
+export function useProviderName(): string {
+  return nameFromMetadata(useContext(SessionContext)?.user.user_metadata);
 }
 
 const SessionContext = createContext<Session | null>(null);

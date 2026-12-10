@@ -1,7 +1,9 @@
 import {
+  firstName,
   isCompleteCode,
   isValidEmail,
   normalizeCode,
+  nameFromMetadata,
   normalizeEmail,
   validateProfile,
 } from './validation';
@@ -38,18 +40,31 @@ describe('code', () => {
 
 describe('validateProfile', () => {
   it('requires a name', () => {
-    expect(validateProfile({ fullName: '  ', phone: '' }).fullName).toBeDefined();
+    expect(validateProfile({ fullName: '  ' }).fullName).toBeDefined();
   });
 
-  it('accepts a missing phone', () => {
-    expect(validateProfile({ fullName: 'Ana', phone: '' })).toEqual({});
+  it('accepts a name', () => {
+    expect(validateProfile({ fullName: 'Ana' })).toEqual({});
+  });
+});
+
+describe('nameFromMetadata', () => {
+  it('uses the full name Google gives', () => {
+    expect(nameFromMetadata({ full_name: ' Ana Pérez ', name: 'Ana' })).toBe('Ana Pérez');
   });
 
-  it('accepts a normal phone', () => {
-    expect(validateProfile({ fullName: 'Ana', phone: '+54 11 5555-1234' })).toEqual({});
+  it('falls back to name', () => {
+    expect(nameFromMetadata({ full_name: '', name: 'Beto' })).toBe('Beto');
   });
 
-  it('rejects a malformed phone', () => {
-    expect(validateProfile({ fullName: 'Ana', phone: 'hola' }).phone).toBeDefined();
+  it('is empty for email sign-ins or odd values', () => {
+    expect(nameFromMetadata(undefined)).toBe('');
+    expect(nameFromMetadata({ full_name: 42 })).toBe('');
+  });
+});
+
+describe('firstName', () => {
+  it('keeps the first word', () => {
+    expect(firstName('  Ana María Pérez ')).toBe('Ana');
   });
 });

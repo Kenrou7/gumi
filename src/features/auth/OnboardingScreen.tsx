@@ -10,30 +10,34 @@ import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { completeOnboarding } from './authApi';
-import { useAuth, useUserId } from './AuthProvider';
-import { validateProfile, type ProfileErrors } from './validation';
+import { useAuth, useProviderName, useUserId } from './AuthProvider';
+import { firstName, validateProfile, type ProfileErrors } from './validation';
 
-/** First sign-in: name, optional phone, and the mandatory acceptance of terms and privacy. */
+/**
+ * First sign-in: the name (unless Google already gave it) and the mandatory acceptance of
+ * terms and privacy. The phone is asked later, when a feature needs it.
+ */
 export function OnboardingScreen() {
   const userId = useUserId();
+  const providerName = useProviderName();
   const { refresh, signOut } = useAuth();
   const showToast = useToast();
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [typedName, setTypedName] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [consentError, setConsentError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const fullName = providerName || typedName;
 
   async function submit() {
-    const found = validateProfile({ fullName, phone });
+    const found = validateProfile({ fullName });
     setErrors(found);
     setConsentError(!accepted);
     if (Object.keys(found).length > 0 || !accepted || !userId) return;
 
     setBusy(true);
     try {
-      await completeOnboarding(getSupabase(), userId, { fullName, phone });
+      await completeOnboarding(getSupabase(), userId, { fullName });
       await refresh();
     } catch (error) {
       console.error('No se pudo guardar el perfil', error);
@@ -45,26 +49,25 @@ export function OnboardingScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Bienvenida/o a Gumi" subtitle="Dos datos y listo." />
+      {providerName ? (
+        <ScreenHeader
+          title={`¡Hola, ${firstName(providerName)}!`}
+          subtitle="Aceptá los términos y arrancamos."
+        />
+      ) : (
+        <ScreenHeader title="Bienvenida/o a Gumi" subtitle="Un dato y listo." />
+      )}
       <Card>
-        <TextField
-          label="Nombre y apellido"
-          value={fullName}
-          onChangeText={setFullName}
-          autoComplete="name"
-          textContentType="name"
-          error={errors.fullName}
-        />
-        <TextField
-          label="Teléfono (opcional)"
-          hint="Para que tu profe pueda avisarte si hay un cambio."
-          value={phone}
-          onChangeText={setPhone}
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          textContentType="telephoneNumber"
-          error={errors.phone}
-        />
+        {providerName ? null : (
+          <TextField
+            label="Nombre y apellido"
+            value={typedName}
+            onChangeText={setTypedName}
+            autoComplete="name"
+            textContentType="name"
+            error={errors.fullName}
+          />
+        )}
         <LegalConsent
           checked={accepted}
           onChange={setAccepted}
