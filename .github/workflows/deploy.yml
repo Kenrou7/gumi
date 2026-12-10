@@ -23,9 +23,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      # Session pooler host (Supabase → Connect → Session pooler), e.g. aws-1-sa-east-1.pooler.supabase.com.
+      # The direct database host is IPv6-only and GitHub runners have no IPv6, so we go through the pooler.
+      SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,20 +36,19 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
-      - name: Revisar secretos
+      - name: Revisar configuración
         run: |
-          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
+          for name in SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF SUPABASE_POOLER_HOST; do
             if [ -z "${!name}" ]; then
-              echo "::error::Falta el secreto $name (Settings → Secrets and variables → Actions)."
+              echo "::error::Falta $name (Settings → Secrets and variables → Actions)."
               exit 1
             fi
           done
-      - name: Conectar con el proyecto
-        run: |
-          if ! supabase link --project-ref "$SUPABASE_PROJECT_REF"; then
-            echo "::error::No se pudo conectar con Supabase: el token puede estar vencido, sin permisos o el project ref estar mal. Renovalo con 'gh secret set SUPABASE_ACCESS_TOKEN'."
-            exit 1
-          fi
       - name: Aplicar migraciones
         # Seeds are local-only test data: never loaded in the cloud.
-        run: supabase db push --linked
+        run: |
+          password="$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')"
+          echo "::add-mask::$password"
+          db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${password}@${SUPABASE_POOLER_HOST}:5432/postgres"
+          echo "::add-mask::$db_url"
+          supabase db push --db-url "$db_url"
