@@ -1,0 +1,129 @@
+import 'dayjs/locale/es';
+
+import { useMemo } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Calendar } from 'react-native-big-calendar';
+
+import { colors, fonts } from '@/design/tokens';
+
+import {
+  eventAccessibilityLabel,
+  formatClock,
+  hourBounds,
+  occupancyLabel,
+  toCalendarEvent,
+  type CalendarEvent,
+  type CalendarMode,
+  type CalendarSession,
+} from './calendarLogic';
+
+const HOUR_ROW_HEIGHT = 64;
+const CALENDAR_HEIGHT = 560;
+/** Phones show a day, so there is room for a bigger font in each block. */
+const MIN_TOUCH = 44;
+
+type Props = {
+  sessions: CalendarSession[];
+  /** Wall-clock date (Buenos Aires fields) of the day/week on screen. */
+  date: Date;
+  mode: CalendarMode;
+  onPressSession: (session: CalendarSession) => void;
+  /** Wall-clock date of the tapped empty hour. */
+  onPressEmptyCell: (wall: Date) => void;
+};
+
+const THEME = {
+  palette: {
+    primary: { main: colors.raspberry, contrastText: colors.white },
+    nowIndicator: colors.danger,
+    gray: {
+      100: colors.hairline,
+      200: colors.hairline,
+      300: colors.hairline,
+      500: colors.inkSoft,
+      800: colors.ink,
+    },
+  },
+  typography: {
+    xs: { fontFamily: fonts.body, fontSize: 12 },
+    sm: { fontFamily: fonts.bodyStrong, fontSize: 14 },
+    xl: { fontFamily: fonts.bodyBold, fontSize: 18 },
+  },
+};
+
+/** Week (or day) grid with the concrete classes; occupancy and state are always text. */
+export function AgendaCalendar({ sessions, date, mode, onPressSession, onPressEmptyCell }: Props) {
+  const events = useMemo(() => sessions.map(toCalendarEvent), [sessions]);
+  const { minHour, maxHour } = useMemo(() => hourBounds(events), [events]);
+
+  return (
+    <View className="overflow-hidden self-stretch rounded-card border border-hairline bg-surface">
+      <Calendar<CalendarEvent>
+        events={events}
+        date={date}
+        mode={mode}
+        height={CALENDAR_HEIGHT}
+        hourRowHeight={HOUR_ROW_HEIGHT}
+        minHour={minHour}
+        maxHour={maxHour}
+        scrollOffsetMinutes={Math.max(0, 8 - minHour) * 60}
+        locale="es"
+        ampm={false}
+        weekStartsOn={1}
+        swipeEnabled={false}
+        hideNowIndicator
+        theme={THEME}
+        onPressCell={onPressEmptyCell}
+        renderEvent={(event, touchable) => (
+          <EventBlock
+            key={touchable.key}
+            event={event}
+            style={touchable.style}
+            onPress={() => onPressSession(event.session)}
+          />
+        )}
+      />
+    </View>
+  );
+}
+
+type EventBlockProps = {
+  event: CalendarEvent;
+  style: unknown;
+  onPress: () => void;
+};
+
+function EventBlock({ event, style, onPress }: EventBlockProps) {
+  const { session } = event;
+  const cancelled = session.status === 'cancelled';
+  const full = !cancelled && session.booked >= session.capacity;
+  const colorClass = cancelled ? 'text-inkSoft' : 'text-ink';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={eventAccessibilityLabel(event)}
+      accessibilityHint="Abre el detalle de la clase"
+      onPress={onPress}
+      // The library positions the block; we only add a minimum touch height.
+      style={[style as object, { minHeight: MIN_TOUCH }]}
+    >
+      <View
+        className={`flex-1 overflow-hidden rounded-input border-2 px-1 py-1 ${
+          cancelled ? 'border-outline bg-sunken' : 'border-raspberry bg-raspberrySoft'
+        }`}
+        style={cancelled ? { opacity: 0.8 } : undefined}
+      >
+        <Text
+          numberOfLines={2}
+          className={`font-bodyBold text-caption ${colorClass} ${cancelled ? 'line-through' : ''}`}
+        >
+          {session.title}
+        </Text>
+        <Text className={`font-bodyStrong text-caption ${colorClass}`}>
+          {formatClock(event.start)} · {occupancyLabel(session)}
+          {full ? ' · Completa' : ''}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}

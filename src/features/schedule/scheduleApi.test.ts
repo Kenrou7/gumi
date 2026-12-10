@@ -5,6 +5,7 @@ import {
   createSlot,
   deleteSlot,
   ensureSessions,
+  loadSessionsInRange,
   loadSlots,
   updateSlot,
 } from './scheduleApi';
@@ -98,6 +99,69 @@ describe('errors and rpc', () => {
     const { client, rpc } = fakeClient({ data: 3 });
     expect(await cancelSession(client, 's1')).toBe(3);
     expect(rpc).toHaveBeenCalledWith('cancel_class_session', { p_session_id: 's1' });
+  });
+
+  describe('loadSessionsInRange', () => {
+    function clientByTable(tables: Record<string, Result>) {
+      const calls: { table: string; fn: string; args: unknown[] }[] = [];
+      const from = (table: string) => {
+        const chain: Record<string, unknown> = {};
+        for (const fn of ['select', 'eq', 'gte', 'lt', 'in', 'neq', 'order']) {
+          chain[fn] = (...args: unknown[]) => {
+            calls.push({ table, fn, args });
+            return chain;
+          };
+        }
+        chain.then = (resolve: (value: Result) => unknown) =>
+          resolve({ error: null, ...tables[table] });
+        return chain;
+      };
+      return { client: { from } as unknown as TypedSupabaseClient, calls };
+    }
+
+    const row = (id: string, status: 'scheduled' | 'cancelled' = 'scheduled') => ({
+      id,
+      template_id: 't1',
+      title: 'Yoga',
+      starts_at: '2026-12-14T21:30:00Z',
+      ends_at: '2026-12-14T22:30:00Z',
+      capacity: 8,
+      status,
+    });
+
+    it('counts the active bookings of each session and filters by range', async () => {
+      const { client, calls } = clientByTable({
+        class_session: { data: [row('a'), row('b'), row('c', 'cancelled')] },
+        booking: { data: [{ session_id: 'a' }, { session_id: 'a' }, { session_id: 'b' }] },
+      });
+      const from = new Date('2026-12-14T03:00:00Z');
+      const to = new Date('2026-12-21T03:00:00Z');
+      const sessions = await loadSessionsInRange(client, 'b1', from, to);
+      expect(sessions.map((s) => [s.id, s.booked, s.status])).toEqual([
+        ['a', 2, 'scheduled'],
+        ['b', 1, 'scheduled'],
+        ['c', 0, 'cancelled'],
+      ]);
+      expect(sessions[0]?.templateId).toBe('t1');
+      const gte = { table: 'class_session', fn: 'gte', args: ['starts_at', from.toISOString()] };
+      const lt = { table: 'class_session', fn: 'lt', args: ['starts_at', to.toISOString()] };
+      expect(calls).toContainEqual(gte);
+      expect(calls).toContainEqual(lt);
+      expect(calls).toContainEqual({ table: 'booking', fn: 'neq', args: ['status', 'cancelled'] });
+    });
+
+    it('skips the booking query when the week has no classes', async () => {
+      const { client, calls } = clientByTable({ class_session: { data: [] } });
+      expect(await loadSessionsInRange(client, 'b1', new Date(), new Date())).toEqual([]);
+      expect(calls.some((c) => c.table === 'booking')).toBe(false);
+    });
+
+    it('throws database errors', async () => {
+      const { client } = clientByTable({ class_session: { error: { message: 'boom' } } });
+      await expect(loadSessionsInRange(client, 'b1', new Date(), new Date())).rejects.toThrow(
+        'boom',
+      );
+    });
   });
 
   it('ensureSessions calls the idempotent RPC', async () => {

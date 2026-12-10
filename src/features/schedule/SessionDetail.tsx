@@ -1,0 +1,166 @@
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { RosterPanel } from '@/features/teacher/RosterPanel';
+import { getSupabase } from '@/lib/supabase/client';
+import { Button } from '@/ui/Button';
+import { useToast } from '@/ui/toast/ToastProvider';
+
+import type { CalendarSession } from './calendarLogic';
+import { PanelModal } from './PanelModal';
+import { ScopeChoice } from './ScopeChoice';
+import { cancelSession, deleteSlot } from './scheduleApi';
+import { formatSessionStart } from './scheduleLogic';
+
+type Step = 'detail' | 'edit-scope' | 'delete-scope' | 'confirm-delete' | 'confirm-cancel';
+
+type Props = {
+  session: CalendarSession;
+  businessId: string;
+  onClose: () => void;
+  /** "Todas las semanas" was chosen: edit the recurring schedule this class comes from. */
+  onEditSchedule: (templateId: string) => void;
+  /** Something changed in the database: show the message and reload the agenda. */
+  onChanged: (message: string) => Promise<void>;
+};
+
+/**
+ * One class: occupancy, roster/attendance, and the teacher's actions. Cancelling it (holiday)
+ * refunds the credits of the people booked.
+ */
+export function SessionDetail({ session, businessId, onClose, onEditSchedule, onChanged }: Props) {
+  const showToast = useToast();
+  const [step, setStep] = useState<Step>('detail');
+  const [busy, setBusy] = useState(false);
+  const [showRoster, setShowRoster] = useState(false);
+  const cancelled = session.status === 'cancelled';
+  // Fixed when the panel opens; it closes after every change anyway.
+  const [now] = useState(() => Date.now());
+  const started = new Date(session.startsAt).getTime() <= now;
+  const open = !cancelled && new Date(session.endsAt).getTime() > now;
+  const { templateId } = session;
+
+  async function run(action: () => Promise<string>, failure: string) {
+    setBusy(true);
+    try {
+      await onChanged(await action());
+    } catch (error) {
+      console.error(failure, error);
+      showToast(`${failure}. Probá de nuevo.`, 'error');
+      setBusy(false);
+    }
+  }
+
+  const cancelClass = () =>
+    run(async () => {
+      const bookings = await cancelSession(getSupabase(), session.id);
+      if (bookings === 0) return 'Cancelamos la clase.';
+      return `Cancelamos la clase y ${bookings} ${bookings === 1 ? 'reserva' : 'reservas'}.`;
+    }, 'No pudimos cancelar la clase');
+
+  const deleteSchedule = () =>
+    run(async () => {
+      if (!templateId) throw new Error('class has no schedule');
+      await deleteSlot(getSupabase(), templateId);
+      return 'Borramos el horario.';
+    }, 'No pudimos borrar el horario');
+
+  return (
+    <PanelModal onClose={onClose}>
+      <Text accessibilityRole="header" className="font-heading text-title text-ink">
+        {session.title}
+      </Text>
+      <Text className="font-bodyStrong text-body text-ink">
+        {formatSessionStart(session.startsAt)}
+      </Text>
+      <Text className="font-body text-body text-inkSoft">
+        {cancelled
+          ? 'Clase cancelada'
+          : `Reservados: ${session.booked} de ${session.capacity} lugares`}
+      </Text>
+
+      {step === 'edit-scope' ? (
+        <ScopeChoice
+          title="Editar"
+          allWeeksEnabled={templateId !== null}
+          onAllWeeks={() => templateId && onEditSchedule(templateId)}
+          onBack={() => setStep('detail')}
+        />
+      ) : null}
+
+      {step === 'delete-scope' ? (
+        <ScopeChoice
+          title="Borrar el horario"
+          allWeeksEnabled={templateId !== null}
+          onAllWeeks={() => setStep('confirm-delete')}
+          onBack={() => setStep('detail')}
+        />
+      ) : null}
+
+      {step === 'confirm-delete' ? (
+        <View className="gap-2">
+          <Text className="font-body text-caption text-inkSoft">
+            Se borra el horario semanal y las clases futuras que no tengan reservas.
+          </Text>
+          <View className="flex-row gap-2">
+            <Button label="Borrar horario" loading={busy} onPress={() => void deleteSchedule()} />
+            <Button label="Volver" variant="ghost" onPress={() => setStep('detail')} />
+          </View>
+        </View>
+      ) : null}
+
+      {step === 'confirm-cancel' ? (
+        <View className="gap-2">
+          <Text className="font-body text-caption text-inkSoft">
+            Se cancelan las reservas y se devuelven los créditos.
+          </Text>
+          <View className="flex-row gap-2">
+            <Button label="Cancelar clase" loading={busy} onPress={() => void cancelClass()} />
+            <Button label="Volver" variant="ghost" onPress={() => setStep('detail')} />
+          </View>
+        </View>
+      ) : null}
+
+      {step === 'detail' ? (
+        <>
+          <View className="flex-row flex-wrap gap-2">
+            <Button label="Editar" variant="secondary" onPress={() => setStep('edit-scope')} />
+            <Button
+              label="Borrar horario"
+              variant="ghost"
+              onPress={() => setStep('delete-scope')}
+            />
+            {cancelled || started ? null : (
+              <Button
+                label="Cancelar esta clase"
+                variant="ghost"
+                onPress={() => setStep('confirm-cancel')}
+              />
+            )}
+          </View>
+          {started && !cancelled ? (
+            <Text className="font-body text-caption text-inkSoft">Ya empezó</Text>
+          ) : null}
+          {cancelled ? null : (
+            <View className="flex-row">
+              <Button
+                label={showRoster ? 'Ocultar lista' : 'Quién viene'}
+                variant="secondary"
+                onPress={() => setShowRoster(!showRoster)}
+              />
+            </View>
+          )}
+          {showRoster && !cancelled ? (
+            <RosterPanel
+              sessionId={session.id}
+              businessId={businessId}
+              started={started}
+              open={open}
+            />
+          ) : null}
+          <Button label="Cerrar" variant="ghost" onPress={onClose} />
+        </>
+      ) : null}
+    </PanelModal>
+  );
+}

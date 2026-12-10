@@ -1,19 +1,11 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
+import type { CalendarSession } from './calendarLogic';
 import { normalizeTime, type Slot, type SlotDraft } from './scheduleLogic';
 
 function throwIfError(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
 }
-
-export type UpcomingSession = {
-  id: string;
-  title: string;
-  startsAt: string;
-  endsAt: string;
-  capacity: number;
-  status: 'scheduled' | 'cancelled';
-};
 
 /** Postgres `time` comes back as "HH:MM:SS". */
 function trimSeconds(time: string): string {
@@ -127,30 +119,52 @@ export async function ensureSessions(
   throwIfError(error);
 }
 
-export async function loadUpcomingSessions(
+/** Classes starting in [from, to), each with how many people are booked (cancelled bookings don't count). */
+export async function loadSessionsInRange(
   client: TypedSupabaseClient,
   businessId: string,
-  now: Date = new Date(),
-  lookbackHours = 0,
-): Promise<UpcomingSession[]> {
-  // The lookback keeps classes that already started listed, so attendance can be marked.
-  const since = new Date(now.getTime() - lookbackHours * 3_600_000);
+  from: Date,
+  to: Date,
+): Promise<CalendarSession[]> {
   const { data, error } = await client
     .from('class_session')
-    .select('id, title, starts_at, ends_at, capacity, status')
+    .select('id, template_id, title, starts_at, ends_at, capacity, status')
     .eq('business_id', businessId)
-    .gt('starts_at', since.toISOString())
-    .order('starts_at', { ascending: true })
-    .limit(30);
+    .gte('starts_at', from.toISOString())
+    .lt('starts_at', to.toISOString())
+    .order('starts_at', { ascending: true });
   throwIfError(error);
-  return (data ?? []).map((row) => ({
+  const rows = data ?? [];
+  const booked = await countActiveBookings(
+    client,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => ({
     id: row.id,
+    templateId: row.template_id,
     title: row.title,
     startsAt: row.starts_at,
     endsAt: row.ends_at,
     capacity: row.capacity,
+    booked: booked.get(row.id) ?? 0,
     status: row.status,
   }));
+}
+
+async function countActiveBookings(
+  client: TypedSupabaseClient,
+  sessionIds: string[],
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (sessionIds.length === 0) return counts;
+  const { data, error } = await client
+    .from('booking')
+    .select('session_id')
+    .in('session_id', sessionIds)
+    .neq('status', 'cancelled');
+  throwIfError(error);
+  for (const row of data ?? []) counts.set(row.session_id, (counts.get(row.session_id) ?? 0) + 1);
+  return counts;
 }
 
 /** Cancels one class (holiday). Returns how many bookings were cancelled (credits refunded). */

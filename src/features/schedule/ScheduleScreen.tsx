@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Text, useWindowDimensions, View } from 'react-native';
 
 import { useUserId } from '@/features/auth/AuthProvider';
 import { SignOutButton } from '@/features/auth/SignOutButton';
@@ -13,59 +13,79 @@ import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
 
+import { AgendaCalendar } from './AgendaCalendar';
+import { CalendarNav } from './CalendarNav';
+import { DefaultCapacityCard } from './DefaultCapacityCard';
+import { PanelModal } from './PanelModal';
+import { SessionDetail } from './SessionDetail';
+import { SlotForm } from './SlotForm';
+import {
+  cellToSlotDefaults,
+  modeForWidth,
+  shiftDate,
+  toWallClock,
+  visibleRange,
+  type CalendarSession,
+} from './calendarLogic';
 import {
   ensureSessions,
   loadDefaultCapacity,
   loadMyInstructorId,
+  loadSessionsInRange,
   loadSlots,
-  loadUpcomingSessions,
-  type UpcomingSession,
 } from './scheduleApi';
-import { DefaultCapacityCard } from './DefaultCapacityCard';
-import { SessionRow } from './SessionRow';
-import { SlotForm } from './SlotForm';
-import { SlotRow } from './SlotRow';
-import { groupByWeekday, type Slot } from './scheduleLogic';
+import type { Slot, SlotDraft } from './scheduleLogic';
 
-/** Classes that started up to this long ago stay listed (to mark attendance). */
-const RECENT_LOOKBACK_HOURS = 12;
-
-type Loaded = {
+type Base = {
   businessId: string;
   instructorId: string;
   defaultCapacity: number;
   slots: Slot[];
-  sessions: UpcomingSession[];
 };
 
-async function loadAll(userId: string): Promise<Loaded | null> {
+type SlotEditor = { slot: Slot | null; initial?: Partial<SlotDraft> };
+
+async function loadBase(userId: string): Promise<Base | null> {
   const client = getSupabase();
   const business = await loadMyBusiness(client, userId);
   if (!business) return null;
-  // Extend the horizon first so the list below already includes the newest weeks.
+  // Extend the horizon first so the calendar already includes the newest weeks.
   await ensureSessions(client, business.id);
-  const [instructorId, defaultCapacity, slots, sessions] = await Promise.all([
+  const [instructorId, defaultCapacity, slots] = await Promise.all([
     loadMyInstructorId(client, business.id, userId),
     loadDefaultCapacity(client, business.id),
     loadSlots(client, business.id),
-    loadUpcomingSessions(client, business.id, new Date(), RECENT_LOOKBACK_HOURS),
   ]);
-  return { businessId: business.id, instructorId, defaultCapacity, slots, sessions };
+  return { businessId: business.id, instructorId, defaultCapacity, slots };
 }
 
-/** Teacher's agenda: weekly grid editor + the generated upcoming classes. */
+function today(): Date {
+  const wall = toWallClock(new Date());
+  return new Date(wall.getFullYear(), wall.getMonth(), wall.getDate());
+}
+
+/** Teacher's agenda: week/day calendar of the concrete classes, with the schedule editor on top. */
 export function ScheduleScreen() {
   const userId = useUserId();
   const showToast = useToast();
-  const [data, setData] = useState<Loaded | null>(null);
+  const { width } = useWindowDimensions();
+  const mode = modeForWidth(width);
+  const [base, setBase] = useState<Base | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'no-business' | 'failed'>('loading');
-  const [editing, setEditing] = useState<Slot | 'new' | null>(null);
+  const [date, setDate] = useState(today);
+  const [sessions, setSessions] = useState<CalendarSession[]>([]);
+  const [selected, setSelected] = useState<CalendarSession | null>(null);
+  const [editor, setEditor] = useState<SlotEditor | null>(null);
+  const [version, setVersion] = useState(0);
 
-  const reload = useCallback(async () => {
+  const weekKey = visibleRange(date).from.getTime();
+  const businessId = base?.businessId;
+
+  const reloadBase = useCallback(async () => {
     if (!userId) return;
     try {
-      const loaded = await loadAll(userId);
-      setData(loaded);
+      const loaded = await loadBase(userId);
+      setBase(loaded);
       setState(loaded ? 'ready' : 'no-business');
     } catch (error) {
       console.error('No se pudo cargar la agenda', error);
@@ -75,13 +95,46 @@ export function ScheduleScreen() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
-    void reload();
-  }, [reload]);
+    void reloadBase();
+  }, [reloadBase]);
+
+  useEffect(() => {
+    if (!businessId) return;
+    let stale = false;
+    // Argentina has no DST, so a week is exactly seven 24h days.
+    const from = new Date(weekKey);
+    const to = new Date(weekKey + 7 * 86_400_000);
+    loadSessionsInRange(getSupabase(), businessId, from, to)
+      .then((loaded) => {
+        if (!stale) setSessions(loaded);
+      })
+      .catch((error) => {
+        console.error('No se pudieron cargar las clases', error);
+        if (!stale) showToast('No pudimos cargar las clases de esta semana.', 'error');
+      });
+    return () => {
+      stale = true;
+    };
+  }, [businessId, weekKey, version, showToast]);
 
   async function afterChange(message: string) {
-    setEditing(null);
+    setSelected(null);
+    setEditor(null);
     showToast(message, 'success');
-    await reload();
+    await reloadBase();
+    setVersion((v) => v + 1);
+  }
+
+  const slotsById = useMemo(() => new Map(base?.slots.map((s) => [s.id, s])), [base?.slots]);
+
+  function editSchedule(templateId: string) {
+    const slot = slotsById.get(templateId);
+    if (!slot) {
+      showToast('Ese horario ya no existe.', 'error');
+      return;
+    }
+    setSelected(null);
+    setEditor({ slot });
   }
 
   if (state === 'failed') {
@@ -90,13 +143,11 @@ export function ScheduleScreen() {
         <ScreenHeader title="Agenda" subtitle="Tus horarios y clases." action={<SignOutButton />} />
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar tu agenda.</Text>
-          <Button label="Reintentar" variant="secondary" onPress={() => void reload()} />
+          <Button label="Reintentar" variant="secondary" onPress={() => void reloadBase()} />
         </Card>
       </Screen>
     );
   }
-
-  const groups = data ? groupByWeekday(data.slots) : [];
 
   return (
     <Screen>
@@ -107,97 +158,77 @@ export function ScheduleScreen() {
           body="Creá tu comercio para cargar horarios."
         />
       ) : null}
-      {data ? (
+      {base ? (
         <>
-          <DefaultCapacityCard
-            businessId={data.businessId}
-            initial={data.defaultCapacity}
-            onSaved={() => afterChange('Guardamos el cupo.')}
-          />
-
           <Text accessibilityRole="header" className="font-heading text-title text-ink">
-            Horarios de la semana
+            Calendario
           </Text>
-          {groups.length === 0 && editing === null ? (
-            <EmptyState
-              title="Todavía no cargaste horarios"
-              body="Agregá el primero y tus alumnos van a poder reservar."
-              action={{ label: 'Agregar horario', onPress: () => setEditing('new') }}
-            />
+          <CalendarNav
+            date={date}
+            mode={mode}
+            onPrevious={() => setDate(shiftDate(date, mode, -1))}
+            onNext={() => setDate(shiftDate(date, mode, 1))}
+            onToday={() => setDate(today())}
+          />
+          <AgendaCalendar
+            sessions={sessions}
+            date={date}
+            mode={mode}
+            onPressSession={setSelected}
+            onPressEmptyCell={(wall) =>
+              setEditor({ slot: null, initial: cellToSlotDefaults(wall) })
+            }
+          />
+          {base.slots.length === 0 ? (
+            <Text className="font-body text-body text-inkSoft">
+              Todavía no cargaste horarios. Tocá un hueco del calendario o agregá el primero.
+            </Text>
           ) : null}
-          {groups.map(({ weekday, slots }) => (
-            <Card key={weekday.value}>
-              <Text accessibilityRole="header" className="font-bodyBold text-body text-raspberry">
-                {weekday.label}
-              </Text>
-              {slots.map((slot) =>
-                editing !== null && editing !== 'new' && editing.id === slot.id ? (
-                  <SlotForm
-                    key={slot.id}
-                    businessId={data.businessId}
-                    instructorId={data.instructorId}
-                    slot={slot}
-                    defaultCapacity={data.defaultCapacity}
-                    onDone={() => afterChange('Guardamos el horario.')}
-                    onCancel={() => setEditing(null)}
-                  />
-                ) : (
-                  <SlotRow
-                    key={slot.id}
-                    slot={slot}
-                    defaultCapacity={data.defaultCapacity}
-                    onEdit={() => setEditing(slot)}
-                    onDeleted={() => afterChange('Borramos el horario.')}
-                  />
-                ),
-              )}
-            </Card>
-          ))}
-          {editing === 'new' ? (
-            <Card tone="highlight">
-              <SlotForm
-                businessId={data.businessId}
-                instructorId={data.instructorId}
-                slot={null}
-                defaultCapacity={data.defaultCapacity}
-                onDone={() => afterChange('Agregamos el horario.')}
-                onCancel={() => setEditing(null)}
-              />
-            </Card>
-          ) : groups.length > 0 ? (
+          <View className="flex-row">
             <Button
               label="Agregar horario"
               variant="secondary"
-              block
-              onPress={() => setEditing('new')}
+              onPress={() => setEditor({ slot: null })}
+            />
+          </View>
+
+          <DefaultCapacityCard
+            businessId={base.businessId}
+            initial={base.defaultCapacity}
+            onSaved={() => afterChange('Guardamos el cupo.')}
+          />
+
+          <SessionHistory businessId={base.businessId} />
+
+          {selected ? (
+            <SessionDetail
+              // Remount per class so the panel starts on its detail step.
+              key={selected.id}
+              session={selected}
+              businessId={base.businessId}
+              onClose={() => setSelected(null)}
+              onEditSchedule={editSchedule}
+              onChanged={afterChange}
             />
           ) : null}
-
-          {data.sessions.length > 0 ? (
-            <View className="gap-3 self-stretch">
+          {editor ? (
+            <PanelModal onClose={() => setEditor(null)}>
               <Text accessibilityRole="header" className="font-heading text-title text-ink">
-                Próximas clases
+                {editor.slot ? 'Editar horario' : 'Nuevo horario'}
               </Text>
-              <Card>
-                {data.sessions.map((session) => (
-                  <SessionRow
-                    key={session.id}
-                    session={session}
-                    businessId={data.businessId}
-                    onCancelled={(bookings) =>
-                      afterChange(
-                        bookings > 0
-                          ? `Cancelamos la clase y ${bookings} ${bookings === 1 ? 'reserva' : 'reservas'}.`
-                          : 'Cancelamos la clase.',
-                      )
-                    }
-                  />
-                ))}
-              </Card>
-            </View>
+              <SlotForm
+                businessId={base.businessId}
+                instructorId={base.instructorId}
+                slot={editor.slot}
+                initial={editor.initial}
+                defaultCapacity={base.defaultCapacity}
+                onDone={() =>
+                  afterChange(editor.slot ? 'Guardamos el horario.' : 'Agregamos el horario.')
+                }
+                onCancel={() => setEditor(null)}
+              />
+            </PanelModal>
           ) : null}
-
-          <SessionHistory businessId={data.businessId} />
         </>
       ) : null}
     </Screen>

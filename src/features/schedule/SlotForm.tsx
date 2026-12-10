@@ -22,6 +22,8 @@ type Props = {
   instructorId: string;
   /** null = creating a new slot. */
   slot: Slot | null;
+  /** Prefilled fields when creating (e.g. the day and hour of a tapped calendar cell). */
+  initial?: Partial<SlotDraft>;
   defaultCapacity: number;
   onDone: () => Promise<void>;
   onCancel: () => void;
@@ -31,12 +33,15 @@ export function SlotForm({
   businessId,
   instructorId,
   slot,
+  initial,
   defaultCapacity,
   onDone,
   onCancel,
 }: Props) {
   const showToast = useToast();
-  const [draft, setDraft] = useState<SlotDraft>(slot ? slotToDraft(slot) : EMPTY_SLOT);
+  const [draft, setDraft] = useState<SlotDraft>(
+    slot ? slotToDraft(slot) : { ...EMPTY_SLOT, ...initial },
+  );
   const [errors, setErrors] = useState<SlotErrors>({});
   const [busy, setBusy] = useState(false);
 
