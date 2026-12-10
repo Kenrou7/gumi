@@ -1,0 +1,83 @@
+import type { TypedSupabaseClient } from '@/lib/supabase/client';
+
+import type { BusinessProfileInput } from './validation';
+
+export type BusinessSettings = BusinessProfileInput & { cancellationEnabled: boolean };
+export type Business = BusinessSettings & {
+  id: string;
+  slug: string;
+  cancellationHours: number;
+};
+export type NewBusiness = BusinessSettings & { slug: string };
+
+function throwIfError(error: { message: string } | null): void {
+  if (error) throw new Error(error.message);
+}
+
+export async function isSlugAvailable(client: TypedSupabaseClient, slug: string): Promise<boolean> {
+  const { data, error } = await client.rpc('is_slug_available', { p_slug: slug });
+  throwIfError(error);
+  return data === true;
+}
+
+/** Creates business + teacher (the owner) + Free plan subscription in one transaction. */
+export async function createBusiness(
+  client: TypedSupabaseClient,
+  input: NewBusiness,
+): Promise<string> {
+  const { data, error } = await client.rpc('create_business', {
+    p_name: input.name,
+    p_slug: input.slug,
+    p_address: input.address,
+    p_contact_phone: input.contactPhone,
+    p_description: input.description,
+    p_cancellation_enabled: input.cancellationEnabled,
+  });
+  throwIfError(error);
+  if (!data) throw new Error('create_business returned no id');
+  return data;
+}
+
+/** The signed-in owner's business (v1: one per owner), or null if there is none yet. */
+export async function loadMyBusiness(
+  client: TypedSupabaseClient,
+  userId: string,
+): Promise<Business | null> {
+  const { data, error } = await client
+    .from('business')
+    .select(
+      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours',
+    )
+    .eq('owner_id', userId)
+    .maybeSingle();
+  throwIfError(error);
+  if (!data) return null;
+  return {
+    id: data.id,
+    slug: data.slug,
+    name: data.name,
+    address: data.address ?? '',
+    contactPhone: data.contact_phone ?? '',
+    description: data.description ?? '',
+    cancellationEnabled: data.cancellation_enabled,
+    cancellationHours: data.cancellation_hours,
+  };
+}
+
+export async function updateBusiness(
+  client: TypedSupabaseClient,
+  id: string,
+  input: BusinessSettings,
+): Promise<void> {
+  const { error } = await client
+    .from('business')
+    .update({
+      name: input.name.trim(),
+      address: input.address.trim() || null,
+      contact_phone: input.contactPhone.trim() || null,
+      description: input.description.trim() || null,
+      cancellation_enabled: input.cancellationEnabled,
+    })
+    .eq('id', id);
+  throwIfError(error);
+}

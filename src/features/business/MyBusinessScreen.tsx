@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react';
+import { Text } from 'react-native';
+
+import { useUserId } from '@/features/auth/AuthProvider';
+import { SignOutButton } from '@/features/auth/SignOutButton';
+import { getSupabase } from '@/lib/supabase/client';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { Screen } from '@/ui/Screen';
+import { ScreenHeader } from '@/ui/ScreenHeader';
+import { useToast } from '@/ui/toast/ToastProvider';
+
+import { loadMyBusiness, updateBusiness, type Business } from './businessApi';
+import { CancellationField, ContactFields, NameField } from './BusinessFields';
+import { validateBusinessProfile, type BusinessProfileErrors } from './validation';
+
+/** "Mi comercio": edit the profile and the cancellation rule. The public link stays fixed. */
+export function MyBusinessScreen() {
+  const userId = useUserId();
+  const showToast = useToast();
+  const [business, setBusiness] = useState<Business | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [errors, setErrors] = useState<BusinessProfileErrors>({});
+  const [busy, setBusy] = useState(false);
+
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    loadMyBusiness(getSupabase(), userId)
+      .then((loaded) => {
+        if (cancelled) return;
+        setBusiness(loaded);
+        setFailed(false);
+      })
+      .catch((error: unknown) => {
+        console.error('No se pudo leer el comercio', error);
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, attempt]);
+
+  async function save() {
+    if (!business) return;
+    const found = validateBusinessProfile(business);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    setBusy(true);
+    try {
+      await updateBusiness(getSupabase(), business.id, business);
+      showToast('Guardamos los cambios.', 'success');
+    } catch (error) {
+      console.error('No se pudo guardar el comercio', error);
+      showToast('No pudimos guardar los cambios. Probá de nuevo.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen>
+      <ScreenHeader
+        title="Mi comercio"
+        subtitle="Lo que ven tus alumnos."
+        action={<SignOutButton />}
+      />
+      {failed ? (
+        <Card>
+          <Text className="font-body text-body text-ink">No pudimos cargar tu comercio.</Text>
+          <Button label="Reintentar" variant="secondary" onPress={() => setAttempt(attempt + 1)} />
+        </Card>
+      ) : null}
+      {business ? (
+        <Card>
+          <NameField
+            value={business}
+            onChange={(next) => setBusiness({ ...business, ...next })}
+            errors={errors}
+          />
+          <ContactFields
+            value={business}
+            onChange={(next) => setBusiness({ ...business, ...next })}
+            errors={errors}
+          />
+          <CancellationField
+            enabled={business.cancellationEnabled}
+            onChange={(cancellationEnabled) => setBusiness({ ...business, cancellationEnabled })}
+          />
+          <Text className="font-body text-caption text-inkSoft">
+            Tu link: gumi.app/{business.slug}
+          </Text>
+          <Button label="Guardar" block loading={busy} onPress={() => void save()} />
+        </Card>
+      ) : null}
+    </Screen>
+  );
+}

@@ -1,15 +1,32 @@
+import { useRouter } from 'expo-router';
+
 import { SignOutButton } from '@/features/auth/SignOutButton';
-import { SectionPlaceholder } from '@/features/shell/SectionPlaceholder';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { Screen } from '@/ui/Screen';
+import { ScreenHeader } from '@/ui/ScreenHeader';
+import { Text } from 'react-native';
 
 export default function StudentProfileRoute() {
+  const router = useRouter();
   return (
-    <SectionPlaceholder
-      title="Perfil"
-      subtitle="Tus datos y tus créditos."
-      emptyTitle="Tu perfil está en camino"
-      emptyBody="Pronto vas a poder ver tus créditos y editar tus datos desde acá."
-      flavor="raspberrySoft"
-      action={<SignOutButton />}
-    />
+    <Screen>
+      <ScreenHeader
+        title="Perfil"
+        subtitle="Tus datos y tus créditos."
+        action={<SignOutButton />}
+      />
+      <Card>
+        <Text className="font-bodyStrong text-body text-ink">¿Das clases?</Text>
+        <Text className="font-body text-body text-inkSoft">
+          Creá tu comercio y dejá que tus alumnos reserven turno.
+        </Text>
+        <Button
+          label="Crear mi comercio"
+          variant="secondary"
+          onPress={() => router.push('/comercio/nuevo')}
+        />
+      </Card>
+    </Screen>
   );
 }

@@ -1,0 +1,55 @@
+export const NAME_MAX = 80;
+export const SLUG_MIN = 3;
+export const SLUG_MAX = 40;
+export const DESCRIPTION_MAX = 280;
+export const ADDRESS_MAX = 200;
+/** Same pattern as the `contact_phone` check in the database. */
+const PHONE_PATTERN = /^\+?[0-9 ()-]{6,20}$/;
+const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** "Estudio Ñandú Yoga!" → "estudio-nandu-yoga": the suggested public link for a name. */
+export function slugify(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, SLUG_MAX)
+    .replace(/-+$/g, '');
+}
+
+export type BusinessProfileInput = {
+  name: string;
+  address: string;
+  contactPhone: string;
+  description: string;
+};
+export type BusinessProfileErrors = Partial<Record<keyof BusinessProfileInput, string>>;
+
+/** Name is required; the rest is optional but bounded. Empty result means valid. */
+export function validateBusinessProfile(input: BusinessProfileInput): BusinessProfileErrors {
+  const errors: BusinessProfileErrors = {};
+  const name = input.name.trim();
+  if (name.length === 0) errors.name = 'Poné el nombre de tu comercio.';
+  else if (name.length > NAME_MAX) errors.name = `Máximo ${NAME_MAX} caracteres.`;
+  if (input.address.trim().length > ADDRESS_MAX) {
+    errors.address = `Máximo ${ADDRESS_MAX} caracteres.`;
+  }
+  const phone = input.contactPhone.trim();
+  if (phone.length > 0 && !PHONE_PATTERN.test(phone)) {
+    errors.contactPhone = 'Usá solo números, espacios, + y guiones (ej. +54 11 5555-1234).';
+  }
+  if (input.description.trim().length > DESCRIPTION_MAX) {
+    errors.description = `Máximo ${DESCRIPTION_MAX} caracteres.`;
+  }
+  return errors;
+}
+
+/** The public link: lowercase letters, numbers and single dashes. Returns an error or null. */
+export function validateSlug(slug: string): string | null {
+  if (slug.length < SLUG_MIN || slug.length > SLUG_MAX || !SLUG_PATTERN.test(slug)) {
+    return `Entre ${SLUG_MIN} y ${SLUG_MAX} caracteres: minúsculas, números y guiones.`;
+  }
+  return null;
+}

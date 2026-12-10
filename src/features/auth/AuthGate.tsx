@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 
 import { colors } from '@/design/tokens';
 
-import { canEnterArea, homePathFor } from './accessState';
+import { canCreateBusiness, canEnterArea, homePathFor } from './accessState';
 import { useAuth } from './AuthProvider';
 
 /**
@@ -34,6 +34,9 @@ export function AuthGate() {
       </Stack.Protected>
       <Stack.Protected guard={canEnterArea(access, 'alumno')}>
         <Stack.Screen name="alumno" />
+      </Stack.Protected>
+      <Stack.Protected guard={canCreateBusiness(access)}>
+        <Stack.Screen name="comercio/nuevo" />
       </Stack.Protected>
       <Stack.Protected guard={canEnterArea(access, 'profe')}>
         <Stack.Screen name="profe" />

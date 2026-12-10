@@ -1,0 +1,135 @@
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { useAuth } from '@/features/auth/AuthProvider';
+import { getSupabase } from '@/lib/supabase/client';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { Screen } from '@/ui/Screen';
+import { ScreenHeader } from '@/ui/ScreenHeader';
+import { TextField } from '@/ui/TextField';
+import { useToast } from '@/ui/toast/ToastProvider';
+
+import { createBusiness, isSlugAvailable } from './businessApi';
+import { CancellationField, ContactFields, NameField } from './BusinessFields';
+import {
+  slugify,
+  validateBusinessProfile,
+  validateSlug,
+  type BusinessProfileErrors,
+  type BusinessProfileInput,
+} from './validation';
+
+type Step = 0 | 1 | 2;
+const STEP_TITLES = ['Tu comercio', 'Cómo te encuentran', 'Cancelaciones'] as const;
+const EMPTY: BusinessProfileInput = { name: '', address: '', contactPhone: '', description: '' };
+
+/** Three short steps: name + public link, contact data, cancellation rule. */
+export function CreateBusinessScreen() {
+  const { refresh } = useAuth();
+  const showToast = useToast();
+  const [step, setStep] = useState<Step>(0);
+  const [profile, setProfile] = useState(EMPTY);
+  const [typedSlug, setTypedSlug] = useState<string | null>(null);
+  const [cancellationEnabled, setCancellationEnabled] = useState(true);
+  const [errors, setErrors] = useState<BusinessProfileErrors>({});
+  const [slugError, setSlugError] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
+  // Until the person edits the link, it follows the name.
+  const slug = typedSlug ?? slugify(profile.name);
+
+  async function checkFirstStep(): Promise<boolean> {
+    const found = validateBusinessProfile({ ...EMPTY, name: profile.name });
+    setErrors(found);
+    const format = validateSlug(slug);
+    setSlugError(format ?? undefined);
+    if (found.name || format) return false;
+    if (!(await isSlugAvailable(getSupabase(), slug))) {
+      setSlugError('Ese link ya está en uso. Probá con otro.');
+      return false;
+    }
+    return true;
+  }
+
+  function checkSecondStep(): boolean {
+    const found = validateBusinessProfile(profile);
+    setErrors(found);
+    return Object.keys(found).length === 0;
+  }
+
+  async function next() {
+    setBusy(true);
+    try {
+      const ok = step === 0 ? await checkFirstStep() : checkSecondStep();
+      if (ok) setStep((step + 1) as Step);
+    } catch (error) {
+      console.error('No se pudo validar el link', error);
+      showToast('No pudimos verificar el link. Probá de nuevo.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function create() {
+    setBusy(true);
+    try {
+      await createBusiness(getSupabase(), { ...profile, slug, cancellationEnabled });
+      await refresh(); // the person is now a teacher: the gate moves them to their area
+    } catch (error) {
+      console.error('No se pudo crear el comercio', error);
+      showToast('No pudimos crear tu comercio. Probá de nuevo.', 'error');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen>
+      <ScreenHeader
+        title="Creá tu comercio"
+        subtitle={`Paso ${step + 1} de 3 · ${STEP_TITLES[step]}`}
+      />
+      <Card>
+        {step === 0 ? (
+          <>
+            <NameField value={profile} onChange={setProfile} errors={errors} />
+            <TextField
+              label="Tu link"
+              hint={slugError ? undefined : `gumi.app/${slug || '…'} · lo comparten tus alumnos.`}
+              value={slug}
+              onChangeText={(text) => setTypedSlug(slugify(text))}
+              error={slugError}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </>
+        ) : null}
+        {step === 1 ? (
+          <ContactFields value={profile} onChange={setProfile} errors={errors} />
+        ) : null}
+        {step === 2 ? (
+          <>
+            <CancellationField enabled={cancellationEnabled} onChange={setCancellationEnabled} />
+            <Text className="font-body text-caption text-inkSoft">
+              Empezás en el plan Gratis. Podés cambiar todo esto después, en Ajustes.
+            </Text>
+          </>
+        ) : null}
+        <View className="flex-row-reverse flex-wrap gap-3 self-stretch">
+          {step < 2 ? (
+            <Button label="Siguiente" loading={busy} onPress={() => void next()} />
+          ) : (
+            <Button label="Crear comercio" loading={busy} onPress={() => void create()} />
+          )}
+          {step > 0 ? (
+            <Button
+              label="Atrás"
+              variant="ghost"
+              disabled={busy}
+              onPress={() => setStep((step - 1) as Step)}
+            />
+          ) : null}
+        </View>
+      </Card>
+    </Screen>
+  );
+}

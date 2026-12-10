@@ -22,6 +22,11 @@ export function homePathFor(state: AccessState): Href | null {
   }
 }
 
+/** Only a signed-in person who isn't a teacher yet can open the business creation flow. */
+export function canCreateBusiness(state: AccessState): boolean {
+  return state.status === 'ready' && state.role === 'alumno';
+}
+
 /** The teacher area is for teachers only; the student area is open to any signed-in person. */
 export function canEnterArea(state: AccessState, area: Role): boolean {
   if (state.status !== 'ready') return false;

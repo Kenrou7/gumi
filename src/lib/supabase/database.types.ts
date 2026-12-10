@@ -58,8 +58,14 @@ export type Database = {
       };
       business: {
         Row: {
+          address: string | null;
+          cancellation_enabled: boolean;
+          cancellation_hours: number;
+          contact_phone: string | null;
           created_at: string;
+          description: string | null;
           id: string;
+          logo_path: string | null;
           name: string;
           owner_id: string;
           slug: string;
@@ -67,16 +73,28 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          address?: string | null;
+          cancellation_enabled?: boolean;
+          cancellation_hours?: number;
+          contact_phone?: string | null;
           created_at?: string;
+          description?: string | null;
           id?: string;
+          logo_path?: string | null;
           name: string;
           owner_id: string;
           slug: string;
           timezone?: string;
         };
         Update: {
+          address?: string | null;
+          cancellation_enabled?: boolean;
+          cancellation_hours?: number;
+          contact_phone?: string | null;
           created_at?: string;
+          description?: string | null;
           id?: string;
+          logo_path?: string | null;
           name?: string;
           owner_id?: string;
           slug?: string;
@@ -407,6 +425,37 @@ export type Database = {
           },
         ];
       };
+      plan: {
+        Row: {
+          code: string;
+          configurable_cancellation: boolean;
+          created_at: string;
+          id: string;
+          max_active_members: number | null;
+          name: string;
+          price_ars: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          configurable_cancellation?: boolean;
+          created_at?: string;
+          id?: string;
+          max_active_members?: number | null;
+          name: string;
+          price_ars: number;
+        };
+        Update: {
+          code?: string;
+          configurable_cancellation?: boolean;
+          created_at?: string;
+          id?: string;
+          max_active_members?: number | null;
+          name?: string;
+          price_ars?: number;
+        };
+        Relationships: [];
+      };
       profile: {
         Row: {
           created_at: string;
@@ -432,13 +481,75 @@ export type Database = {
         };
         Relationships: [];
       };
+      subscription: {
+        Row: {
+          business_id: string;
+          id: string;
+          plan_id: string;
+          started_at: string;
+          status: Database['public']['Enums']['subscription_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          id?: string;
+          plan_id: string;
+          started_at?: string;
+          status?: Database['public']['Enums']['subscription_status'];
+        };
+        Update: {
+          business_id?: string;
+          id?: string;
+          plan_id?: string;
+          started_at?: string;
+          status?: Database['public']['Enums']['subscription_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'subscription_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'subscription_plan_id_fkey';
+            columns: ['plan_id'];
+            isOneToOne: false;
+            referencedRelation: 'plan';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      create_business: {
+        Args: {
+          p_address?: string;
+          p_cancellation_enabled?: boolean;
+          p_contact_phone?: string;
+          p_description?: string;
+          p_name: string;
+          p_slug: string;
+        };
+        Returns: string;
+      };
+      get_public_business: {
+        Args: { p_slug: string };
+        Returns: {
+          address: string;
+          contact_phone: string;
+          description: string;
+          logo_path: string;
+          name: string;
+        }[];
+      };
       is_business_member: { Args: { p_business_id: string }; Returns: boolean };
       is_business_staff: { Args: { p_business_id: string }; Returns: boolean };
+      is_slug_available: { Args: { p_slug: string }; Returns: boolean };
       my_role: { Args: Record<PropertyKey, never>; Returns: string };
     };
     Enums: {
@@ -452,6 +563,7 @@ export type Database = {
         | 'expiration';
       membership_status: 'active' | 'blocked';
       session_status: 'scheduled' | 'cancelled';
+      subscription_status: 'active' | 'cancelled';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -574,6 +686,7 @@ export const Constants = {
       ],
       membership_status: ['active', 'blocked'],
       session_status: ['scheduled', 'cancelled'],
+      subscription_status: ['active', 'cancelled'],
     },
   },
 } as const;
