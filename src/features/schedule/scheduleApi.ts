@@ -131,12 +131,15 @@ export async function loadUpcomingSessions(
   client: TypedSupabaseClient,
   businessId: string,
   now: Date = new Date(),
+  lookbackHours = 0,
 ): Promise<UpcomingSession[]> {
+  // The lookback keeps classes that already started listed, so attendance can be marked.
+  const since = new Date(now.getTime() - lookbackHours * 3_600_000);
   const { data, error } = await client
     .from('class_session')
     .select('id, title, starts_at, ends_at, capacity, status')
     .eq('business_id', businessId)
-    .gt('starts_at', now.toISOString())
+    .gt('starts_at', since.toISOString())
     .order('starts_at', { ascending: true })
     .limit(30);
   throwIfError(error);

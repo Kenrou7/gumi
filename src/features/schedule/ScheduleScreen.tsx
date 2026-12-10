@@ -26,6 +26,9 @@ import { SlotForm } from './SlotForm';
 import { SlotRow } from './SlotRow';
 import { groupByWeekday, type Slot } from './scheduleLogic';
 
+/** Classes that started up to this long ago stay listed (to mark attendance). */
+const RECENT_LOOKBACK_HOURS = 12;
+
 type Loaded = {
   businessId: string;
   instructorId: string;
@@ -44,7 +47,7 @@ async function loadAll(userId: string): Promise<Loaded | null> {
     loadMyInstructorId(client, business.id, userId),
     loadDefaultCapacity(client, business.id),
     loadSlots(client, business.id),
-    loadUpcomingSessions(client, business.id),
+    loadUpcomingSessions(client, business.id, new Date(), RECENT_LOOKBACK_HOURS),
   ]);
   return { businessId: business.id, instructorId, defaultCapacity, slots, sessions };
 }
@@ -179,6 +182,7 @@ export function ScheduleScreen() {
                   <SessionRow
                     key={session.id}
                     session={session}
+                    businessId={data.businessId}
                     onCancelled={(bookings) =>
                       afterChange(
                         bookings > 0

@@ -1,0 +1,182 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { getSupabase } from '@/lib/supabase/client';
+import { Button } from '@/ui/Button';
+import { TextField } from '@/ui/TextField';
+import { useToast } from '@/ui/toast/ToastProvider';
+
+import {
+  addOverCapacity,
+  loadRoster,
+  loadStudents,
+  markAttendance,
+  type RosterEntry,
+  type StudentOverview,
+} from './teacherApi';
+import { creditsLabel, describeTeacherError } from './teacherLogic';
+
+const STATUS_TEXT: Record<RosterEntry['status'], string> = {
+  pending: 'Pendiente de pack',
+  confirmed: 'Reservado',
+  attended: 'Presente',
+  no_show: 'Ausente',
+};
+
+type Props = {
+  sessionId: string;
+  businessId: string;
+  /** Attendance can only be marked once the class has started. */
+  started: boolean;
+  /** Adding someone is for classes that haven't ended. */
+  open: boolean;
+};
+
+/** Who is coming to one class: mark present/absent and add people above the capacity. */
+export function RosterPanel({ sessionId, businessId, started, open }: Props) {
+  const showToast = useToast();
+  const [roster, setRoster] = useState<RosterEntry[] | null>(null);
+  const [students, setStudents] = useState<StudentOverview[] | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [search, setSearch] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const reload = useCallback(async () => {
+    try {
+      setRoster(await loadRoster(getSupabase(), sessionId));
+    } catch (error) {
+      console.error('No se pudo cargar la lista de la clase', error);
+      showToast('No pudimos cargar quién viene.', 'error');
+    }
+  }, [sessionId, showToast]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
+    void reload();
+  }, [reload]);
+
+  async function act(action: () => Promise<void>, message?: string) {
+    setBusy(true);
+    try {
+      await action();
+      if (message) showToast(message, 'success');
+      await reload();
+    } catch (error) {
+      console.error('No se pudo actualizar la clase', error);
+      showToast(describeTeacherError(error), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function startAdding() {
+    setAdding(true);
+    try {
+      setStudents(await loadStudents(getSupabase(), businessId));
+    } catch (error) {
+      console.error('No se pudo cargar los alumnos', error);
+      showToast('No pudimos cargar tus alumnos.', 'error');
+      setAdding(false);
+    }
+  }
+
+  const booked = new Set((roster ?? []).map((entry) => entry.userId));
+  const needle = search.trim().toLowerCase();
+  const candidates = (students ?? []).filter(
+    (student) =>
+      !student.blocked &&
+      !booked.has(student.userId) &&
+      student.fullName.toLowerCase().includes(needle),
+  );
+
+  return (
+    <View className="gap-3 self-stretch rounded-card bg-sunken p-4">
+      {roster === null ? (
+        <Text className="font-body text-small text-inkSoft">Cargando…</Text>
+      ) : roster.length === 0 ? (
+        <Text className="font-body text-small text-inkSoft">Todavía no hay nadie anotado.</Text>
+      ) : (
+        roster.map((entry) => (
+          <View key={entry.bookingId} className="gap-2">
+            <Text className="font-bodyStrong text-body text-ink">
+              {entry.fullName} · <Text className="text-inkSoft">{STATUS_TEXT[entry.status]}</Text>
+            </Text>
+            {started && entry.status !== 'pending' ? (
+              <View className="flex-row gap-2">
+                <Button
+                  label="Presente"
+                  variant={entry.status === 'attended' ? 'primary' : 'secondary'}
+                  disabled={busy}
+                  onPress={() =>
+                    void act(() => markAttendance(getSupabase(), entry.bookingId, true))
+                  }
+                />
+                <Button
+                  label="Ausente"
+                  variant={entry.status === 'no_show' ? 'primary' : 'secondary'}
+                  disabled={busy}
+                  onPress={() =>
+                    void act(() => markAttendance(getSupabase(), entry.bookingId, false))
+                  }
+                />
+              </View>
+            ) : null}
+          </View>
+        ))
+      )}
+
+      {open && !adding ? (
+        <Button
+          label="Anotar a un alumno"
+          variant="ghost"
+          onPress={() => void startAdding()}
+          accessibilityHint="Funciona aunque la clase esté llena"
+        />
+      ) : null}
+      {adding ? (
+        <View className="gap-2">
+          <TextField label="Buscar alumno" value={search} onChangeText={setSearch} />
+          {students === null ? (
+            <Text className="font-body text-small text-inkSoft">Cargando…</Text>
+          ) : candidates.length === 0 ? (
+            <Text className="font-body text-small text-inkSoft">No hay alumnos para anotar.</Text>
+          ) : (
+            candidates.slice(0, 8).map((student) => (
+              <View key={student.userId} className="gap-1">
+                <Text className="font-bodyStrong text-body text-ink">
+                  {student.fullName} · {creditsLabel(student.credits)}
+                </Text>
+                <View className="flex-row gap-2">
+                  {student.credits > 0 ? (
+                    <Button
+                      label="Anotar (descuenta 1)"
+                      disabled={busy}
+                      onPress={() =>
+                        void act(
+                          () => addOverCapacity(getSupabase(), sessionId, student.userId, true),
+                          `Anotamos a ${student.fullName}.`,
+                        )
+                      }
+                    />
+                  ) : null}
+                  <Button
+                    label="Anotar sin cobrar"
+                    variant="secondary"
+                    disabled={busy}
+                    onPress={() =>
+                      void act(
+                        () => addOverCapacity(getSupabase(), sessionId, student.userId, false),
+                        `Anotamos a ${student.fullName}.`,
+                      )
+                    }
+                  />
+                </View>
+              </View>
+            ))
+          )}
+          <Button label="Cerrar" variant="ghost" onPress={() => setAdding(false)} />
+        </View>
+      ) : null}
+    </View>
+  );
+}

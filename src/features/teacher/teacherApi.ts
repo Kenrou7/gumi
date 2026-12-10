@@ -1,0 +1,143 @@
+import type { TypedSupabaseClient } from '@/lib/supabase/client';
+
+import type { AdjustmentInput, PackInput } from './teacherLogic';
+
+function throwIfError(error: { message: string } | null): void {
+  if (error) throw new Error(error.message);
+}
+
+export type PendingRequest = {
+  bookingId: string;
+  userId: string;
+  fullName: string;
+  sessionTitle: string;
+  startsAt: string;
+};
+
+export type StudentOverview = {
+  userId: string;
+  fullName: string;
+  blocked: boolean;
+  credits: number;
+  nextExpiry: string | null;
+};
+
+export type RosterEntry = {
+  bookingId: string;
+  userId: string;
+  fullName: string;
+  status: 'pending' | 'confirmed' | 'attended' | 'no_show';
+};
+
+export async function loadPendingRequests(
+  client: TypedSupabaseClient,
+  businessId: string,
+): Promise<PendingRequest[]> {
+  const { data, error } = await client.rpc('get_pending_requests', { p_business_id: businessId });
+  throwIfError(error);
+  return (data ?? []).map((row) => ({
+    bookingId: row.booking_id,
+    userId: row.user_id,
+    fullName: row.full_name,
+    sessionTitle: row.session_title,
+    startsAt: row.starts_at,
+  }));
+}
+
+export async function approveRequest(
+  client: TypedSupabaseClient,
+  bookingId: string,
+  pack: PackInput,
+): Promise<void> {
+  const { error } = await client.rpc('approve_pending_booking', {
+    p_booking_id: bookingId,
+    p_quantity: pack.quantity,
+    p_days: pack.days,
+  });
+  throwIfError(error);
+}
+
+export async function rejectRequest(client: TypedSupabaseClient, bookingId: string): Promise<void> {
+  const { error } = await client.rpc('reject_pending_booking', { p_booking_id: bookingId });
+  throwIfError(error);
+}
+
+export async function loadStudents(
+  client: TypedSupabaseClient,
+  businessId: string,
+): Promise<StudentOverview[]> {
+  const { data, error } = await client.rpc('get_students_overview', { p_business_id: businessId });
+  throwIfError(error);
+  return (data ?? []).map((row) => ({
+    userId: row.user_id,
+    fullName: row.full_name,
+    blocked: row.status === 'blocked',
+    credits: row.credits,
+    nextExpiry: row.next_expiry,
+  }));
+}
+
+/** Positive adds a pack that lasts `days`; negative takes from the packs expiring first. */
+export async function adjustCredits(
+  client: TypedSupabaseClient,
+  businessId: string,
+  userId: string,
+  adjustment: AdjustmentInput,
+  days: number,
+): Promise<void> {
+  const { error } = await client.rpc('adjust_credits', {
+    p_business_id: businessId,
+    p_user_id: userId,
+    p_delta: adjustment.delta,
+    p_note: adjustment.note,
+    p_days: days,
+  });
+  throwIfError(error);
+}
+
+export async function loadRoster(
+  client: TypedSupabaseClient,
+  sessionId: string,
+): Promise<RosterEntry[]> {
+  const { data, error } = await client.rpc('get_session_roster', { p_session_id: sessionId });
+  throwIfError(error);
+  return (data ?? []).flatMap((row) =>
+    row.status === 'cancelled'
+      ? []
+      : [
+          {
+            bookingId: row.booking_id,
+            userId: row.user_id,
+            fullName: row.full_name,
+            status: row.status,
+          },
+        ],
+  );
+}
+
+export async function markAttendance(
+  client: TypedSupabaseClient,
+  bookingId: string,
+  attended: boolean,
+): Promise<void> {
+  const { error } = await client.rpc('mark_attendance', {
+    p_booking_id: bookingId,
+    p_attended: attended,
+  });
+  throwIfError(error);
+}
+
+/** Books someone even if the class is full. `charge` takes 1 credit; otherwise it's a courtesy. */
+export async function addOverCapacity(
+  client: TypedSupabaseClient,
+  sessionId: string,
+  userId: string,
+  charge: boolean,
+): Promise<void> {
+  const { error } = await client.rpc('add_over_capacity', {
+    p_session_id: sessionId,
+    p_user_id: userId,
+    p_charge: charge,
+  });
+  throwIfError(error);
+}

@@ -1,0 +1,91 @@
+import type { TypedSupabaseClient } from '@/lib/supabase/client';
+
+import {
+  addOverCapacity,
+  adjustCredits,
+  approveRequest,
+  loadPendingRequests,
+  loadRoster,
+  loadStudents,
+} from './teacherApi';
+
+function fakeClient(result: { data?: unknown; error?: { message: string } | null }) {
+  const rpc = jest.fn().mockResolvedValue({ error: null, ...result });
+  return { client: { rpc } as unknown as TypedSupabaseClient, rpc };
+}
+
+describe('teacherApi', () => {
+  it('maps pending requests', async () => {
+    const { client, rpc } = fakeClient({
+      data: [
+        {
+          booking_id: 'b1',
+          user_id: 'u1',
+          full_name: 'Ana',
+          session_id: 's1',
+          session_title: 'Yoga',
+          starts_at: '2026-12-14T21:00:00Z',
+          requested_at: '2026-12-13T10:00:00Z',
+        },
+      ],
+    });
+    const requests = await loadPendingRequests(client, 'biz');
+    expect(rpc).toHaveBeenCalledWith('get_pending_requests', { p_business_id: 'biz' });
+    expect(requests).toEqual([
+      {
+        bookingId: 'b1',
+        userId: 'u1',
+        fullName: 'Ana',
+        sessionTitle: 'Yoga',
+        startsAt: '2026-12-14T21:00:00Z',
+      },
+    ]);
+  });
+
+  it('sends the pack when approving', async () => {
+    const { client, rpc } = fakeClient({});
+    await approveRequest(client, 'b1', { quantity: 8, days: 15 });
+    expect(rpc).toHaveBeenCalledWith('approve_pending_booking', {
+      p_booking_id: 'b1',
+      p_quantity: 8,
+      p_days: 15,
+    });
+  });
+
+  it('flags blocked students and keeps a null expiry', async () => {
+    const { client } = fakeClient({
+      data: [{ user_id: 'u1', full_name: 'Ana', status: 'blocked', credits: 0, next_expiry: null }],
+    });
+    expect(await loadStudents(client, 'biz')).toEqual([
+      { userId: 'u1', fullName: 'Ana', blocked: true, credits: 0, nextExpiry: null },
+    ]);
+  });
+
+  it('sends the signed delta and reason', async () => {
+    const { client, rpc } = fakeClient({});
+    await adjustCredits(client, 'biz', 'u1', { delta: -2, note: 'Faltó' }, 30);
+    expect(rpc).toHaveBeenCalledWith('adjust_credits', {
+      p_business_id: 'biz',
+      p_user_id: 'u1',
+      p_delta: -2,
+      p_note: 'Faltó',
+      p_days: 30,
+    });
+  });
+
+  it('skips cancelled rows in the roster', async () => {
+    const { client } = fakeClient({
+      data: [
+        { booking_id: 'b1', user_id: 'u1', full_name: 'Ana', status: 'confirmed' },
+        { booking_id: 'b2', user_id: 'u2', full_name: 'Beto', status: 'cancelled' },
+      ],
+    });
+    const roster = await loadRoster(client, 's1');
+    expect(roster.map((entry) => entry.bookingId)).toEqual(['b1']);
+  });
+
+  it('throws the database error message so the UI can map it', async () => {
+    const { client } = fakeClient({ error: { message: 'no_credits' } });
+    await expect(addOverCapacity(client, 's1', 'u1', true)).rejects.toThrow('no_credits');
+  });
+});
