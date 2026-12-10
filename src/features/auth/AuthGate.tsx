@@ -4,7 +4,13 @@ import { useEffect, useRef } from 'react';
 import { colors } from '@/design/tokens';
 import { takePendingBusiness } from '@/features/publicBusiness/pendingBusiness';
 
-import { canCreateBusiness, canEnterArea, destinationFor, homePathFor } from './accessState';
+import {
+  canCreateBusiness,
+  canEnterArea,
+  destinationFor,
+  homePathFor,
+  isPublicRoute,
+} from './accessState';
 import { useAuth } from './AuthProvider';
 
 /**
@@ -16,9 +22,9 @@ export function AuthGate() {
   const { access } = useAuth();
   const router = useRouter();
   const home = homePathFor(access);
-  // Business links (/<slug>) are public: opening one must not bounce you to your home. Read
-  // through a ref so that leaving the page later doesn't re-trigger the redirect below.
-  const onPublicPage = useSegments()[0] === '[slug]';
+  // Business links (/<slug>) and Explorar are public: opening one must not bounce you to your
+  // home. Read through a ref so that leaving the page later doesn't re-trigger the redirect below.
+  const onPublicPage = isPublicRoute(useSegments()[0]);
   const onPublicPageRef = useRef(onPublicPage);
   useEffect(() => {
     onPublicPageRef.current = onPublicPage;

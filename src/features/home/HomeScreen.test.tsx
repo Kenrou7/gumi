@@ -31,6 +31,7 @@ describe('HomeScreen', () => {
   it.each([
     ['Términos y condiciones', '/terminos'],
     ['Política de privacidad', '/privacidad'],
+    ['Explorá comercios', '/explorar'],
   ])('links to "%s"', async (label, path) => {
     await render(<HomeScreen />);
 

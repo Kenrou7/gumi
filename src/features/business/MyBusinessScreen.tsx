@@ -12,7 +12,12 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { loadMyBusiness, updateBusiness, type Business } from './businessApi';
-import { CancellationField, ContactFields, NameField } from './BusinessFields';
+import {
+  CancellationField,
+  ContactFields,
+  ExploreVisibilityField,
+  NameField,
+} from './BusinessFields';
 import { validateBusinessProfile, type BusinessProfileErrors } from './validation';
 
 /** "Mi comercio": edit the profile and the cancellation rule. The public link stays fixed. */
@@ -89,6 +94,10 @@ export function MyBusinessScreen() {
           <CancellationField
             enabled={business.cancellationEnabled}
             onChange={(cancellationEnabled) => setBusiness({ ...business, cancellationEnabled })}
+          />
+          <ExploreVisibilityField
+            listed={business.listedInExplore}
+            onChange={(listedInExplore) => setBusiness({ ...business, listedInExplore })}
           />
           <Button label="Guardar" block loading={busy} onPress={() => void save()} />
         </Card>

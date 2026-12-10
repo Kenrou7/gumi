@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { BusinessSchedule } from '@/features/publicBusiness/PublicBusinessScreen';
@@ -9,6 +10,7 @@ type Found = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; slug
 
 /** Clases tab: the schedule of the shop the student belongs to. */
 export default function StudentClassesRoute() {
+  const router = useRouter();
   const [found, setFound] = useState<Found>({ state: 'loading' });
 
   useEffect(() => {
@@ -30,7 +32,12 @@ export default function StudentClassesRoute() {
       emptyBody={
         failed
           ? 'Revisá tu conexión y volvé a entrar.'
-          : 'Escaneá el QR o abrí el link que te pasó tu profe para sumarte y ver los horarios.'
+          : 'Buscá un comercio cerca tuyo, o abrí el link o QR que te pasó tu profe.'
+      }
+      emptyAction={
+        failed
+          ? undefined
+          : { label: 'Encontrá dónde entrenar', onPress: () => router.push('/alumno/explorar') }
       }
     />
   );

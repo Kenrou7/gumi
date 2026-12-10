@@ -1,0 +1,34 @@
+import type { TypedSupabaseClient } from '@/lib/supabase/client';
+
+/** One shop in Explorar: only what the business made public. */
+export type ExploreBusiness = {
+  slug: string;
+  name: string;
+  description: string;
+  address: string;
+  /** Classes in the next 7 days. */
+  upcomingClasses: number;
+};
+
+export const EXPLORE_PAGE_SIZE = 20;
+
+/** A page of listed, active shops matching the free-text query (name or address). */
+export async function listPublicBusinesses(
+  client: TypedSupabaseClient,
+  query: string,
+  offset: number,
+): Promise<ExploreBusiness[]> {
+  const { data, error } = await client.rpc('list_public_businesses', {
+    p_query: query.trim(),
+    p_limit: EXPLORE_PAGE_SIZE,
+    p_offset: offset,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => ({
+    slug: row.slug,
+    name: row.name,
+    description: row.description ?? '',
+    address: row.address ?? '',
+    upcomingClasses: row.upcoming_classes,
+  }));
+}

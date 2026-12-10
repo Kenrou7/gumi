@@ -29,6 +29,9 @@ export function HomeScreen() {
         <View className="w-full max-w-[320px]">
           <Button label="Ingresar" block onPress={() => router.push('/ingresar')} />
         </View>
+        <Text className="text-center font-body text-body text-ink">
+          ¿Buscás clases? <TextLink label="Explorá comercios" href="/explorar" />
+        </Text>
         <View className="flex-row flex-wrap justify-center gap-5">
           <TextLink label="Términos y condiciones" href="/terminos" />
           <TextLink label="Política de privacidad" href="/privacidad" />

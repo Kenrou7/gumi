@@ -68,18 +68,58 @@ type CancellationFieldProps = { enabled: boolean; onChange: (enabled: boolean) =
 /** Free plan: cancelling is either allowed up to 24h before (refunding the credit) or not. */
 export function CancellationField({ enabled, onChange }: CancellationFieldProps) {
   return (
+    <SwitchRow
+      title="Permitir cancelar con 24 h"
+      detail={
+        enabled
+          ? 'Quien cancele hasta 24 h antes recupera su crédito.'
+          : 'Las reservas no se pueden cancelar.'
+      }
+      accessibilityLabel="Permitir cancelar con 24 horas de anticipación"
+      value={enabled}
+      onChange={onChange}
+    />
+  );
+}
+
+type ExploreFieldProps = { listed: boolean; onChange: (listed: boolean) => void };
+
+/** Whether the shop shows up in Explorar. Its link and QR keep working either way. */
+export function ExploreVisibilityField({ listed, onChange }: ExploreFieldProps) {
+  return (
+    <SwitchRow
+      title="Aparecer en Explorar"
+      detail={
+        listed
+          ? 'Cualquiera puede encontrar tu comercio y reservar.'
+          : 'Solo te encuentran con tu link o QR.'
+      }
+      accessibilityLabel="Aparecer en Explorar"
+      value={listed}
+      onChange={onChange}
+    />
+  );
+}
+
+type SwitchRowProps = {
+  title: string;
+  /** Spells out the current state, so the switch color is never the only cue. */
+  detail: string;
+  accessibilityLabel: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+};
+
+function SwitchRow({ title, detail, accessibilityLabel, value, onChange }: SwitchRowProps) {
+  return (
     <View className="flex-row items-center justify-between gap-4 self-stretch">
       <View className="shrink gap-1">
-        <Text className="font-bodyStrong text-body text-ink">Permitir cancelar con 24 h</Text>
-        <Text className="font-body text-caption text-inkSoft">
-          {enabled
-            ? 'Quien cancele hasta 24 h antes recupera su crédito.'
-            : 'Las reservas no se pueden cancelar.'}
-        </Text>
+        <Text className="font-bodyStrong text-body text-ink">{title}</Text>
+        <Text className="font-body text-caption text-inkSoft">{detail}</Text>
       </View>
       <Switch
-        accessibilityLabel="Permitir cancelar con 24 horas de anticipación"
-        value={enabled}
+        accessibilityLabel={accessibilityLabel}
+        value={value}
         onValueChange={onChange}
         trackColor={{ true: colors.raspberry }}
       />

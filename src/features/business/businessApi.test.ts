@@ -78,6 +78,7 @@ describe('loadMyBusiness', () => {
         description: 'Yoga',
         cancellation_enabled: false,
         cancellation_hours: 24,
+        listed_in_explore: false,
       },
     });
     await expect(loadMyBusiness(client, 'u1')).resolves.toEqual({
@@ -89,6 +90,7 @@ describe('loadMyBusiness', () => {
       description: 'Yoga',
       cancellationEnabled: false,
       cancellationHours: 24,
+      listedInExplore: false,
     });
   });
 });
@@ -96,7 +98,12 @@ describe('loadMyBusiness', () => {
 describe('updateBusiness', () => {
   it('trims values and stores empty optionals as null', async () => {
     const { client, calls } = fakeClient({});
-    await updateBusiness(client, 'b1', { ...input, name: '  Nuevo ', description: '  ' });
+    await updateBusiness(client, 'b1', {
+      ...input,
+      name: '  Nuevo ',
+      description: '  ',
+      listedInExplore: false,
+    });
     const update = calls.find((call) => call.fn === 'update');
     expect(update?.args[0]).toEqual({
       name: 'Nuevo',
@@ -104,6 +111,7 @@ describe('updateBusiness', () => {
       contact_phone: '+54 11 5555-1234',
       description: null,
       cancellation_enabled: true,
+      listed_in_explore: false,
     });
   });
 });

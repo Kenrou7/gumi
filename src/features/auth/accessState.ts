@@ -28,6 +28,13 @@ export function destinationFor(state: AccessState, home: Href, pendingSlug: stri
   return home;
 }
 
+/** Top-level routes anyone can open (business links, Explorar): never bounce them home. */
+const PUBLIC_SEGMENTS = new Set(['[slug]', 'explorar']);
+
+export function isPublicRoute(firstSegment: string | undefined): boolean {
+  return firstSegment !== undefined && PUBLIC_SEGMENTS.has(firstSegment);
+}
+
 /** Only a signed-in person who isn't a teacher yet can open the business creation flow. */
 export function canCreateBusiness(state: AccessState): boolean {
   return state.status === 'ready' && state.role === 'alumno';

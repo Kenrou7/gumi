@@ -3,7 +3,9 @@ import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import type { BusinessProfileInput } from './validation';
 
 export type BusinessSettings = BusinessProfileInput & { cancellationEnabled: boolean };
-export type Business = BusinessSettings & {
+/** What the owner edits in Mi comercio (new shops are listed in Explorar by default). */
+export type EditableBusiness = BusinessSettings & { listedInExplore: boolean };
+export type Business = EditableBusiness & {
   id: string;
   slug: string;
   cancellationHours: number;
@@ -46,7 +48,7 @@ export async function loadMyBusiness(
   const { data, error } = await client
     .from('business')
     .select(
-      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours',
+      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours, listed_in_explore',
     )
     .eq('owner_id', userId)
     .maybeSingle();
@@ -61,13 +63,14 @@ export async function loadMyBusiness(
     description: data.description ?? '',
     cancellationEnabled: data.cancellation_enabled,
     cancellationHours: data.cancellation_hours,
+    listedInExplore: data.listed_in_explore,
   };
 }
 
 export async function updateBusiness(
   client: TypedSupabaseClient,
   id: string,
-  input: BusinessSettings,
+  input: EditableBusiness,
 ): Promise<void> {
   const { error } = await client
     .from('business')
@@ -77,6 +80,7 @@ export async function updateBusiness(
       contact_phone: input.contactPhone.trim() || null,
       description: input.description.trim() || null,
       cancellation_enabled: input.cancellationEnabled,
+      listed_in_explore: input.listedInExplore,
     })
     .eq('id', id);
   throwIfError(error);

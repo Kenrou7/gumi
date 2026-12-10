@@ -3,8 +3,21 @@ import {
   canEnterArea,
   destinationFor,
   homePathFor,
+  isPublicRoute,
   type AccessState,
 } from './accessState';
+
+describe('isPublicRoute', () => {
+  it('lets anyone stay on business links and Explorar', () => {
+    expect(isPublicRoute('[slug]')).toBe(true);
+    expect(isPublicRoute('explorar')).toBe(true);
+  });
+
+  it('guards the rest', () => {
+    expect(isPublicRoute('alumno')).toBe(false);
+    expect(isPublicRoute(undefined)).toBe(false);
+  });
+});
 
 const student: AccessState = { status: 'ready', role: 'alumno' };
 const teacher: AccessState = { status: 'ready', role: 'profe' };

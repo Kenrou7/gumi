@@ -13,6 +13,8 @@ type SectionPlaceholderProps = {
   flavor?: ColorToken;
   /** Optional trailing header action (e.g. sign out). */
   action?: ReactNode;
+  /** Next step offered by the empty state. */
+  emptyAction?: { label: string; onPress: () => void };
 };
 
 /** Temporary content for navigation sections whose feature cards are not built yet. */
@@ -23,11 +25,12 @@ export function SectionPlaceholder({
   emptyBody,
   flavor,
   action,
+  emptyAction,
 }: SectionPlaceholderProps) {
   return (
     <Screen>
       <ScreenHeader title={title} subtitle={subtitle} action={action} />
-      <EmptyState title={emptyTitle} body={emptyBody} flavor={flavor} />
+      <EmptyState title={emptyTitle} body={emptyBody} flavor={flavor} action={emptyAction} />
     </Screen>
   );
 }
