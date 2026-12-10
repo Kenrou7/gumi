@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -14,7 +14,10 @@ import { useToast } from '@/ui/toast/ToastProvider';
 import { bookActionFor } from './bookAction';
 import { rememberPendingBusiness } from './pendingBusiness';
 import {
+  bookingErrorMessage,
+  bookSession,
   joinBusiness,
+  loadMyCredits,
   loadPublicBusiness,
   loadPublicSchedule,
   type PublicBusiness,
@@ -26,7 +29,13 @@ type Loaded =
   | { state: 'loading' }
   | { state: 'failed' }
   | { state: 'missing' }
-  | { state: 'ready'; business: PublicBusiness; sessions: PublicSession[] };
+  | {
+      state: 'ready';
+      business: PublicBusiness;
+      sessions: PublicSession[];
+      /** Valid credits of the signed-in student; null when not signed in as a student. */
+      credits: number | null;
+    };
 
 function joinErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
@@ -45,17 +54,20 @@ export function PublicBusinessScreen() {
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // A ref, not state: two taps in the same frame must not both start a booking.
+  const booking = useRef(false);
   // A person signing in or out changes what "booked by me" means: reload with the new session.
   const identity = access.status;
 
   const fetchPage = useCallback(async (): Promise<Loaded> => {
     const client = getSupabase();
-    const [business, sessions] = await Promise.all([
+    const [business, sessions, credits] = await Promise.all([
       loadPublicBusiness(client, slug),
       loadPublicSchedule(client, slug),
+      identity === 'ready' ? loadMyCredits(client, slug) : Promise.resolve(null),
     ]);
-    return business ? { state: 'ready', business, sessions } : { state: 'missing' };
-  }, [slug]);
+    return business ? { state: 'ready', business, sessions, credits } : { state: 'missing' };
+  }, [slug, identity]);
 
   useEffect(() => {
     if (identity === 'loading') return;
@@ -82,16 +94,41 @@ export function PublicBusinessScreen() {
       router.push(action === 'login' ? '/ingresar' : '/bienvenida');
       return;
     }
+    if (booking.current) return;
+    booking.current = true;
     setBookingId(session.id);
     try {
-      await joinBusiness(getSupabase(), slug);
-      showToast('Ya sos parte de este comercio. Reservar llega muy pronto.', 'success');
-      setLoaded(await fetchPage());
+      await reserve(session);
+    } finally {
+      // The list may be stale after an error (e.g. the class just filled up): refresh quietly.
+      await fetchPage()
+        .then(setLoaded)
+        .catch((error: unknown) => console.error('No se pudo refrescar', error));
+      booking.current = false;
+      setBookingId(null);
+    }
+  }
+
+  async function reserve(session: PublicSession) {
+    const client = getSupabase();
+    try {
+      await joinBusiness(client, slug);
     } catch (error) {
       console.error('No se pudo sumar al comercio', error);
       showToast(joinErrorMessage(error), 'error');
-    } finally {
-      setBookingId(null);
+      return;
+    }
+    try {
+      const { status } = await bookSession(client, session.id);
+      showToast(
+        status === 'confirmed'
+          ? '¡Reservado! Te descontamos 1 crédito.'
+          : 'Lugar guardado. Tu profe tiene que cargarte un pack para confirmarlo.',
+        'success',
+      );
+    } catch (error) {
+      console.error('No se pudo reservar', error);
+      showToast(bookingErrorMessage(error), 'error');
     }
   }
 
@@ -139,6 +176,21 @@ export function PublicBusinessScreen() {
               {line}
             </Text>
           ))}
+        </Card>
+      ) : null}
+      {loaded.credits !== null ? (
+        <Card>
+          <Text
+            accessibilityLabel={`Tus créditos: ${loaded.credits}`}
+            className="font-bodyBold text-lead text-ink"
+          >
+            Tus créditos: {loaded.credits}
+          </Text>
+          <Text className="font-body text-caption text-inkSoft">
+            {loaded.credits > 0
+              ? 'Cada reserva descuenta 1.'
+              : 'Sin créditos tu reserva queda pendiente hasta que tu profe te cargue un pack.'}
+          </Text>
         </Card>
       ) : null}
       <Text accessibilityRole="header" className="font-heading text-title text-ink">

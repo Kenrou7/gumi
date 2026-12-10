@@ -27,6 +27,12 @@ export function SessionCard({ session, now, busy, onBook }: Props) {
         </View>
         <StatusChip status={status} />
       </View>
+      {status === 'pending' ? (
+        <Text className="font-body text-caption text-inkSoft">
+          Pendiente: tu profe tiene que cargarte un pack. Si no se resuelve, el lugar se libera 2 h
+          antes de la clase.
+        </Text>
+      ) : null}
       {canBook(status) ? (
         <View className="flex-row">
           <Button label="Reservar" loading={busy} onPress={onBook} />

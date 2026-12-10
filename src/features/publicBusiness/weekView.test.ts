@@ -18,7 +18,7 @@ function session(overrides: Partial<PublicSession> = {}): PublicSession {
     capacity: 10,
     spotsLeft: 4,
     cancelled: false,
-    bookedByMe: false,
+    myBooking: null,
     ...overrides,
   };
 }
@@ -34,10 +34,13 @@ describe('sessionStatus', () => {
     expect(sessionStatus(session({ startsAt: '2026-12-14T11:00:00Z' }), NOW)).toBe('past');
   });
   it('shows mine over full', () => {
-    expect(sessionStatus(session({ spotsLeft: 0, bookedByMe: true }), NOW)).toBe('confirmed');
+    expect(sessionStatus(session({ spotsLeft: 0, myBooking: 'confirmed' }), NOW)).toBe('confirmed');
+    expect(sessionStatus(session({ myBooking: 'pending' }), NOW)).toBe('pending');
   });
   it('shows cancelled over everything else', () => {
-    expect(sessionStatus(session({ cancelled: true, bookedByMe: true }), NOW)).toBe('cancelled');
+    expect(sessionStatus(session({ cancelled: true, myBooking: 'confirmed' }), NOW)).toBe(
+      'cancelled',
+    );
   });
 });
 

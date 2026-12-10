@@ -2,7 +2,15 @@ import { colors, type ColorToken } from '@/design/tokens';
 
 /** Booking and class-availability states shown to students and teachers. */
 export type BookingStatus =
-  'confirmed' | 'waitlist' | 'offered' | 'cancelled' | 'attended' | 'open' | 'full' | 'past';
+  | 'confirmed'
+  | 'pending'
+  | 'waitlist'
+  | 'offered'
+  | 'cancelled'
+  | 'attended'
+  | 'open'
+  | 'full'
+  | 'past';
 
 export type StatusAppearance = {
   label: string;
@@ -12,6 +20,7 @@ export type StatusAppearance = {
 
 export const STATUS_APPEARANCE: Record<BookingStatus, StatusAppearance> = {
   confirmed: { label: 'Reservado', text: 'mint', background: 'mintSoft' },
+  pending: { label: 'Pendiente', text: 'lemon', background: 'lemonSoft' },
   waitlist: { label: 'En lista de espera', text: 'lemon', background: 'lemonSoft' },
   offered: { label: 'Lugar disponible', text: 'raspberry', background: 'raspberrySoft' },
   cancelled: { label: 'Cancelado', text: 'inkSoft', background: 'neutralSoft' },

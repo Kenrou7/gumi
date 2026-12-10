@@ -609,6 +609,7 @@ export type Database = {
         Args: { p_business_id: string; p_weeks?: number };
         Returns: number;
       };
+      get_my_credits: { Args: { p_slug: string }; Returns: number };
       get_public_business: {
         Args: { p_slug: string };
         Returns: {
@@ -626,6 +627,7 @@ export type Database = {
           cancelled: boolean;
           capacity: number;
           ends_at: string;
+          my_booking_status: Database['public']['Enums']['booking_status'];
           session_id: string;
           spots_left: number;
           starts_at: string;

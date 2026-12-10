@@ -45,8 +45,50 @@ export async function loadPublicSchedule(
     capacity: row.capacity,
     spotsLeft: row.spots_left,
     cancelled: row.cancelled,
-    bookedByMe: row.booked_by_me,
+    myBooking:
+      row.my_booking_status === 'pending' || row.my_booking_status === 'confirmed'
+        ? row.my_booking_status
+        : null,
   }));
+}
+
+export type BookingResult = { status: 'pending' | 'confirmed' };
+
+/** Books a spot. Confirmed when the student had a credit, pending otherwise. */
+export async function bookSession(
+  client: TypedSupabaseClient,
+  sessionId: string,
+): Promise<BookingResult> {
+  const { data, error } = await client.rpc('book_session', { p_session_id: sessionId });
+  throwIfError(error);
+  const status = data?.[0]?.status;
+  if (status !== 'pending' && status !== 'confirmed') throw new Error('unexpected booking status');
+  return { status };
+}
+
+/** Credits still valid for the signed-in student in this business. */
+export async function loadMyCredits(client: TypedSupabaseClient, slug: string): Promise<number> {
+  const { data, error } = await client.rpc('get_my_credits', { p_slug: slug });
+  throwIfError(error);
+  return data ?? 0;
+}
+
+const BOOKING_ERRORS: Record<string, string> = {
+  session_full: 'La clase se llenó. Probá con otro horario.',
+  already_booked: 'Ya tenés un lugar en esta clase.',
+  session_past: 'Esa clase ya pasó.',
+  session_cancelled: 'Esa clase fue cancelada.',
+  session_not_found: 'No encontramos esa clase.',
+  not_a_member: 'Primero tenés que sumarte al comercio.',
+  no_credits_too_late:
+    'No tenés créditos y falta muy poco para la clase: tu profe no llega a cargártelos. Probá con una clase más adelante.',
+};
+
+/** Spanish message for a failed book_session call (RPC error codes arrive in the message). */
+export function bookingErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  const code = Object.keys(BOOKING_ERRORS).find((key) => message.includes(key));
+  return (code && BOOKING_ERRORS[code]) || 'No pudimos reservar. Probá de nuevo.';
 }
 
 /** Makes the signed-in person a student of the business (idempotent). */

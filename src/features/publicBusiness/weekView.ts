@@ -9,13 +9,14 @@ export type PublicSession = {
   capacity: number;
   spotsLeft: number;
   cancelled: boolean;
-  bookedByMe: boolean;
+  /** My live booking on this class, if any. */
+  myBooking: 'pending' | 'confirmed' | null;
 };
 
 /** What a person sees on a class, in priority order: cancelled, mine, past, full, open. */
 export function sessionStatus(session: PublicSession, now: Date): BookingStatus {
   if (session.cancelled) return 'cancelled';
-  if (session.bookedByMe) return 'confirmed';
+  if (session.myBooking) return session.myBooking;
   if (new Date(session.startsAt) <= now) return 'past';
   if (session.spotsLeft <= 0) return 'full';
   return 'open';

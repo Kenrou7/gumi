@@ -1,6 +1,13 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
-import { joinBusiness, loadPublicBusiness, loadPublicSchedule } from './publicApi';
+import {
+  bookingErrorMessage,
+  bookSession,
+  joinBusiness,
+  loadMyCredits,
+  loadPublicBusiness,
+  loadPublicSchedule,
+} from './publicApi';
 
 function clientWith(result: { data?: unknown; error?: { message: string } | null }) {
   const rpc = jest.fn().mockResolvedValue({ data: null, error: null, ...result });
@@ -45,6 +52,7 @@ describe('loadPublicSchedule', () => {
           spots_left: 3,
           cancelled: false,
           booked_by_me: true,
+          my_booking_status: 'pending',
         },
       ],
     });
@@ -57,7 +65,7 @@ describe('loadPublicSchedule', () => {
         capacity: 10,
         spotsLeft: 3,
         cancelled: false,
-        bookedByMe: true,
+        myBooking: 'pending',
       },
     ]);
   });
@@ -65,6 +73,45 @@ describe('loadPublicSchedule', () => {
   it('is empty when there is no data', async () => {
     const { client } = clientWith({ data: null });
     await expect(loadPublicSchedule(client, 'estudio')).resolves.toEqual([]);
+  });
+});
+
+describe('bookSession', () => {
+  it('returns the resulting status', async () => {
+    const { client, rpc } = clientWith({ data: [{ booking_id: 'b1', status: 'confirmed' }] });
+    await expect(bookSession(client, 's1')).resolves.toEqual({ status: 'confirmed' });
+    expect(rpc).toHaveBeenCalledWith('book_session', { p_session_id: 's1' });
+  });
+
+  it('rejects unexpected statuses and RPC errors', async () => {
+    const odd = clientWith({ data: [{ booking_id: 'b1', status: 'cancelled' }] });
+    await expect(bookSession(odd.client, 's1')).rejects.toThrow('unexpected');
+    const bad = clientWith({ error: { message: 'session_full' } });
+    await expect(bookSession(bad.client, 's1')).rejects.toThrow('session_full');
+  });
+});
+
+describe('loadMyCredits', () => {
+  it('returns the balance, 0 when empty', async () => {
+    expect(await loadMyCredits(clientWith({ data: 3 }).client, 'x')).toBe(3);
+    expect(await loadMyCredits(clientWith({ data: null }).client, 'x')).toBe(0);
+  });
+});
+
+describe('bookingErrorMessage', () => {
+  it.each([
+    ['session_full', /se llenó/],
+    ['already_booked', /Ya tenés/],
+    ['session_past', /ya pasó/],
+    ['session_cancelled', /cancelada/],
+    ['no_credits_too_late', /créditos/],
+  ])('explains %s', (code, expected) => {
+    expect(bookingErrorMessage(new Error(code))).toMatch(expected);
+  });
+
+  it('falls back to a generic message', () => {
+    expect(bookingErrorMessage(new Error('???'))).toMatch(/No pudimos reservar/);
+    expect(bookingErrorMessage('x')).toMatch(/No pudimos reservar/);
   });
 });
 
