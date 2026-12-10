@@ -585,6 +585,25 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_over_capacity: {
+        Args: { p_charge?: boolean; p_session_id: string; p_user_id: string };
+        Returns: string;
+      };
+      adjust_credits: {
+        Args: {
+          p_business_id: string;
+          p_days?: number;
+          p_delta: number;
+          p_note: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
+      approve_pending_booking: {
+        Args: { p_booking_id: string; p_days?: number; p_quantity: number };
+        Returns: undefined;
+      };
+      assert_staff: { Args: { p_business_id: string }; Returns: string };
       book_session: {
         Args: { p_session_id: string };
         Returns: {
@@ -610,6 +629,18 @@ export type Database = {
         Returns: number;
       };
       get_my_credits: { Args: { p_slug: string }; Returns: number };
+      get_pending_requests: {
+        Args: { p_business_id: string };
+        Returns: {
+          booking_id: string;
+          full_name: string;
+          requested_at: string;
+          session_id: string;
+          session_title: string;
+          starts_at: string;
+          user_id: string;
+        }[];
+      };
       get_public_business: {
         Args: { p_slug: string };
         Returns: {
@@ -634,12 +665,45 @@ export type Database = {
           title: string;
         }[];
       };
+      get_session_roster: {
+        Args: { p_session_id: string };
+        Returns: {
+          booking_id: string;
+          full_name: string;
+          status: Database['public']['Enums']['booking_status'];
+          user_id: string;
+        }[];
+      };
+      get_students_overview: {
+        Args: { p_business_id: string };
+        Returns: {
+          credits: number;
+          full_name: string;
+          next_expiry: string;
+          status: Database['public']['Enums']['membership_status'];
+          user_id: string;
+        }[];
+      };
+      grant_pack: {
+        Args: {
+          p_business_id: string;
+          p_by: string;
+          p_days: number;
+          p_note: string;
+          p_quantity: number;
+          p_reason: Database['public']['Enums']['ledger_reason'];
+          p_user_id: string;
+        };
+        Returns: string;
+      };
       is_business_member: { Args: { p_business_id: string }; Returns: boolean };
       is_business_staff: { Args: { p_business_id: string }; Returns: boolean };
       is_slug_available: { Args: { p_slug: string }; Returns: boolean };
       join_business: { Args: { p_slug: string }; Returns: string };
+      mark_attendance: { Args: { p_attended: boolean; p_booking_id: string }; Returns: undefined };
       my_role: { Args: Record<PropertyKey, never>; Returns: string };
       next_usable_pack: { Args: { p_business_id: string; p_user_id: string }; Returns: string };
+      reject_pending_booking: { Args: { p_booking_id: string }; Returns: undefined };
       release_stale_pending_bookings: { Args: Record<PropertyKey, never>; Returns: number };
     };
     Enums: {
