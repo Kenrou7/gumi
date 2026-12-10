@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { businessUrl } from '@/config/links';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
@@ -94,7 +95,11 @@ export function CreateBusinessScreen() {
             <NameField value={profile} onChange={setProfile} errors={errors} />
             <TextField
               label="Tu link"
-              hint={slugError ? undefined : `gumi.app/${slug || '…'} · lo comparten tus alumnos.`}
+              hint={
+                slugError
+                  ? undefined
+                  : `${businessUrl(slug || '…').replace(/^https?:\/\//, '')} · lo comparten tus alumnos.`
+              }
               value={slug}
               onChangeText={(text) => setTypedSlug(slugify(text))}
               error={slugError}
