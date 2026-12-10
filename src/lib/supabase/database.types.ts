@@ -611,6 +611,7 @@ export type Database = {
           status: Database['public']['Enums']['booking_status'];
         }[];
       };
+      cancel_booking: { Args: { p_booking_id: string }; Returns: undefined };
       cancel_class_session: { Args: { p_session_id: string }; Returns: number };
       create_business: {
         Args: {
@@ -627,6 +628,21 @@ export type Database = {
       generate_class_sessions: {
         Args: { p_business_id: string; p_weeks?: number };
         Returns: number;
+      };
+      get_my_bookings: {
+        Args: { p_slug: string };
+        Returns: {
+          booking_id: string;
+          business_address: string;
+          business_name: string;
+          cancel_deadline: string;
+          ends_at: string;
+          session_cancelled: boolean;
+          session_id: string;
+          starts_at: string;
+          status: Database['public']['Enums']['booking_status'];
+          title: string;
+        }[];
       };
       get_my_credits: { Args: { p_slug: string }; Returns: number };
       get_pending_requests: {
@@ -661,6 +677,18 @@ export type Database = {
           my_booking_status: Database['public']['Enums']['booking_status'];
           session_id: string;
           spots_left: number;
+          starts_at: string;
+          title: string;
+        }[];
+      };
+      get_session_history: {
+        Args: { p_business_id: string };
+        Returns: {
+          attended: number;
+          booked: number;
+          cancelled: boolean;
+          no_show: number;
+          session_id: string;
           starts_at: string;
           title: string;
         }[];
