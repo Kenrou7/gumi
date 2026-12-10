@@ -484,6 +484,62 @@ export type Database = {
         };
         Relationships: [];
       };
+      staff_notification: {
+        Row: {
+          booking_id: string | null;
+          business_id: string;
+          created_at: string;
+          id: string;
+          kind: Database['public']['Enums']['staff_notification_kind'];
+          read_at: string | null;
+          session_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          booking_id?: string | null;
+          business_id: string;
+          created_at?: string;
+          id?: string;
+          kind: Database['public']['Enums']['staff_notification_kind'];
+          read_at?: string | null;
+          session_id: string;
+          user_id: string;
+        };
+        Update: {
+          booking_id?: string | null;
+          business_id?: string;
+          created_at?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['staff_notification_kind'];
+          read_at?: string | null;
+          session_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'staff_notification_booking_id_business_id_fkey';
+            columns: ['booking_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'booking';
+            referencedColumns: ['id', 'business_id'];
+          },
+          {
+            foreignKeyName: 'staff_notification_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'staff_notification_session_id_business_id_fkey';
+            columns: ['session_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'class_session';
+            referencedColumns: ['id', 'business_id'];
+          },
+        ];
+      };
       subscription: {
         Row: {
           business_id: string;
@@ -529,6 +585,13 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      book_session: {
+        Args: { p_session_id: string };
+        Returns: {
+          booking_id: string;
+          status: Database['public']['Enums']['booking_status'];
+        }[];
+      };
       cancel_class_session: { Args: { p_session_id: string }; Returns: number };
       create_business: {
         Args: {
@@ -574,6 +637,8 @@ export type Database = {
       is_slug_available: { Args: { p_slug: string }; Returns: boolean };
       join_business: { Args: { p_slug: string }; Returns: string };
       my_role: { Args: Record<PropertyKey, never>; Returns: string };
+      next_usable_pack: { Args: { p_business_id: string; p_user_id: string }; Returns: string };
+      release_stale_pending_bookings: { Args: Record<PropertyKey, never>; Returns: number };
     };
     Enums: {
       booking_status: 'pending' | 'confirmed' | 'cancelled' | 'attended' | 'no_show';
@@ -586,6 +651,7 @@ export type Database = {
         | 'expiration';
       membership_status: 'active' | 'blocked';
       session_status: 'scheduled' | 'cancelled';
+      staff_notification_kind: 'pending_booking';
       subscription_status: 'active' | 'cancelled';
     };
     CompositeTypes: {
@@ -709,6 +775,7 @@ export const Constants = {
       ],
       membership_status: ['active', 'blocked'],
       session_status: ['scheduled', 'cancelled'],
+      staff_notification_kind: ['pending_booking'],
       subscription_status: ['active', 'cancelled'],
     },
   },

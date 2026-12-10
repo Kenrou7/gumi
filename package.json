@@ -16,7 +16,8 @@
     "db:types": "supabase gen types typescript --schema public > src/lib/supabase/database.types.ts && prettier --write src/lib/supabase/database.types.ts",
     "db:test": "supabase test db",
     "test": "jest",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm test -- --ci"
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test -- --ci",
+    "db:concurrency": "bash scripts/db-concurrency.sh"
   },
   "dependencies": {
     "@expo-google-fonts/baloo-2": "^0.4.2",
