@@ -85,6 +85,8 @@ jobs:
           done
       - run: npm ci
       - run: npm run build:web
+      - name: Rutas de Pages (links de cada comercio)
+        run: node scripts/pages-redirects.mjs dist
       - name: Crear el proyecto de Pages si no existe
         run: |
           if ! npx --yes wrangler@4 pages project list | grep -qw "$PAGES_PROJECT"; then

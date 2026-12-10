@@ -1,3 +1,0 @@
-# Cloudflare Pages: each business page (/<slug>) is served by the [slug] route.
-# Real files (ingresar.html, terminos.html, ...) win over this rule.
-/:slug  /[slug]  200
