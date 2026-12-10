@@ -1,7 +1,8 @@
 import { colors, type ColorToken } from '@/design/tokens';
 
-/** Booking states shown to students and teachers. */
-export type BookingStatus = 'confirmed' | 'waitlist' | 'offered' | 'cancelled' | 'attended';
+/** Booking and class-availability states shown to students and teachers. */
+export type BookingStatus =
+  'confirmed' | 'waitlist' | 'offered' | 'cancelled' | 'attended' | 'open' | 'full' | 'past';
 
 export type StatusAppearance = {
   label: string;
@@ -15,6 +16,9 @@ export const STATUS_APPEARANCE: Record<BookingStatus, StatusAppearance> = {
   offered: { label: 'Lugar disponible', text: 'raspberry', background: 'raspberrySoft' },
   cancelled: { label: 'Cancelado', text: 'inkSoft', background: 'neutralSoft' },
   attended: { label: 'Asistió', text: 'ink', background: 'sunken' },
+  open: { label: 'Hay lugar', text: 'mint', background: 'mintSoft' },
+  full: { label: 'Lleno', text: 'lemon', background: 'lemonSoft' },
+  past: { label: 'Pasada', text: 'inkSoft', background: 'neutralSoft' },
 };
 
 export function statusColors(status: BookingStatus): { text: string; background: string } {

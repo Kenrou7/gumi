@@ -556,9 +556,23 @@ export type Database = {
           name: string;
         }[];
       };
+      get_public_schedule: {
+        Args: { p_slug: string };
+        Returns: {
+          booked_by_me: boolean;
+          cancelled: boolean;
+          capacity: number;
+          ends_at: string;
+          session_id: string;
+          spots_left: number;
+          starts_at: string;
+          title: string;
+        }[];
+      };
       is_business_member: { Args: { p_business_id: string }; Returns: boolean };
       is_business_staff: { Args: { p_business_id: string }; Returns: boolean };
       is_slug_available: { Args: { p_slug: string }; Returns: boolean };
+      join_business: { Args: { p_slug: string }; Returns: string };
       my_role: { Args: Record<PropertyKey, never>; Returns: string };
     };
     Enums: {

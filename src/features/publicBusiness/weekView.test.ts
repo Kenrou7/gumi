@@ -1,0 +1,92 @@
+import {
+  canBook,
+  groupByDay,
+  sessionStatus,
+  spotsLabel,
+  timeRange,
+  type PublicSession,
+} from './weekView';
+
+const NOW = new Date('2026-12-14T12:00:00Z');
+
+function session(overrides: Partial<PublicSession> = {}): PublicSession {
+  return {
+    id: 's1',
+    title: 'Yoga',
+    startsAt: '2026-12-14T21:00:00Z', // 18:00 in Buenos Aires
+    endsAt: '2026-12-14T22:00:00Z',
+    capacity: 10,
+    spotsLeft: 4,
+    cancelled: false,
+    bookedByMe: false,
+    ...overrides,
+  };
+}
+
+describe('sessionStatus', () => {
+  it('is open when there is room and it has not started', () => {
+    expect(sessionStatus(session(), NOW)).toBe('open');
+  });
+  it('is full without spots', () => {
+    expect(sessionStatus(session({ spotsLeft: 0 }), NOW)).toBe('full');
+  });
+  it('is past once it started, even with spots left', () => {
+    expect(sessionStatus(session({ startsAt: '2026-12-14T11:00:00Z' }), NOW)).toBe('past');
+  });
+  it('shows mine over full', () => {
+    expect(sessionStatus(session({ spotsLeft: 0, bookedByMe: true }), NOW)).toBe('confirmed');
+  });
+  it('shows cancelled over everything else', () => {
+    expect(sessionStatus(session({ cancelled: true, bookedByMe: true }), NOW)).toBe('cancelled');
+  });
+});
+
+describe('canBook', () => {
+  it('only allows open classes', () => {
+    expect(canBook('open')).toBe(true);
+    for (const status of ['full', 'past', 'confirmed', 'cancelled'] as const) {
+      expect(canBook(status)).toBe(false);
+    }
+  });
+});
+
+describe('spotsLabel', () => {
+  it('pluralises', () => {
+    expect(spotsLabel(session({ spotsLeft: 0 }))).toBe('Sin lugares');
+    expect(spotsLabel(session({ spotsLeft: 1 }))).toBe('Queda 1 lugar');
+    expect(spotsLabel(session({ spotsLeft: 4 }))).toBe('Quedan 4 lugares');
+  });
+});
+
+describe('groupByDay', () => {
+  it('groups by Buenos Aires day and sorts by time', () => {
+    const late = session({
+      id: 'late',
+      startsAt: '2026-12-15T00:30:00Z',
+      endsAt: '2026-12-15T01:30:00Z',
+    });
+    const early = session({
+      id: 'early',
+      startsAt: '2026-12-14T13:00:00Z',
+      endsAt: '2026-12-14T14:00:00Z',
+    });
+    const nextDay = session({
+      id: 'next',
+      startsAt: '2026-12-15T21:00:00Z',
+      endsAt: '2026-12-15T22:00:00Z',
+    });
+    const groups = groupByDay([nextDay, late, early]);
+    // 00:30Z on the 15th is still the 14th, 21:30 in Buenos Aires.
+    expect(groups.map((g) => g.sessions.map((s) => s.id))).toEqual([['early', 'late'], ['next']]);
+    expect(groups[0]?.heading).toBe('Lunes 14 de diciembre');
+  });
+  it('returns nothing for no sessions', () => {
+    expect(groupByDay([])).toEqual([]);
+  });
+});
+
+describe('timeRange', () => {
+  it('formats in Buenos Aires time whatever the device zone', () => {
+    expect(timeRange(session())).toBe('18:00 – 19:00');
+  });
+});

@@ -22,6 +22,12 @@ export function homePathFor(state: AccessState): Href | null {
   }
 }
 
+/** Where to send someone who just got their account ready: back to the business link they came from, if any. */
+export function destinationFor(state: AccessState, home: Href, pendingSlug: string | null): Href {
+  if (state.status === 'ready' && pendingSlug) return `/${pendingSlug}` as Href;
+  return home;
+}
+
 /** Only a signed-in person who isn't a teacher yet can open the business creation flow. */
 export function canCreateBusiness(state: AccessState): boolean {
   return state.status === 'ready' && state.role === 'alumno';

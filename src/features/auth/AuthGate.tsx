@@ -1,9 +1,10 @@
-import { Stack, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { useEffect, useRef } from 'react';
 
 import { colors } from '@/design/tokens';
+import { takePendingBusiness } from '@/features/publicBusiness/pendingBusiness';
 
-import { canCreateBusiness, canEnterArea, homePathFor } from './accessState';
+import { canCreateBusiness, canEnterArea, destinationFor, homePathFor } from './accessState';
 import { useAuth } from './AuthProvider';
 
 /**
@@ -15,9 +16,27 @@ export function AuthGate() {
   const { access } = useAuth();
   const router = useRouter();
   const home = homePathFor(access);
+  // Business links (/<slug>) are public: opening one must not bounce you to your home. Read
+  // through a ref so that leaving the page later doesn't re-trigger the redirect below.
+  const onPublicPage = useSegments()[0] === '[slug]';
+  const onPublicPageRef = useRef(onPublicPage);
+  useEffect(() => {
+    onPublicPageRef.current = onPublicPage;
+  }, [onPublicPage]);
 
   useEffect(() => {
-    if (home !== null) router.replace(home);
+    if (home === null || onPublicPageRef.current) return;
+    let cancelled = false;
+    // Someone who came from a business link returns to it once their account is ready.
+    const pending = access.status === 'ready' ? takePendingBusiness() : Promise.resolve(null);
+    void pending.then((slug) => {
+      if (!cancelled) router.replace(destinationFor(access, home, slug));
+    });
+    return () => {
+      cancelled = true;
+    };
+    // `access` is read only through `home`'s transitions: re-running on every access object would loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [home, router]);
 
   // The session is still being restored: render nothing instead of flashing the login.

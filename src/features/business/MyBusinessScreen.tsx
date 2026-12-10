@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { getSupabase } from '@/lib/supabase/client';
+import { BusinessQrCard } from '@/features/publicBusiness/BusinessQrCard';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
@@ -89,12 +90,10 @@ export function MyBusinessScreen() {
             enabled={business.cancellationEnabled}
             onChange={(cancellationEnabled) => setBusiness({ ...business, cancellationEnabled })}
           />
-          <Text className="font-body text-caption text-inkSoft">
-            Tu link: gumi.app/{business.slug}
-          </Text>
           <Button label="Guardar" block loading={busy} onPress={() => void save()} />
         </Card>
       ) : null}
+      {business ? <BusinessQrCard slug={business.slug} /> : null}
     </Screen>
   );
 }

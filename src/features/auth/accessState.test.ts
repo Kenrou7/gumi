@@ -1,4 +1,10 @@
-import { canCreateBusiness, canEnterArea, homePathFor, type AccessState } from './accessState';
+import {
+  canCreateBusiness,
+  canEnterArea,
+  destinationFor,
+  homePathFor,
+  type AccessState,
+} from './accessState';
 
 const student: AccessState = { status: 'ready', role: 'alumno' };
 const teacher: AccessState = { status: 'ready', role: 'profe' };
@@ -12,6 +18,20 @@ describe('homePathFor', () => {
     [teacher, '/profe'],
   ] as [AccessState, string | null][])('%j -> %s', (state, path) => {
     expect(homePathFor(state)).toBe(path);
+  });
+});
+
+describe('destinationFor', () => {
+  it('returns to the business link someone came from once the account is ready', () => {
+    expect(destinationFor(student, '/alumno', 'estudio-gumi')).toBe('/estudio-gumi');
+  });
+  it('goes home when there is no pending link', () => {
+    expect(destinationFor(student, '/alumno', null)).toBe('/alumno');
+  });
+  it('keeps onboarding first: the pending link waits until the profile exists', () => {
+    expect(destinationFor({ status: 'needsOnboarding' }, '/bienvenida', 'estudio-gumi')).toBe(
+      '/bienvenida',
+    );
   });
 });
 
