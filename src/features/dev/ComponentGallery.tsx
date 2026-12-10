@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { colors, radii, typeScale } from '@/design/tokens';
 import { AddToCalendar } from '@/features/calendar/AddToCalendar';
 import { bookedClassToEvent } from '@/features/calendar/calendarEvent';
+import { LegalConsent } from '@/features/legal/LegalConsent';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
@@ -61,6 +62,21 @@ const TYPE_SAMPLES: { name: keyof typeof typeScale; className: string }[] = [
   { name: 'caption', className: 'font-body text-caption' },
 ];
 
+function ConsentStates() {
+  const [accepted, setAccepted] = useState(false);
+  return (
+    <>
+      <LegalConsent checked={accepted} onChange={setAccepted} />
+      <LegalConsent checked onChange={() => undefined} />
+      <LegalConsent
+        checked={false}
+        onChange={() => undefined}
+        error="Para seguir tenés que aceptar los textos."
+      />
+    </>
+  );
+}
+
 export function ComponentGallery() {
   const toast = useToast();
   const [email, setEmail] = useState('');
@@ -111,6 +127,10 @@ export function ComponentGallery() {
           autoCapitalize="none"
         />
         <TextField label="Nombre" error="Contanos cómo te llamás." />
+      </Section>
+
+      <Section title="Aceptación de términos">
+        <ConsentStates />
       </Section>
 
       <Section title="Estados">
