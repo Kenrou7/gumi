@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import type { ColorToken } from '@/design/tokens';
 import { EmptyState } from '@/ui/EmptyState';
 import { Screen } from '@/ui/Screen';
@@ -9,6 +11,8 @@ type SectionPlaceholderProps = {
   emptyTitle: string;
   emptyBody: string;
   flavor?: ColorToken;
+  /** Optional trailing header action (e.g. sign out). */
+  action?: ReactNode;
 };
 
 /** Temporary content for navigation sections whose feature cards are not built yet. */
@@ -18,10 +22,11 @@ export function SectionPlaceholder({
   emptyTitle,
   emptyBody,
   flavor,
+  action,
 }: SectionPlaceholderProps) {
   return (
     <Screen>
-      <ScreenHeader title={title} subtitle={subtitle} />
+      <ScreenHeader title={title} subtitle={subtitle} action={action} />
       <EmptyState title={emptyTitle} body={emptyBody} flavor={flavor} />
     </Screen>
   );

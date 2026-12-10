@@ -20,15 +20,12 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Tus clases y turnos, en un solo lugar.')).toBeTruthy();
   });
 
-  it.each([
-    ['Entrar como alumno', '/alumno'],
-    ['Entrar como profe', '/profe'],
-  ])('"%s" opens %s', async (label, path) => {
+  it('"Ingresar" opens the sign-in screen', async () => {
     await render(<HomeScreen />);
 
-    await fireEvent.press(screen.getByRole('button', { name: label }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ingresar' }));
 
-    expect(mockPush).toHaveBeenCalledWith(path);
+    expect(mockPush).toHaveBeenCalledWith('/ingresar');
   });
 
   it.each([

@@ -26,15 +26,8 @@ export function HomeScreen() {
         <Text className="max-w-[320px] text-center font-body text-lead text-ink">
           Tus clases y turnos, en un solo lugar.
         </Text>
-        {/* Until sign-in exists, both areas are reachable from here. */}
-        <View className="w-full max-w-[320px] gap-3">
-          <Button label="Entrar como alumno" block onPress={() => router.push('/alumno')} />
-          <Button
-            label="Entrar como profe"
-            variant="secondary"
-            block
-            onPress={() => router.push('/profe')}
-          />
+        <View className="w-full max-w-[320px]">
+          <Button label="Ingresar" block onPress={() => router.push('/ingresar')} />
         </View>
         <View className="flex-row flex-wrap justify-center gap-5">
           <TextLink label="Términos y condiciones" href="/terminos" />

@@ -1,0 +1,93 @@
+import type { Session } from '@supabase/supabase-js';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+
+import { getSupabase } from '@/lib/supabase/client';
+
+import type { AccessState } from './accessState';
+import { loadAccessState, signOut as signOutApi } from './authApi';
+
+type AuthContextValue = {
+  access: AccessState;
+  /** Re-reads profile and role (after onboarding, or when the role may have changed). */
+  refresh: () => Promise<void>;
+  signOut: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function useAuth(): AuthContextValue {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error('useAuth must be used inside <AuthProvider>');
+  return value;
+}
+
+/** The signed-in user id, or null. Only meaningful once `access` left `loading`. */
+export function useUserId(): string | null {
+  return useContext(SessionContext)?.user.id ?? null;
+}
+
+const SessionContext = createContext<Session | null>(null);
+
+type LoadedAccount = { userId: string; state: AccessState };
+type SessionState = { loaded: boolean; session: Session | null };
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const client = getSupabase();
+  const [sessionState, setSessionState] = useState<SessionState>({ loaded: false, session: null });
+  const [account, setAccount] = useState<LoadedAccount | null>(null);
+  const userId = sessionState.session?.user.id ?? null;
+
+  useEffect(() => {
+    // The persisted session (localStorage / AsyncStorage) restores asynchronously.
+    const { data } = client.auth.onAuthStateChange((_event, session) => {
+      // Never await Supabase calls in here (deadlocks the auth lock): just record the session.
+      setSessionState({ loaded: true, session });
+    });
+    return () => data.subscription.unsubscribe();
+  }, [client]);
+
+  const refresh = useCallback(async () => {
+    if (!userId) return;
+    setAccount({ userId, state: await loadAccessState(client, userId) });
+  }, [client, userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    loadAccessState(client, userId)
+      .then((state) => {
+        if (!cancelled) setAccount({ userId, state });
+      })
+      .catch((error: unknown) => {
+        // Don't leave the user on a blank screen if the account can't be read.
+        console.error('No se pudo leer la cuenta', error);
+        if (!cancelled) setAccount({ userId, state: { status: 'signedOut' } });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, userId]);
+
+  const access = useMemo<AccessState>(() => {
+    if (sessionState.loaded && !userId) return { status: 'signedOut' };
+    if (account && account.userId === userId) return account.state;
+    return { status: 'loading' };
+  }, [account, sessionState.loaded, userId]);
+
+  const signOut = useCallback(() => signOutApi(client), [client]);
+  const value = useMemo(() => ({ access, refresh, signOut }), [access, refresh, signOut]);
+
+  return (
+    <AuthContext.Provider value={value}>
+      <SessionContext.Provider value={sessionState.session}>{children}</SessionContext.Provider>
+    </AuthContext.Provider>
+  );
+}

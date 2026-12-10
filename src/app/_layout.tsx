@@ -7,11 +7,11 @@ import {
   Figtree_700Bold,
 } from '@expo-google-fonts/figtree';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { colors } from '@/design/tokens';
+import { AuthGate } from '@/features/auth/AuthGate';
+import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 
 export default function RootLayout() {
@@ -32,9 +32,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ToastProvider>
         <StatusBar style="dark" />
-        <Stack
-          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
-        />
+        <AuthProvider>
+          <AuthGate />
+        </AuthProvider>
       </ToastProvider>
     </SafeAreaProvider>
   );

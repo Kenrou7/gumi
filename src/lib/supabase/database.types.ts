@@ -349,6 +349,28 @@ export type Database = {
           },
         ];
       };
+      legal_acceptance: {
+        Row: {
+          accepted_at: string;
+          kind: string;
+          user_id: string;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          kind: string;
+          user_id: string;
+          version: string;
+        };
+        Update: {
+          accepted_at?: string;
+          kind?: string;
+          user_id?: string;
+          version?: string;
+        };
+        Relationships: [];
+      };
       membership: {
         Row: {
           business_id: string;
@@ -385,6 +407,31 @@ export type Database = {
           },
         ];
       };
+      profile: {
+        Row: {
+          created_at: string;
+          full_name: string;
+          phone: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          full_name: string;
+          phone?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          full_name?: string;
+          phone?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -392,6 +439,7 @@ export type Database = {
     Functions: {
       is_business_member: { Args: { p_business_id: string }; Returns: boolean };
       is_business_staff: { Args: { p_business_id: string }; Returns: boolean };
+      my_role: { Args: Record<PropertyKey, never>; Returns: string };
     };
     Enums: {
       booking_status: 'pending' | 'confirmed' | 'cancelled' | 'attended' | 'no_show';

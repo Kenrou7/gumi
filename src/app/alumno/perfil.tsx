@@ -1,3 +1,4 @@
+import { SignOutButton } from '@/features/auth/SignOutButton';
 import { SectionPlaceholder } from '@/features/shell/SectionPlaceholder';
 
 export default function StudentProfileRoute() {
@@ -8,6 +9,7 @@ export default function StudentProfileRoute() {
       emptyTitle="Tu perfil está en camino"
       emptyBody="Pronto vas a poder ver tus créditos y editar tus datos desde acá."
       flavor="raspberrySoft"
+      action={<SignOutButton />}
     />
   );
 }
