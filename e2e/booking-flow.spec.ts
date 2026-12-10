@@ -37,7 +37,8 @@ async function addSlot(page: Page, slot: (typeof CLASSES)[number]) {
   await page.getByLabel('Nombre de la clase').fill(slot.title);
   await page.getByLabel('Hora de inicio').fill('10:00');
   await page.getByRole('button', { name: 'Guardar horario' }).click();
-  await expect(page.getByText('Agregamos el horario.')).toBeVisible();
+  // The previous slot's toast may still be on screen: check the newest one.
+  await expect(page.getByText('Agregamos el horario.').last()).toBeVisible();
 }
 
 test('profe crea comercio y horarios; alumno reserva, el profe aprueba con pack y cancelar devuelve el crédito', async ({
