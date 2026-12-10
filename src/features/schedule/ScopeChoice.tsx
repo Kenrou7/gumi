@@ -8,15 +8,21 @@ type Props = {
   /** "Todas las semanas" is unavailable when the class has no recurring schedule anymore. */
   allWeeksEnabled: boolean;
   allWeeksBusy?: boolean;
+  /** Only this class. Without it the option stays visible but disabled ("próximamente"). */
+  onThisClass?: () => void;
   onAllWeeks: () => void;
   onBack: () => void;
 };
 
-/**
- * Edit/delete scope. "Solo esta clase" is disabled until card 28 adds per-class edits;
- * it stays visible so the choice (and what is coming) is clear.
- */
-export function ScopeChoice({ title, allWeeksEnabled, allWeeksBusy, onAllWeeks, onBack }: Props) {
+/** Edit/delete scope: only this class, or the whole recurring schedule. */
+export function ScopeChoice({
+  title,
+  allWeeksEnabled,
+  allWeeksBusy,
+  onThisClass,
+  onAllWeeks,
+  onBack,
+}: Props) {
   return (
     <View className="gap-3 self-stretch">
       <Text accessibilityRole="header" className="font-bodyBold text-body text-ink">
@@ -26,11 +32,13 @@ export function ScopeChoice({ title, allWeeksEnabled, allWeeksBusy, onAllWeeks, 
         label="Solo esta clase"
         variant="secondary"
         block
-        disabled
-        accessibilityHint="Todavía no está disponible"
-        onPress={() => undefined}
+        disabled={!onThisClass}
+        accessibilityHint={onThisClass ? undefined : 'Todavía no está disponible'}
+        onPress={onThisClass ?? (() => undefined)}
       />
-      <Text className="font-body text-caption text-inkSoft">Solo esta clase: próximamente.</Text>
+      {onThisClass ? null : (
+        <Text className="font-body text-caption text-inkSoft">Solo esta clase: próximamente.</Text>
+      )}
       <Button
         label="Todas las semanas"
         block

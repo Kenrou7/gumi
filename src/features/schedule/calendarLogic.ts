@@ -17,6 +17,8 @@ export type CalendarSession = {
   capacity: number;
   booked: number;
   status: 'scheduled' | 'cancelled';
+  /** Moved or changed on its own: no longer matches the recurring schedule. */
+  rescheduled: boolean;
 };
 
 export type CalendarEvent = {
@@ -176,7 +178,9 @@ export function eventAccessibilityLabel(event: CalendarEvent): string {
     session.status === 'cancelled'
       ? 'cancelada'
       : `${session.booked} reservados de ${session.capacity} lugares`;
-  return `${session.title}, ${day} a las ${time}, ${state}`;
+  const changed =
+    session.rescheduled && session.status !== 'cancelled' ? ', cambió de horario' : '';
+  return `${session.title}, ${day} a las ${time}, ${state}${changed}`;
 }
 
 /** Tapping an empty hour: weekday (0 = Sunday) and "HH:00" for the new-slot form. */

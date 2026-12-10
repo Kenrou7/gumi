@@ -128,7 +128,7 @@ export async function loadSessionsInRange(
 ): Promise<CalendarSession[]> {
   const { data, error } = await client
     .from('class_session')
-    .select('id, template_id, title, starts_at, ends_at, capacity, status')
+    .select('id, template_id, title, starts_at, ends_at, capacity, status, original_starts_at')
     .eq('business_id', businessId)
     .gte('starts_at', from.toISOString())
     .lt('starts_at', to.toISOString())
@@ -148,6 +148,7 @@ export async function loadSessionsInRange(
     capacity: row.capacity,
     booked: booked.get(row.id) ?? 0,
     status: row.status,
+    rescheduled: row.original_starts_at !== null,
   }));
 }
 
@@ -175,4 +176,25 @@ export async function cancelSession(
   const { data, error } = await client.rpc('cancel_class_session', { p_session_id: sessionId });
   throwIfError(error);
   return data ?? 0;
+}
+
+export type SessionChange = {
+  startsAt: Date;
+  durationMinutes: number;
+  capacity: number;
+};
+
+/** Moves or changes one class without touching the weekly schedule. Bookings stay in it. */
+export async function rescheduleSession(
+  client: TypedSupabaseClient,
+  sessionId: string,
+  change: SessionChange,
+): Promise<void> {
+  const { error } = await client.rpc('reschedule_class_session', {
+    p_session_id: sessionId,
+    p_starts_at: change.startsAt.toISOString(),
+    p_duration_minutes: change.durationMinutes,
+    p_capacity: change.capacity,
+  });
+  throwIfError(error);
 }

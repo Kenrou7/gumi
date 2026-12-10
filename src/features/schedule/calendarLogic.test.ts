@@ -24,6 +24,7 @@ const session: CalendarSession = {
   capacity: 8,
   booked: 3,
   status: 'scheduled',
+  rescheduled: false,
 };
 
 describe('wall clock conversion', () => {

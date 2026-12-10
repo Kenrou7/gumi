@@ -206,6 +206,7 @@ export function ScheduleScreen() {
               key={selected.id}
               session={selected}
               businessId={base.businessId}
+              slot={selected.templateId ? slotsById.get(selected.templateId) : undefined}
               onClose={() => setSelected(null)}
               onEditSchedule={editSchedule}
               onChanged={afterChange}

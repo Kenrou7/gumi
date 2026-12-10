@@ -9,14 +9,19 @@ import { useToast } from '@/ui/toast/ToastProvider';
 import type { CalendarSession } from './calendarLogic';
 import { PanelModal } from './PanelModal';
 import { ScopeChoice } from './ScopeChoice';
+import { SessionEditForm } from './SessionEditForm';
 import { cancelSession, deleteSlot } from './scheduleApi';
-import { formatSessionStart } from './scheduleLogic';
+import { formatSessionStart, type Slot } from './scheduleLogic';
+import { staleScheduleTime } from './sessionEditLogic';
 
-type Step = 'detail' | 'edit-scope' | 'delete-scope' | 'confirm-delete' | 'confirm-cancel';
+type Step =
+  'detail' | 'edit-scope' | 'edit-session' | 'delete-scope' | 'confirm-delete' | 'confirm-cancel';
 
 type Props = {
   session: CalendarSession;
   businessId: string;
+  /** The recurring schedule this class comes from, to spot a class left on an old hour. */
+  slot?: Slot;
   onClose: () => void;
   /** "Todas las semanas" was chosen: edit the recurring schedule this class comes from. */
   onEditSchedule: (templateId: string) => void;
@@ -28,7 +33,14 @@ type Props = {
  * One class: occupancy, roster/attendance, and the teacher's actions. Cancelling it (holiday)
  * refunds the credits of the people booked.
  */
-export function SessionDetail({ session, businessId, onClose, onEditSchedule, onChanged }: Props) {
+export function SessionDetail({
+  session,
+  businessId,
+  slot,
+  onClose,
+  onEditSchedule,
+  onChanged,
+}: Props) {
   const showToast = useToast();
   const [step, setStep] = useState<Step>('detail');
   const [busy, setBusy] = useState(false);
@@ -39,6 +51,9 @@ export function SessionDetail({ session, businessId, onClose, onEditSchedule, on
   const started = new Date(session.startsAt).getTime() <= now;
   const open = !cancelled && new Date(session.endsAt).getTime() > now;
   const { templateId } = session;
+  const staleTime = staleScheduleTime(session, slot);
+  const canEditSession = !cancelled && !started;
+  const [suggested, setSuggested] = useState<string | undefined>();
 
   async function run(action: () => Promise<string>, failure: string) {
     setBusy(true);
@@ -79,9 +94,30 @@ export function SessionDetail({ session, businessId, onClose, onEditSchedule, on
           : `Reservados: ${session.booked} de ${session.capacity} lugares`}
       </Text>
 
+      {session.rescheduled && !cancelled ? (
+        <Text className="font-bodyStrong text-caption text-ink">↻ Cambió de horario</Text>
+      ) : null}
+
+      {step === 'edit-session' ? (
+        <SessionEditForm
+          session={session}
+          suggestedTime={suggested}
+          onSaved={onChanged}
+          onBack={() => setStep('detail')}
+        />
+      ) : null}
+
       {step === 'edit-scope' ? (
         <ScopeChoice
           title="Editar"
+          onThisClass={
+            canEditSession
+              ? () => {
+                  setSuggested(undefined);
+                  setStep('edit-session');
+                }
+              : undefined
+          }
           allWeeksEnabled={templateId !== null}
           onAllWeeks={() => templateId && onEditSchedule(templateId)}
           onBack={() => setStep('detail')}
@@ -138,6 +174,23 @@ export function SessionDetail({ session, businessId, onClose, onEditSchedule, on
               />
             )}
           </View>
+          {staleTime && canEditSession ? (
+            <View className="gap-2">
+              <Text className="font-body text-caption text-inkSoft">
+                Esta clase quedó a una hora distinta de la del horario semanal ({staleTime}).
+              </Text>
+              <View className="flex-row">
+                <Button
+                  label={`Moverla a las ${staleTime}`}
+                  variant="secondary"
+                  onPress={() => {
+                    setSuggested(staleTime);
+                    setStep('edit-session');
+                  }}
+                />
+              </View>
+            </View>
+          ) : null}
           {started && !cancelled ? (
             <Text className="font-body text-caption text-inkSoft">Ya empezó</Text>
           ) : null}

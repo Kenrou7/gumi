@@ -123,6 +123,9 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
           {formatClock(event.start)} · {occupancyLabel(session)}
           {full ? ' · Completa' : ''}
         </Text>
+        {session.rescheduled && !cancelled ? (
+          <Text className="font-bodyStrong text-caption text-ink">↻ Cambió de horario</Text>
+        ) : null}
       </View>
     </Pressable>
   );

@@ -116,6 +116,8 @@ export type Database = {
           ends_at: string;
           id: string;
           instructor_id: string;
+          original_starts_at: string | null;
+          rescheduled_at: string | null;
           starts_at: string;
           status: Database['public']['Enums']['session_status'];
           template_id: string | null;
@@ -129,6 +131,8 @@ export type Database = {
           ends_at: string;
           id?: string;
           instructor_id: string;
+          original_starts_at?: string | null;
+          rescheduled_at?: string | null;
           starts_at: string;
           status?: Database['public']['Enums']['session_status'];
           template_id?: string | null;
@@ -141,6 +145,8 @@ export type Database = {
           ends_at?: string;
           id?: string;
           instructor_id?: string;
+          original_starts_at?: string | null;
+          rescheduled_at?: string | null;
           starts_at?: string;
           status?: Database['public']['Enums']['session_status'];
           template_id?: string | null;
@@ -167,6 +173,64 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'class_template';
             referencedColumns: ['id', 'business_id'];
+          },
+        ];
+      };
+      class_session_change: {
+        Row: {
+          business_id: string;
+          changed_by: string;
+          created_at: string;
+          id: string;
+          new_capacity: number;
+          new_ends_at: string;
+          new_starts_at: string;
+          previous_capacity: number;
+          previous_ends_at: string;
+          previous_starts_at: string;
+          session_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          changed_by: string;
+          created_at?: string;
+          id?: string;
+          new_capacity: number;
+          new_ends_at: string;
+          new_starts_at: string;
+          previous_capacity: number;
+          previous_ends_at: string;
+          previous_starts_at: string;
+          session_id: string;
+        };
+        Update: {
+          business_id?: string;
+          changed_by?: string;
+          created_at?: string;
+          id?: string;
+          new_capacity?: number;
+          new_ends_at?: string;
+          new_starts_at?: string;
+          previous_capacity?: number;
+          previous_ends_at?: string;
+          previous_starts_at?: string;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'class_session_change_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'class_session_change_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'class_session';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -747,6 +811,15 @@ export type Database = {
       next_usable_pack: { Args: { p_business_id: string; p_user_id: string }; Returns: string };
       reject_pending_booking: { Args: { p_booking_id: string }; Returns: undefined };
       release_stale_pending_bookings: { Args: Record<PropertyKey, never>; Returns: number };
+      reschedule_class_session: {
+        Args: {
+          p_capacity: number;
+          p_duration_minutes: number;
+          p_session_id: string;
+          p_starts_at: string;
+        };
+        Returns: undefined;
+      };
       search_key: { Args: { p_text: string }; Returns: string };
     };
     Enums: {

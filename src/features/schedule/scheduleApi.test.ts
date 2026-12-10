@@ -7,6 +7,7 @@ import {
   ensureSessions,
   loadSessionsInRange,
   loadSlots,
+  rescheduleSession,
   updateSlot,
 } from './scheduleApi';
 
@@ -127,6 +128,7 @@ describe('errors and rpc', () => {
       ends_at: '2026-12-14T22:30:00Z',
       capacity: 8,
       status,
+      original_starts_at: id === 'b' ? '2026-12-14T20:00:00Z' : null,
     });
 
     it('counts the active bookings of each session and filters by range', async () => {
@@ -143,6 +145,7 @@ describe('errors and rpc', () => {
         ['c', 0, 'cancelled'],
       ]);
       expect(sessions[0]?.templateId).toBe('t1');
+      expect(sessions.map((s) => s.rescheduled)).toEqual([false, true, false]);
       const gte = { table: 'class_session', fn: 'gte', args: ['starts_at', from.toISOString()] };
       const lt = { table: 'class_session', fn: 'lt', args: ['starts_at', to.toISOString()] };
       expect(calls).toContainEqual(gte);
@@ -161,6 +164,21 @@ describe('errors and rpc', () => {
       await expect(loadSessionsInRange(client, 'b1', new Date(), new Date())).rejects.toThrow(
         'boom',
       );
+    });
+  });
+
+  it('rescheduleSession sends the new start, duration and capacity to the RPC', async () => {
+    const { client, rpc } = fakeClient({ data: null });
+    await rescheduleSession(client, 's1', {
+      startsAt: new Date('2026-12-14T21:00:00Z'),
+      durationMinutes: 45,
+      capacity: 6,
+    });
+    expect(rpc).toHaveBeenCalledWith('reschedule_class_session', {
+      p_session_id: 's1',
+      p_starts_at: '2026-12-14T21:00:00.000Z',
+      p_duration_minutes: 45,
+      p_capacity: 6,
     });
   });
 
