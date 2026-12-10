@@ -42,16 +42,7 @@ values
   ('00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000001',
    '00000000-0000-4000-8000-000000000011', 'Pilates', 3, '19:30', 60, 8);
 
--- Próximas clases (hora de Buenos Aires) a partir de mañana.
-insert into public.class_session (business_id, template_id, instructor_id, title, starts_at, ends_at, capacity)
-select t.business_id, t.id, t.instructor_id, t.title,
-       ((current_date + d)::timestamp + t.start_time) at time zone 'America/Argentina/Buenos_Aires',
-       ((current_date + d)::timestamp + t.start_time + make_interval(mins => t.duration_minutes))
-         at time zone 'America/Argentina/Buenos_Aires',
-       t.capacity
-from public.class_template t
-cross join generate_series(1, 14) d
-where extract(dow from current_date + d) = t.weekday;
+-- Las próximas clases las genera solo el trigger de class_template.
 
 -- Ana tiene un pack con 4 clases; Beto todavía no tiene créditos.
 with pack as (

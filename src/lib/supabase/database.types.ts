@@ -63,6 +63,7 @@ export type Database = {
           cancellation_hours: number;
           contact_phone: string | null;
           created_at: string;
+          default_capacity: number;
           description: string | null;
           id: string;
           logo_path: string | null;
@@ -78,6 +79,7 @@ export type Database = {
           cancellation_hours?: number;
           contact_phone?: string | null;
           created_at?: string;
+          default_capacity?: number;
           description?: string | null;
           id?: string;
           logo_path?: string | null;
@@ -92,6 +94,7 @@ export type Database = {
           cancellation_hours?: number;
           contact_phone?: string | null;
           created_at?: string;
+          default_capacity?: number;
           description?: string | null;
           id?: string;
           logo_path?: string | null;
@@ -168,7 +171,7 @@ export type Database = {
         Row: {
           active: boolean;
           business_id: string;
-          capacity: number;
+          capacity: number | null;
           created_at: string;
           duration_minutes: number;
           id: string;
@@ -181,7 +184,7 @@ export type Database = {
         Insert: {
           active?: boolean;
           business_id: string;
-          capacity: number;
+          capacity?: number | null;
           created_at?: string;
           duration_minutes: number;
           id?: string;
@@ -193,7 +196,7 @@ export type Database = {
         Update: {
           active?: boolean;
           business_id?: string;
-          capacity?: number;
+          capacity?: number | null;
           created_at?: string;
           duration_minutes?: number;
           id?: string;
@@ -526,6 +529,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      cancel_class_session: { Args: { p_session_id: string }; Returns: number };
       create_business: {
         Args: {
           p_address?: string;
@@ -536,6 +540,11 @@ export type Database = {
           p_slug: string;
         };
         Returns: string;
+      };
+      ensure_class_sessions: { Args: { p_business_id: string }; Returns: number };
+      generate_class_sessions: {
+        Args: { p_business_id: string; p_weeks?: number };
+        Returns: number;
       };
       get_public_business: {
         Args: { p_slug: string };
