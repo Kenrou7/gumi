@@ -20,6 +20,7 @@ npm run web        # levanta la app en el navegador (http://localhost:8081)
 
 ```sh
 npm run check      # lint + formato + typecheck + tests (corre también en CI)
+npm run e2e        # Playwright contra Supabase local (`supabase start` antes; primera vez: npx playwright install chromium)
 npm run format     # aplica Prettier
 npm test           # solo los tests (Jest + Testing Library)
 ```

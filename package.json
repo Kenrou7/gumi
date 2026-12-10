@@ -17,6 +17,7 @@
     "db:test": "supabase test db",
     "test": "jest",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test -- --ci",
+    "e2e": "playwright test",
     "db:concurrency": "bash scripts/db-concurrency.sh"
   },
   "dependencies": {
@@ -45,6 +46,7 @@
     "tailwindcss": "^3.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
