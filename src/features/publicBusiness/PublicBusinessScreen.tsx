@@ -1,8 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { BOOK_PARAM } from '@/features/auth/accessState';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { PublicNavBar } from '@/features/shell/PublicNavBar';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -11,8 +13,8 @@ import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
 
-import { bookActionFor } from './bookAction';
-import { rememberPendingBusiness } from './pendingBusiness';
+import { bookActionFor, pendingBookingOutcome } from './bookAction';
+import { rememberPendingBooking } from './pendingBusiness';
 import {
   bookingErrorMessage,
   bookSession,
@@ -44,15 +46,45 @@ function joinErrorMessage(error: unknown): string {
   return 'No pudimos sumarte. Probá de nuevo.';
 }
 
-/** Public page behind a business link/QR: the shop and its classes, visible without signing in. */
-export function PublicBusinessScreen() {
-  const params = useLocalSearchParams<{ slug: string }>();
-  const slug = Array.isArray(params.slug) ? (params.slug[0] ?? '') : params.slug;
-  return <BusinessSchedule slug={slug} />;
+function firstParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
 
+/** Public page behind a business link/QR: the shop and its classes, visible without signing in. */
+export function PublicBusinessScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ slug: string; [BOOK_PARAM]?: string }>();
+  return (
+    <BusinessSchedule
+      slug={firstParam(params.slug) ?? ''}
+      top={<PublicNavBar page="business" />}
+      pendingSessionId={firstParam(params[BOOK_PARAM])}
+      // Drop it from the URL so reloading the page doesn't try to book again.
+      onPendingHandled={() => router.setParams({ [BOOK_PARAM]: undefined })}
+    />
+  );
+}
+
+type BusinessScheduleProps = {
+  slug: string;
+  top?: ReactNode;
+  /** A class the person tried to book before signing in: book it as soon as the page loads. */
+  pendingSessionId?: string;
+  onPendingHandled?: () => void;
+};
+
+const PENDING_MESSAGES = {
+  alreadyBooked: 'Ya tenías un lugar en esa clase.',
+  unavailable: 'La clase que elegiste ya no se puede reservar. Elegí otro horario.',
+} as const;
+
 /** The shop and its bookable classes; shared by the public link and the student's Clases tab. */
-export function BusinessSchedule({ slug }: { slug: string }) {
+export function BusinessSchedule({
+  slug,
+  top,
+  pendingSessionId,
+  onPendingHandled,
+}: BusinessScheduleProps) {
   const router = useRouter();
   const showToast = useToast();
   const { access } = useAuth();
@@ -61,6 +93,7 @@ export function BusinessSchedule({ slug }: { slug: string }) {
   const [attempt, setAttempt] = useState(0);
   // A ref, not state: two taps in the same frame must not both start a booking.
   const booking = useRef(false);
+  const pendingHandled = useRef(false);
   // A person signing in or out changes what "booked by me" means: reload with the new session.
   const identity = access.status;
 
@@ -94,8 +127,8 @@ export function BusinessSchedule({ slug }: { slug: string }) {
     const action = bookActionFor(access);
     if (action === 'wait') return;
     if (action === 'login' || action === 'onboarding') {
-      // Sign-in / onboarding bring them back here (see AuthGate).
-      await rememberPendingBusiness(slug);
+      // Sign-in / onboarding bring them back here to finish this booking (see AuthGate).
+      await rememberPendingBooking({ slug, sessionId: session.id });
       router.push(action === 'login' ? '/ingresar' : '/bienvenida');
       return;
     }
@@ -113,6 +146,21 @@ export function BusinessSchedule({ slug }: { slug: string }) {
       setBookingId(null);
     }
   }
+
+  // Back from signing in: finish the booking they started, once the page and session are ready.
+  const pendingReady =
+    pendingSessionId !== undefined && loaded.state === 'ready' && access.status === 'ready';
+  useEffect(() => {
+    if (!pendingReady || pendingHandled.current) return;
+    if (pendingSessionId === undefined || loaded.state !== 'ready') return;
+    pendingHandled.current = true;
+    onPendingHandled?.();
+    const outcome = pendingBookingOutcome(loaded.sessions, pendingSessionId, new Date());
+    if (outcome.kind === 'book') void book(outcome.session);
+    else showToast(PENDING_MESSAGES[outcome.kind], 'info');
+    // Runs once, when everything it needs has loaded; `book` is recreated every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingReady]);
 
   async function reserve(session: PublicSession) {
     const client = getSupabase();
@@ -139,14 +187,14 @@ export function BusinessSchedule({ slug }: { slug: string }) {
 
   if (loaded.state === 'loading') {
     return (
-      <Screen>
+      <Screen top={top}>
         <Text className="text-center font-body text-body text-inkSoft">Cargando…</Text>
       </Screen>
     );
   }
   if (loaded.state === 'failed') {
     return (
-      <Screen>
+      <Screen top={top}>
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar este comercio.</Text>
           <Button label="Reintentar" variant="secondary" onPress={() => setAttempt(attempt + 1)} />
@@ -156,7 +204,7 @@ export function BusinessSchedule({ slug }: { slug: string }) {
   }
   if (loaded.state === 'missing') {
     return (
-      <Screen>
+      <Screen top={top}>
         <EmptyState
           title="No encontramos este comercio"
           body="Revisá que el link o el QR estén completos. Si sigue fallando, pedile uno nuevo a tu profe."
@@ -172,7 +220,7 @@ export function BusinessSchedule({ slug }: { slug: string }) {
   const details = [business.address, business.contactPhone].filter((line) => line !== '');
 
   return (
-    <Screen>
+    <Screen top={top}>
       <ScreenHeader title={business.name} subtitle={business.description || undefined} />
       {details.length > 0 ? (
         <Card>

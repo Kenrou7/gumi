@@ -2,7 +2,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { colors } from '@/design/tokens';
-import { takePendingBusiness } from '@/features/publicBusiness/pendingBusiness';
+import { takePendingBooking } from '@/features/publicBusiness/pendingBusiness';
 
 import {
   canCreateBusiness,
@@ -33,10 +33,10 @@ export function AuthGate() {
   useEffect(() => {
     if (home === null || onPublicPageRef.current) return;
     let cancelled = false;
-    // Someone who came from a business link returns to it once their account is ready.
-    const pending = access.status === 'ready' ? takePendingBusiness() : Promise.resolve(null);
-    void pending.then((slug) => {
-      if (!cancelled) router.replace(destinationFor(access, home, slug));
+    // Someone who tried to book from a business link returns to it once their account is ready.
+    const pending = access.status === 'ready' ? takePendingBooking() : Promise.resolve(null);
+    void pending.then((booking) => {
+      if (!cancelled) router.replace(destinationFor(access, home, booking));
     });
     return () => {
       cancelled = true;

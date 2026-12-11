@@ -36,15 +36,25 @@ describe('homePathFor', () => {
 
 describe('destinationFor', () => {
   it('returns to the business link someone came from once the account is ready', () => {
-    expect(destinationFor(student, '/alumno', 'estudio-gumi')).toBe('/estudio-gumi');
+    expect(destinationFor(student, '/alumno', { slug: 'estudio-gumi', sessionId: null })).toBe(
+      '/estudio-gumi',
+    );
+  });
+  it('carries the class they tried to book so the page can finish the booking', () => {
+    expect(destinationFor(student, '/alumno', { slug: 'estudio-gumi', sessionId: 'a b' })).toBe(
+      '/estudio-gumi?reservar=a%20b',
+    );
   });
   it('goes home when there is no pending link', () => {
     expect(destinationFor(student, '/alumno', null)).toBe('/alumno');
   });
   it('keeps onboarding first: the pending link waits until the profile exists', () => {
-    expect(destinationFor({ status: 'needsOnboarding' }, '/bienvenida', 'estudio-gumi')).toBe(
-      '/bienvenida',
-    );
+    expect(
+      destinationFor({ status: 'needsOnboarding' }, '/bienvenida', {
+        slug: 'estudio-gumi',
+        sessionId: 's-1',
+      }),
+    ).toBe('/bienvenida');
   });
 });
 

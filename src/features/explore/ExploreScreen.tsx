@@ -1,5 +1,5 @@
 import { useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { getSupabase } from '@/lib/supabase/client';
@@ -20,7 +20,7 @@ const SEARCH_DELAY_MS = 300;
 type Loaded = { state: 'loading' } | { state: 'failed' } | ({ state: 'ready' } & ExploreList);
 
 /** Explorar: every listed shop, searchable by name or neighborhood. Open with or without a session. */
-export function ExploreScreen() {
+export function ExploreScreen({ top }: { top?: ReactNode }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -70,7 +70,7 @@ export function ExploreScreen() {
   }, [loaded, loadingMore, search]);
 
   return (
-    <Screen>
+    <Screen top={top}>
       <ScreenHeader title="Explorar" subtitle="Encontrá dónde entrenar y reservá tu clase." />
       <TextField
         label="Buscar comercio"

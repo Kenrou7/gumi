@@ -1,5 +1,7 @@
 import type { Href } from 'expo-router';
 
+import type { PendingBooking } from '@/features/publicBusiness/pendingBusiness';
+
 export type Role = 'alumno' | 'profe';
 
 export type AccessState =
@@ -22,10 +24,23 @@ export function homePathFor(state: AccessState): Href | null {
   }
 }
 
-/** Where to send someone who just got their account ready: back to the business link they came from, if any. */
-export function destinationFor(state: AccessState, home: Href, pendingSlug: string | null): Href {
-  if (state.status === 'ready' && pendingSlug) return `/${pendingSlug}` as Href;
-  return home;
+/** Query parameter that asks a business page to finish booking that class. */
+export const BOOK_PARAM = 'reservar';
+
+/**
+ * Where to send someone who just got their account ready: back to the business link they came
+ * from, if any, carrying the class they tried to book.
+ */
+export function destinationFor(
+  state: AccessState,
+  home: Href,
+  pending: PendingBooking | null,
+): Href {
+  if (state.status !== 'ready' || !pending) return home;
+  const page = `/${pending.slug}`;
+  return (
+    pending.sessionId ? `${page}?${BOOK_PARAM}=${encodeURIComponent(pending.sessionId)}` : page
+  ) as Href;
 }
 
 /** Top-level routes anyone can open (business links, Explorar): never bounce them home. */
