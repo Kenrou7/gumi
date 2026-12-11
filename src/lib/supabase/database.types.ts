@@ -495,6 +495,42 @@ export type Database = {
           },
         ];
       };
+      payment_info: {
+        Row: {
+          business_id: string;
+          holder_name: string;
+          instructions: string | null;
+          payment_key: string;
+          updated_at: string;
+          whatsapp: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          holder_name: string;
+          instructions?: string | null;
+          payment_key: string;
+          updated_at?: string;
+          whatsapp: string;
+        };
+        Update: {
+          business_id?: string;
+          holder_name?: string;
+          instructions?: string | null;
+          payment_key?: string;
+          updated_at?: string;
+          whatsapp?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payment_info_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: true;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       plan: {
         Row: {
           code: string;
@@ -758,6 +794,15 @@ export type Database = {
         }[];
       };
       get_my_credits: { Args: { p_slug: string }; Returns: number };
+      get_payment_info: {
+        Args: { p_business_id: string };
+        Returns: {
+          holder_name: string;
+          instructions: string;
+          payment_key: string;
+          whatsapp: string;
+        }[];
+      };
       get_pending_requests: {
         Args: { p_business_id: string };
         Returns: {

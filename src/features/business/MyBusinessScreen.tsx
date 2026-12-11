@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { getSupabase } from '@/lib/supabase/client';
+import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
 import { PricingSection } from '@/features/pricing/PricingSection';
 import { BusinessQrCard } from '@/features/publicBusiness/BusinessQrCard';
 import { Button } from '@/ui/Button';
@@ -104,6 +105,7 @@ export function MyBusinessScreen() {
         </Card>
       ) : null}
       {business ? <PricingSection businessId={business.id} /> : null}
+      {business ? <PaymentInfoSection businessId={business.id} /> : null}
       {business ? <BusinessQrCard slug={business.slug} /> : null}
     </Screen>
   );
