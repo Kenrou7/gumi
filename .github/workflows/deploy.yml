@@ -85,6 +85,8 @@ jobs:
           done
       - run: npm ci
       - run: npm run build:web
+      - name: Fuentes fuera de node_modules (Pages no sube esas carpetas)
+        run: node scripts/pages-vendor-assets.mjs dist
       - name: Rutas de Pages (links de cada comercio)
         run: node scripts/pages-redirects.mjs dist
       - name: Crear el proyecto de Pages si no existe
