@@ -32,6 +32,9 @@ export default defineConfig({
     timeout: 240_000,
     env: {
       CI: '1', // Expo: no interactive prompts, no file watching
+      // Metro keeps every bundled page in memory; with the a11y pass over all screens it went past
+      // Node's default ~2 GB heap and crashed mid-run on CI (the runners have 16 GB).
+      NODE_OPTIONS: '--max-old-space-size=6144',
       EXPO_PUBLIC_SUPABASE_URL: SUPABASE_URL,
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: SUPABASE_PUBLISHABLE_KEY,
     },
