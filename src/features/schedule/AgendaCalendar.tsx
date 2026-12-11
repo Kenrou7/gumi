@@ -1,20 +1,23 @@
 import 'dayjs/locale/es';
 
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Calendar } from 'react-native-big-calendar';
 
-import { colors, fonts } from '@/design/tokens';
+import { colors, fonts, typeScale } from '@/design/tokens';
 
 import {
   eventAccessibilityLabel,
   formatClock,
   hourBounds,
   occupancyLabel,
+  occupancyLevel,
   toCalendarEvent,
   type CalendarEvent,
   type CalendarMode,
   type CalendarSession,
+  type OccupancyLevel,
 } from './calendarLogic';
 
 const HOUR_ROW_HEIGHT = 64;
@@ -87,6 +90,14 @@ export function AgendaCalendar({ sessions, date, mode, onPressSession, onPressEm
   );
 }
 
+/** Block colours by how booked the class is (text stays `ink`, checked for AA on each). */
+const LEVEL_BLOCK: Record<OccupancyLevel, string> = {
+  available: 'border-mint bg-mintSoft',
+  fillingUp: 'border-orange bg-orangeSoft',
+  full: 'border-danger bg-dangerSoft',
+};
+const CANCELLED_BLOCK = 'border-outline bg-sunken';
+
 type EventBlockProps = {
   event: CalendarEvent;
   style: unknown;
@@ -109,7 +120,7 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
     >
       <View
         className={`flex-1 overflow-hidden rounded-input border-2 px-1 py-1 ${
-          cancelled ? 'border-outline bg-sunken' : 'border-raspberry bg-raspberrySoft'
+          cancelled ? CANCELLED_BLOCK : LEVEL_BLOCK[occupancyLevel(session)]
         }`}
         style={cancelled ? { opacity: 0.8 } : undefined}
       >
@@ -119,10 +130,24 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
         >
           {session.title}
         </Text>
-        <Text className={`font-bodyStrong text-caption ${colorClass}`}>
-          {formatClock(event.start)} · {occupancyLabel(session)}
-          {full ? ' · Completa' : ''}
-        </Text>
+        <View className="flex-row flex-wrap items-center gap-1">
+          <Text className={`font-bodyStrong text-caption ${colorClass}`}>
+            {formatClock(event.start)} · {occupancyLabel(session)}
+          </Text>
+          {cancelled ? null : (
+            // Decorative: the block's label already says "N reservados de M lugares".
+            <Ionicons
+              name="person"
+              size={typeScale.caption[0]}
+              color={colors.ink}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            />
+          )}
+          {full ? (
+            <Text className={`font-bodyStrong text-caption ${colorClass}`}>· Completa</Text>
+          ) : null}
+        </View>
         {session.rescheduled && !cancelled ? (
           <Text className="font-bodyStrong text-caption text-ink">↻ Cambió de horario</Text>
         ) : null}

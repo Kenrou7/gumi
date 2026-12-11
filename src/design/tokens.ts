@@ -20,6 +20,8 @@ export const colors = {
   mintSoft: '#D3F4EA',
   lemon: '#7A4F00',
   lemonSoft: '#FFF0BF',
+  orange: '#A13F00',
+  orangeSoft: '#FFE4CF',
   danger: '#B3261E',
   dangerSoft: '#FDE3E1',
   neutralSoft: '#ECE8F5',

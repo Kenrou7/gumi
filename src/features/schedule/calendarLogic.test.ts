@@ -5,6 +5,7 @@ import {
   fromWallClock,
   modeForWidth,
   occupancyLabel,
+  occupancyLevel,
   rangeLabel,
   shiftDate,
   startOfWeek,
@@ -88,6 +89,20 @@ describe('events', () => {
   it('shows occupancy as text, and "Cancelada" for cancelled classes', () => {
     expect(occupancyLabel(session)).toBe('3/8');
     expect(occupancyLabel({ ...session, status: 'cancelled' })).toBe('Cancelada');
+  });
+
+  it.each([
+    [0, 8, 'available'],
+    [3, 8, 'available'],
+    [4, 8, 'available'],
+    [5, 8, 'fillingUp'],
+    [7, 8, 'fillingUp'],
+    [8, 8, 'full'],
+    [9, 8, 'full'],
+    [0, 0, 'full'],
+    [1, 1, 'full'],
+  ] as const)('%i of %i booked is %s', (booked, capacity, level) => {
+    expect(occupancyLevel({ booked, capacity })).toBe(level);
   });
 
   it('describes a class for screen readers', () => {

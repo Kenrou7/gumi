@@ -32,6 +32,10 @@ describe('palette accessibility (AA)', () => {
     ['error message', 'danger', 'surface'],
     ['error toast', 'danger', 'dangerSoft'],
     ['success toast', 'mint', 'mintSoft'],
+    ['class with room (calendar)', 'ink', 'mintSoft'],
+    ['class filling up (calendar)', 'ink', 'orangeSoft'],
+    ['class full (calendar)', 'ink', 'dangerSoft'],
+    ['orange text on its soft background', 'orange', 'orangeSoft'],
   ];
 
   it.each(textPairs)('%s meets 4.5:1', (_name, fg, bg) => {
