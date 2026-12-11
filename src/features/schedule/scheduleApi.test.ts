@@ -131,14 +131,31 @@ describe('errors and rpc', () => {
       original_starts_at: id === 'b' ? '2026-12-14T20:00:00Z' : null,
     });
 
-    it('counts the active bookings of each session and filters by range', async () => {
+    it('lists who is booked in each session and filters by range', async () => {
       const { client, calls } = clientByTable({
         class_session: { data: [row('a'), row('b'), row('c', 'cancelled')] },
-        booking: { data: [{ session_id: 'a' }, { session_id: 'a' }, { session_id: 'b' }] },
       });
+      const rpc = jest.fn().mockResolvedValue({
+        error: null,
+        data: [
+          { session_id: 'a', user_id: 'u1', full_name: 'Ana', status: 'confirmed' },
+          { session_id: 'a', user_id: 'u2', full_name: 'Beto', status: 'pending' },
+          { session_id: 'a', user_id: 'u3', full_name: 'Cata', status: 'cancelled' },
+          { session_id: 'b', user_id: 'u1', full_name: 'Ana', status: 'confirmed' },
+        ],
+      });
+      Object.assign(client, { rpc });
       const from = new Date('2026-12-14T03:00:00Z');
       const to = new Date('2026-12-21T03:00:00Z');
       const sessions = await loadSessionsInRange(client, 'b1', from, to);
+      expect(rpc).toHaveBeenCalledWith('get_sessions_attendees', {
+        p_business_id: 'b1',
+        p_session_ids: ['a', 'b', 'c'],
+      });
+      expect(sessions[0]?.attendees).toEqual([
+        { fullName: 'Ana', status: 'confirmed' },
+        { fullName: 'Beto', status: 'pending' },
+      ]);
       expect(sessions.map((s) => [s.id, s.booked, s.status])).toEqual([
         ['a', 2, 'scheduled'],
         ['b', 1, 'scheduled'],
@@ -150,13 +167,14 @@ describe('errors and rpc', () => {
       const lt = { table: 'class_session', fn: 'lt', args: ['starts_at', to.toISOString()] };
       expect(calls).toContainEqual(gte);
       expect(calls).toContainEqual(lt);
-      expect(calls).toContainEqual({ table: 'booking', fn: 'neq', args: ['status', 'cancelled'] });
     });
 
-    it('skips the booking query when the week has no classes', async () => {
-      const { client, calls } = clientByTable({ class_session: { data: [] } });
+    it('skips the attendees query when the week has no classes', async () => {
+      const { client } = clientByTable({ class_session: { data: [] } });
+      const rpc = jest.fn();
+      Object.assign(client, { rpc });
       expect(await loadSessionsInRange(client, 'b1', new Date(), new Date())).toEqual([]);
-      expect(calls.some((c) => c.table === 'booking')).toBe(false);
+      expect(rpc).not.toHaveBeenCalled();
     });
 
     it('throws database errors', async () => {

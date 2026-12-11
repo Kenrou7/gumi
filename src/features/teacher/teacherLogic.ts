@@ -63,6 +63,26 @@ export function describeTeacherError(error: unknown): string {
   return TEACHER_ERRORS[message] ?? 'No pudimos hacerlo. Probá de nuevo.';
 }
 
+type RosterStatus = 'pending' | 'confirmed' | 'attended' | 'no_show';
+
+/**
+ * The words next to a name in the class list. Bookings come in booking order, so the ones
+ * beyond the capacity (pending ones don't take a spot yet) are the teacher's over-capacity adds.
+ */
+export function rosterStatusLabels(
+  entries: { status: RosterStatus }[],
+  capacity: number,
+): string[] {
+  let taken = 0;
+  return entries.map(({ status }) => {
+    if (status === 'pending') return 'Pendiente de pack';
+    taken += 1;
+    if (status === 'attended') return 'Presente';
+    if (status === 'no_show') return 'Ausente';
+    return taken > capacity ? 'Sobrecupo' : 'Confirmada';
+  });
+}
+
 /** "3 créditos" / "1 crédito". */
 export function creditsLabel(credits: number): string {
   return `${credits} ${credits === 1 ? 'crédito' : 'créditos'}`;

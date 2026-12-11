@@ -76,12 +76,12 @@ describe('teacherApi', () => {
   it('skips cancelled rows in the roster', async () => {
     const { client } = fakeClient({
       data: [
-        { booking_id: 'b1', user_id: 'u1', full_name: 'Ana', status: 'confirmed' },
-        { booking_id: 'b2', user_id: 'u2', full_name: 'Beto', status: 'cancelled' },
+        { booking_id: 'b1', user_id: 'u1', full_name: 'Ana', status: 'confirmed', credits: 2 },
+        { booking_id: 'b2', user_id: 'u2', full_name: 'Beto', status: 'cancelled', credits: 0 },
       ],
     });
     const roster = await loadRoster(client, 's1');
-    expect(roster.map((entry) => entry.bookingId)).toEqual(['b1']);
+    expect(roster.map((entry) => [entry.bookingId, entry.credits])).toEqual([['b1', 2]]);
   });
 
   it('throws the database error message so the UI can map it', async () => {

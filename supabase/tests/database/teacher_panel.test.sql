@@ -1,7 +1,7 @@
 -- Panel del profe: aprobar/rechazar con pack, ajustes manuales, sobrecupo, asistencia
 -- y consultas. Todo movimiento de créditos queda en el ledger; el alumno no puede usar nada.
 begin;
-select plan(35);
+select plan(38);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -110,6 +110,13 @@ select is((select status from public.booking where id = '00000000-0000-4000-8000
 select is((select credits from public.get_students_overview(:biz) where user_id = :beto), 3,
   'la lista de alumnos muestra el saldo vigente');
 select is((select count(*)::int from public.get_session_roster(:s_full)), 2, 'la clase muestra quién viene');
+select is((select credits from public.get_session_roster(:s_full) where user_id = :beto), 3,
+  'la lista de la clase muestra los créditos de cada anotado');
+select is((select count(*)::int from public.get_sessions_attendees(:biz, array[:s_full, :s_started]::uuid[])), 3,
+  'la agenda trae los anotados de varias clases juntas');
+select pg_temp.login(:ana);
+select throws_ok($$select * from public.get_sessions_attendees('00000000-0000-4000-8000-000000000001', array['00000000-0000-4000-8000-0000000000f2']::uuid[])$$,
+  '42501', 'forbidden', 'un alumno no ve los anotados de la agenda');
 
 select * from finish();
 rollback;

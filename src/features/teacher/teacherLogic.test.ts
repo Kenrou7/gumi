@@ -1,9 +1,32 @@
 import {
   creditsLabel,
   describeTeacherError,
+  rosterStatusLabels,
   validateAdjustment,
   validatePack,
 } from './teacherLogic';
+
+describe('rosterStatusLabels', () => {
+  it('marks pending, confirmed and over-capacity bookings', () => {
+    const entries = [
+      { status: 'confirmed' as const },
+      { status: 'pending' as const },
+      { status: 'confirmed' as const },
+      { status: 'confirmed' as const },
+    ];
+    expect(rosterStatusLabels(entries, 2)).toEqual([
+      'Confirmada',
+      'Pendiente de pack',
+      'Confirmada',
+      'Sobrecupo',
+    ]);
+  });
+
+  it('shows attendance over the over-capacity mark', () => {
+    const entries = [{ status: 'attended' as const }, { status: 'no_show' as const }];
+    expect(rosterStatusLabels(entries, 1)).toEqual(['Presente', 'Ausente']);
+  });
+});
 
 describe('validatePack', () => {
   it('accepts a quantity and days', () => {

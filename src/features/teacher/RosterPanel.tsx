@@ -6,6 +6,7 @@ import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
+import { PendingActions } from './PendingActions';
 import {
   addOverCapacity,
   loadRoster,
@@ -14,26 +15,25 @@ import {
   type RosterEntry,
   type StudentOverview,
 } from './teacherApi';
-import { creditsLabel, describeTeacherError } from './teacherLogic';
-
-const STATUS_TEXT: Record<RosterEntry['status'], string> = {
-  pending: 'Pendiente de pack',
-  confirmed: 'Reservado',
-  attended: 'Presente',
-  no_show: 'Ausente',
-};
+import { creditsLabel, describeTeacherError, rosterStatusLabels } from './teacherLogic';
 
 type Props = {
   sessionId: string;
   businessId: string;
+  capacity: number;
+  /** Someone was approved, added or marked: the agenda's counts and initials are stale. */
+  onChanged?: () => void;
   /** Attendance can only be marked once the class has started. */
   started: boolean;
   /** Adding someone is for classes that haven't ended. */
   open: boolean;
 };
 
-/** Who is coming to one class: mark present/absent and add people above the capacity. */
-export function RosterPanel({ sessionId, businessId, started, open }: Props) {
+/**
+ * Who is coming to one class: status and credits of each, approve pending ones, mark
+ * present/absent and add people above the capacity.
+ */
+export function RosterPanel({ sessionId, businessId, capacity, onChanged, started, open }: Props) {
   const showToast = useToast();
   const [roster, setRoster] = useState<RosterEntry[] | null>(null);
   const [students, setStudents] = useState<StudentOverview[] | null>(null);
@@ -61,6 +61,7 @@ export function RosterPanel({ sessionId, businessId, started, open }: Props) {
       await action();
       if (message) showToast(message, 'success');
       await reload();
+      onChanged?.();
     } catch (error) {
       console.error('No se pudo actualizar la clase', error);
       showToast(describeTeacherError(error), 'error');
@@ -80,6 +81,7 @@ export function RosterPanel({ sessionId, businessId, started, open }: Props) {
     }
   }
 
+  const labels = rosterStatusLabels(roster ?? [], capacity);
   const booked = new Set((roster ?? []).map((entry) => entry.userId));
   const needle = search.trim().toLowerCase();
   const candidates = (students ?? []).filter(
@@ -96,17 +98,32 @@ export function RosterPanel({ sessionId, businessId, started, open }: Props) {
       ) : roster.length === 0 ? (
         <Text className="font-body text-small text-inkSoft">Todavía no hay nadie anotado.</Text>
       ) : (
-        roster.map((entry) => (
+        roster.map((entry, index) => (
           <View key={entry.bookingId} className="gap-2">
             <Text className="font-bodyStrong text-body text-ink">
-              {entry.fullName} · <Text className="text-inkSoft">{STATUS_TEXT[entry.status]}</Text>
+              {entry.fullName} ·{' '}
+              <Text className="text-inkSoft">
+                {labels[index]} · {creditsLabel(entry.credits)}
+              </Text>
             </Text>
+            {entry.status === 'pending' ? (
+              <PendingActions
+                bookingId={entry.bookingId}
+                fullName={entry.fullName}
+                onResolved={async (message) => {
+                  showToast(message, 'success');
+                  await reload();
+                  onChanged?.();
+                }}
+              />
+            ) : null}
             {started && entry.status !== 'pending' ? (
               <View className="flex-row gap-2">
                 <Button
                   label="Presente"
                   variant={entry.status === 'attended' ? 'primary' : 'secondary'}
                   disabled={busy}
+                  accessibilityHint={`Marca a ${entry.fullName} como presente`}
                   onPress={() =>
                     void act(() => markAttendance(getSupabase(), entry.bookingId, true))
                   }
@@ -115,6 +132,7 @@ export function RosterPanel({ sessionId, businessId, started, open }: Props) {
                   label="Ausente"
                   variant={entry.status === 'no_show' ? 'primary' : 'secondary'}
                   disabled={busy}
+                  accessibilityHint={`Marca a ${entry.fullName} como ausente`}
                   onPress={() =>
                     void act(() => markAttendance(getSupabase(), entry.bookingId, false))
                   }

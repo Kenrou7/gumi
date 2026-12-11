@@ -7,6 +7,7 @@ import { Calendar } from 'react-native-big-calendar';
 import { colors, fonts } from '@/design/tokens';
 
 import {
+  attendeesPreview,
   eventAccessibilityLabel,
   formatClock,
   hourBounds,
@@ -107,6 +108,7 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
   const { session } = event;
   const cancelled = session.status === 'cancelled';
   const full = !cancelled && session.booked >= session.capacity;
+  const preview = cancelled ? '' : attendeesPreview(session.attendees);
   const colorClass = cancelled ? 'text-inkSoft' : 'text-ink';
   return (
     <Pressable
@@ -135,6 +137,7 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
           {formatClock(event.start)} · {occupancyLabel(session)}
           {full ? ' · Completa' : ''}
           {session.rescheduled && !cancelled ? '\n↻ Cambió de horario' : ''}
+          {preview ? `\n${preview}` : ''}
         </Text>
       </View>
     </Pressable>

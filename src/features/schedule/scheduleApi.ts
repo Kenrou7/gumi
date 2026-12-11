@@ -1,6 +1,6 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
-import type { CalendarSession } from './calendarLogic';
+import type { Attendee, CalendarSession } from './calendarLogic';
 import { normalizeTime, type Slot, type SlotDraft } from './scheduleLogic';
 
 function throwIfError(error: { message: string } | null): void {
@@ -119,7 +119,7 @@ export async function ensureSessions(
   throwIfError(error);
 }
 
-/** Classes starting in [from, to), each with how many people are booked (cancelled bookings don't count). */
+/** Classes starting in [from, to), each with who is booked (cancelled bookings don't count). */
 export async function loadSessionsInRange(
   client: TypedSupabaseClient,
   businessId: string,
@@ -135,37 +135,48 @@ export async function loadSessionsInRange(
     .order('starts_at', { ascending: true });
   throwIfError(error);
   const rows = data ?? [];
-  const booked = await countActiveBookings(
+  const attendees = await loadAttendees(
     client,
+    businessId,
     rows.map((row) => row.id),
   );
-  return rows.map((row) => ({
-    id: row.id,
-    templateId: row.template_id,
-    title: row.title,
-    startsAt: row.starts_at,
-    endsAt: row.ends_at,
-    capacity: row.capacity,
-    booked: booked.get(row.id) ?? 0,
-    status: row.status,
-    rescheduled: row.original_starts_at !== null,
-  }));
+  return rows.map((row) => {
+    const going = attendees.get(row.id) ?? [];
+    return {
+      id: row.id,
+      templateId: row.template_id,
+      title: row.title,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+      capacity: row.capacity,
+      booked: going.length,
+      attendees: going,
+      status: row.status,
+      rescheduled: row.original_starts_at !== null,
+    };
+  });
 }
 
-async function countActiveBookings(
+/** Who is booked in each class (cancelled bookings excluded), in booking order. */
+async function loadAttendees(
   client: TypedSupabaseClient,
+  businessId: string,
   sessionIds: string[],
-): Promise<Map<string, number>> {
-  const counts = new Map<string, number>();
-  if (sessionIds.length === 0) return counts;
-  const { data, error } = await client
-    .from('booking')
-    .select('session_id')
-    .in('session_id', sessionIds)
-    .neq('status', 'cancelled');
+): Promise<Map<string, Attendee[]>> {
+  const bySession = new Map<string, Attendee[]>();
+  if (sessionIds.length === 0) return bySession;
+  const { data, error } = await client.rpc('get_sessions_attendees', {
+    p_business_id: businessId,
+    p_session_ids: sessionIds,
+  });
   throwIfError(error);
-  for (const row of data ?? []) counts.set(row.session_id, (counts.get(row.session_id) ?? 0) + 1);
-  return counts;
+  for (const row of data ?? []) {
+    if (row.status === 'cancelled') continue;
+    const list = bySession.get(row.session_id) ?? [];
+    list.push({ fullName: row.full_name, status: row.status });
+    bySession.set(row.session_id, list);
+  }
+  return bySession;
 }
 
 /** Cancels one class (holiday). Returns how many bookings were cancelled (credits refunded). */

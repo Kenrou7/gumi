@@ -27,6 +27,8 @@ export type RosterEntry = {
   userId: string;
   fullName: string;
   status: 'pending' | 'confirmed' | 'attended' | 'no_show';
+  /** Credits the student has left (valid packs). */
+  credits: number;
 };
 
 export async function loadPendingRequests(
@@ -110,6 +112,7 @@ export async function loadRoster(
             userId: row.user_id,
             fullName: row.full_name,
             status: row.status,
+            credits: row.credits,
           },
         ],
   );

@@ -8,6 +8,11 @@ import { normalizeTime } from './scheduleLogic';
  * fields) on the way in, and back on the way out.
  */
 
+export type Attendee = {
+  fullName: string;
+  status: 'pending' | 'confirmed' | 'attended' | 'no_show';
+};
+
 export type CalendarSession = {
   id: string;
   templateId: string | null;
@@ -16,6 +21,8 @@ export type CalendarSession = {
   endsAt: string;
   capacity: number;
   booked: number;
+  /** Everyone booked, in booking order. */
+  attendees: Attendee[];
   status: 'scheduled' | 'cancelled';
   /** Moved or changed on its own: no longer matches the recurring schedule. */
   rescheduled: boolean;
@@ -155,6 +162,34 @@ export function hourBounds(events: CalendarEvent[]): { minHour: number; maxHour:
   return { minHour, maxHour: Math.min(maxHour, 23) };
 }
 
+/** "Ana Pérez" → "AP"; one-word names give one letter. */
+export function initialsOf(fullName: string): string {
+  return fullName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join('');
+}
+
+const PREVIEW_MAX = 3;
+
+/** First attendees' initials ("AP · BG") plus "+N" for the rest; empty when nobody is booked. */
+export function attendeesPreview(attendees: Attendee[], max = PREVIEW_MAX): string {
+  const shown = attendees.slice(0, max).map((a) => initialsOf(a.fullName));
+  const extra = attendees.length - shown.length;
+  return [...shown, ...(extra > 0 ? [`+${extra}`] : [])].join(' · ');
+}
+
+/** The first scheduled class that hasn't ended (sessions come in start order). */
+export function nextSessionToday(
+  sessions: CalendarSession[],
+  now: Date,
+): CalendarSession | undefined {
+  return sessions.find((s) => s.status === 'scheduled' && new Date(s.endsAt) > now);
+}
+
 /** Text shown on each class; occupancy never relies on colour alone. */
 export function occupancyLabel(session: CalendarSession): string {
   if (session.status === 'cancelled') return 'Cancelada';
@@ -197,8 +232,13 @@ export function eventAccessibilityLabel(event: CalendarEvent): string {
   const moved = session.rescheduled && active ? ' ↻ Cambió de horario' : '';
   // Starts with exactly what the block shows ("Yoga 18:30 · 3/8"), so the spoken name contains
   // the visible text (WCAG 2.5.3 label in name) and voice-control users can say what they read.
-  const shown = `${session.title} ${time} · ${occupancyLabel(session)}${full ? ' · Completa' : ''}${moved}`;
-  return `${shown}. ${day} a las ${time}, ${state}`;
+  const preview = active ? attendeesPreview(session.attendees) : '';
+  const shown = `${session.title} ${time} · ${occupancyLabel(session)}${full ? ' · Completa' : ''}${moved}${preview ? ` ${preview}` : ''}`;
+  const names =
+    active && session.attendees.length > 0
+      ? `. Van: ${session.attendees.map((a) => a.fullName).join(', ')}`
+      : '';
+  return `${shown}. ${day} a las ${time}, ${state}${names}`;
 }
 
 /** Tapping an empty hour: weekday (0 = Sunday) and "HH:00" for the new-slot form. */

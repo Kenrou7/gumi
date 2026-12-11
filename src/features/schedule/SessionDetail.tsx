@@ -27,6 +27,8 @@ type Props = {
   onEditSchedule: (templateId: string) => void;
   /** Something changed in the database: show the message and reload the agenda. */
   onChanged: (message: string) => Promise<void>;
+  /** Someone was approved, added or marked present: reload the agenda but keep this open. */
+  onRosterChanged: () => void;
 };
 
 /**
@@ -40,11 +42,11 @@ export function SessionDetail({
   onClose,
   onEditSchedule,
   onChanged,
+  onRosterChanged,
 }: Props) {
   const showToast = useToast();
   const [step, setStep] = useState<Step>('detail');
   const [busy, setBusy] = useState(false);
-  const [showRoster, setShowRoster] = useState(false);
   const cancelled = session.status === 'cancelled';
   // Fixed when the panel opens; it closes after every change anyway.
   const [now] = useState(() => Date.now());
@@ -159,6 +161,21 @@ export function SessionDetail({
 
       {step === 'detail' ? (
         <>
+          {cancelled ? null : (
+            <>
+              <Text accessibilityRole="header" className="font-heading text-lead text-ink">
+                Quién viene
+              </Text>
+              <RosterPanel
+                sessionId={session.id}
+                businessId={businessId}
+                capacity={session.capacity}
+                onChanged={onRosterChanged}
+                started={started}
+                open={open}
+              />
+            </>
+          )}
           <View className="flex-row flex-wrap gap-2">
             <Button label="Editar" variant="secondary" onPress={() => setStep('edit-scope')} />
             <Button
@@ -193,23 +210,6 @@ export function SessionDetail({
           ) : null}
           {started && !cancelled ? (
             <Text className="font-body text-caption text-inkSoft">Ya empezó</Text>
-          ) : null}
-          {cancelled ? null : (
-            <View className="flex-row">
-              <Button
-                label={showRoster ? 'Ocultar lista' : 'Quién viene'}
-                variant="secondary"
-                onPress={() => setShowRoster(!showRoster)}
-              />
-            </View>
-          )}
-          {showRoster && !cancelled ? (
-            <RosterPanel
-              sessionId={session.id}
-              businessId={businessId}
-              started={started}
-              open={open}
-            />
           ) : null}
           <Button label="Cerrar" variant="ghost" onPress={onClose} />
         </>

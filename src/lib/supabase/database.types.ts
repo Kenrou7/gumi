@@ -764,7 +764,17 @@ export type Database = {
         Args: { p_session_id: string };
         Returns: {
           booking_id: string;
+          credits: number;
           full_name: string;
+          status: Database['public']['Enums']['booking_status'];
+          user_id: string;
+        }[];
+      };
+      get_sessions_attendees: {
+        Args: { p_business_id: string; p_session_ids: string[] };
+        Returns: {
+          full_name: string;
+          session_id: string;
           status: Database['public']['Enums']['booking_status'];
           user_id: string;
         }[];

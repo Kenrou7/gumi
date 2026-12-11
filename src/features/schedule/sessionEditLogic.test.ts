@@ -18,6 +18,7 @@ const session: CalendarSession = {
   endsAt: '2026-12-14T22:30:00Z',
   capacity: 8,
   booked: 3,
+  attendees: [],
   status: 'scheduled',
   rescheduled: false,
 };

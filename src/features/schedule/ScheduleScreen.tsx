@@ -16,6 +16,7 @@ import { useToast } from '@/ui/toast/ToastProvider';
 import { AgendaCalendar } from './AgendaCalendar';
 import { CalendarNav } from './CalendarNav';
 import { DefaultCapacityCard } from './DefaultCapacityCard';
+import { NextClassCard } from './NextClassCard';
 import { PanelModal } from './PanelModal';
 import { SessionDetail } from './SessionDetail';
 import { SlotForm } from './SlotForm';
@@ -160,6 +161,7 @@ export function ScheduleScreen() {
       ) : null}
       {base ? (
         <>
+          <NextClassCard businessId={base.businessId} version={version} onOpen={setSelected} />
           <Text accessibilityRole="header" className="font-heading text-title text-ink">
             Calendario
           </Text>
@@ -204,7 +206,9 @@ export function ScheduleScreen() {
             <SessionDetail
               // Remount per class so the panel starts on its detail step.
               key={selected.id}
-              session={selected}
+              // The fresh copy from the week's load keeps the counts right after a roster change.
+              session={sessions.find((s) => s.id === selected.id) ?? selected}
+              onRosterChanged={() => setVersion((v) => v + 1)}
               businessId={base.businessId}
               slot={selected.templateId ? slotsById.get(selected.templateId) : undefined}
               onClose={() => setSelected(null)}

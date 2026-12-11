@@ -1,9 +1,12 @@
 import {
   addDays,
   cellToSlotDefaults,
+  attendeesPreview,
   eventAccessibilityLabel,
   fromWallClock,
+  initialsOf,
   modeForWidth,
+  nextSessionToday,
   occupancyLabel,
   occupancyLevel,
   rangeLabel,
@@ -24,6 +27,11 @@ const session: CalendarSession = {
   endsAt: '2026-12-14T22:30:00Z',
   capacity: 8,
   booked: 3,
+  attendees: [
+    { fullName: 'Ana Pérez', status: 'confirmed' },
+    { fullName: 'beto', status: 'pending' },
+    { fullName: 'Carla Gómez Ruiz', status: 'confirmed' },
+  ],
   status: 'scheduled',
   rescheduled: false,
 };
@@ -113,6 +121,48 @@ describe('events', () => {
     expect(eventAccessibilityLabel(toCalendarEvent({ ...session, status: 'cancelled' }))).toContain(
       'cancelada',
     );
+  });
+});
+
+describe('attendees on the agenda', () => {
+  it('takes up to two initials, uppercased', () => {
+    expect(initialsOf('Ana Pérez')).toBe('AP');
+    expect(initialsOf('  beto ')).toBe('B');
+    expect(initialsOf('Carla Gómez Ruiz')).toBe('CG');
+    expect(initialsOf('')).toBe('');
+  });
+
+  it('shows the first three and how many more', () => {
+    const people = ['Ana Pérez', 'Beto Gil', 'Carla Ruiz', 'Dani Sol', 'Eva Paz'].map(
+      (fullName) => ({ fullName, status: 'confirmed' as const }),
+    );
+    expect(attendeesPreview(people)).toBe('AP · BG · CR · +2');
+    expect(attendeesPreview(people.slice(0, 3))).toBe('AP · BG · CR');
+    expect(attendeesPreview([])).toBe('');
+  });
+
+  it('puts the initials and the names in the accessible label', () => {
+    const label = eventAccessibilityLabel(toCalendarEvent(session));
+    expect(label.startsWith('Yoga 18:30 · 3/8 AP · B · CG.')).toBe(true);
+    expect(label).toContain('Van: Ana Pérez, beto, Carla Gómez Ruiz');
+  });
+
+  it('finds the next class that has not ended, skipping cancelled ones', () => {
+    const at = (id: string, endsAt: string, status: 'scheduled' | 'cancelled' = 'scheduled') => ({
+      ...session,
+      id,
+      endsAt,
+      status,
+    });
+    const sessions = [
+      at('over', '2026-12-14T10:00:00Z'),
+      at('cancelled', '2026-12-14T22:00:00Z', 'cancelled'),
+      at('now', '2026-12-14T23:00:00Z'),
+      at('later', '2026-12-15T23:00:00Z'),
+    ];
+    const now = new Date('2026-12-14T20:00:00Z');
+    expect(nextSessionToday(sessions, now)?.id).toBe('now');
+    expect(nextSessionToday(sessions.slice(0, 2), now)).toBeUndefined();
   });
 });
 
