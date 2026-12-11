@@ -1,0 +1,82 @@
+export const PACK_MIN_QUANTITY = 2;
+export const PACK_MAX_QUANTITY = 100;
+export const DEFAULT_VALIDITY_DAYS = 30;
+export const MAX_VALIDITY_DAYS = 365;
+export const MAX_PRICE_ARS = 100_000_000;
+
+/** Argentine pesos with dot thousands separator: 110000 → "$ 110.000". Done by hand so it never depends on the device's ICU data. */
+export function formatArs(amount: number): string {
+  const digits = String(Math.round(Math.abs(amount)));
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${amount < 0 ? '-' : ''}$ ${grouped}`;
+}
+
+/** What each class costs inside a pack, rounded to whole pesos. */
+export function pricePerClass(totalPrice: number, quantity: number): number {
+  return Math.round(totalPrice / quantity);
+}
+
+/** Whole-number % saved per class versus the single price; null when there is nothing to show. */
+export function savingsPercent(
+  singlePrice: number | null,
+  totalPrice: number,
+  quantity: number,
+): number | null {
+  if (singlePrice === null || singlePrice <= 0) return null;
+  const percent = Math.round((1 - totalPrice / quantity / singlePrice) * 100);
+  return percent > 0 ? percent : null;
+}
+
+/** "$ 27.500 por clase · ahorrás 8 %" (the saving part only when there is one). */
+export function packSummary(
+  singlePrice: number | null,
+  totalPrice: number,
+  quantity: number,
+): string {
+  const perClass = `${formatArs(pricePerClass(totalPrice, quantity))} por clase`;
+  const saved = savingsPercent(singlePrice, totalPrice, quantity);
+  return saved === null ? perClass : `${perClass} · ahorrás ${saved} %`;
+}
+
+/** Digits only → integer, or null when empty / not a whole number. */
+export function parseWholeNumber(text: string): number | null {
+  const digits = text.replace(/[.\s]/g, '');
+  return /^\d+$/.test(digits) ? Number(digits) : null;
+}
+
+export type PackDraft = { quantity: string; price: string; validityDays: string };
+export type PackErrors = Partial<Record<keyof PackDraft, string>>;
+
+export function validatePrice(text: string): string | undefined {
+  const value = parseWholeNumber(text);
+  if (value === null || value <= 0) return 'Poné un precio mayor a $ 0.';
+  if (value > MAX_PRICE_ARS) return 'Ese precio es demasiado alto.';
+  return undefined;
+}
+
+/** Form checks for a pack; `takenQuantities` are the other packs' sizes (no repeats allowed). */
+export function validatePack(draft: PackDraft, takenQuantities: number[]): PackErrors {
+  const errors: PackErrors = {};
+  const quantity = parseWholeNumber(draft.quantity);
+  if (quantity === null || quantity < PACK_MIN_QUANTITY || quantity > PACK_MAX_QUANTITY) {
+    errors.quantity = `Un pack tiene entre ${PACK_MIN_QUANTITY} y ${PACK_MAX_QUANTITY} clases.`;
+  } else if (takenQuantities.includes(quantity)) {
+    errors.quantity = `Ya tenés un pack de ${quantity} clases.`;
+  }
+  const price = validatePrice(draft.price);
+  if (price) errors.price = price;
+  const days = parseWholeNumber(draft.validityDays);
+  if (days === null || days < 1 || days > MAX_VALIDITY_DAYS) {
+    errors.validityDays = `El vencimiento va de 1 a ${MAX_VALIDITY_DAYS} días.`;
+  }
+  return errors;
+}
+
+/** New order after moving the item at `index` one step (−1 up, +1 down); same list at the edges. */
+export function moveItem<T>(items: T[], index: number, step: -1 | 1): T[] {
+  const target = index + step;
+  if (target < 0 || target >= items.length) return items;
+  const next = [...items];
+  next.splice(target, 0, ...next.splice(index, 1));
+  return next;
+}

@@ -526,6 +526,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      price_option: {
+        Row: {
+          active: boolean;
+          business_id: string;
+          created_at: string;
+          id: string;
+          kind: Database['public']['Enums']['price_kind'];
+          position: number;
+          price_ars: number;
+          quantity: number;
+          validity_days: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          business_id: string;
+          created_at?: string;
+          id?: string;
+          kind: Database['public']['Enums']['price_kind'];
+          position?: number;
+          price_ars: number;
+          quantity: number;
+          validity_days?: number | null;
+        };
+        Update: {
+          active?: boolean;
+          business_id?: string;
+          created_at?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['price_kind'];
+          position?: number;
+          price_ars?: number;
+          quantity?: number;
+          validity_days?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'price_option_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profile: {
         Row: {
           created_at: string;
@@ -735,6 +780,16 @@ export type Database = {
           name: string;
         }[];
       };
+      get_public_prices: {
+        Args: { p_slug: string };
+        Returns: {
+          id: string;
+          kind: Database['public']['Enums']['price_kind'];
+          price_ars: number;
+          quantity: number;
+          validity_days: number;
+        }[];
+      };
       get_public_schedule: {
         Args: { p_slug: string };
         Returns: {
@@ -822,6 +877,10 @@ export type Database = {
       next_usable_pack: { Args: { p_business_id: string; p_user_id: string }; Returns: string };
       reject_pending_booking: { Args: { p_booking_id: string }; Returns: undefined };
       release_stale_pending_bookings: { Args: Record<PropertyKey, never>; Returns: number };
+      reorder_price_options: {
+        Args: { p_business_id: string; p_ids: string[] };
+        Returns: undefined;
+      };
       reschedule_class_session: {
         Args: {
           p_capacity: number;
@@ -843,6 +902,7 @@ export type Database = {
         | 'manual_adjustment'
         | 'expiration';
       membership_status: 'active' | 'blocked';
+      price_kind: 'single' | 'pack';
       session_status: 'scheduled' | 'cancelled';
       staff_notification_kind: 'pending_booking';
       subscription_status: 'active' | 'cancelled';
@@ -967,6 +1027,7 @@ export const Constants = {
         'expiration',
       ],
       membership_status: ['active', 'blocked'],
+      price_kind: ['single', 'pack'],
       session_status: ['scheduled', 'cancelled'],
       staff_notification_kind: ['pending_booking'],
       subscription_status: ['active', 'cancelled'],

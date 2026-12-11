@@ -4,6 +4,8 @@ import { Text, View } from 'react-native';
 
 import { BOOK_PARAM } from '@/features/auth/accessState';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { loadPublicPrices, type PriceOption } from '@/features/pricing/pricingApi';
+import { PublicPrices } from '@/features/pricing/PublicPrices';
 import { PublicNavBar } from '@/features/shell/PublicNavBar';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
@@ -34,6 +36,7 @@ type Loaded =
       state: 'ready';
       business: PublicBusiness;
       sessions: PublicSession[];
+      prices: PriceOption[];
       /** Valid credits of the signed-in student; null when not signed in as a student. */
       credits: number | null;
     };
@@ -91,12 +94,15 @@ export function BusinessSchedule({
 
   const fetchPage = useCallback(async (): Promise<Loaded> => {
     const client = getSupabase();
-    const [business, sessions, credits] = await Promise.all([
+    const [business, sessions, prices, credits] = await Promise.all([
       loadPublicBusiness(client, slug),
       loadPublicSchedule(client, slug),
+      loadPublicPrices(client, slug),
       identity === 'ready' ? loadMyCredits(client, slug) : Promise.resolve(null),
     ]);
-    return business ? { state: 'ready', business, sessions, credits } : { state: 'missing' };
+    return business
+      ? { state: 'ready', business, sessions, prices, credits }
+      : { state: 'missing' };
   }, [slug, identity]);
 
   useEffect(() => {
@@ -231,6 +237,7 @@ export function BusinessSchedule({
           </Text>
         </Card>
       ) : null}
+      <PublicPrices prices={loaded.prices} />
       <Text accessibilityRole="header" className="font-heading text-title text-ink">
         Próximos horarios
       </Text>

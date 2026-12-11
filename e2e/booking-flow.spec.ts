@@ -25,10 +25,31 @@ test('profe crea comercio y horarios; alumno reserva, el profe aprueba con pack 
     for (const slot of CLASSES) await addSlot(teacherPage, slot);
   });
 
+  await test.step('profe carga precios y el alumno los ve con el ahorro', async () => {
+    await teacherPage.getByRole('tab', { name: 'Ajustes' }).click();
+    await teacherPage.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
+    await teacherPage.getByRole('button', { name: 'Guardar precio de la clase' }).click();
+    await expect(teacherPage.getByText('Guardamos el precio de la clase.')).toBeVisible();
+    await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+    await teacherPage.getByLabel('Cantidad de clases').fill('4');
+    await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('110000');
+    await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+    await expect(teacherPage.getByText('Guardamos el pack.')).toBeVisible();
+    // A second pack of the same size is rejected by the form.
+    await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+    await teacherPage.getByLabel('Cantidad de clases').fill('4');
+    await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('100000');
+    await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+    await expect(teacherPage.getByText('Ya tenés un pack de 4 clases.')).toBeVisible();
+    await teacherPage.getByRole('button', { name: 'Cancelar' }).click();
+  });
+
   await test.step('alumno nuevo, sin sumarse antes ni créditos: la reserva queda pendiente', async () => {
     await signInAsNewUser(studentPage, uniqueEmail('alumno'), '/');
     await onboard(studentPage, 'Alumno E2E');
     await studentPage.goto(`/${SLUG}`);
+    await expect(studentPage.getByLabel(/^Clase suelta: \$ 30\.000/)).toBeVisible();
+    await expect(studentPage.getByText(/\$ 27\.500 por clase · ahorrás 8 %/)).toBeVisible();
     // The slot repeats weekly, so each class shows up more than once.
     await expect(studentPage.getByText('Yoga A').first()).toBeVisible();
     await studentPage.getByRole('button', { name: 'Reservar' }).first().click();

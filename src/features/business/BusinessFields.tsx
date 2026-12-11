@@ -110,7 +110,7 @@ type SwitchRowProps = {
   onChange: (value: boolean) => void;
 };
 
-function SwitchRow({ title, detail, accessibilityLabel, value, onChange }: SwitchRowProps) {
+export function SwitchRow({ title, detail, accessibilityLabel, value, onChange }: SwitchRowProps) {
   return (
     <View className="flex-row items-center justify-between gap-4 self-stretch">
       <View className="shrink gap-1">

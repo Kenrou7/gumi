@@ -1,0 +1,88 @@
+import {
+  formatArs,
+  moveItem,
+  packSummary,
+  parseWholeNumber,
+  pricePerClass,
+  savingsPercent,
+  validatePack,
+  validatePrice,
+} from './pricingLogic';
+
+describe('formatArs', () => {
+  it('uses dot thousands separators', () => {
+    expect(formatArs(110000)).toBe('$ 110.000');
+    expect(formatArs(30000)).toBe('$ 30.000');
+    expect(formatArs(950)).toBe('$ 950');
+    expect(formatArs(1234567)).toBe('$ 1.234.567');
+    expect(formatArs(0)).toBe('$ 0');
+  });
+});
+
+describe('pricePerClass / savingsPercent', () => {
+  it('matches the card example', () => {
+    expect(pricePerClass(110000, 4)).toBe(27500);
+    expect(savingsPercent(30000, 110000, 4)).toBe(8);
+    expect(packSummary(30000, 110000, 4)).toBe('$ 27.500 por clase · ahorrás 8 %');
+  });
+  it('rounds the per-class price to whole pesos', () => {
+    expect(pricePerClass(100000, 3)).toBe(33333);
+  });
+  it('shows no saving when the pack is not cheaper or there is no single price', () => {
+    expect(savingsPercent(30000, 60000, 2)).toBeNull();
+    expect(savingsPercent(30000, 70000, 2)).toBeNull();
+    expect(savingsPercent(null, 59000, 2)).toBeNull();
+    expect(packSummary(null, 59000, 2)).toBe('$ 29.500 por clase');
+  });
+  it('hides a tiny saving that rounds to 0 %', () => {
+    expect(savingsPercent(30000, 59900, 2)).toBeNull();
+  });
+});
+
+describe('parseWholeNumber', () => {
+  it('accepts digits with thousands dots and rejects the rest', () => {
+    expect(parseWholeNumber('110.000')).toBe(110000);
+    expect(parseWholeNumber(' 30 ')).toBe(30);
+    expect(parseWholeNumber('')).toBeNull();
+    expect(parseWholeNumber('12,5')).toBeNull();
+    expect(parseWholeNumber('-3')).toBeNull();
+    expect(parseWholeNumber('abc')).toBeNull();
+  });
+});
+
+describe('validatePrice', () => {
+  it('requires a price above zero', () => {
+    expect(validatePrice('0')).toBeDefined();
+    expect(validatePrice('')).toBeDefined();
+    expect(validatePrice('30000')).toBeUndefined();
+    expect(validatePrice('999999999')).toBeDefined();
+  });
+});
+
+describe('validatePack', () => {
+  const ok = { quantity: '4', price: '110000', validityDays: '30' };
+  it('accepts a good pack', () => {
+    expect(validatePack(ok, [2])).toEqual({});
+  });
+  it('needs at least 2 classes', () => {
+    expect(validatePack({ ...ok, quantity: '1' }, []).quantity).toBeDefined();
+  });
+  it('rejects a repeated quantity', () => {
+    expect(validatePack(ok, [4]).quantity).toMatch(/Ya tenés/);
+  });
+  it('checks price and validity', () => {
+    const errors = validatePack({ quantity: '4', price: '0', validityDays: '0' }, []);
+    expect(errors.price).toBeDefined();
+    expect(errors.validityDays).toBeDefined();
+    expect(validatePack({ ...ok, validityDays: '400' }, []).validityDays).toBeDefined();
+  });
+});
+
+describe('moveItem', () => {
+  it('swaps with the neighbour and stops at the edges', () => {
+    expect(moveItem(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
+    expect(moveItem(['a', 'b', 'c'], 1, 1)).toEqual(['a', 'c', 'b']);
+    expect(moveItem(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
+    expect(moveItem(['a', 'b'], 1, 1)).toEqual(['a', 'b']);
+  });
+});

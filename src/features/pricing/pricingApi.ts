@@ -1,0 +1,134 @@
+import type { TypedSupabaseClient } from '@/lib/supabase/client';
+
+export type PriceOption = {
+  id: string;
+  kind: 'single' | 'pack';
+  quantity: number;
+  priceArs: number;
+  /** Days a pack stays valid after buying it; null for the single class. */
+  validityDays: number | null;
+  active: boolean;
+};
+
+export type PackValues = { quantity: number; priceArs: number; validityDays: number };
+
+function throwIfError(error: { message: string } | null): void {
+  if (error) throw new Error(error.message);
+}
+
+const COLUMNS = 'id, kind, quantity, price_ars, validity_days, active';
+
+type Row = {
+  id: string;
+  kind: 'single' | 'pack';
+  quantity: number;
+  price_ars: number;
+  validity_days: number | null;
+  active?: boolean;
+};
+
+function toOption(row: Row): PriceOption {
+  return {
+    id: row.id,
+    kind: row.kind,
+    quantity: row.quantity,
+    priceArs: row.price_ars,
+    validityDays: row.validity_days,
+    active: row.active ?? true,
+  };
+}
+
+/** Everything the teacher configured (active or not): the single price first, then packs in order. */
+export async function loadPriceOptions(
+  client: TypedSupabaseClient,
+  businessId: string,
+): Promise<PriceOption[]> {
+  const { data, error } = await client
+    .from('price_option')
+    .select(COLUMNS)
+    .eq('business_id', businessId)
+    .order('position', { ascending: true });
+  throwIfError(error);
+  const options = (data ?? []).map(toOption);
+  // The single class goes first whatever its position.
+  return [
+    ...options.filter((o) => o.kind === 'single'),
+    ...options.filter((o) => o.kind === 'pack'),
+  ];
+}
+
+/** Active prices shown on the shop's public page. Works without a session. */
+export async function loadPublicPrices(
+  client: TypedSupabaseClient,
+  slug: string,
+): Promise<PriceOption[]> {
+  const { data, error } = await client.rpc('get_public_prices', { p_slug: slug });
+  throwIfError(error);
+  return (data ?? []).map((row) => toOption(row));
+}
+
+/** Creates or updates the single-class price (one per shop). */
+export async function saveSinglePrice(
+  client: TypedSupabaseClient,
+  businessId: string,
+  existingId: string | null,
+  priceArs: number,
+): Promise<void> {
+  const query = existingId
+    ? client.from('price_option').update({ price_ars: priceArs }).eq('id', existingId)
+    : client
+        .from('price_option')
+        .insert({ business_id: businessId, kind: 'single', quantity: 1, price_ars: priceArs });
+  const { error } = await query;
+  throwIfError(error);
+}
+
+/** Creates a pack (existingId null) or edits one. */
+export async function savePack(
+  client: TypedSupabaseClient,
+  businessId: string,
+  existingId: string | null,
+  values: PackValues,
+): Promise<void> {
+  const columns = {
+    quantity: values.quantity,
+    price_ars: values.priceArs,
+    validity_days: values.validityDays,
+  };
+  const query = existingId
+    ? client.from('price_option').update(columns).eq('id', existingId)
+    : client.from('price_option').insert({ business_id: businessId, kind: 'pack', ...columns });
+  const { error } = await query;
+  throwIfError(error);
+}
+
+export async function setOptionActive(
+  client: TypedSupabaseClient,
+  id: string,
+  active: boolean,
+): Promise<void> {
+  const { error } = await client.from('price_option').update({ active }).eq('id', id);
+  throwIfError(error);
+}
+
+/** Saves the new order of the packs (ids of all of them, first to last) in one transaction. */
+export async function reorderPacks(
+  client: TypedSupabaseClient,
+  businessId: string,
+  orderedIds: string[],
+): Promise<void> {
+  const { error } = await client.rpc('reorder_price_options', {
+    p_business_id: businessId,
+    p_ids: orderedIds,
+  });
+  throwIfError(error);
+}
+
+/** Spanish message for a failed save; the unique index name tells a repeated quantity apart. */
+export function priceErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  if (message.includes('price_option_pack_quantity_idx')) {
+    return 'Ya tenés un pack con esa cantidad de clases (puede estar desactivado).';
+  }
+  return 'No pudimos guardar el precio. Probá de nuevo.';
+}

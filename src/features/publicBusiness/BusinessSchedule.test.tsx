@@ -38,6 +38,8 @@ function answerRpc(bookResult: { data?: unknown; error?: { message: string } | n
         });
       case 'get_public_schedule':
         return Promise.resolve({ data: [SESSION_ROW], error: null });
+      case 'get_public_prices':
+        return Promise.resolve({ data: [], error: null });
       case 'get_my_credits':
         return Promise.resolve({ data: 0, error: null });
       case 'book_session':
