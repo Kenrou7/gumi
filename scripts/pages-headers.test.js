@@ -1,0 +1,43 @@
+const { buildCsp, buildHeadersFile, inlineScriptHashes } = require('./pages-headers-lib.cjs');
+
+describe('inlineScriptHashes', () => {
+  it('hashes inline scripts and ignores external ones', () => {
+    const html =
+      '<script defer="" src="/a.js"></script><script id="_R_">globalThis.x=true;</script>';
+    const hashes = inlineScriptHashes(html);
+    expect(hashes).toHaveLength(1);
+    expect(hashes[0]).toMatch(/^'sha256-[A-Za-z0-9+/]+=*'$/);
+  });
+});
+
+describe('buildCsp', () => {
+  const csp = buildCsp({ supabaseUrl: 'https://abc.supabase.co/', scriptHashes: ["'sha256-x'"] });
+
+  it('only allows the Supabase origin for connections', () => {
+    expect(csp).toContain("connect-src 'self' https://abc.supabase.co");
+  });
+  it('blocks framing, plugins and unhashed inline scripts', () => {
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("script-src 'self' 'sha256-x'");
+    expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
+  });
+  it('fails on an invalid Supabase URL', () => {
+    expect(() => buildCsp({ supabaseUrl: 'nope', scriptHashes: [] })).toThrow();
+  });
+});
+
+describe('buildHeadersFile', () => {
+  it('lists the security headers for every path', () => {
+    const file = buildHeadersFile('default-src');
+    expect(file.startsWith('/*\n')).toBe(true);
+    for (const h of [
+      'X-Frame-Options',
+      'X-Content-Type-Options',
+      'Referrer-Policy',
+      'Permissions-Policy',
+    ]) {
+      expect(file).toContain(h);
+    }
+  });
+});

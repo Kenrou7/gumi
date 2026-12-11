@@ -89,6 +89,8 @@ jobs:
         run: node scripts/pages-vendor-assets.mjs dist
       - name: Rutas de Pages (links de cada comercio)
         run: node scripts/pages-redirects.mjs dist
+      - name: Cabeceras de seguridad (CSP, anti-iframe)
+        run: node scripts/pages-headers.mjs dist
       - name: Crear el proyecto de Pages si no existe
         run: |
           if ! npx --yes wrangler@4 pages project list | grep -qw "$PAGES_PROJECT"; then
