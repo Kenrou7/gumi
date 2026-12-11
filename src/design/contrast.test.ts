@@ -50,6 +50,34 @@ describe('palette accessibility (AA)', () => {
     },
   );
 
+  // Every text-capable token on every background token: a palette tweak can never drop
+  // below AA without this failing.
+  const textTokens = ['ink', 'inkSoft', 'raspberry', 'mint', 'lemon', 'orange', 'danger'] as const;
+  const backgroundTokens = [
+    'canvas',
+    'surface',
+    'sunken',
+    'raspberrySoft',
+    'mintSoft',
+    'lemonSoft',
+    'orangeSoft',
+    'dangerSoft',
+    'neutralSoft',
+  ] as const;
+  const matrix = textTokens.flatMap((fg) => backgroundTokens.map((bg) => [fg, bg] as const));
+
+  it.each(matrix)('%s text on %s meets 4.5:1', (fg, bg) => {
+    expect(contrastRatio(colors[fg], colors[bg])).toBeGreaterThanOrEqual(AA.text);
+  });
+
+  it.each(['canvas', 'surface'] as const)('outline (borders, icons) on %s meets 3:1', (bg) => {
+    expect(contrastRatio(colors.outline, colors[bg])).toBeGreaterThanOrEqual(AA.ui);
+  });
+
+  it.each(['canvas', 'surface'] as const)('raspberry (focus, selection) on %s meets 3:1', (bg) => {
+    expect(contrastRatio(colors.raspberry, colors[bg])).toBeGreaterThanOrEqual(AA.ui);
+  });
+
   it('input outline is visible against the surface (3:1)', () => {
     expect(contrastRatio(colors.outline, colors.surface)).toBeGreaterThanOrEqual(AA.ui);
   });
