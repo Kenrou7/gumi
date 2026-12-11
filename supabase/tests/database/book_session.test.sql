@@ -1,7 +1,7 @@
 -- Reserva con créditos: confirmada con crédito, pendiente sin créditos, pack vencido,
 -- clase llena/pasada/cancelada, pack que vence primero y liberación de pendientes.
 begin;
-select plan(22);
+select plan(31);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -100,6 +100,65 @@ select is(public.release_stale_pending_bookings(), 1, 'a menos de 2h libera las 
 select is((select status from public.booking where user_id = :ana
            and session_id = '00000000-0000-4000-8000-0000000000f1'), 'confirmed'::public.booking_status,
   'las confirmadas no se liberan');
+
+-- ===== reservar sin haberse sumado antes
+\set carla '''00000000-0000-4000-8000-0000000000c1'''
+\set diego '''00000000-0000-4000-8000-0000000000c2'''
+\set eva '''00000000-0000-4000-8000-0000000000c3'''
+insert into auth.users (instance_id, id, aud, role, email) values
+  ('00000000-0000-0000-0000-000000000000', :carla, 'authenticated', 'authenticated', 'carla@gumi.test'),
+  ('00000000-0000-0000-0000-000000000000', :diego, 'authenticated', 'authenticated', 'diego@gumi.test'),
+  ('00000000-0000-0000-0000-000000000000', :eva, 'authenticated', 'authenticated', 'eva@gumi.test');
+insert into public.profile (user_id, full_name) values (:carla, 'Carla Nueva'), (:diego, 'Diego Nuevo');
+-- Diego ya era alumno y el profe lo bloqueó.
+insert into public.membership (business_id, user_id, full_name, status) values (:biz, :diego, 'Diego Nuevo', 'blocked');
+
+insert into public.class_session (id, business_id, instructor_id, title, starts_at, ends_at, capacity) values
+  ('00000000-0000-4000-8000-0000000000f7', :biz, :instr, 'Abierta', now() + interval '7 days', now() + interval '7 days 1 hour', 5);
+
+select pg_temp.login(:carla);
+select is((select status from public.book_session('00000000-0000-4000-8000-0000000000f7')), 'pending'::public.booking_status,
+  'un alumno sin membresía reserva y queda pendiente (sin créditos)');
+reset role;
+select is((select status from public.membership where business_id = :biz and user_id = :carla), 'active'::public.membership_status,
+  'reservar lo suma como alumno activo, con su nombre de perfil');
+
+select pg_temp.login(:carla);
+select throws_ok($$select * from public.book_session('00000000-0000-4000-8000-0000000000f3')$$, 'P0001', 'session_past',
+  'un miembro recién sumado sigue las reglas normales');
+
+select pg_temp.login(:diego);
+select throws_ok($$select * from public.book_session('00000000-0000-4000-8000-0000000000f1')$$, 'P0001', 'membership_blocked',
+  'un alumno bloqueado no puede reservar');
+
+select pg_temp.login(:eva);
+select throws_ok($$select * from public.book_session('00000000-0000-4000-8000-0000000000f1')$$, 'P0001', 'profile_required',
+  'sin perfil no se puede reservar');
+
+select pg_temp.login(:teacher);
+select throws_ok($$select * from public.book_session('00000000-0000-4000-8000-0000000000f1')$$, 'P0001', 'staff_cannot_book',
+  'el profe no reserva como alumno en su comercio');
+
+-- un error en la reserva deshace el alta: Eva con perfil, clase pasada, sigue sin membresía
+reset role;
+insert into public.profile (user_id, full_name) values (:eva, 'Eva Nueva');
+select pg_temp.login(:eva);
+select throws_ok($$select * from public.book_session('00000000-0000-4000-8000-0000000000f3')$$, 'P0001', 'session_past',
+  'clase pasada para alguien nuevo: rechazada');
+reset role;
+select is((select count(*)::int from public.membership where business_id = :biz and user_id = :eva), 0,
+  'y no queda una membresía a medias');
+
+-- límite de alumnos del plan
+insert into public.subscription (business_id, plan_id)
+select :biz, id from public.plan where code = 'free'
+on conflict do nothing;
+update public.plan set max_active_members = (
+  select count(*) from public.membership where business_id = :biz and status = 'active'
+) where code = 'free';
+select pg_temp.login(:eva);
+select throws_ok($$select * from public.book_session('00000000-0000-4000-8000-0000000000f7')$$, 'P0001', 'member_limit_reached',
+  'con el comercio lleno de alumnos, alguien nuevo no puede reservar');
 
 select * from finish();
 rollback;

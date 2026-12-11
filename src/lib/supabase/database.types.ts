@@ -692,6 +692,7 @@ export type Database = {
         Returns: string;
       };
       ensure_class_sessions: { Args: { p_business_id: string }; Returns: number };
+      ensure_student_membership: { Args: { p_business_id: string }; Returns: undefined };
       generate_class_sessions: {
         Args: { p_business_id: string; p_weeks?: number };
         Returns: number;
