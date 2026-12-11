@@ -295,6 +295,10 @@ begin
       update public.booking set status = 'cancelled', cancelled_at = now() where id = v_booking.id;
     else
       v_pack_id := public.next_usable_pack(v_request.business_id, v_request.user_id);
+      -- No debería pasar (se acaban de cargar los créditos comprados), pero nunca se cobra sin pack.
+      if v_pack_id is null then
+        raise exception 'insufficient_credits' using errcode = 'P0001';
+      end if;
       insert into public.credit_ledger (business_id, user_id, pack_id, booking_id, delta, reason, created_by)
       values (v_request.business_id, v_request.user_id, v_pack_id, v_booking.id, -1, 'booking', v_uid);
       update public.booking set status = 'confirmed' where id = v_booking.id;

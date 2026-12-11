@@ -1,0 +1,110 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { BusinessSchedule } from './PublicBusinessScreen';
+
+const mockRpc = jest.fn();
+const mockToast = jest.fn();
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  useLocalSearchParams: () => ({}),
+}));
+jest.mock('@/lib/supabase/client', () => ({ getSupabase: () => ({ rpc: mockRpc }) }));
+jest.mock('@/features/auth/AuthProvider', () => ({
+  useAuth: () => ({ access: { status: 'ready', role: 'alumno' } }),
+}));
+jest.mock('@/ui/toast/ToastProvider', () => ({ useToast: () => mockToast }));
+
+const START = Date.now() + 2 * 24 * 60 * 60 * 1000;
+function sessionRow(id: string, offsetDays: number) {
+  const starts = new Date(START + offsetDays * 24 * 60 * 60 * 1000);
+  return {
+    session_id: id,
+    title: `Yoga ${id}`,
+    starts_at: starts.toISOString(),
+    ends_at: new Date(starts.getTime() + 60 * 60 * 1000).toISOString(),
+    capacity: 5,
+    spots_left: 5,
+    cancelled: false,
+    booked_by_me: false,
+    my_booking_status: null,
+  };
+}
+
+const PRICES = [
+  { id: 'single', kind: 'single', quantity: 1, price_ars: 30000, validity_days: null },
+  { id: 'p2', kind: 'pack', quantity: 2, price_ars: 59000, validity_days: 30 },
+  { id: 'p4', kind: 'pack', quantity: 4, price_ars: 110000, validity_days: 30 },
+];
+
+function answerRpc(credits: number) {
+  mockRpc.mockImplementation((name: string) => {
+    switch (name) {
+      case 'get_public_business':
+        return Promise.resolve({
+          data: [{ name: 'Estudio', address: null, contact_phone: null, description: null }],
+          error: null,
+        });
+      case 'get_public_schedule':
+        return Promise.resolve({
+          data: [sessionRow('A', 0), sessionRow('B', 1), sessionRow('C', 2)],
+          error: null,
+        });
+      case 'get_public_prices':
+        return Promise.resolve({ data: PRICES, error: null });
+      case 'get_my_credits':
+        return Promise.resolve({ data: credits, error: null });
+      case 'get_my_payment_requests':
+        return Promise.resolve({ data: [], error: null });
+      case 'create_payment_request':
+        return Promise.resolve({
+          data: [{ request_id: null, confirmed_count: 1, pending_count: 0 }],
+          error: null,
+        });
+      default:
+        return Promise.reject(new Error(`unexpected rpc ${name}`));
+    }
+  });
+}
+
+describe('BusinessSchedule: reservar con precios', () => {
+  beforeEach(() => {
+    mockRpc.mockReset();
+    mockToast.mockReset();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  it('adds classes to the summary and shows the cheapest total with the pack offer', async () => {
+    answerRpc(0);
+    await render(<BusinessSchedule slug="estudio" />);
+
+    const reservar = await screen.findAllByRole('button', { name: 'Reservar' });
+    await fireEvent.press(reservar[0]!);
+    await fireEvent.press((await screen.findAllByRole('button', { name: 'Reservar' }))[0]!);
+    await fireEvent.press((await screen.findAllByRole('button', { name: 'Reservar' }))[0]!);
+    expect(await screen.findByText('3 clases elegidas')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Revisar mi reserva' }));
+    // 3 classes: pack of 2 + 1 single = $ 89.000; the 4-pack is $ 21.000 more.
+    expect(await screen.findByLabelText('Total a pagar: $ 89.000')).toBeTruthy();
+    expect(screen.getByText(/Por \$ 21\.000 más llevás 4 clases/)).toBeTruthy();
+    expect(mockRpc).not.toHaveBeenCalledWith('create_payment_request', expect.anything());
+  });
+
+  it('books with credits only: nothing to pay, no purchase sent', async () => {
+    answerRpc(2);
+    await render(<BusinessSchedule slug="estudio" />);
+
+    await fireEvent.press((await screen.findAllByRole('button', { name: 'Reservar' }))[0]!);
+    await fireEvent.press(screen.getByRole('button', { name: 'Revisar mi reserva' }));
+    expect(await screen.findByLabelText('Total a pagar: $ 0')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar reserva' }));
+
+    await screen.findAllByRole('button', { name: 'Reservar' });
+    expect(mockRpc).toHaveBeenCalledWith('create_payment_request', {
+      p_session_ids: ['A'],
+      p_lines: [],
+    });
+    expect(mockToast).toHaveBeenCalledWith('¡Reservado! Te descontamos 1 crédito.', 'success');
+  });
+});

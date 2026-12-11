@@ -12,7 +12,7 @@ const CLASSES = [
   { title: 'Yoga B', daysAhead: 4 },
 ] as const;
 
-test('profe crea comercio y horarios; alumno reserva, el profe aprueba con pack y cancelar devuelve el crédito', async ({
+test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transferencia, el profe confirma el pago y cancelar devuelve el crédito', async ({
   browser,
 }) => {
   const teacherPage = await (await browser.newContext()).newPage();
@@ -44,36 +44,63 @@ test('profe crea comercio y horarios; alumno reserva, el profe aprueba con pack 
     await teacherPage.getByRole('button', { name: 'Cancelar' }).click();
   });
 
-  await test.step('alumno nuevo, sin sumarse antes ni créditos: la reserva queda pendiente', async () => {
+  await test.step('profe carga cómo le pagan', async () => {
+    await teacherPage.getByLabel('Alias o CBU/CVU').fill('gumi.estudio');
+    await teacherPage.getByLabel('Titular de la cuenta').fill('Profe E2E');
+    await teacherPage.getByLabel('Celular de WhatsApp para comprobantes').fill('11 5555-1234');
+    await teacherPage.getByRole('button', { name: 'Guardar cómo te pagan' }).click();
+    await expect(teacherPage.getByText('Guardamos cómo te pagan.')).toBeVisible();
+  });
+
+  await test.step('alumno nuevo elige 2 clases, ve el total y la sugerencia, y paga el pack de 4', async () => {
     await signInAsNewUser(studentPage, uniqueEmail('alumno'), '/');
     await onboard(studentPage, 'Alumno E2E');
     await studentPage.goto(`/${SLUG}`);
     await expect(studentPage.getByLabel(/^Clase suelta: \$ 30\.000/)).toBeVisible();
     await expect(studentPage.getByText(/\$ 27\.500 por clase · ahorrás 8 %/)).toBeVisible();
-    // The slot repeats weekly, so each class shows up more than once.
+    // The slot repeats weekly, so each class shows up more than once. Picked classes switch
+    // their button to "Quitar", so the first "Reservar" is always the next free one.
     await expect(studentPage.getByText('Yoga A').first()).toBeVisible();
     await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
-    await expect(studentPage.getByText('Lugar guardado.')).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
+    await expect(studentPage.getByText('2 clases elegidas')).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
+    // Cheapest: two single classes; the 4-pack is offered for $ 50.000 more.
+    await expect(studentPage.getByLabel('Total a pagar: $ 60.000')).toBeVisible();
+    await expect(studentPage.getByText(/Por \$ 50\.000 más llevás 4 clases/)).toBeVisible();
+    await studentPage.getByRole('radio', { name: /pack de 4/ }).click();
+    await expect(studentPage.getByLabel('Total a pagar: $ 110.000')).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
+    await expect(studentPage.getByLabel('Total a transferir: $ 110.000')).toBeVisible();
+    await expect(studentPage.getByText('gumi.estudio')).toBeVisible();
+    await expect(
+      studentPage.getByRole('button', { name: 'Mandar comprobante por WhatsApp' }),
+    ).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Volver a las clases' }).click();
     await expect(studentPage.getByText('Tus créditos: 0')).toBeVisible();
-    await expect(studentPage.getByText(/Pendiente: tu profe/)).toBeVisible();
+    await expect(studentPage.getByText(/Tenés un pago pendiente: \$ 110\.000/)).toBeVisible();
+    await expect(studentPage.getByText(/Pendiente: tu profe/).first()).toBeVisible();
   });
 
-  await test.step('profe aprueba la solicitud cargando un pack de 3', async () => {
+  await test.step('profe confirma el pago: se cargan 4 créditos y se confirman las 2 reservas', async () => {
     await teacherPage.getByRole('tab', { name: 'Solicitudes' }).click();
     await expect(teacherPage.getByText('Alumno E2E')).toBeVisible();
-    await teacherPage.getByLabel('Créditos').fill('3');
-    await teacherPage.getByRole('button', { name: 'Aprobar' }).click();
-    await expect(teacherPage.getByText('Aprobamos a Alumno E2E con 3 créditos.')).toBeVisible();
+    await expect(teacherPage.getByText(/Esperando pago: \$ 110\.000 · pack de 4/)).toBeVisible();
+    await teacherPage.getByRole('button', { name: 'Confirmar pago' }).click();
+    await expect(teacherPage.getByText('Confirmamos el pago de Alumno E2E.')).toBeVisible();
     await teacherPage.getByRole('tab', { name: 'Alumnos' }).click();
-    // Approving confirms the pending booking and spends one of the three.
+    // 4 bought, 2 spent on the confirmed bookings.
     await expect(teacherPage.getByText('2 créditos')).toBeVisible();
   });
 
   await test.step('alumno reserva con créditos y se le descuenta 1', async () => {
     await studentPage.goto(`/${SLUG}`);
     await expect(studentPage.getByText('Tus créditos: 2')).toBeVisible();
-    // Sessions are chronological: the first bookable one is Yoga B (Yoga A is already booked).
     await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
+    await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
+    await expect(studentPage.getByText('Usás 1 crédito que ya tenés')).toBeVisible();
+    await expect(studentPage.getByLabel('Total a pagar: $ 0')).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Confirmar reserva' }).click();
     await expect(studentPage.getByText('¡Reservado! Te descontamos 1 crédito.')).toBeVisible();
     await expect(studentPage.getByText('Tus créditos: 1')).toBeVisible();
   });
