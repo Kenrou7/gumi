@@ -57,7 +57,7 @@ export function PublicBusinessScreen() {
   return (
     <BusinessSchedule
       slug={firstParam(params.slug) ?? ''}
-      top={<PublicNavBar page="business" />}
+      top={<PublicNavBar />}
       pendingSessionId={firstParam(params[BOOK_PARAM])}
       // Drop it from the URL so reloading the page doesn't try to book again.
       onPendingHandled={() => router.setParams({ [BOOK_PARAM]: undefined })}

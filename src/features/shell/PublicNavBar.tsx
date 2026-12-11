@@ -4,13 +4,15 @@ import { Pressable, Text, View } from 'react-native';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { Button } from '@/ui/Button';
 
-import { publicNavFor, type PublicPage } from './publicNav';
+import { publicNavFor } from './publicNav';
 
-/** Top bar of the public pages (Explorar, business links): brand home plus a way into the app. */
-export function PublicNavBar({ page }: { page: PublicPage }) {
+/** Top bar of the public pages (Explorar, business links) when there's no ready account. */
+export function PublicNavBar() {
   const router = useRouter();
   const { access } = useAuth();
-  const { home, explore, primary } = publicNavFor(access, page);
+  const nav = publicNavFor(access);
+  if (!nav) return null;
+  const { home, primary } = nav;
 
   return (
     <View
@@ -25,18 +27,9 @@ export function PublicNavBar({ page }: { page: PublicPage }) {
       >
         <Text className="font-display text-title text-raspberry">Gumi</Text>
       </Pressable>
-      <View className="flex-row flex-wrap items-center gap-1">
-        {explore ? (
-          <Button
-            label={explore.label}
-            variant="ghost"
-            onPress={() => router.navigate(explore.href)}
-          />
-        ) : null}
-        {primary ? (
-          <Button label={primary.label} onPress={() => router.navigate(primary.href)} />
-        ) : null}
-      </View>
+      {primary ? (
+        <Button label={primary.label} onPress={() => router.navigate(primary.href)} />
+      ) : null}
     </View>
   );
 }

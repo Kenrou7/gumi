@@ -46,8 +46,10 @@ export function destinationFor(
 /** Top-level routes anyone can open (business links, Explorar): never bounce them home. */
 const PUBLIC_SEGMENTS = new Set(['[slug]', 'explorar']);
 
-export function isPublicRoute(firstSegment: string | undefined): boolean {
-  return firstSegment !== undefined && PUBLIC_SEGMENTS.has(firstSegment);
+/** `segments` as given by `useSegments()`; layout groups like `(app)` don't count. */
+export function isPublicRoute(segments: readonly string[]): boolean {
+  const first = segments.find((segment) => !/^\(.*\)$/.test(segment));
+  return first !== undefined && PUBLIC_SEGMENTS.has(first);
 }
 
 /** Only a signed-in person who isn't a teacher yet can open the business creation flow. */

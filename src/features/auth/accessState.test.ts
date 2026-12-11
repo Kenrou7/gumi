@@ -9,13 +9,14 @@ import {
 
 describe('isPublicRoute', () => {
   it('lets anyone stay on business links and Explorar', () => {
-    expect(isPublicRoute('[slug]')).toBe(true);
-    expect(isPublicRoute('explorar')).toBe(true);
+    expect(isPublicRoute(['(app)', '[slug]'])).toBe(true);
+    expect(isPublicRoute(['(app)', 'explorar'])).toBe(true);
   });
 
   it('guards the rest', () => {
-    expect(isPublicRoute('alumno')).toBe(false);
-    expect(isPublicRoute(undefined)).toBe(false);
+    expect(isPublicRoute(['(app)', 'alumno', 'perfil'])).toBe(false);
+    expect(isPublicRoute(['ingresar'])).toBe(false);
+    expect(isPublicRoute([])).toBe(false);
   });
 });
 

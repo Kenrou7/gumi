@@ -9,7 +9,8 @@ const SKIP = new Set(['index.html', '[slug].html', '+not-found.html', '_sitemap.
 
 function realTopLevelPaths(dir) {
   return readdirSync(dir).flatMap((entry) => {
-    if (entry.startsWith('_') || entry === 'assets') return [];
+    // Layout groups like `(app)` aren't URLs: expo also exports their pages at the top level.
+    if (entry.startsWith('_') || entry.startsWith('(') || entry === 'assets') return [];
     if (statSync(join(dir, entry)).isDirectory()) return [`/${entry}`];
     if (entry.endsWith('.html') && !SKIP.has(entry)) return [`/${entry.slice(0, -'.html'.length)}`];
     return [];

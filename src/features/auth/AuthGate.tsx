@@ -4,13 +4,7 @@ import { useEffect, useRef } from 'react';
 import { colors } from '@/design/tokens';
 import { takePendingBooking } from '@/features/publicBusiness/pendingBusiness';
 
-import {
-  canCreateBusiness,
-  canEnterArea,
-  destinationFor,
-  homePathFor,
-  isPublicRoute,
-} from './accessState';
+import { canCreateBusiness, destinationFor, homePathFor, isPublicRoute } from './accessState';
 import { useAuth } from './AuthProvider';
 
 /**
@@ -24,7 +18,7 @@ export function AuthGate() {
   const home = homePathFor(access);
   // Business links (/<slug>) and Explorar are public: opening one must not bounce you to your
   // home. Read through a ref so that leaving the page later doesn't re-trigger the redirect below.
-  const onPublicPage = isPublicRoute(useSegments()[0]);
+  const onPublicPage = isPublicRoute(useSegments());
   const onPublicPageRef = useRef(onPublicPage);
   useEffect(() => {
     onPublicPageRef.current = onPublicPage;
@@ -57,15 +51,11 @@ export function AuthGate() {
       <Stack.Protected guard={access.status === 'needsOnboarding'}>
         <Stack.Screen name="bienvenida" />
       </Stack.Protected>
-      <Stack.Protected guard={canEnterArea(access, 'alumno')}>
-        <Stack.Screen name="alumno" />
-      </Stack.Protected>
       <Stack.Protected guard={canCreateBusiness(access)}>
         <Stack.Screen name="comercio/nuevo" />
       </Stack.Protected>
-      <Stack.Protected guard={canEnterArea(access, 'profe')}>
-        <Stack.Screen name="profe" />
-      </Stack.Protected>
+      {/* Role areas, Explorar and business links: each area guards itself (see AppTabs). */}
+      <Stack.Screen name="(app)" />
     </Stack>
   );
 }

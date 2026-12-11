@@ -37,7 +37,7 @@ export default function StudentClassesRoute() {
       emptyAction={
         failed
           ? undefined
-          : { label: 'Encontrá dónde entrenar', onPress: () => router.push('/alumno/explorar') }
+          : { label: 'Encontrá dónde entrenar', onPress: () => router.navigate('/explorar') }
       }
     />
   );
