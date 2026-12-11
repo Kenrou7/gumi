@@ -192,9 +192,13 @@ export function eventAccessibilityLabel(event: CalendarEvent): string {
     session.status === 'cancelled'
       ? 'cancelada'
       : `${session.booked} reservados de ${session.capacity} lugares`;
-  const changed =
-    session.rescheduled && session.status !== 'cancelled' ? ', cambió de horario' : '';
-  return `${session.title}, ${day} a las ${time}, ${state}${changed}`;
+  const active = session.status !== 'cancelled';
+  const full = active && session.booked >= session.capacity;
+  const moved = session.rescheduled && active ? ' ↻ Cambió de horario' : '';
+  // Starts with exactly what the block shows ("Yoga 18:30 · 3/8"), so the spoken name contains
+  // the visible text (WCAG 2.5.3 label in name) and voice-control users can say what they read.
+  const shown = `${session.title} ${time} · ${occupancyLabel(session)}${full ? ' · Completa' : ''}${moved}`;
+  return `${shown}. ${day} a las ${time}, ${state}`;
 }
 
 /** Tapping an empty hour: weekday (0 = Sunday) and "HH:00" for the new-slot form. */

@@ -33,8 +33,8 @@ export function HomeScreen() {
           ¿Buscás clases? <TextLink label="Explorá comercios" href="/explorar" />
         </Text>
         <View className="flex-row flex-wrap justify-center gap-5">
-          <TextLink label="Términos y condiciones" href="/terminos" />
-          <TextLink label="Política de privacidad" href="/privacidad" />
+          <TextLink standalone label="Términos y condiciones" href="/terminos" />
+          <TextLink standalone label="Política de privacidad" href="/privacidad" />
         </View>
       </View>
     </Screen>

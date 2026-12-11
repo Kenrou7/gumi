@@ -13,8 +13,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
+import { useWebPageIdentity } from '@/ui/useWebPageIdentity';
 
 export default function RootLayout() {
+  useWebPageIdentity();
   const [fontsLoaded, fontError] = useFonts({
     Baloo2_700Bold,
     Baloo2_800ExtraBold,

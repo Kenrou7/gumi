@@ -19,12 +19,12 @@ type BusinessRowProps = { business: ExploreBusiness; onOpen: () => void };
 /** A shop in the Explorar list: its gummy initial, where it is and how busy its week looks. */
 export function BusinessRow({ business, onOpen }: BusinessRowProps) {
   const classes = upcomingClassesLabel(business.upcomingClasses);
-  const label = [business.name, business.address, classes].filter(Boolean).join('. ');
 
+  // No explicit label: the name comes from the row's own text (decorative icons and the initial
+  // are hidden), which is what "label in name" (WCAG 2.5.3) asks for.
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={label}
       accessibilityHint="Abre la página del comercio para reservar"
       onPress={onOpen}
       className="min-h-[44px] flex-row items-start gap-4 rounded-card px-3 py-4 active:bg-sunken"
@@ -42,7 +42,7 @@ export function BusinessRow({ business, onOpen }: BusinessRowProps) {
         <Text className="font-heading text-lead text-ink">{business.name}</Text>
         {business.address ? (
           <View className="flex-row items-center gap-1">
-            <Ionicons name="location-outline" size={16} color={colors.inkSoft} />
+            <Ionicons aria-hidden name="location-outline" size={16} color={colors.inkSoft} />
             <Text className="shrink font-body text-small text-inkSoft">{business.address}</Text>
           </View>
         ) : null}
@@ -52,11 +52,11 @@ export function BusinessRow({ business, onOpen }: BusinessRowProps) {
           </Text>
         ) : null}
         <View className="flex-row items-center gap-1">
-          <Ionicons name="calendar-outline" size={16} color={colors.mint} />
+          <Ionicons aria-hidden name="calendar-outline" size={16} color={colors.mint} />
           <Text className="font-bodyStrong text-caption text-mint">{classes}</Text>
         </View>
       </View>
-      <Ionicons name="chevron-forward" size={20} color={colors.outline} />
+      <Ionicons aria-hidden name="chevron-forward" size={20} color={colors.outline} />
     </Pressable>
   );
 }

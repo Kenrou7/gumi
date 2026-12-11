@@ -1,11 +1,10 @@
 import 'dayjs/locale/es';
 
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Calendar } from 'react-native-big-calendar';
 
-import { colors, fonts, typeScale } from '@/design/tokens';
+import { colors, fonts } from '@/design/tokens';
 
 import {
   eventAccessibilityLabel,
@@ -124,33 +123,19 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
         }`}
         style={cancelled ? { opacity: 0.8 } : undefined}
       >
-        <Text
-          numberOfLines={2}
-          className={`font-bodyBold text-caption ${colorClass} ${cancelled ? 'line-through' : ''}`}
-        >
-          {session.title}
-        </Text>
-        {/* One Text so the icon flows inline: a non-breaking space keeps it next to "0/8". */}
-        <Text className={`font-bodyStrong text-caption ${colorClass}`}>
+        {/* One Text with line breaks (not sibling blocks): the browser then reads the block as
+            "Yoga 10:00 · 0/10", which the label starts with ("label in name", WCAG 2.5.3). No
+            icon in here either: its glyph would count as visible text. The label spells out
+            "N reservados de M lugares". */}
+        <Text numberOfLines={4} className={`font-bodyStrong text-caption ${colorClass}`}>
+          <Text className={`font-bodyBold ${cancelled ? 'line-through' : ''}`}>
+            {session.title}
+          </Text>
+          {'\n'}
           {formatClock(event.start)} · {occupancyLabel(session)}
-          {cancelled ? null : (
-            <>
-              {'\u00A0'}
-              {/* Decorative: the block's label already says "N reservados de M lugares". */}
-              <Ionicons
-                name="person"
-                size={typeScale.caption[0]}
-                color={colors.ink}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              />
-            </>
-          )}
           {full ? ' · Completa' : ''}
+          {session.rescheduled && !cancelled ? '\n↻ Cambió de horario' : ''}
         </Text>
-        {session.rescheduled && !cancelled ? (
-          <Text className="font-bodyStrong text-caption text-ink">↻ Cambió de horario</Text>
-        ) : null}
       </View>
     </Pressable>
   );

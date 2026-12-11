@@ -21,7 +21,8 @@ import { tabBarPositionFor } from './tabBarPlacement';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-const ACTIVE_TINT = colors.raspberry;
+// The darker raspberry: the plain one drops to 4.1:1 over the side bar's active background.
+const ACTIVE_TINT = colors.raspberryPressed;
 const INACTIVE_TINT = colors.inkSoft;
 /** The stock 25 px icon plus a label overflows the 49 px bar on phones and clips the text. */
 const TAB_ICON_SIZE = 22;
