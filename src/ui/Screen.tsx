@@ -14,7 +14,13 @@ type ScreenProps = {
 export function Screen({ children, top }: ScreenProps) {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-canvas">
-      <ScrollView contentContainerClassName="grow items-center px-5 pb-12 pt-6">
+      <ScrollView
+        contentContainerClassName="grow items-center px-5 pb-12 pt-6"
+        // The keyboard must not cover the field being typed in; taps on buttons still work
+        // while it is open.
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+      >
         <View className="w-full gap-5" style={{ maxWidth: layout.maxContentWidth }}>
           {top}
           {children}

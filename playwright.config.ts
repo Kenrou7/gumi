@@ -20,7 +20,11 @@ export default defineConfig({
     timezoneId: 'America/Argentina/Buenos_Aires',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /responsive\.spec/ },
+    // A phone (touch, mobile UA): the layout must hold without sideways scrolling.
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /responsive\.spec/ },
+  ],
   webServer: {
     command: `npx expo start --web --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,

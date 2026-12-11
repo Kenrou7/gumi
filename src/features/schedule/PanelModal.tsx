@@ -17,7 +17,11 @@ export function PanelModal({ children, onClose }: Props) {
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <SafeAreaView className="flex-1" style={{ backgroundColor: BACKDROP }}>
-        <ScrollView contentContainerClassName="grow items-center justify-center p-4">
+        <ScrollView
+          contentContainerClassName="grow items-center justify-center p-4"
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+        >
           <View
             className="w-full gap-3 rounded-card border-2 border-hairline bg-surface p-5"
             style={{ maxWidth: layout.maxContentWidth }}

@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBar, Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 
 import { colors, fonts, layout } from '@/design/tokens';
@@ -22,6 +23,9 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const ACTIVE_TINT = colors.raspberry;
 const INACTIVE_TINT = colors.inkSoft;
+/** The stock 25 px icon plus a label overflows the 49 px bar on phones and clips the text. */
+const TAB_ICON_SIZE = 22;
+const BOTTOM_BAR_HEIGHT = 64;
 
 /**
  * The signed-in app frame: one tabs navigator for the student area, the teacher area, Explorar
@@ -32,6 +36,7 @@ export function AppTabs() {
   const { access } = useAuth();
   const { width } = useWindowDimensions();
   const position = tabBarPositionFor(width);
+  const { bottom } = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -39,14 +44,27 @@ export function AppTabs() {
       tabBar={(props) => <AreaTabBar {...props} access={access} />}
       screenOptions={{
         headerShown: false,
+        // On Android the bar would ride up over the field being typed in.
+        tabBarHideOnKeyboard: true,
         tabBarPosition: position,
         tabBarVariant: position === 'left' ? 'material' : 'uikit',
         tabBarActiveTintColor: ACTIVE_TINT,
         tabBarInactiveTintColor: INACTIVE_TINT,
         tabBarActiveBackgroundColor: position === 'left' ? colors.raspberrySoft : undefined,
-        tabBarLabelStyle: { fontFamily: fonts.bodyStrong, fontSize: 13 },
+        // Five teacher tabs share ~72 px each at 360 px: 12 px keeps "Solicitudes" on one line.
+        tabBarLabelStyle: { fontFamily: fonts.bodyStrong, fontSize: 12, lineHeight: 16 },
         tabBarItemStyle: { minHeight: layout.minTouch },
-        tabBarStyle: { backgroundColor: colors.surface, borderColor: colors.hairline },
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderColor: colors.hairline,
+          // The stock 49 px bar clips the label under the icon; this one also clears the home
+          // indicator / gesture bar.
+          ...(position === 'bottom' && {
+            height: BOTTOM_BAR_HEIGHT + bottom,
+            paddingTop: 6,
+            paddingBottom: bottom,
+          }),
+        },
         sceneStyle: { backgroundColor: colors.canvas },
       }}
     >
@@ -79,11 +97,11 @@ function tabOptions(tab: AppTab | undefined) {
   if (!tab) return {};
   return {
     title: tab.title,
-    tabBarIcon: ({ size, focused }: { size: number; focused: boolean }) => (
+    tabBarIcon: ({ focused }: { focused: boolean }) => (
       <Ionicons
         name={focused ? tab.icon : (`${tab.icon}-outline` as IconName)}
         color={focused ? ACTIVE_TINT : INACTIVE_TINT}
-        size={size}
+        size={TAB_ICON_SIZE}
       />
     ),
   };
