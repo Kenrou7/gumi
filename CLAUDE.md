@@ -22,4 +22,14 @@ El plan completo, las reglas de negocio y las fases están en `docs/PLAN.md`: le
 - Seguridad: correr `insecure-defaults` en cartas de auth/config, `differential-review` antes de cerrar cartas que tocan RLS, RPC o pagos, y `supply-chain-risk-auditor` al sumar dependencias.
 - `npm run check` (lint + typecheck + tests) tiene que pasar antes de cada commit.
 
+## Criterios de Dani
+Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si una queda vieja, sacarla.
+- Reutilizar la navegación y los componentes existentes antes de crear otros; con sesión, nunca sacar las pestañas (en la 36 se armó una barra nueva y el alumno quedaba sin cómo moverse).
+- Toda pantalla tiene salida: ninguna ruta deja al usuario sin forma de ir a otro lado.
+- Si una acción pide login, al volver del login se retoma esa acción (ej. reservar), no se pierde la intención.
+- Cada flujo tiene que poder probarse de punta a punta con los datos de prueba (ej. el alumno de prueba ve clases del comercio); si no, la carta no está lista para testear.
+
+## Aprender de las correcciones
+Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
+
 @~/.claude/skills/kanbot/rules/dev.md
