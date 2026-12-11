@@ -18,7 +18,6 @@ import { rememberPendingBooking } from './pendingBusiness';
 import {
   bookingErrorMessage,
   bookSession,
-  joinBusiness,
   loadMyCredits,
   loadPublicBusiness,
   loadPublicSchedule,
@@ -38,13 +37,6 @@ type Loaded =
       /** Valid credits of the signed-in student; null when not signed in as a student. */
       credits: number | null;
     };
-
-function joinErrorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : '';
-  if (/limit reached/i.test(message)) return 'Este comercio no tiene más lugares para alumnos.';
-  if (/blocked/i.test(message)) return 'No podés sumarte a este comercio.';
-  return 'No pudimos sumarte. Probá de nuevo.';
-}
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -163,16 +155,9 @@ export function BusinessSchedule({
   }, [pendingReady]);
 
   async function reserve(session: PublicSession) {
-    const client = getSupabase();
     try {
-      await joinBusiness(client, slug);
-    } catch (error) {
-      console.error('No se pudo sumar al comercio', error);
-      showToast(joinErrorMessage(error), 'error');
-      return;
-    }
-    try {
-      const { status } = await bookSession(client, session.id);
+      // Booking makes the student a member of the business too (see book_session).
+      const { status } = await bookSession(getSupabase(), session.id);
       showToast(
         status === 'confirmed'
           ? '¡Reservado! Te descontamos 1 crédito.'

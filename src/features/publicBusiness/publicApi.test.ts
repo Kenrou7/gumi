@@ -3,7 +3,6 @@ import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import {
   bookingErrorMessage,
   bookSession,
-  joinBusiness,
   loadMyCredits,
   loadPublicBusiness,
   loadPublicSchedule,
@@ -105,6 +104,10 @@ describe('bookingErrorMessage', () => {
     ['session_past', /ya pasó/],
     ['session_cancelled', /cancelada/],
     ['no_credits_too_late', /créditos/],
+    ['membership_blocked', /no acepta reservas tuyas/],
+    ['member_limit_reached', /no tiene más lugares/],
+    ['profile_required', /Completá tu perfil/],
+    ['staff_cannot_book', /Sos profe/],
   ])('explains %s', (code, expected) => {
     expect(bookingErrorMessage(new Error(code))).toMatch(expected);
   });
@@ -112,15 +115,5 @@ describe('bookingErrorMessage', () => {
   it('falls back to a generic message', () => {
     expect(bookingErrorMessage(new Error('???'))).toMatch(/No pudimos reservar/);
     expect(bookingErrorMessage('x')).toMatch(/No pudimos reservar/);
-  });
-});
-
-describe('joinBusiness', () => {
-  it('calls the RPC and surfaces errors', async () => {
-    const ok = clientWith({});
-    await joinBusiness(ok.client, 'estudio');
-    expect(ok.rpc).toHaveBeenCalledWith('join_business', { p_slug: 'estudio' });
-    const bad = clientWith({ error: { message: 'member limit reached' } });
-    await expect(joinBusiness(bad.client, 'estudio')).rejects.toThrow('member limit reached');
   });
 });

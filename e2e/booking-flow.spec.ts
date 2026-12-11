@@ -25,7 +25,7 @@ test('profe crea comercio y horarios; alumno reserva, el profe aprueba con pack 
     for (const slot of CLASSES) await addSlot(teacherPage, slot);
   });
 
-  await test.step('alumno sin créditos: la reserva queda pendiente', async () => {
+  await test.step('alumno nuevo, sin sumarse antes ni créditos: la reserva queda pendiente', async () => {
     await signInAsNewUser(studentPage, uniqueEmail('alumno'), '/');
     await onboard(studentPage, 'Alumno E2E');
     await studentPage.goto(`/${SLUG}`);

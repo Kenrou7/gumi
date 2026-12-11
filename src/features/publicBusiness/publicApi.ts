@@ -79,7 +79,10 @@ const BOOKING_ERRORS: Record<string, string> = {
   session_past: 'Esa clase ya pasó.',
   session_cancelled: 'Esa clase fue cancelada.',
   session_not_found: 'No encontramos esa clase.',
-  not_a_member: 'Primero tenés que sumarte al comercio.',
+  membership_blocked: 'Este comercio no acepta reservas tuyas. Hablá con tu profe.',
+  member_limit_reached: 'Este comercio no tiene más lugares para alumnos nuevos.',
+  profile_required: 'Completá tu perfil antes de reservar.',
+  staff_cannot_book: 'Sos profe de este comercio: anotá a tus alumnos desde la agenda.',
   no_credits_too_late:
     'No tenés créditos y falta muy poco para la clase: tu profe no llega a cargártelos. Probá con una clase más adelante.',
 };
@@ -89,12 +92,6 @@ export function bookingErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
   const code = Object.keys(BOOKING_ERRORS).find((key) => message.includes(key));
   return (code && BOOKING_ERRORS[code]) || 'No pudimos reservar. Probá de nuevo.';
-}
-
-/** Makes the signed-in person a student of the business (idempotent). */
-export async function joinBusiness(client: TypedSupabaseClient, slug: string): Promise<void> {
-  const { error } = await client.rpc('join_business', { p_slug: slug });
-  throwIfError(error);
 }
 
 /** Slug of the shop the signed-in student joined most recently, or null if none yet. */
