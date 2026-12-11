@@ -40,7 +40,7 @@ export function LegalConsent({
           accessibilityState={{ checked }}
           onPress={() => onChange(!checked)}
           hitSlop={10}
-          className={`h-7 w-7 items-center justify-center rounded-[8px] border-2 ${
+          className={`h-7 w-7 items-center justify-center rounded-check border-2 ${
             error && !checked ? 'border-danger bg-surface' : box
           }`}
         >

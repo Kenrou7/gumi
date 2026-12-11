@@ -30,7 +30,7 @@ function Swatches() {
   return (
     <View className="flex-row flex-wrap gap-3">
       {Object.entries(colors).map(([name, hex]) => (
-        <View key={name} className="w-[104px] gap-1">
+        <View key={name} className="w-swatch gap-1">
           <View
             className="h-12 border-2 border-hairline"
             style={{ backgroundColor: hex, borderRadius: radii.input }}

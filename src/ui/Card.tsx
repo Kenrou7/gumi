@@ -10,7 +10,7 @@ type CardProps = {
 export function Card({ children, tone = 'plain' }: CardProps) {
   const edge = tone === 'highlight' ? 'border-raspberry' : 'border-hairline';
   return (
-    <View className={`gap-3 self-stretch rounded-card border-2 bg-surface p-5 ${edge}`}>
+    <View className={`gap-4 self-stretch rounded-card border-2 bg-surface p-5 ${edge}`}>
       {children}
     </View>
   );

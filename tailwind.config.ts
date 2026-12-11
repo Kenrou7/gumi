@@ -1,6 +1,6 @@
 import type { Config } from 'tailwindcss';
 
-import { colors, fonts, radii, spacing, typeScale } from './src/design/tokens';
+import { colors, fonts, radii, sizes, spacing, typeScale } from './src/design/tokens';
 
 /** Tailwind wants CSS lengths; tokens are plain numbers (px). */
 function toPx(scale: Record<string, number>): Record<string, string> {
@@ -32,6 +32,11 @@ const config: Config = {
     borderRadius: { none: '0px', ...toPx(radii) },
     fontFamily,
     fontSize,
+    minHeight: toPx(sizes),
+    minWidth: toPx(sizes),
+    maxWidth: toPx(sizes),
+    width: { ...toPx(spacing), ...toPx(sizes), full: '100%' },
+    height: { ...toPx(spacing), ...toPx(sizes), full: '100%' },
   },
 };
 

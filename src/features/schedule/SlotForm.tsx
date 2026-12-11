@@ -75,7 +75,7 @@ export function SlotForm({
               accessibilityState={{ selected }}
               accessibilityLabel={day.label}
               onPress={() => setDraft({ ...draft, weekday: day.value })}
-              className={`min-h-[44px] min-w-[52px] items-center justify-center rounded-pill border-2 px-3 ${
+              className={`min-h-touch min-w-chip items-center justify-center rounded-pill border-2 px-3 ${
                 selected ? 'border-raspberry bg-raspberry' : 'border-outline bg-surface'
               }`}
             >

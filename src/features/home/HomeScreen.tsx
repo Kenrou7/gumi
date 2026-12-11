@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { homeLogo } from '@/design/tokens';
 import { Button } from '@/ui/Button';
 import { GummyBlob } from '@/ui/GummyBlob';
 import { Screen } from '@/ui/Screen';
@@ -11,22 +12,20 @@ export function HomeScreen() {
 
   return (
     <Screen>
-      <View className="items-center gap-8 pt-16">
-        <View className="items-center justify-center">
+      <View className="items-center gap-10 pt-8">
+        {/* Fixed height: the blob is absolutely placed, so without it the tagline sits on top of it. */}
+        <View className="items-center justify-center" style={{ height: homeLogo.area }}>
           <View className="absolute">
-            <GummyBlob size={230} />
+            <GummyBlob size={homeLogo.blob} />
           </View>
-          <Text
-            accessibilityRole="header"
-            className="font-display text-white text-[88px] leading-[100px]"
-          >
+          <Text accessibilityRole="header" className="font-display text-white text-wordmark">
             Gumi
           </Text>
         </View>
-        <Text className="max-w-[320px] text-center font-body text-lead text-ink">
+        <Text className="max-w-measureNarrow text-center font-body text-lead text-ink">
           Tus clases y turnos, en un solo lugar.
         </Text>
-        <View className="w-full max-w-[320px]">
+        <View className="w-full max-w-measureNarrow">
           <Button label="Ingresar" block onPress={() => router.push('/ingresar')} />
         </View>
         <Text className="text-center font-body text-body text-ink">

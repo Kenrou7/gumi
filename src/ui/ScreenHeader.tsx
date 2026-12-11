@@ -11,7 +11,7 @@ type ScreenHeaderProps = {
 export function ScreenHeader({ title, subtitle, action }: ScreenHeaderProps) {
   return (
     <View className="flex-row flex-wrap items-end justify-between gap-3 self-stretch pb-2">
-      <View className="shrink gap-1">
+      <View className="shrink gap-2">
         <Text accessibilityRole="header" className="font-display text-headline text-ink">
           {title}
         </Text>

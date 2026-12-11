@@ -48,6 +48,7 @@ export const typeScale = {
   title: [26, 32],
   headline: [33, 38],
   display: [44, 46],
+  wordmark: [88, 100],
 } as const;
 
 /** 4-px based spacing scale. */
@@ -66,11 +67,26 @@ export const spacing = {
   16: 64,
 } as const;
 
+/** Fixed widths/heights that are not spacing: touch targets, text measures, small widgets. */
+export const sizes = {
+  touch: 44,
+  field: 48,
+  chip: 52,
+  swatch: 104,
+  navLabel: 160,
+  measureNarrow: 320,
+  measure: 360,
+} as const;
+
+/** Home logo: the blob's box is 230 * 0.72 = 166 tall; the taller area keeps text off it. */
+export const homeLogo = { blob: 230, area: 200 } as const;
+
 /** Radii grow with the size of the element: small parts are crisp, big ones are squishy. */
 export const radii = {
   input: 14,
   button: 18,
   card: 26,
+  check: 8,
   pill: 999,
 } as const;
 

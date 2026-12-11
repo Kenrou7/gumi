@@ -32,7 +32,7 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...inputProps }
           setFocused(false);
           onBlur?.(event);
         }}
-        className={`min-h-[48px] rounded-input border-2 bg-surface px-4 font-body text-body text-ink ${border}`}
+        className={`min-h-field rounded-input border-2 bg-surface px-4 font-body text-body text-ink ${border}`}
         {...inputProps}
       />
       {help ? (

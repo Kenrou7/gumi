@@ -60,7 +60,7 @@ export function Button({
     >
       {({ pressed }) => (
         <View
-          className={`min-h-[44px] flex-row items-center justify-center gap-2 rounded-button px-6 py-3 ${
+          className={`min-h-touch flex-row items-center justify-center gap-2 rounded-button px-6 py-3 ${
             pressed ? PRESSED[variant] : CONTAINER[variant]
           } ${inactive ? 'opacity-50' : ''}`}
         >

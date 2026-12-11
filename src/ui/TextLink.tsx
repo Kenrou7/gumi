@@ -20,7 +20,7 @@ export function TextLink({ label, href, standalone = false }: TextLinkProps) {
       <Pressable
         accessibilityRole="link"
         onPress={open}
-        className="min-h-[44px] justify-center px-2"
+        className="min-h-touch justify-center px-2"
       >
         <Text className={LINK_CLASS}>{label}</Text>
       </Pressable>

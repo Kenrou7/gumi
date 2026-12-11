@@ -20,7 +20,7 @@ export function EmptyState({ title, body, action, flavor = 'lemonSoft' }: EmptyS
       <Text accessibilityRole="header" className="text-center font-heading text-title text-ink">
         {title}
       </Text>
-      <Text className="max-w-[360px] text-center font-body text-body text-inkSoft">{body}</Text>
+      <Text className="max-w-measure text-center font-body text-body text-inkSoft">{body}</Text>
       {action ? <Button label={action.label} onPress={action.onPress} variant="secondary" /> : null}
     </View>
   );

@@ -27,7 +27,7 @@ export function BusinessRow({ business, onOpen }: BusinessRowProps) {
       accessibilityRole="link"
       accessibilityHint="Abre la página del comercio para reservar"
       onPress={onOpen}
-      className="min-h-[44px] flex-row items-start gap-4 rounded-card px-3 py-4 active:bg-sunken"
+      className="min-h-touch flex-row items-start gap-4 rounded-card px-3 py-4 active:bg-sunken"
     >
       <View
         aria-hidden

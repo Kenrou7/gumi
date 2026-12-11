@@ -23,7 +23,7 @@ export function PublicNavBar() {
         accessibilityRole="link"
         accessibilityLabel="Gumi, ir al inicio"
         onPress={() => router.navigate(home)}
-        className="min-h-[44px] justify-center"
+        className="min-h-touch justify-center"
       >
         <Text className="font-display text-title text-raspberry">Gumi</Text>
       </Pressable>

@@ -21,7 +21,7 @@ export function Screen({ children, top }: ScreenProps) {
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
       >
-        <View className="w-full gap-5" style={{ maxWidth: layout.maxContentWidth }}>
+        <View className="w-full gap-6" style={{ maxWidth: layout.maxContentWidth }}>
           {top}
           {children}
         </View>

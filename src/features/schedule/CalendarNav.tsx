@@ -18,7 +18,7 @@ function Arrow({ glyph, label, onPress }: { glyph: string; label: string; onPres
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="h-[44px] w-[44px] items-center justify-center rounded-pill bg-raspberrySoft"
+      className="h-touch w-touch items-center justify-center rounded-pill bg-raspberrySoft"
     >
       <Text className="font-bodyBold text-lead text-raspberry">{glyph}</Text>
     </Pressable>
@@ -33,7 +33,7 @@ export function CalendarNav({ date, mode, onPrevious, onNext, onToday }: Props) 
       <Arrow glyph="‹" label={`${unit} anterior`} onPress={onPrevious} />
       <Text
         accessibilityRole="header"
-        className="min-w-[160px] flex-1 text-center font-bodyBold text-body text-ink"
+        className="min-w-navLabel flex-1 text-center font-bodyBold text-body text-ink"
       >
         {rangeLabel(date, mode)}
       </Text>
