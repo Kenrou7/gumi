@@ -130,24 +130,24 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
         >
           {session.title}
         </Text>
-        <View className="flex-row flex-wrap items-center gap-1">
-          <Text className={`font-bodyStrong text-caption ${colorClass}`}>
-            {formatClock(event.start)} · {occupancyLabel(session)}
-          </Text>
+        {/* One Text so the icon flows inline: a non-breaking space keeps it next to "0/8". */}
+        <Text className={`font-bodyStrong text-caption ${colorClass}`}>
+          {formatClock(event.start)} · {occupancyLabel(session)}
           {cancelled ? null : (
-            // Decorative: the block's label already says "N reservados de M lugares".
-            <Ionicons
-              name="person"
-              size={typeScale.caption[0]}
-              color={colors.ink}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            />
+            <>
+              {'\u00A0'}
+              {/* Decorative: the block's label already says "N reservados de M lugares". */}
+              <Ionicons
+                name="person"
+                size={typeScale.caption[0]}
+                color={colors.ink}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              />
+            </>
           )}
-          {full ? (
-            <Text className={`font-bodyStrong text-caption ${colorClass}`}>· Completa</Text>
-          ) : null}
-        </View>
+          {full ? ' · Completa' : ''}
+        </Text>
         {session.rescheduled && !cancelled ? (
           <Text className="font-bodyStrong text-caption text-ink">↻ Cambió de horario</Text>
         ) : null}
