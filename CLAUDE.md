@@ -21,6 +21,8 @@ El plan completo, las reglas de negocio y las fases están en `docs/PLAN.md`: le
 - Estilos: usar solo clases que existen en los tokens (`src/design/tokens.ts` reemplaza la escala de Tailwind: no hay `bg-black`, `h-7` solo porque se agregó, etc.). Si falta un valor, sumarlo a los tokens.
 - Seguridad: correr `insecure-defaults` en cartas de auth/config, `differential-review` antes de cerrar cartas que tocan RLS, RPC o pagos, y `supply-chain-risk-auditor` al sumar dependencias.
 - `npm run check` (lint + typecheck + tests) tiene que pasar antes de cada commit.
+- E2E: `npm run check` NO corre el e2e de Playwright. Toda carta que toque pantallas o flujos corre `npm run e2e` (con `supabase start`) antes de cerrar y lo arregla si falla; el e2e bloquea el deploy. Si no se puede correr, decirlo en "Sin verificar".
+- E2E, selectores: por rol y nombre accesible de las acciones (botones, pestañas, campos), nunca por títulos de sección; los pasos compartidos viven en `e2e/support/flows.ts`. Para esperar, esperar el estado (`expect`), nunca `waitForTimeout`.
 
 ## Criterios de Dani
 Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si una queda vieja, sacarla.
