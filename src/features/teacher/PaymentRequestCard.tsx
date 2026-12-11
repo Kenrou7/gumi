@@ -1,0 +1,84 @@
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+
+import {
+  confirmPayment,
+  paymentErrorMessage,
+  rejectPayment,
+  type TeacherPaymentRequest,
+} from '@/features/checkout/checkoutApi';
+import { describePlanLines } from '@/features/checkout/checkoutLogic';
+import { formatArs } from '@/features/pricing/pricingLogic';
+import { formatSessionStart } from '@/features/schedule/scheduleLogic';
+import { getSupabase } from '@/lib/supabase/client';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { useToast } from '@/ui/toast/ToastProvider';
+
+type Props = {
+  request: TeacherPaymentRequest;
+  /** Resolved (confirmed or rejected): show the message and reload the inbox. */
+  onResolved: (message: string) => Promise<void>;
+};
+
+/** A student's transfer waiting for the teacher: confirm it (credits + bookings) or reject it. */
+export function PaymentRequestCard({ request, onResolved }: Props) {
+  const showToast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<void>, doneMessage: string) {
+    setBusy(true);
+    try {
+      await action();
+      await onResolved(doneMessage);
+    } catch (error) {
+      console.error('No se pudo resolver el pago', error);
+      showToast(paymentErrorMessage(error, 'No pudimos hacerlo. Probá de nuevo.'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card tone="highlight">
+      <View className="gap-1">
+        <Text className="font-bodyBold text-body text-ink">{request.fullName}</Text>
+        <Text className="font-body text-body text-ink">
+          Esperando pago: {formatArs(request.totalArs)} · {describePlanLines(request.lines)}
+        </Text>
+        {request.classes.map((c) => (
+          <Text key={`${c.title}-${c.startsAt}`} className="font-body text-small text-inkSoft">
+            {c.title} · {formatSessionStart(c.startsAt)}
+          </Text>
+        ))}
+      </View>
+      <Text className="font-body text-caption text-inkSoft">
+        Al confirmar se cargan los créditos comprados y se confirman las reservas.
+      </Text>
+      <View className="flex-row flex-wrap gap-2">
+        <Button
+          label="Confirmar pago"
+          accessibilityHint={`Confirma que ${request.fullName} te pagó ${formatArs(request.totalArs)}`}
+          loading={busy}
+          onPress={() =>
+            void run(
+              () => confirmPayment(getSupabase(), request.requestId),
+              `Confirmamos el pago de ${request.fullName}.`,
+            )
+          }
+        />
+        <Button
+          label="Rechazar pago"
+          variant="ghost"
+          disabled={busy}
+          onPress={() =>
+            void run(
+              () => rejectPayment(getSupabase(), request.requestId),
+              `Rechazamos el pedido de ${request.fullName} y liberamos los lugares.`,
+            )
+          }
+        />
+      </View>
+    </Card>
+  );
+}

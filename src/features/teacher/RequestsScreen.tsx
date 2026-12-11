@@ -11,6 +11,9 @@ import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
 
+import { loadPendingPayments } from '@/features/checkout/checkoutApi';
+
+import { PaymentRequestCard } from './PaymentRequestCard';
 import { PendingActions } from './PendingActions';
 import { loadPendingRequests, type PendingRequest } from './teacherApi';
 import { useBusinessData } from './useAsyncData';
@@ -38,10 +41,14 @@ function RequestCard({ request, onResolved }: RequestCardProps) {
 /** Inbox of bookings waiting for the teacher to load a pack. */
 export function RequestsScreen() {
   const showToast = useToast();
-  const load = useCallback(
-    (businessId: string) => loadPendingRequests(getSupabase(), businessId),
-    [],
-  );
+  const load = useCallback(async (businessId: string) => {
+    const client = getSupabase();
+    const [requests, payments] = await Promise.all([
+      loadPendingRequests(client, businessId),
+      loadPendingPayments(client, businessId),
+    ]);
+    return { requests, payments };
+  }, []);
   const { state, reload } = useBusinessData(load);
 
   async function resolved(message: string) {
@@ -68,15 +75,22 @@ export function RequestsScreen() {
           body="Creá tu comercio para recibir solicitudes."
         />
       ) : null}
-      {state.status === 'ready' && state.data.length === 0 ? (
+      {state.status === 'ready' &&
+      state.data.requests.length === 0 &&
+      state.data.payments.length === 0 ? (
         <EmptyState
           title="No hay solicitudes pendientes"
-          body="Cuando alguien sin créditos reserve, aparece acá para que le cargues un pack."
+          body="Cuando alguien reserve y te transfiera, aparece acá para que confirmes el pago."
           flavor="mintSoft"
         />
       ) : null}
       {state.status === 'ready'
-        ? state.data.map((request) => (
+        ? state.data.payments.map((payment) => (
+            <PaymentRequestCard key={payment.requestId} request={payment} onResolved={resolved} />
+          ))
+        : null}
+      {state.status === 'ready'
+        ? state.data.requests.map((request) => (
             <RequestCard key={request.bookingId} request={request} onResolved={resolved} />
           ))
         : null}

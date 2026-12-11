@@ -9,6 +9,7 @@ export type Database = {
           cancelled_at: string | null;
           created_at: string;
           id: string;
+          payment_request_id: string | null;
           session_id: string;
           status: Database['public']['Enums']['booking_status'];
           user_id: string;
@@ -19,6 +20,7 @@ export type Database = {
           cancelled_at?: string | null;
           created_at?: string;
           id?: string;
+          payment_request_id?: string | null;
           session_id: string;
           status?: Database['public']['Enums']['booking_status'];
           user_id: string;
@@ -28,6 +30,7 @@ export type Database = {
           cancelled_at?: string | null;
           created_at?: string;
           id?: string;
+          payment_request_id?: string | null;
           session_id?: string;
           status?: Database['public']['Enums']['booking_status'];
           user_id?: string;
@@ -46,6 +49,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'membership';
             referencedColumns: ['business_id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'booking_payment_request_id_fkey';
+            columns: ['payment_request_id'];
+            isOneToOne: false;
+            referencedRelation: 'payment_request';
+            referencedColumns: ['id'];
           },
           {
             foreignKeyName: 'booking_session_id_business_id_fkey';
@@ -531,6 +541,55 @@ export type Database = {
           },
         ];
       };
+      payment_request: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          id: string;
+          lines: NonNullable<Json>;
+          resolved_at: string | null;
+          status: Database['public']['Enums']['payment_request_status'];
+          total_ars: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          id?: string;
+          lines: NonNullable<Json>;
+          resolved_at?: string | null;
+          status?: Database['public']['Enums']['payment_request_status'];
+          total_ars: number;
+          user_id: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          id?: string;
+          lines?: NonNullable<Json>;
+          resolved_at?: string | null;
+          status?: Database['public']['Enums']['payment_request_status'];
+          total_ars?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payment_request_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payment_request_business_id_user_id_fkey';
+            columns: ['business_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'membership';
+            referencedColumns: ['business_id', 'user_id'];
+          },
+        ];
+      };
       plan: {
         Row: {
           code: string;
@@ -761,6 +820,7 @@ export type Database = {
       };
       cancel_booking: { Args: { p_booking_id: string }; Returns: undefined };
       cancel_class_session: { Args: { p_session_id: string }; Returns: number };
+      confirm_payment_request: { Args: { p_request_id: string }; Returns: undefined };
       create_business: {
         Args: {
           p_address?: string;
@@ -771,6 +831,14 @@ export type Database = {
           p_slug: string;
         };
         Returns: string;
+      };
+      create_payment_request: {
+        Args: { p_lines?: Json; p_session_ids: string[] };
+        Returns: {
+          confirmed_count: number;
+          pending_count: number;
+          request_id: string;
+        }[];
       };
       ensure_class_sessions: { Args: { p_business_id: string }; Returns: number };
       ensure_student_membership: { Args: { p_business_id: string }; Returns: undefined };
@@ -794,6 +862,20 @@ export type Database = {
         }[];
       };
       get_my_credits: { Args: { p_slug: string }; Returns: number };
+      get_my_payment_requests: {
+        Args: { p_slug: string };
+        Returns: {
+          holder_name: string;
+          instructions: string;
+          lines: Json;
+          payment_key: string;
+          request_id: string;
+          sessions: Json;
+          student_name: string;
+          total_ars: number;
+          whatsapp: string;
+        }[];
+      };
       get_payment_info: {
         Args: { p_business_id: string };
         Returns: {
@@ -801,6 +883,18 @@ export type Database = {
           instructions: string;
           payment_key: string;
           whatsapp: string;
+        }[];
+      };
+      get_pending_payment_requests: {
+        Args: { p_business_id: string };
+        Returns: {
+          bookings: Json;
+          full_name: string;
+          lines: Json;
+          request_id: string;
+          requested_at: string;
+          total_ars: number;
+          user_id: string;
         }[];
       };
       get_pending_requests: {
@@ -920,6 +1014,7 @@ export type Database = {
       mark_attendance: { Args: { p_attended: boolean; p_booking_id: string }; Returns: undefined };
       my_role: { Args: Record<PropertyKey, never>; Returns: string };
       next_usable_pack: { Args: { p_business_id: string; p_user_id: string }; Returns: string };
+      reject_payment_request: { Args: { p_request_id: string }; Returns: undefined };
       reject_pending_booking: { Args: { p_booking_id: string }; Returns: undefined };
       release_stale_pending_bookings: { Args: Record<PropertyKey, never>; Returns: number };
       reorder_price_options: {
@@ -947,6 +1042,7 @@ export type Database = {
         | 'manual_adjustment'
         | 'expiration';
       membership_status: 'active' | 'blocked';
+      payment_request_status: 'pending' | 'confirmed' | 'rejected';
       price_kind: 'single' | 'pack';
       session_status: 'scheduled' | 'cancelled';
       staff_notification_kind: 'pending_booking';
@@ -1072,6 +1168,7 @@ export const Constants = {
         'expiration',
       ],
       membership_status: ['active', 'blocked'],
+      payment_request_status: ['pending', 'confirmed', 'rejected'],
       price_kind: ['single', 'pack'],
       session_status: ['scheduled', 'cancelled'],
       staff_notification_kind: ['pending_booking'],

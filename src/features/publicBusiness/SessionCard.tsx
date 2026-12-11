@@ -5,10 +5,17 @@ import { StatusChip } from '@/ui/StatusChip';
 
 import { canBook, sessionStatus, spotsLabel, timeRange, type PublicSession } from './weekView';
 
-type Props = { session: PublicSession; now: Date; busy: boolean; onBook: () => void };
+type Props = {
+  session: PublicSession;
+  now: Date;
+  busy: boolean;
+  /** Already added to the booking summary (shops with prices book several classes at once). */
+  selected?: boolean;
+  onBook: () => void;
+};
 
 /** One class in the weekly view: time, spots left, state, and the book button when it applies. */
-export function SessionCard({ session, now, busy, onBook }: Props) {
+export function SessionCard({ session, now, busy, selected = false, onBook }: Props) {
   const status = sessionStatus(session, now);
   const dimmed = status === 'past' || status === 'cancelled';
 
@@ -29,13 +36,23 @@ export function SessionCard({ session, now, busy, onBook }: Props) {
       </View>
       {status === 'pending' ? (
         <Text className="font-body text-caption text-inkSoft">
-          Pendiente: tu profe tiene que cargarte un pack. Si no se resuelve, el lugar se libera 2 h
-          antes de la clase.
+          Pendiente: tu profe tiene que confirmar tu pago o cargarte un pack. Si no se resuelve, el
+          lugar se libera 2 h antes de la clase.
         </Text>
       ) : null}
       {canBook(status) ? (
         <View className="flex-row">
-          <Button label="Reservar" loading={busy} onPress={onBook} />
+          {selected ? (
+            <Text className="mr-3 self-center font-bodyBold text-caption text-mint">
+              ✓ En tu reserva
+            </Text>
+          ) : null}
+          <Button
+            label={selected ? 'Quitar de mi reserva' : 'Reservar'}
+            variant={selected ? 'secondary' : 'primary'}
+            loading={busy}
+            onPress={onBook}
+          />
         </View>
       ) : null}
     </View>

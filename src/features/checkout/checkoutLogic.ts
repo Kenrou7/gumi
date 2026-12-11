@@ -1,0 +1,183 @@
+import { formatArs } from '@/features/pricing/pricingLogic';
+import { formatSessionStart } from '@/features/schedule/scheduleLogic';
+
+/** A price the teacher offers: the single class (quantity 1) or a pack. */
+export type PricedOption = {
+  id: string;
+  kind: 'single' | 'pack';
+  quantity: number;
+  priceArs: number;
+};
+
+/** `count` units of one option inside a purchase. */
+export type PlanLine = {
+  optionId: string;
+  kind: 'single' | 'pack';
+  quantity: number;
+  count: number;
+};
+
+export type PurchasePlan = {
+  lines: PlanLine[];
+  /** Pesos to pay. */
+  total: number;
+  /** Credits the student ends up with (can be more than the classes still to pay). */
+  credits: number;
+};
+
+export type PlanUpgrade = { plan: PurchasePlan; extraArs: number };
+
+export type Checkout = {
+  /** Existing credits spent first, one per class. */
+  creditsUsed: number;
+  /** Classes that still need a purchase. */
+  toBuy: number;
+  /** Cheapest way to cover `toBuy`; null when there is nothing to buy or no prices to buy with. */
+  recommended: PurchasePlan | null;
+  /** A bigger pack for a little more, to offer next to the recommended plan. */
+  upgrade: PlanUpgrade | null;
+};
+
+const NO_PLAN: PurchasePlan = { lines: [], total: 0, credits: 0 };
+
+type Cell = { cost: number; items: number; option: number };
+
+function cellAt(table: Cell[], index: number): Cell {
+  const cell = table[index];
+  if (!cell) throw new Error(`price table has no entry ${index}`);
+  return cell;
+}
+
+/** Cheapest plan with at least `needed` credits: fewest pesos, then fewest leftover credits, then fewest items. */
+function cheapestPlan(options: PricedOption[], needed: number): PurchasePlan | null {
+  if (needed <= 0) return NO_PLAN;
+  const usable = options.filter((o) => o.quantity > 0 && o.priceArs > 0);
+  if (usable.length === 0) return null;
+  // Buying more than needed can be cheaper (a 4-pack under three singles): look up to one pack past it.
+  const limit = needed + Math.max(...usable.map((o) => o.quantity));
+  // table[n] = cheapest way to get exactly n credits; `option` is the last one added.
+  const table: Cell[] = Array.from({ length: limit + 1 }, () => ({
+    cost: Infinity,
+    items: Infinity,
+    option: -1,
+  }));
+  table[0] = { cost: 0, items: 0, option: -1 };
+  for (let credits = 1; credits <= limit; credits += 1) {
+    const here = cellAt(table, credits);
+    usable.forEach((option, index) => {
+      if (credits < option.quantity) return;
+      const before = cellAt(table, credits - option.quantity);
+      if (before.cost === Infinity) return;
+      const cost = before.cost + option.priceArs;
+      const items = before.items + 1;
+      if (cost < here.cost || (cost === here.cost && items < here.items)) {
+        here.cost = cost;
+        here.items = items;
+        here.option = index;
+      }
+    });
+  }
+  let best = -1;
+  for (let credits = needed; credits <= limit; credits += 1) {
+    const cell = cellAt(table, credits);
+    if (cell.cost === Infinity) continue;
+    if (best === -1 || cell.cost < cellAt(table, best).cost) best = credits;
+  }
+  if (best === -1) return null;
+
+  const counts = new Map<PricedOption, number>();
+  for (let at = best; at > 0;) {
+    const option = usable[cellAt(table, at).option];
+    if (!option) throw new Error('price table is inconsistent');
+    counts.set(option, (counts.get(option) ?? 0) + 1);
+    at -= option.quantity;
+  }
+  const lines: PlanLine[] = [...counts.entries()]
+    .map(([option, count]) => ({
+      optionId: option.id,
+      kind: option.kind,
+      quantity: option.quantity,
+      count,
+    }))
+    // Biggest packs first, the single class last: "pack de 2 + 1 clase".
+    .sort((a, b) => b.quantity - a.quantity);
+  return { lines, total: cellAt(table, best).cost, credits: best };
+}
+
+/** A single pack bigger than what the cheapest plan gives, for the smallest extra price. */
+function bestUpgrade(options: PricedOption[], recommended: PurchasePlan): PlanUpgrade | null {
+  const candidates = options
+    .filter((o) => o.kind === 'pack' && o.quantity > recommended.credits)
+    .map((o) => ({ option: o, extraArs: o.priceArs - recommended.total }))
+    .filter((c) => c.extraArs >= 0)
+    .sort((a, b) => a.extraArs - b.extraArs || a.option.quantity - b.option.quantity);
+  const pick = candidates[0];
+  if (!pick) return null;
+  const { option } = pick;
+  return {
+    extraArs: pick.extraArs,
+    plan: {
+      lines: [{ optionId: option.id, kind: option.kind, quantity: option.quantity, count: 1 }],
+      total: option.priceArs,
+      credits: option.quantity,
+    },
+  };
+}
+
+/** What the student has to pay for `classCount` classes, spending the credits they already have first. */
+export function computeCheckout(input: {
+  classCount: number;
+  credits: number;
+  options: PricedOption[];
+}): Checkout {
+  const classCount = Math.max(0, Math.floor(input.classCount));
+  const creditsUsed = Math.min(classCount, Math.max(0, Math.floor(input.credits)));
+  const toBuy = classCount - creditsUsed;
+  if (toBuy === 0) return { creditsUsed, toBuy, recommended: null, upgrade: null };
+  const recommended = cheapestPlan(input.options, toBuy);
+  const upgrade = recommended ? bestUpgrade(input.options, recommended) : null;
+  return { creditsUsed, toBuy, recommended, upgrade };
+}
+
+/** "pack de 2 + 1 clase", "2 packs de 4", "3 clases". */
+export function describePlanLines(lines: Pick<PlanLine, 'kind' | 'quantity' | 'count'>[]): string {
+  return lines
+    .map((line) => {
+      if (line.kind === 'single') return line.count === 1 ? '1 clase' : `${line.count} clases`;
+      return line.count === 1
+        ? `pack de ${line.quantity}`
+        : `${line.count} packs de ${line.quantity}`;
+    })
+    .join(' + ');
+}
+
+export function upgradeLabel(upgrade: PlanUpgrade): string {
+  const quantity = upgrade.plan.credits;
+  return upgrade.extraArs === 0
+    ? `Llevás ${quantity} clases al mismo precio`
+    : `Por ${formatArs(upgrade.extraArs)} más llevás ${quantity} clases`;
+}
+
+export type ClassRef = { title: string; startsAt: string };
+
+/** The WhatsApp message the student sends with the transfer receipt. */
+export function buildReceiptMessage(input: {
+  studentName: string;
+  total: number;
+  lines: Pick<PlanLine, 'kind' | 'quantity' | 'count'>[];
+  classes: ClassRef[];
+}): string {
+  const classes = input.classes
+    .map((c) => `• ${c.title}, ${formatSessionStart(c.startsAt)}`)
+    .join('\n');
+  return [
+    `Hola, soy ${input.studentName}. Te mando el comprobante de la transferencia por ${formatArs(input.total)} (${describePlanLines(input.lines)}).`,
+    'Clases que reservé:',
+    classes,
+  ].join('\n');
+}
+
+/** Opens a chat with `phone` ("549" + 10 digits) with the message already written. */
+export function whatsappUrl(phone: string, message: string): string {
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}

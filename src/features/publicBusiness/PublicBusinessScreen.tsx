@@ -4,6 +4,16 @@ import { Text, View } from 'react-native';
 
 import { BOOK_PARAM } from '@/features/auth/accessState';
 import { useAuth } from '@/features/auth/AuthProvider';
+import {
+  createPaymentRequest,
+  loadMyPaymentRequests,
+  paymentErrorMessage,
+  type OpenPaymentRequest,
+} from '@/features/checkout/checkoutApi';
+import type { PurchasePlan } from '@/features/checkout/checkoutLogic';
+import { CheckoutView } from '@/features/checkout/CheckoutView';
+import { PaymentView } from '@/features/checkout/PaymentView';
+import { formatArs } from '@/features/pricing/pricingLogic';
 import { loadPublicPrices, type PriceOption } from '@/features/pricing/pricingApi';
 import { PublicPrices } from '@/features/pricing/PublicPrices';
 import { PublicNavBar } from '@/features/shell/PublicNavBar';
@@ -26,7 +36,7 @@ import {
   type PublicBusiness,
 } from './publicApi';
 import { SessionCard } from './SessionCard';
-import { groupByDay, type PublicSession } from './weekView';
+import { canBook, groupByDay, sessionStatus, type PublicSession } from './weekView';
 
 type Loaded =
   | { state: 'loading' }
@@ -39,7 +49,12 @@ type Loaded =
       prices: PriceOption[];
       /** Valid credits of the signed-in student; null when not signed in as a student. */
       credits: number | null;
+      /** Transfers the signed-in student still has to make here. */
+      payments: OpenPaymentRequest[];
     };
+
+/** What the page shows: the class list, the booking summary, or how to pay a request. */
+type View_ = { name: 'list' } | { name: 'checkout' } | { name: 'pay'; requestId: string };
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -86,6 +101,10 @@ export function BusinessSchedule({
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Shops with prices book several classes at once: ids picked so far, and the current view.
+  const [basket, setBasket] = useState<string[]>([]);
+  const [view, setView] = useState<View_>({ name: 'list' });
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
   // A ref, not state: two taps in the same frame must not both start a booking.
   const booking = useRef(false);
   const pendingHandled = useRef(false);
@@ -94,14 +113,15 @@ export function BusinessSchedule({
 
   const fetchPage = useCallback(async (): Promise<Loaded> => {
     const client = getSupabase();
-    const [business, sessions, prices, credits] = await Promise.all([
+    const [business, sessions, prices, credits, payments] = await Promise.all([
       loadPublicBusiness(client, slug),
       loadPublicSchedule(client, slug),
       loadPublicPrices(client, slug),
       identity === 'ready' ? loadMyCredits(client, slug) : Promise.resolve(null),
+      identity === 'ready' ? loadMyPaymentRequests(client, slug) : Promise.resolve([]),
     ]);
     return business
-      ? { state: 'ready', business, sessions, prices, credits }
+      ? { state: 'ready', business, sessions, prices, credits, payments }
       : { state: 'missing' };
   }, [slug, identity]);
 
@@ -130,6 +150,13 @@ export function BusinessSchedule({
       router.push(action === 'login' ? '/ingresar' : '/bienvenida');
       return;
     }
+    if (loaded.state === 'ready' && loaded.prices.length > 0) {
+      // With prices, "Reservar" adds the class to the summary; it is paid for all at once.
+      setBasket((ids) =>
+        ids.includes(session.id) ? ids.filter((id) => id !== session.id) : [...ids, session.id],
+      );
+      return;
+    }
     if (booking.current) return;
     booking.current = true;
     setBookingId(session.id);
@@ -154,6 +181,9 @@ export function BusinessSchedule({
     pendingHandled.current = true;
     onPendingHandled?.();
     const outcome = pendingBookingOutcome(loaded.sessions, pendingSessionId, new Date());
+    // Reacting once to the page being ready after sign-in (an external event): the booking
+    // adds the class to the summary or starts the request, it isn't derived state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (outcome.kind === 'book') void book(outcome.session);
     else showToast(PENDING_MESSAGES[outcome.kind], 'info');
     // Runs once, when everything it needs has loaded; `book` is recreated every render.
@@ -173,6 +203,39 @@ export function BusinessSchedule({
     } catch (error) {
       console.error('No se pudo reservar', error);
       showToast(bookingErrorMessage(error), 'error');
+    }
+  }
+
+  async function confirmCheckout(selected: PublicSession[], plan: PurchasePlan | null) {
+    if (booking.current) return;
+    booking.current = true;
+    setCheckoutBusy(true);
+    try {
+      const result = await createPaymentRequest(
+        getSupabase(),
+        selected.map((s) => s.id),
+        plan?.lines ?? [],
+      );
+      setBasket([]);
+      if (result.requestId) {
+        setView({ name: 'pay', requestId: result.requestId });
+      } else {
+        setView({ name: 'list' });
+        showToast(
+          `¡Reservado! Te descontamos ${result.confirmed} ${result.confirmed === 1 ? 'crédito' : 'créditos'}.`,
+          'success',
+        );
+      }
+    } catch (error) {
+      console.error('No se pudo reservar', error);
+      showToast(paymentErrorMessage(error, bookingErrorMessage(error)), 'error');
+    } finally {
+      // Credits, free spots and open payments changed (or the class just filled up): refresh.
+      await fetchPage()
+        .then(setLoaded)
+        .catch((error: unknown) => console.error('No se pudo refrescar', error));
+      booking.current = false;
+      setCheckoutBusy(false);
     }
   }
 
@@ -209,9 +272,51 @@ export function BusinessSchedule({
   const now = new Date();
   const days = groupByDay(sessions);
   const details = [business.address, business.contactPhone].filter((line) => line !== '');
+  const hasPrices = loaded.prices.length > 0;
+  // A class that filled up or started while it sat in the summary drops out of it.
+  const selected = sessions
+    .filter((s) => basket.includes(s.id) && canBook(sessionStatus(s, now)))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const selectedIds = new Set(selected.map((s) => s.id));
+  const openPayment =
+    view.name === 'pay' ? loaded.payments.find((p) => p.requestId === view.requestId) : undefined;
+
+  if (view.name === 'checkout' && selected.length > 0) {
+    return (
+      <Screen top={top}>
+        <CheckoutView
+          classes={selected.map((s) => ({ title: s.title, startsAt: s.startsAt }))}
+          credits={loaded.credits ?? 0}
+          options={loaded.prices}
+          busy={checkoutBusy}
+          onConfirm={(plan) => void confirmCheckout(selected, plan)}
+          onBack={() => setView({ name: 'list' })}
+        />
+      </Screen>
+    );
+  }
+  if (openPayment) {
+    return (
+      <Screen top={top}>
+        <PaymentView request={openPayment} onBack={() => setView({ name: 'list' })} />
+      </Screen>
+    );
+  }
 
   return (
-    <Screen top={top}>
+    <Screen
+      top={top}
+      footer={
+        selected.length > 0 ? (
+          <View className="flex-row flex-wrap items-center justify-between gap-3">
+            <Text accessibilityLiveRegion="polite" className="font-bodyBold text-body text-ink">
+              {selected.length} {selected.length === 1 ? 'clase elegida' : 'clases elegidas'}
+            </Text>
+            <Button label="Revisar mi reserva" onPress={() => setView({ name: 'checkout' })} />
+          </View>
+        ) : undefined
+      }
+    >
       <ScreenHeader title={business.name} subtitle={business.description || undefined} />
       {details.length > 0 ? (
         <Card>
@@ -233,10 +338,26 @@ export function BusinessSchedule({
           <Text className="font-body text-caption text-inkSoft">
             {loaded.credits > 0
               ? 'Cada reserva descuenta 1.'
-              : 'Sin créditos tu reserva queda pendiente hasta que tu profe te cargue un pack.'}
+              : hasPrices
+                ? 'Sin créditos, pagás por transferencia al reservar.'
+                : 'Sin créditos tu reserva queda pendiente hasta que tu profe te cargue un pack.'}
           </Text>
         </Card>
       ) : null}
+      {loaded.payments.map((payment) => (
+        <Card key={payment.requestId} tone="highlight">
+          <Text className="font-bodyBold text-lead text-ink">
+            Tenés un pago pendiente: {formatArs(payment.totalArs)}
+          </Text>
+          <Text className="font-body text-caption text-inkSoft">
+            Tus lugares están guardados hasta que tu profe confirme la transferencia.
+          </Text>
+          <Button
+            label="Ver cómo pagar"
+            onPress={() => setView({ name: 'pay', requestId: payment.requestId })}
+          />
+        </Card>
+      ))}
       <PublicPrices prices={loaded.prices} />
       <Text accessibilityRole="header" className="font-heading text-title text-ink">
         Próximos horarios
@@ -259,6 +380,7 @@ export function BusinessSchedule({
                   session={session}
                   now={now}
                   busy={bookingId === session.id}
+                  selected={selectedIds.has(session.id)}
                   onBook={() => void book(session)}
                 />
               ))}

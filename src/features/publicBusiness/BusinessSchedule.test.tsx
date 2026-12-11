@@ -42,6 +42,8 @@ function answerRpc(bookResult: { data?: unknown; error?: { message: string } | n
         return Promise.resolve({ data: [], error: null });
       case 'get_my_credits':
         return Promise.resolve({ data: 0, error: null });
+      case 'get_my_payment_requests':
+        return Promise.resolve({ data: [], error: null });
       case 'book_session':
         return Promise.resolve({ data: null, error: null, ...bookResult });
       default:
