@@ -1,7 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors, sizes } from '@/design/tokens';
+import { IconButton } from './IconButton';
 
 type ReadFieldProps = {
   label: string;
@@ -10,9 +9,6 @@ type ReadFieldProps = {
   placeholder?: string;
   onEdit: () => void;
 };
-
-// react-native-web forwards `title` to the DOM, which gives the hover description on web.
-const hoverTitle = (title: string) => ({ title }) as object;
 
 /** A saved value as text, with a pencil that switches it to edit mode (avoids accidental edits). */
 export function ReadField({ label, value, placeholder = 'Sin cargar', onEdit }: ReadFieldProps) {
@@ -25,17 +21,7 @@ export function ReadField({ label, value, placeholder = 'Sin cargar', onEdit }: 
           {value || placeholder}
         </Text>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={editLabel}
-        onPress={onEdit}
-        hitSlop={4}
-        style={{ width: sizes.touch }}
-        className="min-h-touch items-center justify-center rounded-full"
-        {...hoverTitle(editLabel)}
-      >
-        <Ionicons name="pencil" size={20} color={colors.raspberry} />
-      </Pressable>
+      <IconButton icon="pencil" label={editLabel} onPress={onEdit} />
     </View>
   );
 }

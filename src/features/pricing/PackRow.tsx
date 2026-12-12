@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
 
 import type { PriceOption } from './pricingApi';
 import { formatArs, packSummary } from './pricingLogic';
@@ -41,7 +42,7 @@ export function PackRow({
         {pack.active ? 'Visible para tus alumnos' : 'Desactivado: tus alumnos no lo ven'}
       </Text>
       <View className="flex-row flex-wrap gap-2">
-        <Button label={`Editar ${of}`} variant="secondary" onPress={onEdit} />
+        <IconButton icon="pencil" label={`Editar ${of}`} onPress={onEdit} />
         <Button
           label={`${pack.active ? 'Desactivar' : 'Activar'} ${of}`}
           variant="secondary"

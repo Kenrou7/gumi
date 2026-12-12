@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { RosterPanel } from '@/features/teacher/RosterPanel';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import type { CalendarSession } from './calendarLogic';
@@ -182,16 +183,16 @@ export function SessionDetail({
             </>
           )}
           <View className="flex-row flex-wrap gap-2">
-            <Button label="Editar" variant="secondary" onPress={() => setStep('edit-scope')} />
-            <Button
+            <IconButton icon="pencil" label="Editar" onPress={() => setStep('edit-scope')} />
+            <IconButton
+              icon="trash-outline"
               label="Borrar horario"
-              variant="ghost"
               onPress={() => setStep('delete-scope')}
             />
             {cancelled || started ? null : (
-              <Button
+              <IconButton
+                icon="calendar-clear-outline"
                 label="Cancelar esta clase"
-                variant="ghost"
                 onPress={() => setStep('confirm-cancel')}
               />
             )}

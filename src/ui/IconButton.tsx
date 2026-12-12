@@ -1,0 +1,36 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable } from 'react-native';
+
+import { colors, sizes } from '@/design/tokens';
+
+type IconName = keyof typeof Ionicons.glyphMap;
+
+type IconButtonProps = {
+  icon: IconName;
+  /** Accessible name and web hover description: says what the action does. */
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+};
+
+// react-native-web forwards `title` to the DOM, which gives the hover description on web.
+const hoverTitle = (title: string) => ({ title }) as object;
+
+/** An action shown as an icon (no visible text): 44 px touch area, labelled for screen readers. */
+export function IconButton({ icon, label, onPress, disabled = false }: IconButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={4}
+      style={{ width: sizes.touch }}
+      className={`min-h-touch items-center justify-center rounded-full ${disabled ? 'opacity-50' : ''}`}
+      {...hoverTitle(label)}
+    >
+      <Ionicons name={icon} size={22} color={colors.raspberry} />
+    </Pressable>
+  );
+}
