@@ -44,8 +44,9 @@ export function SessionCard({
               path={session.instructorAvatarPath}
               size={24}
             />
+            {/* "Profe:" so nobody reads the teacher's face as a list of attendees. */}
             <Text className="font-body text-caption text-inkSoft">
-              Con {session.instructorName}
+              Profe: {session.instructorName}
             </Text>
           </View>
           {status === 'open' || status === 'full' ? (
