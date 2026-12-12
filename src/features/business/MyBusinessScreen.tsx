@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
+import { AreaSwitch } from '@/features/auth/AreaSwitch';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { getSupabase } from '@/lib/supabase/client';
@@ -75,6 +76,7 @@ export function MyBusinessScreen() {
         subtitle="Lo que ven tus alumnos."
         action={<SignOutButton />}
       />
+      <AreaSwitch />
       {failed ? (
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar tu comercio.</Text>

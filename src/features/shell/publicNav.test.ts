@@ -22,7 +22,7 @@ describe('publicNavFor', () => {
   it.each(['alumno', 'profe'] as const)(
     'hides the bar once signed in as %s (tabs take over)',
     (role) => {
-      expect(publicNavFor({ status: 'ready', role })).toBeNull();
+      expect(publicNavFor({ status: 'ready', role, area: role })).toBeNull();
     },
   );
 });

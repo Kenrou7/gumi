@@ -49,7 +49,7 @@ export function tabAreaFor(access: AccessState, routeName: string): Role | null 
   if (access.status !== 'ready') return null;
   if (routeName.startsWith('alumno/')) return 'alumno';
   if (routeName.startsWith('profe/')) return 'profe';
-  return access.role;
+  return access.area;
 }
 
 /** The tab marked as current: a business page counts as part of Explorar. */

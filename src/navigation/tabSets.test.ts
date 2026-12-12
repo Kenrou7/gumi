@@ -2,8 +2,9 @@ import type { AccessState } from '@/features/auth/accessState';
 
 import { ALL_TABS, TABS_BY_AREA, selectedTabFor, tabAreaFor } from './tabSets';
 
-const student: AccessState = { status: 'ready', role: 'alumno' };
-const teacher: AccessState = { status: 'ready', role: 'profe' };
+const student: AccessState = { status: 'ready', role: 'alumno', area: 'alumno' };
+const teacher: AccessState = { status: 'ready', role: 'profe', area: 'profe' };
+const teacherAsStudent: AccessState = { status: 'ready', role: 'profe', area: 'alumno' };
 
 describe('tabAreaFor', () => {
   it.each([
@@ -11,7 +12,10 @@ describe('tabAreaFor', () => {
     [student, '[slug]', 'alumno'],
     [teacher, 'explorar', 'profe'],
     [teacher, '[slug]', 'profe'],
-  ] as const)('frames public pages with the role tabs', (access, route, area) => {
+    // Opening another business's link while on the student side keeps the student tabs.
+    [teacherAsStudent, '[slug]', 'alumno'],
+    [teacherAsStudent, 'explorar', 'alumno'],
+  ] as const)('frames public pages with the tabs of the area in use', (access, route, area) => {
     expect(tabAreaFor(access, route)).toBe(area);
   });
 

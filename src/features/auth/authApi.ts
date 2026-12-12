@@ -8,7 +8,7 @@ import {
 import { LEGAL_DOCUMENT_KINDS } from '@/features/legal/documents';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
-import type { AccessState } from './accessState';
+import { resolveArea, type AccessState, type Role } from './accessState';
 import { normalizeEmail, type ProfileInput } from './validation';
 
 /** Google needs OAuth credentials in Supabase: the button only works once the flag is on. */
@@ -59,6 +59,7 @@ export async function signOut(client: TypedSupabaseClient): Promise<void> {
 export async function loadAccessState(
   client: TypedSupabaseClient,
   userId: string,
+  rememberedArea: Role | null = null,
 ): Promise<AccessState> {
   const [profile, acceptances, role] = await Promise.all([
     client.from('profile').select('user_id').eq('user_id', userId).maybeSingle(),
@@ -75,7 +76,8 @@ export async function loadAccessState(
       : [],
   );
   if (!profile.data || needsLegalAcceptance(accepted)) return { status: 'needsOnboarding' };
-  return { status: 'ready', role: role.data === 'profe' ? 'profe' : 'alumno' };
+  const accountRole: Role = role.data === 'profe' ? 'profe' : 'alumno';
+  return { status: 'ready', role: accountRole, area: resolveArea(accountRole, rememberedArea) };
 }
 
 /** First sign-in: stores the minimal profile and the acceptance of terms and privacy. */

@@ -11,7 +11,8 @@ import {
 
 import { getSupabase } from '@/lib/supabase/client';
 
-import type { AccessState } from './accessState';
+import type { AccessState, Role } from './accessState';
+import { loadRememberedArea, rememberArea } from './areaPreference';
 import { loadAccessState, signOut as signOutApi } from './authApi';
 import { nameFromMetadata } from './validation';
 
@@ -20,6 +21,8 @@ type AuthContextValue = {
   /** Re-reads profile and role (after onboarding, or when the role may have changed). */
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** A teacher switches between "Mi comercio" and "Mis clases"; the choice is remembered. */
+  switchArea: (area: Role) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -42,6 +45,13 @@ export function useProviderName(): string {
 
 const SessionContext = createContext<Session | null>(null);
 
+async function readAccessState(
+  client: Parameters<typeof loadAccessState>[0],
+  userId: string,
+): Promise<AccessState> {
+  return loadAccessState(client, userId, await loadRememberedArea(userId));
+}
+
 type LoadedAccount = { userId: string; state: AccessState };
 type SessionState = { loaded: boolean; session: Session | null };
 
@@ -62,13 +72,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!userId) return;
-    setAccount({ userId, state: await loadAccessState(client, userId) });
+    setAccount({ userId, state: await readAccessState(client, userId) });
   }, [client, userId]);
+
+  const switchArea = useCallback(
+    async (area: Role) => {
+      if (!userId) return;
+      await rememberArea(userId, area);
+      setAccount((current) =>
+        current?.userId === userId && current.state.status === 'ready'
+          ? { userId, state: { ...current.state, area } }
+          : current,
+      );
+    },
+    [userId],
+  );
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    loadAccessState(client, userId)
+    readAccessState(client, userId)
       .then((state) => {
         if (!cancelled) setAccount({ userId, state });
       })
@@ -89,7 +112,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [account, sessionState.loaded, userId]);
 
   const signOut = useCallback(() => signOutApi(client), [client]);
-  const value = useMemo(() => ({ access, refresh, signOut }), [access, refresh, signOut]);
+  const value = useMemo(
+    () => ({ access, refresh, signOut, switchArea }),
+    [access, refresh, signOut, switchArea],
+  );
 
   return (
     <AuthContext.Provider value={value}>

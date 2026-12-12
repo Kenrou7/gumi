@@ -96,7 +96,28 @@ describe('loadAccessState', () => {
       { profile: { data: { user_id: 'u1' } }, legal_acceptance: { data: currentAcceptances } },
       { data: role },
     );
-    expect(await loadAccessState(client, 'u1')).toEqual({ status: 'ready', role });
+    expect(await loadAccessState(client, 'u1')).toEqual({ status: 'ready', role, area: role });
+  });
+
+  it('opens a teacher on the remembered student side, but never lifts a student', async () => {
+    const { client: teacher } = fakeClient(
+      { profile: { data: { user_id: 'u1' } }, legal_acceptance: { data: currentAcceptances } },
+      { data: 'profe' },
+    );
+    expect(await loadAccessState(teacher, 'u1', 'alumno')).toEqual({
+      status: 'ready',
+      role: 'profe',
+      area: 'alumno',
+    });
+    const { client: student } = fakeClient(
+      { profile: { data: { user_id: 'u1' } }, legal_acceptance: { data: currentAcceptances } },
+      { data: 'alumno' },
+    );
+    expect(await loadAccessState(student, 'u1', 'profe')).toEqual({
+      status: 'ready',
+      role: 'alumno',
+      area: 'alumno',
+    });
   });
 
   it('fails loudly when a query fails', async () => {

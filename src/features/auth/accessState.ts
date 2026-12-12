@@ -8,7 +8,8 @@ export type AccessState =
   | { status: 'loading' }
   | { status: 'signedOut' }
   | { status: 'needsOnboarding' }
-  | { status: 'ready'; role: Role };
+  // `role` is what the account can do (a teacher also studies); `area` is the side it is using.
+  | { status: 'ready'; role: Role; area: Role };
 
 /** Where a person belongs right now. `null` while we still don't know. */
 export function homePathFor(state: AccessState): Href | null {
@@ -20,7 +21,7 @@ export function homePathFor(state: AccessState): Href | null {
     case 'needsOnboarding':
       return '/bienvenida';
     case 'ready':
-      return state.role === 'profe' ? '/profe' : '/alumno';
+      return state.area === 'profe' ? '/profe' : '/alumno';
   }
 }
 
@@ -55,6 +56,16 @@ export function isPublicRoute(segments: readonly string[]): boolean {
 /** Only a signed-in person who isn't a teacher yet can open the business creation flow. */
 export function canCreateBusiness(state: AccessState): boolean {
   return state.status === 'ready' && state.role === 'alumno';
+}
+
+/** The area to open: the remembered one if the account may enter it, else its own role's. */
+export function resolveArea(role: Role, remembered: Role | null): Role {
+  return role === 'profe' && remembered === 'alumno' ? 'alumno' : role;
+}
+
+/** Narrows whatever was stored to an area (storage can hold anything). */
+export function parseArea(raw: string | null): Role | null {
+  return raw === 'alumno' || raw === 'profe' ? raw : null;
 }
 
 /** The teacher area is for teachers only; the student area is open to any signed-in person. */
