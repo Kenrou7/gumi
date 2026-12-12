@@ -24,7 +24,7 @@ reset role;
 
 select pg_temp.login('00000000-0000-4000-8000-0000000000e1');
 select lives_ok($$insert into public.profile (user_id, full_name, phone)
-  values ('00000000-0000-4000-8000-0000000000e1', 'Nuevo Usuario', '+54 11 5555-1234')$$,
+  values ('00000000-0000-4000-8000-0000000000e1', 'Nuevo Usuario', '+54 9 11 5555-1234')$$,
   'crea su propio perfil');
 select throws_ok($$insert into public.profile (user_id, full_name)
   values ('00000000-0000-4000-8000-0000000000e2', 'Suplantado')$$,

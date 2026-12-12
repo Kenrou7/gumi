@@ -16,6 +16,7 @@ import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { loadProfileName, updateProfileName } from './accountApi';
+import { ContactSection } from './ContactSection';
 import { EmailSection } from './EmailSection';
 import { PasswordSection } from './PasswordSection';
 
@@ -105,6 +106,7 @@ export function AccountScreen() {
       <Section title="Datos">
         <NameForm />
         <EmailSection />
+        <ContactSection />
       </Section>
       {canCreateBusiness(access) ? (
         <Card>

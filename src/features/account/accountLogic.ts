@@ -44,3 +44,40 @@ export function passwordChangeErrorMessage(error: unknown): string {
     return 'Esperá un momento antes de pedir otro código.';
   return 'No pudimos guardar tu contraseña. Probá de nuevo.';
 }
+
+/**
+ * Argentine mobile number → "+54 9 11 5555-1234", or null when it isn't one.
+ * Accepts what people type: with or without +54, the 9, a leading 0 or the "15" prefix.
+ * Same rule as the `profile_phone_check` constraint (54 + 9 + 10 digits).
+ */
+export function formatArgentinePhone(raw: string): string | null {
+  let digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('54')) digits = digits.slice(2);
+  if (digits.startsWith('9') && digits.length === 11) digits = digits.slice(1);
+  if (digits.startsWith('0')) digits = digits.slice(1);
+  // Old style "11 15 5555 1234": the 15 replaces the 9 and sits after the area code.
+  if (digits.length === 12) {
+    const area = digits.startsWith('11') ? 2 : 3;
+    if (digits.slice(area, area + 2) === '15')
+      digits = digits.slice(0, area) + digits.slice(area + 2);
+  }
+  if (digits.length !== 10) return null;
+  const areaLength = digits.startsWith('11') ? 2 : 3;
+  const area = digits.slice(0, areaLength);
+  const number = digits.slice(areaLength);
+  const split = number.length - 4;
+  return `+54 9 ${area} ${number.slice(0, split)}-${number.slice(split)}`;
+}
+
+export type ContactInput = { phone: string; contactEmail: string };
+export type ContactErrors = Partial<Record<keyof ContactInput, string>>;
+
+/** Both fields are optional; what is filled in must be valid. Empty result means valid. */
+export function validateContact({ phone, contactEmail }: ContactInput): ContactErrors {
+  const errors: ContactErrors = {};
+  if (phone.trim() && !formatArgentinePhone(phone))
+    errors.phone = 'Revisá el número: código de área y número, por ejemplo 11 5555-1234.';
+  if (contactEmail.trim() && !isValidEmail(contactEmail))
+    errors.contactEmail = 'Revisá el mail: parece que falta algo.';
+  return errors;
+}

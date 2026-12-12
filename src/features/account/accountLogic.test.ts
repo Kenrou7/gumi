@@ -1,8 +1,10 @@
 import {
   canChangeEmail,
   emailChangeErrorMessage,
+  formatArgentinePhone,
   passwordChangeErrorMessage,
   signInMethodLabel,
+  validateContact,
   validateNewEmail,
 } from './accountLogic';
 
@@ -63,5 +65,35 @@ describe('passwordChangeErrorMessage', () => {
     expect(passwordChangeErrorMessage(new Error('boom'))).toBe(
       'No pudimos guardar tu contraseña. Probá de nuevo.',
     );
+  });
+});
+
+describe('formatArgentinePhone', () => {
+  it.each([
+    ['11 5555-1234', '+54 9 11 5555-1234'],
+    ['+54 9 11 5555 1234', '+54 9 11 5555-1234'],
+    ['011 5555-1234', '+54 9 11 5555-1234'],
+    ['011 15 5555-1234', '+54 9 11 5555-1234'],
+    ['+5493515551234', '+54 9 351 555-1234'],
+  ])('normalizes %s', (raw, expected) => {
+    expect(formatArgentinePhone(raw)).toBe(expected);
+  });
+
+  it('rejects numbers that are too short or too long', () => {
+    expect(formatArgentinePhone('5555-1234')).toBeNull();
+    expect(formatArgentinePhone('+54 9 11 5555-12345')).toBeNull();
+    expect(formatArgentinePhone('abc')).toBeNull();
+  });
+});
+
+describe('validateContact', () => {
+  it('accepts both empty', () => {
+    expect(validateContact({ phone: '', contactEmail: ' ' })).toEqual({});
+  });
+
+  it('flags a bad phone and a bad mail separately', () => {
+    const errors = validateContact({ phone: '123', contactEmail: 'ana@' });
+    expect(errors.phone).toMatch(/Revisá el número/);
+    expect(errors.contactEmail).toMatch(/Revisá el mail/);
   });
 });

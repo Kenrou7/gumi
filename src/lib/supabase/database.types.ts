@@ -668,6 +668,7 @@ export type Database = {
       };
       profile: {
         Row: {
+          contact_email: string | null;
           created_at: string;
           full_name: string;
           phone: string | null;
@@ -676,6 +677,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          contact_email?: string | null;
           created_at?: string;
           full_name: string;
           phone?: string | null;
@@ -683,6 +685,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          contact_email?: string | null;
           created_at?: string;
           full_name?: string;
           phone?: string | null;
@@ -975,6 +978,13 @@ export type Database = {
           session_id: string;
           status: Database['public']['Enums']['booking_status'];
           user_id: string;
+        }[];
+      };
+      get_student_contact: {
+        Args: { p_business_id: string; p_user_id: string };
+        Returns: {
+          contact_email: string;
+          phone: string;
         }[];
       };
       get_students_overview: {

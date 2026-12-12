@@ -73,3 +73,34 @@ export async function updateProfileName(
     .eq('user_id', userId);
   if (error) throw new Error(error.message);
 }
+
+export type ProfileContact = { phone: string; contactEmail: string };
+
+export async function loadProfileContact(
+  client: TypedSupabaseClient,
+  userId: string,
+): Promise<ProfileContact> {
+  const { data, error } = await client
+    .from('profile')
+    .select('phone, contact_email')
+    .eq('user_id', userId)
+    .single();
+  if (error) throw new Error(error.message);
+  return { phone: data.phone ?? '', contactEmail: data.contact_email ?? '' };
+}
+
+/** Empty fields are stored as null. `phone` must already be in the canonical "+54 9 …" format. */
+export async function updateProfileContact(
+  client: TypedSupabaseClient,
+  userId: string,
+  contact: ProfileContact,
+): Promise<void> {
+  const { error } = await client
+    .from('profile')
+    .update({
+      phone: contact.phone.trim() || null,
+      contact_email: contact.contactEmail.trim().toLowerCase() || null,
+    })
+    .eq('user_id', userId);
+  if (error) throw new Error(error.message);
+}

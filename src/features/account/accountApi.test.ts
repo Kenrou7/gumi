@@ -2,10 +2,12 @@ import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import {
   confirmEmailChange,
+  loadProfileContact,
   loadProfileName,
   requestEmailChange,
   requestPasswordCode,
   savePassword,
+  updateProfileContact,
   updateProfileName,
 } from './accountApi';
 
@@ -100,5 +102,38 @@ describe('account api', () => {
   it('fails loudly when the database rejects the change', async () => {
     const { client } = fakeClient({ error: { message: 'denied' } });
     await expect(updateProfileName(client, 'u1', 'Ana')).rejects.toThrow('denied');
+  });
+});
+
+describe('profile contact api', () => {
+  function profileClient(result: { data?: unknown; error: { message: string } | null }) {
+    const eq = jest
+      .fn()
+      .mockReturnValue({ single: jest.fn().mockResolvedValue(result), ...result });
+    const update = jest.fn().mockReturnValue({ eq: jest.fn().mockResolvedValue(result) });
+    const select = jest.fn().mockReturnValue({ eq });
+    const from = jest.fn().mockReturnValue({ select, update });
+    return { from, update, client: { from } as unknown as TypedSupabaseClient };
+  }
+
+  it('loads empty strings for missing contact data', async () => {
+    const { client } = profileClient({ data: { phone: null, contact_email: null }, error: null });
+    await expect(loadProfileContact(client, 'u1')).resolves.toEqual({
+      phone: '',
+      contactEmail: '',
+    });
+  });
+
+  it('saves blanks as null and lowercases the mail', async () => {
+    const { client, update } = profileClient({ error: null });
+    await updateProfileContact(client, 'u1', { phone: ' ', contactEmail: ' Ana@B.com ' });
+    expect(update).toHaveBeenCalledWith({ phone: null, contact_email: 'ana@b.com' });
+  });
+
+  it('throws what the database reports', async () => {
+    const { client } = profileClient({ error: { message: 'check violation' } });
+    await expect(
+      updateProfileContact(client, 'u1', { phone: '', contactEmail: '' }),
+    ).rejects.toThrow('check violation');
   });
 });
