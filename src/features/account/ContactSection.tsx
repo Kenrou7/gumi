@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { useUserId } from '@/features/auth/AuthProvider';
+import { useAuth, useUserId } from '@/features/auth/AuthProvider';
+import { SwitchRow } from '@/features/business/BusinessFields';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
@@ -10,14 +11,22 @@ import { useToast } from '@/ui/toast/ToastProvider';
 import { loadProfileContact, updateProfileContact, type ProfileContact } from './accountApi';
 import { formatArgentinePhone, validateContact, type ContactErrors } from './accountLogic';
 
-const EMPTY: ProfileContact = { phone: '', contactEmail: '' };
+type Form = { phone: string; useStaffPhone: boolean; staffPhone: string };
 
-/** Optional phone and contact mail. Only the teachers of the businesses the person joined can see them. */
+const EMPTY: Form = { phone: '', useStaffPhone: false, staffPhone: '' };
+
+function toForm({ phone, staffPhone }: ProfileContact): Form {
+  return { phone, useStaffPhone: staffPhone !== '', staffPhone };
+}
+
+/** Optional phone, and for teachers a separate one. The contact mail is the sign-in mail. */
 export function ContactSection() {
   const userId = useUserId();
+  const { access } = useAuth();
+  const isTeacher = access.status === 'ready' && access.role === 'profe';
   const showToast = useToast();
-  const [saved, setSaved] = useState<ProfileContact | null>(null);
-  const [form, setForm] = useState<ProfileContact>(EMPTY);
+  const [saved, setSaved] = useState<Form | null>(null);
+  const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<ContactErrors>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -26,8 +35,8 @@ export function ContactSection() {
     if (!userId) return;
     loadProfileContact(getSupabase(), userId)
       .then((value) => {
-        setSaved(value);
-        setForm(value);
+        setSaved(toForm(value));
+        setForm(toForm(value));
       })
       .catch((cause: unknown) => {
         console.error('No se pudo leer el contacto', cause);
@@ -38,16 +47,16 @@ export function ContactSection() {
   async function save() {
     const found = validateContact(form);
     setErrors(found);
-    if (found.phone || found.contactEmail || !userId) return;
+    if (found.phone || found.staffPhone || !userId) return;
     const next: ProfileContact = {
       phone: formatArgentinePhone(form.phone) ?? '',
-      contactEmail: form.contactEmail.trim().toLowerCase(),
+      staffPhone: form.useStaffPhone ? (formatArgentinePhone(form.staffPhone) ?? '') : '',
     };
     setBusy(true);
     try {
       await updateProfileContact(getSupabase(), userId, next);
-      setSaved(next);
-      setForm(next);
+      setSaved(toForm(next));
+      setForm(toForm(next));
       showToast('Guardamos tus datos de contacto.', 'success');
     } catch (cause) {
       console.error('No se pudo guardar el contacto', cause);
@@ -61,13 +70,16 @@ export function ContactSection() {
     return <Text className="font-body text-body text-ink">No pudimos cargar tus datos.</Text>;
   }
   const unchanged =
-    saved !== null && form.phone === saved.phone && form.contactEmail === saved.contactEmail;
+    saved !== null &&
+    form.phone === saved.phone &&
+    form.useStaffPhone === saved.useStaffPhone &&
+    (!form.useStaffPhone || form.staffPhone === saved.staffPhone);
   return (
     <View className="gap-3">
       <Text className="font-bodyStrong text-small text-ink">Contacto</Text>
       <Text className="font-body text-caption text-inkSoft">
-        Es opcional. Lo ven solo los profes de los comercios donde te sumaste, para avisarte de sus
-        clases. Los otros alumnos no lo ven.
+        Es opcional. Lo ven solo los profes de los comercios donde te sumaste, junto con el mail con
+        el que ingresás. Los otros alumnos no lo ven.
       </Text>
       <TextField
         label="Teléfono"
@@ -78,17 +90,32 @@ export function ContactSection() {
         keyboardType="phone-pad"
         autoComplete="tel"
       />
-      <TextField
-        label="Mail de contacto"
-        hint="Si querés que te escriban a otro mail distinto del de ingreso."
-        value={form.contactEmail}
-        onChangeText={(contactEmail) => setForm({ ...form, contactEmail })}
-        error={errors.contactEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="email"
-      />
+      {isTeacher ? (
+        <>
+          <SwitchRow
+            title="Usar otros datos de contacto como profe"
+            detail={
+              form.useStaffPhone
+                ? 'Como profe usás el teléfono de abajo.'
+                : 'Como profe usás el mismo teléfono.'
+            }
+            accessibilityLabel="Usar otros datos de contacto como profe"
+            value={form.useStaffPhone}
+            onChange={(useStaffPhone) => setForm({ ...form, useStaffPhone })}
+          />
+          {form.useStaffPhone ? (
+            <TextField
+              label="Teléfono como profe"
+              hint="Por ejemplo, el del comercio."
+              value={form.staffPhone}
+              onChangeText={(staffPhone) => setForm({ ...form, staffPhone })}
+              error={errors.staffPhone}
+              keyboardType="phone-pad"
+              autoComplete="tel"
+            />
+          ) : null}
+        </>
+      ) : null}
       <Button
         label="Guardar contacto"
         variant="secondary"

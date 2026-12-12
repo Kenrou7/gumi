@@ -3,11 +3,18 @@ import { expect, test } from '@playwright/test';
 import { onboard } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
-test('guardar teléfono y mail de contacto en Perfil', async ({ browser }) => {
+test('guardar el teléfono en Perfil; el mail de contacto es el de ingreso', async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
-  await signInAsNewUser(page, uniqueEmail('contacto'), '/');
+  const email = uniqueEmail('contacto');
+  await signInAsNewUser(page, email, '/');
   await onboard(page, 'Contacto Alumna');
   await page.getByRole('tab', { name: 'Perfil' }).click();
+
+  await test.step('no hay un segundo mail: se ve el de ingreso', async () => {
+    await expect(page.getByLabel('Mail de contacto')).toHaveCount(0);
+    await expect(page.getByText(email)).toBeVisible();
+    await expect(page.getByLabel('Usar otros datos de contacto como profe')).toHaveCount(0);
+  });
 
   await test.step('un teléfono inválido se marca y no se guarda', async () => {
     await page.getByLabel('Teléfono').fill('123');
@@ -17,10 +24,8 @@ test('guardar teléfono y mail de contacto en Perfil', async ({ browser }) => {
 
   await test.step('un teléfono válido se guarda con formato +54 9', async () => {
     await page.getByLabel('Teléfono').fill('011 15 5555-1234');
-    await page.getByLabel('Mail de contacto').fill('Contacto@Correo.com');
     await page.getByRole('button', { name: 'Guardar contacto' }).click();
     await expect(page.getByText('Guardamos tus datos de contacto.').first()).toBeVisible();
     await expect(page.getByLabel('Teléfono')).toHaveValue('+54 9 11 5555-1234');
-    await expect(page.getByLabel('Mail de contacto')).toHaveValue('contacto@correo.com');
   });
 });

@@ -16,9 +16,11 @@ end $$;
 
 insert into auth.users (instance_id, id, aud, role, email)
 values ('00000000-0000-0000-0000-000000000000', :extrano, 'authenticated', 'authenticated', 'extrano9@gumi.test');
-insert into public.profile (user_id, full_name, phone, contact_email) values
-  (:ana, 'Ana', '+54 9 11 5555-1234', 'ana.contacto@correo.test'),
-  (:extrano, 'Extraño', '+54 9 11 4444-0000', 'extrano@correo.test');
+insert into public.profile (user_id, full_name, phone) values
+  (:ana, 'Ana', '+54 9 11 5555-1234'),
+  (:extrano, 'Extraño', '+54 9 11 4444-0000');
+
+update auth.users set email = 'ana@gumi.test' where id = :ana;
 
 -- Formato en la base
 select lives_ok($$update public.profile set phone = '+54 9 351 555-1234' where user_id = '00000000-0000-4000-8000-0000000000b1'$$,
@@ -27,8 +29,8 @@ select throws_ok($$update public.profile set phone = '+54 11 5555-1234' where us
   '23514', null, 'rechaza un número sin el 9 de celular');
 select throws_ok($$update public.profile set phone = '+54 9 11 555' where user_id = '00000000-0000-4000-8000-0000000000b1'$$,
   '23514', null, 'rechaza un número corto');
-select throws_ok($$update public.profile set contact_email = 'sin-arroba' where user_id = '00000000-0000-4000-8000-0000000000b1'$$,
-  '23514', null, 'rechaza un mail de contacto mal formado');
+select throws_ok($$update public.profile set staff_phone = '+54 11 5555-1234' where user_id = '00000000-0000-4000-8000-0000000000b1'$$,
+  '23514', null, 'rechaza un teléfono de profe sin el 9 de celular');
 
 -- Visibilidad
 select pg_temp.login(:beto);
@@ -38,8 +40,8 @@ select throws_ok($$select * from public.get_student_contact('00000000-0000-4000-
   '42501', null, 'un alumno no pide el contacto de otro');
 
 select pg_temp.login(:dueno);
-select is((select contact_email from public.get_student_contact(:biz, :ana)), 'ana.contacto@correo.test',
-  'el profe ve el contacto de su alumna');
+select is((select contact_email from public.get_student_contact(:biz, :ana)), 'ana@gumi.test',
+  'el profe ve el mail de ingreso de su alumna como mail de contacto');
 select is((select count(*)::int from public.get_student_contact(:biz, :extrano)), 0,
   'el profe no ve el contacto de quien no es alumno suyo');
 select is((select count(*)::int from public.profile where user_id <> :dueno), 0,

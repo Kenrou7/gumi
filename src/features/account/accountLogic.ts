@@ -69,15 +69,18 @@ export function formatArgentinePhone(raw: string): string | null {
   return `+54 9 ${area} ${number.slice(0, split)}-${number.slice(split)}`;
 }
 
-export type ContactInput = { phone: string; contactEmail: string };
-export type ContactErrors = Partial<Record<keyof ContactInput, string>>;
+export type ContactInput = { phone: string; useStaffPhone: boolean; staffPhone: string };
+export type ContactErrors = Partial<Record<'phone' | 'staffPhone', string>>;
 
-/** Both fields are optional; what is filled in must be valid. Empty result means valid. */
-export function validateContact({ phone, contactEmail }: ContactInput): ContactErrors {
+const PHONE_ERROR = 'Revisá el número: código de área y número, por ejemplo 11 5555-1234.';
+
+/**
+ * The phone is optional; what is filled in must be valid. With "other contact data as teacher"
+ * on, that second phone is required. Empty result means valid.
+ */
+export function validateContact({ phone, useStaffPhone, staffPhone }: ContactInput): ContactErrors {
   const errors: ContactErrors = {};
-  if (phone.trim() && !formatArgentinePhone(phone))
-    errors.phone = 'Revisá el número: código de área y número, por ejemplo 11 5555-1234.';
-  if (contactEmail.trim() && !isValidEmail(contactEmail))
-    errors.contactEmail = 'Revisá el mail: parece que falta algo.';
+  if (phone.trim() && !formatArgentinePhone(phone)) errors.phone = PHONE_ERROR;
+  if (useStaffPhone && !formatArgentinePhone(staffPhone)) errors.staffPhone = PHONE_ERROR;
   return errors;
 }

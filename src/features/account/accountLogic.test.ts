@@ -87,13 +87,23 @@ describe('formatArgentinePhone', () => {
 });
 
 describe('validateContact', () => {
-  it('accepts both empty', () => {
-    expect(validateContact({ phone: '', contactEmail: ' ' })).toEqual({});
+  it('accepts an empty phone with the teacher option off', () => {
+    expect(validateContact({ phone: '', useStaffPhone: false, staffPhone: '' })).toEqual({});
   });
 
-  it('flags a bad phone and a bad mail separately', () => {
-    const errors = validateContact({ phone: '123', contactEmail: 'ana@' });
+  it('ignores a leftover teacher phone while the option is off', () => {
+    expect(validateContact({ phone: '', useStaffPhone: false, staffPhone: 'xx' })).toEqual({});
+  });
+
+  it('flags a bad phone and a bad teacher phone separately', () => {
+    const errors = validateContact({ phone: '123', useStaffPhone: true, staffPhone: '' });
     expect(errors.phone).toMatch(/Revisá el número/);
-    expect(errors.contactEmail).toMatch(/Revisá el mail/);
+    expect(errors.staffPhone).toMatch(/Revisá el número/);
+  });
+
+  it('accepts a valid teacher phone', () => {
+    expect(validateContact({ phone: '', useStaffPhone: true, staffPhone: '11 5555-1234' })).toEqual(
+      {},
+    );
   });
 });

@@ -669,29 +669,29 @@ export type Database = {
       profile: {
         Row: {
           avatar_path: string | null;
-          contact_email: string | null;
           created_at: string;
           full_name: string;
           phone: string | null;
+          staff_phone: string | null;
           updated_at: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           avatar_path?: string | null;
-          contact_email?: string | null;
           created_at?: string;
           full_name: string;
           phone?: string | null;
+          staff_phone?: string | null;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           avatar_path?: string | null;
-          contact_email?: string | null;
           created_at?: string;
           full_name?: string;
           phone?: string | null;
+          staff_phone?: string | null;
           updated_at?: string;
           user_id?: string;
         };

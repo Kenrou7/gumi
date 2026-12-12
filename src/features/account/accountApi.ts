@@ -74,7 +74,8 @@ export async function updateProfileName(
   if (error) throw new Error(error.message);
 }
 
-export type ProfileContact = { phone: string; contactEmail: string };
+/** `staffPhone` is empty when the person uses the same phone as a teacher. */
+export type ProfileContact = { phone: string; staffPhone: string };
 
 export async function loadProfileContact(
   client: TypedSupabaseClient,
@@ -82,14 +83,14 @@ export async function loadProfileContact(
 ): Promise<ProfileContact> {
   const { data, error } = await client
     .from('profile')
-    .select('phone, contact_email')
+    .select('phone, staff_phone')
     .eq('user_id', userId)
     .single();
   if (error) throw new Error(error.message);
-  return { phone: data.phone ?? '', contactEmail: data.contact_email ?? '' };
+  return { phone: data.phone ?? '', staffPhone: data.staff_phone ?? '' };
 }
 
-/** Empty fields are stored as null. `phone` must already be in the canonical "+54 9 …" format. */
+/** Empty fields are stored as null. Phones must already be in the canonical "+54 9 …" format. */
 export async function updateProfileContact(
   client: TypedSupabaseClient,
   userId: string,
@@ -99,7 +100,7 @@ export async function updateProfileContact(
     .from('profile')
     .update({
       phone: contact.phone.trim() || null,
-      contact_email: contact.contactEmail.trim().toLowerCase() || null,
+      staff_phone: contact.staffPhone.trim() || null,
     })
     .eq('user_id', userId);
   if (error) throw new Error(error.message);

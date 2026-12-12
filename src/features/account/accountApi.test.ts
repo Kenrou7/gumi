@@ -117,23 +117,23 @@ describe('profile contact api', () => {
   }
 
   it('loads empty strings for missing contact data', async () => {
-    const { client } = profileClient({ data: { phone: null, contact_email: null }, error: null });
+    const { client } = profileClient({ data: { phone: null, staff_phone: null }, error: null });
     await expect(loadProfileContact(client, 'u1')).resolves.toEqual({
       phone: '',
-      contactEmail: '',
+      staffPhone: '',
     });
   });
 
-  it('saves blanks as null and lowercases the mail', async () => {
+  it('saves blanks as null', async () => {
     const { client, update } = profileClient({ error: null });
-    await updateProfileContact(client, 'u1', { phone: ' ', contactEmail: ' Ana@B.com ' });
-    expect(update).toHaveBeenCalledWith({ phone: null, contact_email: 'ana@b.com' });
+    await updateProfileContact(client, 'u1', { phone: ' ', staffPhone: '+54 9 11 5555-1234' });
+    expect(update).toHaveBeenCalledWith({ phone: null, staff_phone: '+54 9 11 5555-1234' });
   });
 
   it('throws what the database reports', async () => {
     const { client } = profileClient({ error: { message: 'check violation' } });
-    await expect(
-      updateProfileContact(client, 'u1', { phone: '', contactEmail: '' }),
-    ).rejects.toThrow('check violation');
+    await expect(updateProfileContact(client, 'u1', { phone: '', staffPhone: '' })).rejects.toThrow(
+      'check violation',
+    );
   });
 });
