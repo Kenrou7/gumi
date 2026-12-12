@@ -44,12 +44,17 @@ export function useProviderName(): string {
 }
 
 /** Email and sign-in provider (`email` for the code, `google`) of the current session. */
-export function useSessionIdentity(): { email: string; provider: string | undefined } {
+export function useSessionIdentity(): {
+  email: string;
+  provider: string | undefined;
+  hasPassword: boolean;
+} {
   const user = useContext(SessionContext)?.user;
   const provider = user?.app_metadata?.provider;
   return {
     email: user?.email ?? '',
     provider: typeof provider === 'string' ? provider : undefined,
+    hasPassword: user?.user_metadata?.has_password === true,
   };
 }
 

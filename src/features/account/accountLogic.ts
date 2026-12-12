@@ -28,3 +28,19 @@ export function emailChangeErrorMessage(error: unknown): string {
     return 'Esperá un momento antes de pedir otro código.';
   return 'No pudimos cambiar tu mail. Probá de nuevo.';
 }
+
+/**
+ * Friendly text for a failed password change. The password rules live on the server
+ * (supabase/config.jsonc), so the UI doesn't repeat their numbers.
+ */
+export function passwordChangeErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  if (/weak|pwned|leak|characters|should contain|at least/i.test(message))
+    return 'Esa contraseña no es lo bastante segura. Probá con una más larga, con letras y números, que no sea una conocida.';
+  if (/same/i.test(message)) return 'Elegí una contraseña distinta de la actual.';
+  if (/nonce|expired|invalid/i.test(message))
+    return 'El código no es correcto o ya venció. Pedí uno nuevo.';
+  if (/rate|seconds|too many/i.test(message))
+    return 'Esperá un momento antes de pedir otro código.';
+  return 'No pudimos guardar tu contraseña. Probá de nuevo.';
+}

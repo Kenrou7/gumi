@@ -1,7 +1,13 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import { LEGAL_DOCUMENTS } from '@/features/legal/documents';
 
-import { completeOnboarding, loadAccessState, sendLoginCode, verifyLoginCode } from './authApi';
+import {
+  completeOnboarding,
+  loadAccessState,
+  sendLoginCode,
+  signInWithPassword,
+  verifyLoginCode,
+} from './authApi';
 
 type Result = { data?: unknown; error?: { message: string } | null };
 
@@ -9,6 +15,7 @@ type Result = { data?: unknown; error?: { message: string } | null };
 function fakeClient(tables: Record<string, Result>, role: Result = { data: 'alumno' }) {
   const upserts: { table: string; rows: unknown; options?: unknown }[] = [];
   const auth = {
+    signInWithPassword: jest.fn().mockResolvedValue({ error: null }),
     signInWithOtp: jest.fn().mockResolvedValue({ error: null }),
     verifyOtp: jest.fn().mockResolvedValue({ error: null }),
   };
@@ -63,6 +70,23 @@ describe('login code', () => {
     const { client, auth } = fakeClient({});
     auth.verifyOtp.mockResolvedValue({ error: { message: 'Token has expired or is invalid' } });
     await expect(verifyLoginCode(client, 'ana@gumi.test', '000000')).rejects.toThrow(/expired/);
+  });
+});
+
+describe('password sign-in', () => {
+  it('signs in with the normalized mail and the password as typed', async () => {
+    const { client, auth } = fakeClient({});
+    await signInWithPassword(client, ' Ana@Gumi.test ', ' Clave 123 ');
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'ana@gumi.test',
+      password: ' Clave 123 ',
+    });
+  });
+
+  it('surfaces Supabase errors', async () => {
+    const { client, auth } = fakeClient({});
+    auth.signInWithPassword.mockResolvedValue({ error: { message: 'Invalid login credentials' } });
+    await expect(signInWithPassword(client, 'a@b.com', 'x')).rejects.toThrow(/Invalid/);
   });
 });
 

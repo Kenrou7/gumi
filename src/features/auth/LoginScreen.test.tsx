@@ -9,6 +9,7 @@ jest.mock('./authApi', () => ({
   sendLoginCode: jest.fn(),
   verifyLoginCode: jest.fn(),
   signInWithGoogle: jest.fn(),
+  signInWithPassword: jest.fn(),
 }));
 
 const api = jest.mocked(authApi);
@@ -60,6 +61,48 @@ describe('LoginScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
 
     await waitFor(() => expect(screen.getByText(/no es correcto o ya venció/)).toBeTruthy());
+  });
+
+  it('signs in with a password', async () => {
+    api.signInWithPassword.mockResolvedValue();
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar con contraseña' }));
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'ana@gumi.test');
+    await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'clave-larga-123');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+
+    await waitFor(() =>
+      expect(api.signInWithPassword).toHaveBeenCalledWith(
+        expect.anything(),
+        'ana@gumi.test',
+        'clave-larga-123',
+      ),
+    );
+  });
+
+  it('gives one message whether the mail exists or the password is wrong', async () => {
+    api.signInWithPassword.mockRejectedValue(new Error('Invalid login credentials'));
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar con contraseña' }));
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'nadie@gumi.test');
+    await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'x');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('El mail o la contraseña no son correctos.')).toBeTruthy(),
+    );
+  });
+
+  it('"Olvidé mi contraseña" sends the code', async () => {
+    api.sendLoginCode.mockResolvedValue();
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar con contraseña' }));
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'ana@gumi.test');
+    await fireEvent.press(screen.getByRole('button', { name: 'Olvidé mi contraseña' }));
+
+    await waitFor(() => expect(screen.getByLabelText('Código')).toBeTruthy());
+    expect(api.sendLoginCode).toHaveBeenCalledWith(expect.anything(), 'ana@gumi.test');
   });
 
   it('keeps Google disabled until it is configured', async () => {

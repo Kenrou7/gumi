@@ -4,6 +4,8 @@ import {
   confirmEmailChange,
   loadProfileName,
   requestEmailChange,
+  requestPasswordCode,
+  savePassword,
   updateProfileName,
 } from './accountApi';
 
@@ -36,6 +38,30 @@ describe('email change api', () => {
     const { client } = authClient({ message: 'already registered' });
     await expect(requestEmailChange(client, 'a@b.com')).rejects.toThrow('already registered');
     await expect(confirmEmailChange(client, 'a@b.com', '123456')).rejects.toThrow('already');
+  });
+});
+
+describe('password api', () => {
+  it('reauthenticates, then sets the password with the code as nonce', async () => {
+    const auth = {
+      reauthenticate: jest.fn().mockResolvedValue({ error: null }),
+      updateUser: jest.fn().mockResolvedValue({ error: null }),
+    };
+    const client = { auth } as unknown as TypedSupabaseClient;
+    await requestPasswordCode(client);
+    await savePassword(client, 'clave-larga-123', '123456');
+    expect(auth.reauthenticate).toHaveBeenCalled();
+    expect(auth.updateUser).toHaveBeenCalledWith({
+      password: 'clave-larga-123',
+      nonce: '123456',
+      data: { has_password: true },
+    });
+  });
+
+  it('throws what Supabase reports', async () => {
+    const auth = { updateUser: jest.fn().mockResolvedValue({ error: { message: 'weak' } }) };
+    const client = { auth } as unknown as TypedSupabaseClient;
+    await expect(savePassword(client, 'x', '123456')).rejects.toThrow('weak');
   });
 });
 

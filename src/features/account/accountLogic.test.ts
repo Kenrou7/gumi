@@ -1,6 +1,7 @@
 import {
   canChangeEmail,
   emailChangeErrorMessage,
+  passwordChangeErrorMessage,
   signInMethodLabel,
   validateNewEmail,
 } from './accountLogic';
@@ -45,5 +46,22 @@ describe('emailChangeErrorMessage', () => {
     expect(emailChangeErrorMessage(new Error('Token has expired or is invalid'))).toMatch(/código/);
     expect(emailChangeErrorMessage(new Error('rate limit'))).toMatch(/Esperá/);
     expect(emailChangeErrorMessage('x')).toMatch(/No pudimos cambiar/);
+  });
+});
+
+describe('passwordChangeErrorMessage', () => {
+  it('explains weak or leaked passwords without quoting server rules', () => {
+    const text = passwordChangeErrorMessage(new Error('Password is known to be weak'));
+    expect(text).toMatch(/no es lo bastante segura/);
+  });
+
+  it('maps a bad code, a rate limit and anything else', () => {
+    expect(passwordChangeErrorMessage(new Error('Nonce has expired or is invalid'))).toMatch(
+      /código/,
+    );
+    expect(passwordChangeErrorMessage(new Error('too many requests'))).toMatch(/Esperá/);
+    expect(passwordChangeErrorMessage(new Error('boom'))).toBe(
+      'No pudimos guardar tu contraseña. Probá de nuevo.',
+    );
   });
 });

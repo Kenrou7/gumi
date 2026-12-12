@@ -12,11 +12,12 @@ import {
   isGoogleSignInAvailable,
   sendLoginCode,
   signInWithGoogle,
+  signInWithPassword,
   verifyLoginCode,
 } from './authApi';
 import { isCompleteCode, isValidEmail, normalizeCode } from './validation';
 
-type Step = 'email' | 'code';
+type Step = 'email' | 'code' | 'password';
 
 function friendlyError(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
@@ -27,11 +28,18 @@ function friendlyError(error: unknown): string {
   return 'No pudimos completar el ingreso. Probá de nuevo.';
 }
 
-/** Passwordless sign-in: email → 6-digit code → in (the router moves you on once the session exists). */
+/** One message for any failed password sign-in: it never says whether the mail has an account. */
+const PASSWORD_ERROR = 'El mail o la contraseña no son correctos.';
+
+/**
+ * Sign-in: email → 6-digit code → in (the router moves you on once the session exists).
+ * People who set a password can use it instead; "forgot it" is just the code path.
+ */
 export function LoginScreen() {
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const googleEnabled = isGoogleSignInAvailable();
@@ -64,14 +72,32 @@ export function LoginScreen() {
       await verifyLoginCode(getSupabase(), email, code);
     });
 
+  const confirmPassword = () =>
+    run(async () => {
+      try {
+        if (!isValidEmail(email) || password.length === 0) throw new Error('incomplete');
+        await signInWithPassword(getSupabase(), email, password);
+      } catch (caught) {
+        console.error('Ingreso con contraseña fallido', caught);
+        setError(PASSWORD_ERROR);
+      }
+    });
+
+  function goTo(next: Step) {
+    setError(undefined);
+    setStep(next);
+  }
+
   return (
     <Screen>
       <ScreenHeader
         title="Ingresá a Gumi"
         subtitle={
-          step === 'email'
-            ? 'Te mandamos un código por mail. Sin contraseñas.'
-            : `Escribí el código de 6 dígitos que enviamos a ${email.trim()}.`
+          step === 'code'
+            ? `Escribí el código de 6 dígitos que enviamos a ${email.trim()}.`
+            : step === 'password'
+              ? 'Entrá con tu mail y tu contraseña.'
+              : 'Te mandamos un código por mail. La contraseña es opcional.'
         }
       />
       <Card>
@@ -91,6 +117,54 @@ export function LoginScreen() {
               error={error}
             />
             <Button label="Enviarme el código" block loading={busy} onPress={requestCode} />
+            <Button
+              label="Entrar con contraseña"
+              variant="ghost"
+              block
+              disabled={busy}
+              onPress={() => goTo('password')}
+            />
+          </>
+        ) : step === 'password' ? (
+          <>
+            <TextField
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              autoCorrect={false}
+              textContentType="emailAddress"
+            />
+            <TextField
+              label="Contraseña"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="current-password"
+              textContentType="password"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={confirmPassword}
+              error={error}
+            />
+            <Button label="Entrar" block loading={busy} onPress={confirmPassword} />
+            <Button
+              label="Olvidé mi contraseña"
+              variant="ghost"
+              block
+              disabled={busy}
+              onPress={requestCode}
+            />
+            <Button
+              label="Entrar con código"
+              variant="ghost"
+              block
+              disabled={busy}
+              onPress={() => goTo('email')}
+            />
           </>
         ) : (
           <>
@@ -127,7 +201,7 @@ export function LoginScreen() {
           </>
         )}
       </Card>
-      {step === 'email' ? (
+      {step !== 'code' ? (
         <View className="gap-2">
           <Button
             label="Continuar con Google"

@@ -17,6 +17,7 @@ import { useToast } from '@/ui/toast/ToastProvider';
 
 import { loadProfileName, updateProfileName } from './accountApi';
 import { EmailSection } from './EmailSection';
+import { PasswordSection } from './PasswordSection';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -119,9 +120,7 @@ export function AccountScreen() {
         </Card>
       ) : null}
       <Section title="Seguridad">
-        <Text className="font-body text-body text-inkSoft">
-          Ingresás sin contraseña: no hay nada que administrar por ahora.
-        </Text>
+        <PasswordSection />
       </Section>
       <Section title="Cuenta">
         <SignOutButton />

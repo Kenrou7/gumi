@@ -23,6 +23,32 @@ export async function confirmEmailChange(
   if (error) throw new Error(error.message);
 }
 
+/** Metadata key marking that the person chose a password (GoTrue can't tell us: code accounts get a random one). */
+export const HAS_PASSWORD_KEY = 'has_password';
+
+/** Mails a 6-digit code that proves who is at the keyboard before the password changes. */
+export async function requestPasswordCode(client: TypedSupabaseClient): Promise<void> {
+  const { error } = await client.auth.reauthenticate();
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Sets (or replaces) the password; the server checks the code (nonce) and the password rules.
+ * The metadata flag is only a hint for the button label ("Crear" vs "Cambiar"), never a permission.
+ */
+export async function savePassword(
+  client: TypedSupabaseClient,
+  password: string,
+  code: string,
+): Promise<void> {
+  const { error } = await client.auth.updateUser({
+    password,
+    nonce: code,
+    data: { [HAS_PASSWORD_KEY]: true },
+  });
+  if (error) throw new Error(error.message);
+}
+
 export async function loadProfileName(
   client: TypedSupabaseClient,
   userId: string,

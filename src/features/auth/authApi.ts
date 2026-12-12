@@ -42,6 +42,18 @@ export async function verifyLoginCode(
   throwIfError(error);
 }
 
+export async function signInWithPassword(
+  client: TypedSupabaseClient,
+  email: string,
+  password: string,
+): Promise<void> {
+  const { error } = await client.auth.signInWithPassword({
+    email: normalizeEmail(email),
+    password,
+  });
+  throwIfError(error);
+}
+
 export async function signInWithGoogle(client: TypedSupabaseClient): Promise<void> {
   const { error } = await client.auth.signInWithOAuth({
     provider: 'google',
