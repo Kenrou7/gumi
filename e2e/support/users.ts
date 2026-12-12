@@ -15,7 +15,7 @@ const options = { auth: { persistSession: false, autoRefreshToken: false } };
  * issues the 6-digit code, which is exchanged for a session. (The code-entry screen is
  * covered by unit tests; here the point is the booking flow.)
  */
-async function createSession(email: string) {
+export async function createSession(email: string) {
   const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, options);
   const created = await admin.auth.admin.createUser({ email, email_confirm: true });
   if (created.error) throw created.error;
