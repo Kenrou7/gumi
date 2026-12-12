@@ -12,6 +12,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { ReadField } from '@/ui/ReadField';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
@@ -40,6 +41,7 @@ function NameForm() {
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
@@ -63,6 +65,7 @@ function NameForm() {
       await updateProfileName(getSupabase(), userId, name);
       setSaved(name.trim());
       setName(name.trim());
+      setEditing(false);
       showToast('Guardamos tu nombre.', 'success');
     } catch (cause) {
       console.error('No se pudo guardar el nombre', cause);
@@ -75,6 +78,15 @@ function NameForm() {
   if (failed) {
     return <Text className="font-body text-body text-ink">No pudimos cargar tus datos.</Text>;
   }
+  if (saved === null) return null;
+  if (saved !== '' && !editing) {
+    return <ReadField label="Nombre y apellido" value={saved} onEdit={() => setEditing(true)} />;
+  }
+  function cancel() {
+    setName(saved ?? '');
+    setError(undefined);
+    setEditing(false);
+  }
   return (
     <View className="gap-3">
       <TextField
@@ -84,13 +96,16 @@ function NameForm() {
         error={error}
         autoComplete="name"
       />
-      <Button
-        label="Guardar nombre"
-        variant="secondary"
-        loading={busy}
-        disabled={saved === null || name.trim() === saved}
-        onPress={() => void save()}
-      />
+      <View className="flex-row flex-wrap gap-2">
+        <Button
+          label="Guardar nombre"
+          variant="secondary"
+          loading={busy}
+          disabled={name.trim() === saved}
+          onPress={() => void save()}
+        />
+        {saved !== '' ? <Button label="Cancelar" variant="ghost" onPress={cancel} /> : null}
+      </View>
     </View>
   );
 }

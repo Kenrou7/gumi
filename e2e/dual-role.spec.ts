@@ -73,6 +73,8 @@ test('un profe abre el link de otro comercio, ve sus clases y cambia entre Mi co
   await test.step('cerrar sesión vive solo en Perfil, y el nombre se edita ahí', async () => {
     await teacher.goto('/');
     await teacher.getByRole('tab', { name: 'Perfil' }).click();
+    await expect(teacher.getByLabel('Nombre y apellido')).toHaveCount(0);
+    await teacher.getByRole('button', { name: 'Editar nombre y apellido' }).click();
     await teacher.getByLabel('Nombre y apellido').fill('Dual Renombrada');
     await teacher.getByRole('button', { name: 'Guardar nombre' }).click();
     await expect(teacher.getByText('Guardamos tu nombre.').first()).toBeVisible();

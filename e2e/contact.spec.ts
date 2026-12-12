@@ -26,6 +26,15 @@ test('guardar el teléfono en Perfil; el mail de contacto es el de ingreso', asy
     await page.getByLabel('Teléfono').fill('011 15 5555-1234');
     await page.getByRole('button', { name: 'Guardar contacto' }).click();
     await expect(page.getByText('Guardamos tus datos de contacto.').first()).toBeVisible();
-    await expect(page.getByLabel('Teléfono')).toHaveValue('+54 9 11 5555-1234');
+    await expect(page.getByLabel('Teléfono', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('+54 9 11 5555-1234')).toBeVisible();
+  });
+
+  await test.step('lo cargado se edita con el lápiz; Cancelar descarta', async () => {
+    await page.getByRole('button', { name: 'Editar teléfono' }).click();
+    await page.getByLabel('Teléfono').fill('999');
+    await page.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.getByText('+54 9 11 5555-1234')).toBeVisible();
+    await expect(page.getByLabel('Teléfono', { exact: true })).toHaveCount(0);
   });
 });

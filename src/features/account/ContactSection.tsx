@@ -5,6 +5,7 @@ import { useAuth, useUserId } from '@/features/auth/AuthProvider';
 import { SwitchRow } from '@/features/business/BusinessFields';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
+import { ReadField } from '@/ui/ReadField';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
@@ -30,6 +31,7 @@ export function ContactSection() {
   const [errors, setErrors] = useState<ContactErrors>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
@@ -57,6 +59,7 @@ export function ContactSection() {
       await updateProfileContact(getSupabase(), userId, next);
       setSaved(toForm(next));
       setForm(toForm(next));
+      setEditing(false);
       showToast('Guardamos tus datos de contacto.', 'success');
     } catch (cause) {
       console.error('No se pudo guardar el contacto', cause);
@@ -68,6 +71,13 @@ export function ContactSection() {
 
   if (failed) {
     return <Text className="font-body text-body text-ink">No pudimos cargar tus datos.</Text>;
+  }
+  const hasData = saved !== null && (saved.phone !== '' || saved.staffPhone !== '');
+  const startEditing = () => setEditing(true);
+  function cancel() {
+    if (saved) setForm(saved);
+    setErrors({});
+    setEditing(false);
   }
   const unchanged =
     saved !== null &&
@@ -81,48 +91,62 @@ export function ContactSection() {
         Es opcional. Lo ven solo los profes de los comercios donde te sumaste, junto con el mail con
         el que ingresás. Los otros alumnos no lo ven.
       </Text>
-      <TextField
-        label="Teléfono"
-        hint="Celular con código de área, por ejemplo 11 5555-1234."
-        value={form.phone}
-        onChangeText={(phone) => setForm({ ...form, phone })}
-        error={errors.phone}
-        keyboardType="phone-pad"
-        autoComplete="tel"
-      />
-      {isTeacher ? (
+      {saved === null ? null : hasData && !editing ? (
         <>
-          <SwitchRow
-            title="Usar otros datos de contacto como profe"
-            detail={
-              form.useStaffPhone
-                ? 'Como profe usás el teléfono de abajo.'
-                : 'Como profe usás el mismo teléfono.'
-            }
-            accessibilityLabel="Usar otros datos de contacto como profe"
-            value={form.useStaffPhone}
-            onChange={(useStaffPhone) => setForm({ ...form, useStaffPhone })}
-          />
-          {form.useStaffPhone ? (
-            <TextField
-              label="Teléfono como profe"
-              hint="Por ejemplo, el del comercio."
-              value={form.staffPhone}
-              onChangeText={(staffPhone) => setForm({ ...form, staffPhone })}
-              error={errors.staffPhone}
-              keyboardType="phone-pad"
-              autoComplete="tel"
-            />
+          <ReadField label="Teléfono" value={saved.phone} onEdit={startEditing} />
+          {isTeacher && saved.staffPhone ? (
+            <ReadField label="Teléfono como profe" value={saved.staffPhone} onEdit={startEditing} />
           ) : null}
         </>
-      ) : null}
-      <Button
-        label="Guardar contacto"
-        variant="secondary"
-        loading={busy}
-        disabled={saved === null || unchanged}
-        onPress={() => void save()}
-      />
+      ) : (
+        <>
+          <TextField
+            label="Teléfono"
+            hint="Celular con código de área, por ejemplo 11 5555-1234."
+            value={form.phone}
+            onChangeText={(phone) => setForm({ ...form, phone })}
+            error={errors.phone}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+          />
+          {isTeacher ? (
+            <>
+              <SwitchRow
+                title="Usar otros datos de contacto como profe"
+                detail={
+                  form.useStaffPhone
+                    ? 'Como profe usás el teléfono de abajo.'
+                    : 'Como profe usás el mismo teléfono.'
+                }
+                accessibilityLabel="Usar otros datos de contacto como profe"
+                value={form.useStaffPhone}
+                onChange={(useStaffPhone) => setForm({ ...form, useStaffPhone })}
+              />
+              {form.useStaffPhone ? (
+                <TextField
+                  label="Teléfono como profe"
+                  hint="Por ejemplo, el del comercio."
+                  value={form.staffPhone}
+                  onChangeText={(staffPhone) => setForm({ ...form, staffPhone })}
+                  error={errors.staffPhone}
+                  keyboardType="phone-pad"
+                  autoComplete="tel"
+                />
+              ) : null}
+            </>
+          ) : null}
+          <View className="flex-row flex-wrap gap-2">
+            <Button
+              label="Guardar contacto"
+              variant="secondary"
+              loading={busy}
+              disabled={unchanged}
+              onPress={() => void save()}
+            />
+            {hasData ? <Button label="Cancelar" variant="ghost" onPress={cancel} /> : null}
+          </View>
+        </>
+      )}
     </View>
   );
 }
