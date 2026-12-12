@@ -58,6 +58,23 @@ export function canCreateBusiness(state: AccessState): boolean {
   return state.status === 'ready' && state.role === 'alumno';
 }
 
+/**
+ * Where to go when the home changes (sign-in, sign-out, switching side). Perfil and Ajustes
+ * belong to the account, not a side: switching side there stays put (`null` = no navigation),
+ * except Ajustes, which is the business's and falls back to Perfil on the student side.
+ */
+export function homeChangeTarget(
+  state: AccessState,
+  segments: readonly string[],
+  home: Href,
+): Href | null {
+  if (state.status !== 'ready') return home;
+  const current = segments.find((segment) => !/^\(.*\)$/.test(segment));
+  if (current === 'perfil') return null;
+  if (current === 'ajustes') return state.area === 'profe' ? null : '/perfil';
+  return home;
+}
+
 /** The area to open: the remembered one if the account may enter it, else its own role's. */
 export function resolveArea(role: Role, remembered: Role | null): Role {
   return role === 'profe' && remembered === 'alumno' ? 'alumno' : role;

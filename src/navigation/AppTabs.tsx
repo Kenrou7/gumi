@@ -12,6 +12,8 @@ import {
   ALL_TABS,
   BUSINESS_ROUTE,
   EXPLORE_ROUTE,
+  PROFILE_ROUTE,
+  SETTINGS_ROUTE,
   TABS_BY_AREA,
   selectedTabFor,
   tabAreaFor,
@@ -73,9 +75,13 @@ export function AppTabs() {
         {areaScreens('alumno/')}
       </Tabs.Protected>
       <Tabs.Protected guard={canEnterArea(access, 'profe')}>{areaScreens('profe/')}</Tabs.Protected>
+      <Tabs.Screen name={PROFILE_ROUTE} options={tabOptions(findTab(PROFILE_ROUTE))} />
+      <Tabs.Protected guard={canEnterArea(access, 'profe')}>
+        <Tabs.Screen name={SETTINGS_ROUTE} options={tabOptions(findTab(SETTINGS_ROUTE))} />
+      </Tabs.Protected>
       <Tabs.Screen
         name={EXPLORE_ROUTE}
-        options={tabOptions(ALL_TABS.find((tab) => tab.name === EXPLORE_ROUTE))}
+        options={tabOptions(findTab(EXPLORE_ROUTE))}
         listeners={({ navigation }) => ({
           // On a business page the bar already marks Explorar, so the tab bar ignores the press.
           tabPress: () => {
@@ -86,6 +92,10 @@ export function AppTabs() {
       <Tabs.Screen name={BUSINESS_ROUTE} />
     </Tabs>
   );
+}
+
+function findTab(name: string): AppTab | undefined {
+  return ALL_TABS.find((tab) => tab.name === name);
 }
 
 function areaScreens(prefix: string) {

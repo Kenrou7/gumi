@@ -2,6 +2,7 @@ import {
   canCreateBusiness,
   canEnterArea,
   destinationFor,
+  homeChangeTarget,
   homePathFor,
   isPublicRoute,
   parseArea,
@@ -16,9 +17,37 @@ describe('isPublicRoute', () => {
   });
 
   it('guards the rest', () => {
-    expect(isPublicRoute(['(app)', 'alumno', 'perfil'])).toBe(false);
+    expect(isPublicRoute(['(app)', 'alumno', 'turnos'])).toBe(false);
     expect(isPublicRoute(['ingresar'])).toBe(false);
     expect(isPublicRoute([])).toBe(false);
+  });
+});
+
+describe('homeChangeTarget', () => {
+  const ready = (area: 'alumno' | 'profe'): AccessState => ({
+    status: 'ready',
+    role: 'profe',
+    area,
+  });
+
+  it('stays on Perfil when switching side', () => {
+    expect(homeChangeTarget(ready('alumno'), ['(app)', 'perfil'], '/alumno')).toBeNull();
+    expect(homeChangeTarget(ready('profe'), ['(app)', 'perfil'], '/profe')).toBeNull();
+  });
+
+  it('keeps Ajustes on the teacher side and falls back to Perfil on the student side', () => {
+    expect(homeChangeTarget(ready('profe'), ['(app)', 'ajustes'], '/profe')).toBeNull();
+    expect(homeChangeTarget(ready('alumno'), ['(app)', 'ajustes'], '/alumno')).toBe('/perfil');
+  });
+
+  it('goes home from any other screen', () => {
+    expect(homeChangeTarget(ready('alumno'), ['(app)', 'profe', 'alumnos'], '/alumno')).toBe(
+      '/alumno',
+    );
+  });
+
+  it('signing out from Perfil still goes to the landing', () => {
+    expect(homeChangeTarget({ status: 'signedOut' }, ['(app)', 'perfil'], '/')).toBe('/');
   });
 });
 

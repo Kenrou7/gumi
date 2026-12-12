@@ -20,7 +20,7 @@ describe('tabAreaFor', () => {
   });
 
   it('keeps the tabs of the folder the route lives in', () => {
-    expect(tabAreaFor(teacher, 'alumno/perfil')).toBe('alumno');
+    expect(tabAreaFor(teacher, 'alumno/turnos')).toBe('alumno');
     expect(tabAreaFor(student, 'profe/index')).toBe('profe');
   });
 

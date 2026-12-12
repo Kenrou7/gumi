@@ -4,7 +4,13 @@ import { useEffect, useRef } from 'react';
 import { colors } from '@/design/tokens';
 import { takePendingBooking } from '@/features/publicBusiness/pendingBusiness';
 
-import { canCreateBusiness, destinationFor, homePathFor, isPublicRoute } from './accessState';
+import {
+  canCreateBusiness,
+  destinationFor,
+  homeChangeTarget,
+  homePathFor,
+  isPublicRoute,
+} from './accessState';
 import { useAuth } from './AuthProvider';
 
 /**
@@ -24,13 +30,22 @@ export function AuthGate() {
     onPublicPageRef.current = onPublicPage;
   }, [onPublicPage]);
 
+  // Same idea for Perfil/Ajustes: switching side there must not move you to the side's home.
+  const segmentsRef = useRef<readonly string[]>([]);
+  const segments = useSegments();
+  useEffect(() => {
+    segmentsRef.current = segments;
+  }, [segments]);
+
   useEffect(() => {
     if (home === null || onPublicPageRef.current) return;
     let cancelled = false;
     // Someone who tried to book from a business link returns to it once their account is ready.
     const pending = access.status === 'ready' ? takePendingBooking() : Promise.resolve(null);
     void pending.then((booking) => {
-      if (!cancelled) router.replace(destinationFor(access, home, booking));
+      if (cancelled) return;
+      const stay = booking ? home : homeChangeTarget(access, segmentsRef.current, home);
+      if (stay) router.replace(destinationFor(access, stay, booking));
     });
     return () => {
       cancelled = true;

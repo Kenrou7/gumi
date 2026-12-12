@@ -54,6 +54,22 @@ test('un profe abre el link de otro comercio, ve sus clases y cambia entre Mi co
     await expect(teacher.getByRole('tab', { name: 'Solicitudes' })).toBeVisible();
   });
 
+  await test.step('cambiar de lado desde Perfil no saca de Perfil y la barra sigue completa', async () => {
+    await teacher.goto('/');
+    await teacher.getByRole('tab', { name: 'Perfil' }).click();
+    await teacher.getByRole('tab', { name: 'Mis clases' }).click();
+    await expect(teacher).toHaveURL(/\/perfil$/);
+    await expect(teacher.getByRole('tab', { name: 'Mis turnos' })).toBeVisible();
+    await expect(teacher.getByRole('tab', { name: 'Perfil' })).toBeVisible();
+    await expect(teacher.getByRole('tab', { name: 'Explorar' })).toBeVisible();
+    await teacher.getByRole('tab', { name: 'Mi comercio' }).click();
+    await expect(teacher).toHaveURL(/\/perfil$/);
+    await expect(teacher.getByRole('tab', { name: 'Solicitudes' })).toBeVisible();
+    await expect(teacher.getByRole('tab', { name: 'Ajustes' })).toBeVisible();
+    await teacher.goto('/profe/perfil');
+    await expect(teacher).toHaveURL(/\/perfil$/);
+  });
+
   await test.step('cerrar sesión vive solo en Perfil, y el nombre se edita ahí', async () => {
     await teacher.goto('/');
     await teacher.getByRole('tab', { name: 'Perfil' }).click();

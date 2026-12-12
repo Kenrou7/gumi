@@ -1,5 +1,6 @@
-import { AccountScreen } from '@/features/account/AccountScreen';
+import { Redirect } from 'expo-router';
 
-export default function TeacherProfileRoute() {
-  return <AccountScreen />;
+/** Old address, kept so saved links still work: Perfil is now the single route /perfil. */
+export default function LegacyTeacherProfileRedirect() {
+  return <Redirect href="/perfil" />;
 }

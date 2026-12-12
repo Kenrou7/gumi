@@ -1,5 +1,6 @@
-import { MyBusinessScreen } from '@/features/business/MyBusinessScreen';
+import { Redirect } from 'expo-router';
 
-export default function TeacherSettingsRoute() {
-  return <MyBusinessScreen />;
+/** Old address, kept so saved links still work: Ajustes is now the single route /ajustes. */
+export default function LegacySettingsRedirect() {
+  return <Redirect href="/ajustes" />;
 }

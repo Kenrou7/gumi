@@ -16,6 +16,12 @@ export type AppTab = {
 export const EXPLORE_ROUTE = 'explorar';
 export const BUSINESS_ROUTE = '[slug]';
 
+/** Perfil and Ajustes belong to the account, not to a side: one route whichever side is in use. */
+export const PROFILE_ROUTE = 'perfil';
+export const SETTINGS_ROUTE = 'ajustes';
+
+const PROFILE_TAB: AppTab = { name: PROFILE_ROUTE, title: 'Perfil', icon: 'person-circle' };
+const SETTINGS_TAB: AppTab = { name: SETTINGS_ROUTE, title: 'Ajustes', icon: 'settings' };
 const EXPLORE_TAB: AppTab = { name: EXPLORE_ROUTE, title: 'Explorar', icon: 'search' };
 
 export const TABS_BY_AREA: Record<Role, AppTab[]> = {
@@ -23,14 +29,14 @@ export const TABS_BY_AREA: Record<Role, AppTab[]> = {
     { name: 'alumno/index', title: 'Clases', icon: 'calendar' },
     { name: 'alumno/turnos', title: 'Mis turnos', icon: 'ticket' },
     EXPLORE_TAB,
-    { name: 'alumno/perfil', title: 'Perfil', icon: 'person-circle' },
+    PROFILE_TAB,
   ],
   profe: [
     { name: 'profe/index', title: 'Agenda', icon: 'calendar' },
     { name: 'profe/solicitudes', title: 'Solicitudes', icon: 'mail' },
     { name: 'profe/alumnos', title: 'Alumnos', icon: 'people' },
-    { name: 'profe/ajustes', title: 'Ajustes', icon: 'settings' },
-    { name: 'profe/perfil', title: 'Perfil', icon: 'person-circle' },
+    SETTINGS_TAB,
+    PROFILE_TAB,
     EXPLORE_TAB,
   ],
 };
@@ -38,12 +44,12 @@ export const TABS_BY_AREA: Record<Role, AppTab[]> = {
 /** Every tab route once, for declaring the screens of the navigator. */
 export const ALL_TABS: AppTab[] = [
   ...TABS_BY_AREA.alumno,
-  ...TABS_BY_AREA.profe.filter((tab) => tab !== EXPLORE_TAB),
+  ...TABS_BY_AREA.profe.filter((tab) => tab !== EXPLORE_TAB && tab !== PROFILE_TAB),
 ];
 
 /**
  * Which set of tabs frames the current route. Inside a role folder its own tabs (a teacher can
- * also open the student area); on Explorar or a business page, the person's role. Without a
+ * also open the student area); on Perfil, Ajustes, Explorar or a business page, the side in use. Without a
  * ready session there are no tabs: those pages show the public bar instead.
  */
 export function tabAreaFor(access: AccessState, routeName: string): Role | null {

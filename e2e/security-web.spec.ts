@@ -107,7 +107,7 @@ test.describe('alumno en rutas del profe', () => {
     const leaks = trackRowsLeaked(page);
     await signInAsNewUser(page, uniqueEmail('alumno'), '/');
     await onboard(page, 'Alumna Curiosa');
-    for (const route of ['/profe', '/profe/alumnos', '/profe/solicitudes', '/profe/ajustes']) {
+    for (const route of ['/profe', '/profe/alumnos', '/profe/solicitudes', '/ajustes']) {
       await page.goto(route);
       await expect(page.getByRole('button', { name: 'Agregar horario' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Confirmar pago' })).toHaveCount(0);
