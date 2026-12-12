@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { SignOutButton } from '@/features/auth/SignOutButton';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -94,11 +93,7 @@ export function StudentsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader
-        title="Alumnos"
-        subtitle="Créditos y vencimientos."
-        action={<SignOutButton />}
-      />
+      <ScreenHeader title="Alumnos" subtitle="Créditos y vencimientos." />
       {state.status === 'failed' ? (
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar tus alumnos.</Text>

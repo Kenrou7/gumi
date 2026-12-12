@@ -30,6 +30,7 @@ export const TABS_BY_AREA: Record<Role, AppTab[]> = {
     { name: 'profe/solicitudes', title: 'Solicitudes', icon: 'mail' },
     { name: 'profe/alumnos', title: 'Alumnos', icon: 'people' },
     { name: 'profe/ajustes', title: 'Ajustes', icon: 'settings' },
+    { name: 'profe/perfil', title: 'Perfil', icon: 'person-circle' },
     EXPLORE_TAB,
   ],
 };

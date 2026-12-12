@@ -3,7 +3,6 @@ import { Text } from 'react-native';
 
 import { AreaSwitch } from '@/features/auth/AreaSwitch';
 import { useUserId } from '@/features/auth/AuthProvider';
-import { SignOutButton } from '@/features/auth/SignOutButton';
 import { getSupabase } from '@/lib/supabase/client';
 import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
 import { PricingSection } from '@/features/pricing/PricingSection';
@@ -71,11 +70,7 @@ export function MyBusinessScreen() {
 
   return (
     <Screen>
-      <ScreenHeader
-        title="Mi comercio"
-        subtitle="Lo que ven tus alumnos."
-        action={<SignOutButton />}
-      />
+      <ScreenHeader title="Mi comercio" subtitle="Lo que ven tus alumnos." />
       <AreaSwitch />
       {failed ? (
         <Card>

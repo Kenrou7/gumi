@@ -43,6 +43,16 @@ export function useProviderName(): string {
   return nameFromMetadata(useContext(SessionContext)?.user.user_metadata);
 }
 
+/** Email and sign-in provider (`email` for the code, `google`) of the current session. */
+export function useSessionIdentity(): { email: string; provider: string | undefined } {
+  const user = useContext(SessionContext)?.user;
+  const provider = user?.app_metadata?.provider;
+  return {
+    email: user?.email ?? '',
+    provider: typeof provider === 'string' ? provider : undefined,
+  };
+}
+
 const SessionContext = createContext<Session | null>(null);
 
 async function readAccessState(

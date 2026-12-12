@@ -27,6 +27,7 @@ test('las pantallas principales no desbordan en celular, tablet ni escritorio', 
       ['Solicitudes', 'Solicitudes'],
       ['Alumnos', 'Alumnos'],
       ['Ajustes', 'Mi comercio'],
+      ['Perfil', 'Perfil'],
       ['Explorar', 'Explorar'],
     ] as const;
     for (const [tab, title] of teacherTabs) {

@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
 
-import { SignOutButton } from '@/features/auth/SignOutButton';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
@@ -58,11 +57,7 @@ export function RequestsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader
-        title="Solicitudes"
-        subtitle="Alumnos que reservaron sin créditos."
-        action={<SignOutButton />}
-      />
+      <ScreenHeader title="Solicitudes" subtitle="Alumnos que reservaron sin créditos." />
       {state.status === 'failed' ? (
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar las solicitudes.</Text>

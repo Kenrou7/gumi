@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
 import { useUserId } from '@/features/auth/AuthProvider';
-import { SignOutButton } from '@/features/auth/SignOutButton';
 import { loadMyBusiness } from '@/features/business/businessApi';
 import { SessionHistory } from '@/features/teacher/SessionHistory';
 import { getSupabase } from '@/lib/supabase/client';
@@ -141,7 +140,7 @@ export function ScheduleScreen() {
   if (state === 'failed') {
     return (
       <Screen>
-        <ScreenHeader title="Agenda" subtitle="Tus horarios y clases." action={<SignOutButton />} />
+        <ScreenHeader title="Agenda" subtitle="Tus horarios y clases." />
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar tu agenda.</Text>
           <Button label="Reintentar" variant="secondary" onPress={() => void reloadBase()} />
@@ -152,7 +151,7 @@ export function ScheduleScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Agenda" subtitle="Tus horarios y clases." action={<SignOutButton />} />
+      <ScreenHeader title="Agenda" subtitle="Tus horarios y clases." />
       {state === 'no-business' ? (
         <EmptyState
           title="Todavía no tenés comercio"
