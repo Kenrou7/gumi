@@ -44,7 +44,10 @@ export function AuthGate() {
     const pending = access.status === 'ready' ? takePendingBooking() : Promise.resolve(null);
     void pending.then((booking) => {
       if (cancelled) return;
-      const stay = booking ? home : homeChangeTarget(access, segmentsRef.current, home);
+      // On a cold load the router may not have reported its segments yet (slow devices): the
+      // address bar already knows where the person is, so a saved /perfil link isn't bounced home.
+      const known = segmentsRef.current.length > 0 ? segmentsRef.current : addressSegments();
+      const stay = booking ? home : homeChangeTarget(access, known, home);
       if (stay) router.replace(destinationFor(access, stay, booking));
     });
     return () => {
@@ -73,4 +76,10 @@ export function AuthGate() {
       <Stack.Screen name="(app)" />
     </Stack>
   );
+}
+
+/** Path segments from the browser's address (web only; native has no address bar). */
+function addressSegments(): string[] {
+  if (typeof window === 'undefined' || !window.location) return [];
+  return window.location.pathname.split('/').filter(Boolean);
 }
