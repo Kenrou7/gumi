@@ -4,6 +4,8 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './e2e/support/env';
 
 // Not Expo's default 8081, so a dev server running alongside is never picked up by mistake.
 const PORT = 8099;
+// Its own folder, so it never mixes with a `build:web` meant for deploying.
+const E2E_DIST = 'dist-e2e';
 
 export default defineConfig({
   testDir: './e2e',
@@ -26,15 +28,14 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /responsive\.spec/ },
   ],
   webServer: {
-    command: `npx expo start --web --port ${PORT}`,
+    // The static export served like Cloudflare Pages (what we deploy), not `expo start`: Metro
+    // kept every bundled page in memory and crashed mid-run on CI even with a 6 GB heap.
+    command: `npx expo export --platform web --output-dir ${E2E_DIST} && node scripts/serve-dist.mjs ${E2E_DIST} ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
     env: {
-      CI: '1', // Expo: no interactive prompts, no file watching
-      // Metro keeps every bundled page in memory; with the a11y pass over all screens it went past
-      // Node's default ~2 GB heap and crashed mid-run on CI (the runners have 16 GB).
-      NODE_OPTIONS: '--max-old-space-size=6144',
+      CI: '1', // Expo: no interactive prompts
       EXPO_PUBLIC_SUPABASE_URL: SUPABASE_URL,
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: SUPABASE_PUBLISHABLE_KEY,
     },

@@ -1,6 +1,7 @@
 node_modules/
 .expo/
 dist/
+dist-e2e/
 web-build/
 coverage/
 playwright-report/

@@ -12,6 +12,9 @@ export async function onboard(page: Page, fullName: string) {
   await page.getByLabel('Nombre y apellido').fill(fullName);
   await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Continuar' }).click();
+  // The tabs show up once the profile is saved. Navigating before that aborts the save and
+  // leaves the user half-onboarded (Metro's slow pages used to hide this race).
+  await expect(page.getByRole('tab', { name: 'Perfil' })).toBeVisible();
 }
 
 export async function createBusiness(page: Page, business: { name: string; slug: string }) {
