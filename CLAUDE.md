@@ -32,6 +32,7 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 - Sin pasos previos que el sistema puede hacer solo: reservar suma al alumno al comercio en la misma acción (el aviso "Primero tenés que sumarte" trababa el flujo principal).
 - Una cuenta puede ser profe de un comercio y alumna de cualquier otro, nunca alumna de los propios; las reglas de rol se validan en la base (no solo en la UI) y los comercios propios no se ofrecen en el lado alumno (en la 34 se había dejado abierto "o del propio").
 - Quién asiste a una clase (nombre, foto, id) lo ve solo el profe de esa clase: ni otro profe del mismo comercio, ni el dueño, ni alumnos, ni sin sesión; el resto ve solo cuántos. Se valida en RLS/RPC con `is_session_instructor`, no con `is_business_staff` (en la TqC2km0U alcanzaba con ser staff).
+- La identidad de quien asiste la ve solo el profe de esa clase; los demás solo ven cuántos. Toda función o policy nueva que devuelve datos de personas lleva su test de privacidad: `supabase/tests/database/person_privacy.test.sql` falla el CI (`npm run db:test`) si una función `security definer` o una tabla con datos de personas no está en sus listas de "revisadas".
 - Cada flujo tiene que poder probarse de punta a punta con los datos de prueba (ej. el alumno de prueba ve clases del comercio); si no, la carta no está lista para testear.
 
 ## Aprender de las correcciones

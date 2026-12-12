@@ -42,6 +42,9 @@ jobs:
           version: 3.5.0
       - name: Start local Supabase
         run: supabase start
+      - name: Database tests (pgTAP, includes the privacy suite)
+        # Before the e2e: the tests roll back, and they expect the seed data without e2e leftovers.
+        run: npm run db:test
       - name: Export the local Supabase endpoints for the tests
         run: |
           status="$(supabase status -o json)"
