@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 
 import { canCreateBusiness } from '@/features/auth/accessState';
 import { AreaSwitch } from '@/features/auth/AreaSwitch';
-import { useAuth, useSessionIdentity, useUserId } from '@/features/auth/AuthProvider';
+import { useAuth, useUserId } from '@/features/auth/AuthProvider';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { validateProfile } from '@/features/auth/validation';
 import { getSupabase } from '@/lib/supabase/client';
@@ -16,7 +16,7 @@ import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { loadProfileName, updateProfileName } from './accountApi';
-import { signInMethodLabel } from './accountLogic';
+import { EmailSection } from './EmailSection';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -96,7 +96,6 @@ function NameForm() {
 export function AccountScreen() {
   const router = useRouter();
   const { access } = useAuth();
-  const { email, provider } = useSessionIdentity();
 
   return (
     <Screen>
@@ -104,13 +103,7 @@ export function AccountScreen() {
       <AreaSwitch />
       <Section title="Datos">
         <NameForm />
-        <View className="gap-1">
-          <Text className="font-bodyStrong text-small text-ink">Mail</Text>
-          <Text selectable className="font-body text-body text-ink">
-            {email}
-          </Text>
-          <Text className="font-body text-caption text-inkSoft">{signInMethodLabel(provider)}</Text>
-        </View>
+        <EmailSection />
       </Section>
       {canCreateBusiness(access) ? (
         <Card>

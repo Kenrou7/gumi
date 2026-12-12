@@ -1,6 +1,43 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
-import { loadProfileName, updateProfileName } from './accountApi';
+import {
+  confirmEmailChange,
+  loadProfileName,
+  requestEmailChange,
+  updateProfileName,
+} from './accountApi';
+
+describe('email change api', () => {
+  function authClient(error: { message: string } | null = null) {
+    const auth = {
+      updateUser: jest.fn().mockResolvedValue({ error }),
+      verifyOtp: jest.fn().mockResolvedValue({ error }),
+    };
+    return { auth, client: { auth } as unknown as TypedSupabaseClient };
+  }
+
+  it('asks Supabase to change to the normalized mail', async () => {
+    const { auth, client } = authClient();
+    await requestEmailChange(client, ' Nuevo@B.com ');
+    expect(auth.updateUser).toHaveBeenCalledWith({ email: 'nuevo@b.com' });
+  });
+
+  it('confirms with the email_change code', async () => {
+    const { auth, client } = authClient();
+    await confirmEmailChange(client, 'Nuevo@B.com', '123456');
+    expect(auth.verifyOtp).toHaveBeenCalledWith({
+      email: 'nuevo@b.com',
+      token: '123456',
+      type: 'email_change',
+    });
+  });
+
+  it('throws what Supabase reports', async () => {
+    const { client } = authClient({ message: 'already registered' });
+    await expect(requestEmailChange(client, 'a@b.com')).rejects.toThrow('already registered');
+    await expect(confirmEmailChange(client, 'a@b.com', '123456')).rejects.toThrow('already');
+  });
+});
 
 function fakeClient(result: { data?: unknown; error?: { message: string } | null }) {
   const update = jest.fn();

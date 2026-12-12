@@ -256,7 +256,8 @@
       "enabled": true,
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.
-      "double_confirm_changes": true,
+      // Gumi: el cambio de mail se confirma con un código en el mail nuevo; al viejo le llega un aviso.
+      "double_confirm_changes": false,
       // If enabled, users need to confirm their email address before signing in.
       "enable_confirmations": false,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
@@ -291,6 +292,18 @@
         "magic_link": {
           "subject": "Tu código para entrar a Gumi",
           "content_path": "./supabase/templates/otp.html",
+        },
+        "email_change": {
+          "subject": "Tu código para cambiar el mail de Gumi",
+          "content_path": "./supabase/templates/email_change.html",
+        },
+      },
+
+      "notification": {
+        "email_changed": {
+          "enabled": true,
+          "subject": "Cambiaron el mail de tu cuenta de Gumi",
+          "content_path": "./supabase/templates/email_changed_notification.html",
         },
       },
 
