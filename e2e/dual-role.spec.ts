@@ -30,6 +30,15 @@ test('un profe abre el link de otro comercio, ve sus clases y cambia entre Mi co
     await expect(teacher.getByText(/Pendiente: tu profe/).first()).toBeVisible();
   });
 
+  await test.step('su propio comercio: vista previa sin Reservar y fuera de Explorar', async () => {
+    await teacher.goto(`/e2e-dual-${RUN_ID}`);
+    await expect(teacher.getByText('Así te ven tus alumnos')).toBeVisible();
+    await expect(teacher.getByRole('button', { name: 'Reservar' })).toHaveCount(0);
+    await teacher.goto('/explorar');
+    await expect(teacher.getByText(`Otro ${RUN_ID}`).first()).toBeVisible();
+    await expect(teacher.getByText(`Dual ${RUN_ID}`)).toHaveCount(0);
+  });
+
   await test.step('cambia a Mis clases, la elección se recuerda y vuelve a Mi comercio', async () => {
     await teacher.goto('/');
     await teacher.getByRole('tab', { name: 'Ajustes' }).click();

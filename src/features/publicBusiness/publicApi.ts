@@ -7,6 +7,8 @@ export type PublicBusiness = {
   address: string;
   contactPhone: string;
   description: string;
+  /** The signed-in person owns or teaches here: the page is a preview, not a student view. */
+  isStaff: boolean;
 };
 
 function throwIfError(error: { message: string } | null): void {
@@ -27,6 +29,7 @@ export async function loadPublicBusiness(
     address: row.address ?? '',
     contactPhone: row.contact_phone ?? '',
     description: row.description ?? '',
+    isStaff: row.is_staff === true,
   };
 }
 

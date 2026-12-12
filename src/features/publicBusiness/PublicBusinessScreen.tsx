@@ -143,7 +143,7 @@ export function BusinessSchedule({
 
   async function book(session: PublicSession) {
     const action = bookActionFor(access);
-    if (action === 'wait') return;
+    if (action === 'wait' || (loaded.state === 'ready' && loaded.business.isStaff)) return;
     if (action === 'login' || action === 'onboarding') {
       // Sign-in / onboarding bring them back here to finish this booking (see AuthGate).
       await rememberPendingBooking({ slug, sessionId: session.id });
@@ -271,6 +271,7 @@ export function BusinessSchedule({
   const { business, sessions } = loaded;
   const now = new Date();
   const days = groupByDay(sessions);
+  const preview = business.isStaff;
   const details = [business.address, business.contactPhone].filter((line) => line !== '');
   const hasPrices = loaded.prices.length > 0;
   // A class that filled up or started while it sat in the summary drops out of it.
@@ -327,7 +328,18 @@ export function BusinessSchedule({
           ))}
         </Card>
       ) : null}
-      {loaded.credits !== null ? (
+      {preview ? (
+        <Card tone="highlight">
+          <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
+            Así te ven tus alumnos
+          </Text>
+          <Text className="font-body text-caption text-inkSoft">
+            Esta es la página de tu comercio. Vos no reservás acá: anotá a tus alumnos desde la
+            agenda.
+          </Text>
+        </Card>
+      ) : null}
+      {loaded.credits !== null && !preview ? (
         <Card>
           <Text
             accessibilityLabel={`Tus créditos: ${loaded.credits}`}
@@ -344,7 +356,7 @@ export function BusinessSchedule({
           </Text>
         </Card>
       ) : null}
-      {loaded.payments.map((payment) => (
+      {(preview ? [] : loaded.payments).map((payment) => (
         <Card key={payment.requestId} tone="highlight">
           <Text className="font-bodyBold text-lead text-ink">
             Tenés un pago pendiente: {formatArs(payment.totalArs)}
@@ -381,6 +393,7 @@ export function BusinessSchedule({
                   now={now}
                   busy={bookingId === session.id}
                   selected={selectedIds.has(session.id)}
+                  preview={preview}
                   onBook={() => void book(session)}
                 />
               ))}

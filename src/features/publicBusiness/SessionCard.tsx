@@ -11,11 +11,20 @@ type Props = {
   busy: boolean;
   /** Already added to the booking summary (shops with prices book several classes at once). */
   selected?: boolean;
+  /** A teacher looking at their own page: show the class, never the book button. */
+  preview?: boolean;
   onBook: () => void;
 };
 
 /** One class in the weekly view: time, spots left, state, and the book button when it applies. */
-export function SessionCard({ session, now, busy, selected = false, onBook }: Props) {
+export function SessionCard({
+  session,
+  now,
+  busy,
+  selected = false,
+  preview = false,
+  onBook,
+}: Props) {
   const status = sessionStatus(session, now);
   const dimmed = status === 'past' || status === 'cancelled';
 
@@ -40,7 +49,7 @@ export function SessionCard({ session, now, busy, selected = false, onBook }: Pr
           lugar se libera 2 h antes de la clase.
         </Text>
       ) : null}
-      {canBook(status) ? (
+      {canBook(status) && !preview ? (
         <View className="flex-row">
           {selected ? (
             <Text className="mr-3 self-center font-bodyBold text-caption text-mint">

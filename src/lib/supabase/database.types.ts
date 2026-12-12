@@ -915,6 +915,7 @@ export type Database = {
           address: string;
           contact_phone: string;
           description: string;
+          is_staff: boolean;
           logo_path: string;
           name: string;
         }[];

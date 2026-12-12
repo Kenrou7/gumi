@@ -28,12 +28,23 @@ const SESSION_ROW = {
   my_booking_status: null,
 };
 
-function answerRpc(bookResult: { data?: unknown; error?: { message: string } | null }) {
+function answerRpc(
+  bookResult: { data?: unknown; error?: { message: string } | null },
+  isStaff = false,
+) {
   mockRpc.mockImplementation((name: string) => {
     switch (name) {
       case 'get_public_business':
         return Promise.resolve({
-          data: [{ name: 'Estudio', address: null, contact_phone: null, description: null }],
+          data: [
+            {
+              name: 'Estudio',
+              address: null,
+              contact_phone: null,
+              description: null,
+              is_staff: isStaff,
+            },
+          ],
           error: null,
         });
       case 'get_public_schedule':
@@ -80,5 +91,22 @@ describe('BusinessSchedule: reservar', () => {
       expect.stringMatching(/no acepta reservas tuyas/),
       'error',
     );
+  });
+});
+
+describe('BusinessSchedule: el profe mirando su propio comercio', () => {
+  beforeEach(() => {
+    mockRpc.mockReset();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  it('shows the "Así te ven tus alumnos" preview and no book button', async () => {
+    answerRpc({}, true);
+    await render(<BusinessSchedule slug="estudio" />);
+
+    expect(await screen.findByText('Así te ven tus alumnos')).toBeTruthy();
+    expect(screen.getByText(/Yoga/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reservar' })).toBeNull();
+    expect(screen.queryByText(/Tus créditos/)).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 -- Una misma cuenta es profe de su comercio y alumna de otro: cada permiso sale del comercio, no del rol.
 begin;
-select plan(9);
+select plan(16);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -42,6 +42,30 @@ select is((select count(*)::int from public.booking where business_id = '0000000
   'no ve reservas de otros alumnos del comercio que cursa');
 select ok((select count(*) from public.class_session where business_id = '00000000-0000-4000-8000-000000000001') > 0,
   've las clases del comercio que cursa, como alumna');
+
+-- Ser alumno vale en cualquier comercio menos en los propios.
+select is((select count(*)::int from public.list_public_businesses('dual', 20, 0)), 0,
+  'su comercio no aparece en Explorar');
+select ok((select count(*) from public.list_public_businesses(null, 50, 0)) > 0,
+  'los comercios de otros sí aparecen en Explorar');
+select is((select is_staff from public.get_public_business('dual-estudio')), true,
+  'en su link ve que es staff (vista previa)');
+select is((select is_staff from public.get_public_business('estudio-gumi')), false,
+  'en el link de otro comercio no es staff');
+select public.join_business('dual-estudio');
+select is((select count(*)::int from public.membership
+           where business_id = '00000000-0000-4000-8000-000000000003'
+             and user_id = '00000000-0000-4000-8000-0000000000f1'), 0,
+  'join_business en su propio comercio no la suma como alumna');
+reset role;
+select throws_ok(
+  $$insert into public.membership (business_id, user_id, full_name)
+    values ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-0000000000f1', 'Dual Alumna')$$,
+  'P0001', 'staff_cannot_book', 'ni por insert directo hay membresía de alumna en su comercio');
+select throws_ok(
+  $$update public.membership set user_id = '00000000-0000-4000-8000-0000000000f1'
+    where business_id = '00000000-0000-4000-8000-000000000003'$$,
+  'P0001', 'staff_cannot_book', 'tampoco moviendo una membresía existente a su nombre');
 
 select * from finish();
 rollback;

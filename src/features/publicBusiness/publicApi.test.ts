@@ -16,13 +16,22 @@ function clientWith(result: { data?: unknown; error?: { message: string } | null
 describe('loadPublicBusiness', () => {
   it('maps the row and turns nulls into empty strings', async () => {
     const { client, rpc } = clientWith({
-      data: [{ name: 'Estudio', address: null, contact_phone: '+54 11 5555', description: null }],
+      data: [
+        {
+          name: 'Estudio',
+          address: null,
+          contact_phone: '+54 11 5555',
+          description: null,
+          is_staff: true,
+        },
+      ],
     });
     await expect(loadPublicBusiness(client, 'estudio')).resolves.toEqual({
       name: 'Estudio',
       address: '',
       contactPhone: '+54 11 5555',
       description: '',
+      isStaff: true,
     });
     expect(rpc).toHaveBeenCalledWith('get_public_business', { p_slug: 'estudio' });
   });
