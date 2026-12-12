@@ -21,7 +21,12 @@ export function EmptyState({ title, body, action, flavor = 'lemonSoft' }: EmptyS
         {title}
       </Text>
       <Text className="max-w-measure text-center font-body text-body text-inkSoft">{body}</Text>
-      {action ? <Button label={action.label} onPress={action.onPress} variant="secondary" /> : null}
+      {action ? (
+        // Button aligns itself to the start; the wrapper centers it under the text.
+        <View className="items-center">
+          <Button label={action.label} onPress={action.onPress} variant="secondary" />
+        </View>
+      ) : null}
     </View>
   );
 }

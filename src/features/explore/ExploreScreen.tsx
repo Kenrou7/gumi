@@ -71,7 +71,7 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
 
   return (
     <Screen top={top}>
-      <ScreenHeader title="Explorar" subtitle="Encontrá dónde entrenar y reservá tu clase." />
+      <ScreenHeader title="Explorar" subtitle="Encontrá comercios y reservá tu clase." />
       <TextField
         label="Buscar comercio"
         hint="Por nombre, dirección o barrio."

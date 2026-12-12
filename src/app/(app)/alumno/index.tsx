@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { BusinessSchedule } from '@/features/publicBusiness/PublicBusinessScreen';
@@ -10,7 +10,6 @@ type Found = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; slug
 
 /** Clases tab: the schedule of the shop the student belongs to. */
 export default function StudentClassesRoute() {
-  const router = useRouter();
   const [found, setFound] = useState<Found>({ state: 'loading' });
 
   useEffect(() => {
@@ -23,22 +22,15 @@ export default function StudentClassesRoute() {
   }, []);
 
   if (found.state === 'ready' && found.slug) return <BusinessSchedule slug={found.slug} />;
+  // Not in any shop yet: start from Explorar instead of an empty screen.
+  if (found.state === 'ready') return <Redirect href="/explorar" />;
   const failed = found.state === 'failed';
   return (
     <SectionPlaceholder
       title="Clases"
       subtitle="Elegí un horario y reservá tu lugar."
-      emptyTitle={failed ? 'No pudimos cargar tus clases' : 'Todavía no estás en ningún comercio'}
-      emptyBody={
-        failed
-          ? 'Revisá tu conexión y volvé a entrar.'
-          : 'Buscá un comercio cerca tuyo, o abrí el link o QR que te pasó tu profe.'
-      }
-      emptyAction={
-        failed
-          ? undefined
-          : { label: 'Encontrá dónde entrenar', onPress: () => router.navigate('/explorar') }
-      }
+      emptyTitle={failed ? 'No pudimos cargar tus clases' : 'Cargando tus clases'}
+      emptyBody={failed ? 'Revisá tu conexión y volvé a entrar.' : 'Un momento…'}
     />
   );
 }
