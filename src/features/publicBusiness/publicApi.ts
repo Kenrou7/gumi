@@ -48,6 +48,7 @@ export async function loadPublicSchedule(
     capacity: row.capacity,
     spotsLeft: row.spots_left,
     cancelled: row.cancelled,
+    instructorName: row.instructor_name,
     myBooking:
       row.my_booking_status === 'pending' || row.my_booking_status === 'confirmed'
         ? row.my_booking_status

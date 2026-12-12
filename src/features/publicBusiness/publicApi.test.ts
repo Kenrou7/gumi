@@ -59,6 +59,7 @@ describe('loadPublicSchedule', () => {
           capacity: 10,
           spots_left: 3,
           cancelled: false,
+          instructor_name: 'Lu',
           booked_by_me: true,
           my_booking_status: 'pending',
         },
@@ -73,6 +74,7 @@ describe('loadPublicSchedule', () => {
         capacity: 10,
         spotsLeft: 3,
         cancelled: false,
+        instructorName: 'Lu',
         myBooking: 'pending',
       },
     ]);

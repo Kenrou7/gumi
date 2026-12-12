@@ -854,6 +854,7 @@ export type Database = {
           business_name: string;
           cancel_deadline: string;
           ends_at: string;
+          instructor_name: string;
           session_cancelled: boolean;
           session_id: string;
           starts_at: string;
@@ -937,6 +938,7 @@ export type Database = {
           cancelled: boolean;
           capacity: number;
           ends_at: string;
+          instructor_name: string;
           my_booking_status: Database['public']['Enums']['booking_status'];
           session_id: string;
           spots_left: number;

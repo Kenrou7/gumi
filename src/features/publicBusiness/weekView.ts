@@ -9,6 +9,8 @@ export type PublicSession = {
   capacity: number;
   spotsLeft: number;
   cancelled: boolean;
+  /** Who teaches it (display name only). */
+  instructorName: string;
   /** My live booking on this class, if any. */
   myBooking: 'pending' | 'confirmed' | null;
 };

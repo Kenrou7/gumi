@@ -37,6 +37,7 @@ export function SessionCard({
           >
             {timeRange(session)} · {session.title}
           </Text>
+          <Text className="font-body text-caption text-inkSoft">Con {session.instructorName}</Text>
           {status === 'open' || status === 'full' ? (
             <Text className="font-body text-caption text-inkSoft">{spotsLabel(session)}</Text>
           ) : null}

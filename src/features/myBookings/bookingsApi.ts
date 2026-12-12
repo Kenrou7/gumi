@@ -20,6 +20,7 @@ export async function loadMyBookings(
     endsAt: row.ends_at,
     status: row.status,
     sessionCancelled: row.session_cancelled,
+    instructorName: row.instructor_name,
     businessName: row.business_name,
     businessAddress: row.business_address,
     cancelDeadline: row.cancel_deadline,

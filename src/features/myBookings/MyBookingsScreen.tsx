@@ -75,7 +75,7 @@ function UpcomingCard({ booking, now, onCancelled }: UpcomingCardProps) {
         <View className="flex-1 gap-1">
           <Text className="font-bodyBold text-body text-ink">{booking.title}</Text>
           <Text className="font-body text-small text-inkSoft">
-            {formatSessionStart(booking.startsAt)}
+            {formatSessionStart(booking.startsAt)} · Con {booking.instructorName}
           </Text>
         </View>
         <StatusChip status={booking.status === 'pending' ? 'pending' : 'confirmed'} />
@@ -141,7 +141,8 @@ function HistorySection({ history }: { history: MyBooking[] }) {
             <View key={booking.bookingId} className="gap-1 border-b border-hairline pb-3">
               <Text className="font-bodyStrong text-body text-ink">{booking.title}</Text>
               <Text className="font-body text-caption text-inkSoft">
-                {formatSessionStart(booking.startsAt)} · {historyLabel(booking)}
+                {formatSessionStart(booking.startsAt)} · Con {booking.instructorName} ·{' '}
+                {historyLabel(booking)}
               </Text>
             </View>
           ))}

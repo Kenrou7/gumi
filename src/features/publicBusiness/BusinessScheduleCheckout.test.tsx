@@ -26,6 +26,7 @@ function sessionRow(id: string, offsetDays: number) {
     capacity: 5,
     spots_left: 5,
     cancelled: false,
+    instructor_name: 'Lu Profe',
     booked_by_me: false,
     my_booking_status: null,
   };

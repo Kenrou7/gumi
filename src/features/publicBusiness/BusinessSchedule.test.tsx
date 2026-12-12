@@ -24,6 +24,7 @@ const SESSION_ROW = {
   capacity: 5,
   spots_left: 5,
   cancelled: false,
+  instructor_name: 'Lu Profe',
   booked_by_me: false,
   my_booking_status: null,
 };
@@ -106,6 +107,7 @@ describe('BusinessSchedule: el profe mirando su propio comercio', () => {
 
     expect(await screen.findByText('Así te ven tus alumnos')).toBeTruthy();
     expect(screen.getByText(/Yoga/)).toBeTruthy();
+    expect(screen.getByText('Con Lu Profe')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Reservar' })).toBeNull();
     expect(screen.queryByText(/Tus créditos/)).toBeNull();
   });

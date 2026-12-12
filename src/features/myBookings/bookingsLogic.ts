@@ -6,6 +6,8 @@ export type MyBooking = {
   endsAt: string;
   status: 'pending' | 'confirmed' | 'cancelled' | 'attended' | 'no_show';
   sessionCancelled: boolean;
+  /** Who teaches it (display name only). */
+  instructorName: string;
   businessName: string;
   businessAddress: string;
   /** Last moment to cancel a confirmed booking; null when the shop doesn't allow cancelling. */
