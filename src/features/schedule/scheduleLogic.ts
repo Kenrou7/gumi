@@ -131,3 +131,12 @@ export function slotToDraft(slot: Slot): SlotDraft {
     capacity: slot.capacity === null ? '' : String(slot.capacity),
   };
 }
+
+/**
+ * The agenda counts ("2 reservados de 8") are loaded with the week; the roster is loaded fresh when
+ * a class opens. If they disagree the agenda is the stale one (someone booked or cancelled since),
+ * so it must reload to keep the count and the list matching.
+ */
+export function agendaCountIsStale(agendaBooked: number, rosterLength: number): boolean {
+  return agendaBooked !== rosterLength;
+}

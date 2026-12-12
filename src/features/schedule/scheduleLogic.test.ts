@@ -1,4 +1,5 @@
 import {
+  agendaCountIsStale,
   EMPTY_SLOT,
   endTime,
   formatSessionStart,
@@ -112,5 +113,17 @@ describe('formatSessionStart', () => {
   it('shows Buenos Aires local time regardless of the device zone', () => {
     // 21:00 UTC = 18:00 in Buenos Aires (UTC-3, no DST).
     expect(formatSessionStart('2026-12-14T21:00:00Z')).toMatch(/18:00$/);
+  });
+});
+
+describe('agendaCountIsStale', () => {
+  it('flags an agenda that says 2 when the roster lists 3', () => {
+    expect(agendaCountIsStale(2, 3)).toBe(true);
+    expect(agendaCountIsStale(3, 2)).toBe(true);
+  });
+
+  it('is fine when count and list match', () => {
+    expect(agendaCountIsStale(2, 2)).toBe(false);
+    expect(agendaCountIsStale(0, 0)).toBe(false);
   });
 });

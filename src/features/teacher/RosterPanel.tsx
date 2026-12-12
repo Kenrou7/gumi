@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { getSupabase } from '@/lib/supabase/client';
@@ -24,6 +24,8 @@ type Props = {
   capacity: number;
   /** Someone was approved, added or marked: the agenda's counts and initials are stale. */
   onChanged?: () => void;
+  /** The roster was (re)loaded: how many people it lists, so the caller can check its own count. */
+  onLoaded?: (count: number) => void;
   /** Attendance can only be marked once the class has started. */
   started: boolean;
   /** Adding someone is for classes that haven't ended. */
@@ -34,8 +36,21 @@ type Props = {
  * Who is coming to one class: status of each, approve pending ones, mark
  * present/absent and add people above the capacity.
  */
-export function RosterPanel({ sessionId, businessId, capacity, onChanged, started, open }: Props) {
+export function RosterPanel({
+  sessionId,
+  businessId,
+  capacity,
+  onChanged,
+  onLoaded,
+  started,
+  open,
+}: Props) {
   const showToast = useToast();
+  // Latest callback in a ref so a new function identity doesn't reload the roster.
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => {
+    onLoadedRef.current = onLoaded;
+  });
   const [roster, setRoster] = useState<RosterEntry[] | null>(null);
   const [students, setStudents] = useState<StudentOverview[] | null>(null);
   const [adding, setAdding] = useState(false);
@@ -44,7 +59,9 @@ export function RosterPanel({ sessionId, businessId, capacity, onChanged, starte
 
   const reload = useCallback(async () => {
     try {
-      setRoster(await loadRoster(getSupabase(), sessionId));
+      const loaded = await loadRoster(getSupabase(), sessionId);
+      setRoster(loaded);
+      onLoadedRef.current?.(loaded.length);
     } catch (error) {
       console.error('No se pudo cargar la lista de la clase', error);
       showToast('No pudimos cargar quién viene.', 'error');

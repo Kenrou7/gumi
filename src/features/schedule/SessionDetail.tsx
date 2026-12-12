@@ -11,7 +11,7 @@ import { PanelModal } from './PanelModal';
 import { ScopeChoice } from './ScopeChoice';
 import { SessionEditForm } from './SessionEditForm';
 import { cancelSession, deleteSlot } from './scheduleApi';
-import { formatSessionStart, type Slot } from './scheduleLogic';
+import { agendaCountIsStale, formatSessionStart, type Slot } from './scheduleLogic';
 import { staleScheduleTime } from './sessionEditLogic';
 
 type Step =
@@ -171,6 +171,9 @@ export function SessionDetail({
                 businessId={businessId}
                 capacity={session.capacity}
                 onChanged={onRosterChanged}
+                onLoaded={(count) => {
+                  if (agendaCountIsStale(session.booked, count)) onRosterChanged();
+                }}
                 started={started}
                 open={open}
               />
