@@ -1,10 +1,8 @@
 import {
   addDays,
   cellToSlotDefaults,
-  attendeesPreview,
   eventAccessibilityLabel,
   fromWallClock,
-  initialsOf,
   modeForWidth,
   nextSessionToday,
   occupancyLabel,
@@ -125,25 +123,9 @@ describe('events', () => {
 });
 
 describe('attendees on the agenda', () => {
-  it('takes up to two initials, uppercased', () => {
-    expect(initialsOf('Ana Pérez')).toBe('AP');
-    expect(initialsOf('  beto ')).toBe('B');
-    expect(initialsOf('Carla Gómez Ruiz')).toBe('CG');
-    expect(initialsOf('')).toBe('');
-  });
-
-  it('shows the first three and how many more', () => {
-    const people = ['Ana Pérez', 'Beto Gil', 'Carla Ruiz', 'Dani Sol', 'Eva Paz'].map(
-      (fullName) => ({ fullName, status: 'confirmed' as const }),
-    );
-    expect(attendeesPreview(people)).toBe('AP · BG · CR · +2');
-    expect(attendeesPreview(people.slice(0, 3))).toBe('AP · BG · CR');
-    expect(attendeesPreview([])).toBe('');
-  });
-
-  it('puts the initials and the names in the accessible label', () => {
+  it('puts the names in the accessible label, after what the block shows', () => {
     const label = eventAccessibilityLabel(toCalendarEvent(session));
-    expect(label.startsWith('Yoga 18:30 · 3/8 AP · B · CG.')).toBe(true);
+    expect(label.startsWith('Yoga 18:30 · 3/8.')).toBe(true);
     expect(label).toContain('Van: Ana Pérez, beto, Carla Gómez Ruiz');
   });
 

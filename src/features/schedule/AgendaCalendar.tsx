@@ -1,13 +1,13 @@
 import 'dayjs/locale/es';
 
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Calendar } from 'react-native-big-calendar';
 
-import { colors, fonts } from '@/design/tokens';
+import { colors, fonts, typeScale } from '@/design/tokens';
 
 import {
-  attendeesPreview,
   eventAccessibilityLabel,
   formatClock,
   hourBounds,
@@ -108,7 +108,6 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
   const { session } = event;
   const cancelled = session.status === 'cancelled';
   const full = !cancelled && session.booked >= session.capacity;
-  const preview = cancelled ? '' : attendeesPreview(session.attendees);
   const colorClass = cancelled ? 'text-inkSoft' : 'text-ink';
   return (
     <Pressable
@@ -126,18 +125,29 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
         style={cancelled ? { opacity: 0.8 } : undefined}
       >
         {/* One Text with line breaks (not sibling blocks): the browser then reads the block as
-            "Yoga 10:00 · 0/10", which the label starts with ("label in name", WCAG 2.5.3). No
-            icon in here either: its glyph would count as visible text. The label spells out
-            "N reservados de M lugares". */}
+            "Yoga 10:00 · 0/10", which the label starts with ("label in name", WCAG 2.5.3). The
+            person icon sits after the occupancy, joined by a non-breaking space so it never
+            wraps alone; it is decorative: the label spells out "N reservados de M lugares". */}
         <Text numberOfLines={4} className={`font-bodyStrong text-caption ${colorClass}`}>
           <Text className={`font-bodyBold ${cancelled ? 'line-through' : ''}`}>
             {session.title}
           </Text>
           {'\n'}
           {formatClock(event.start)} · {occupancyLabel(session)}
+          {cancelled ? null : (
+            <>
+              {' '}
+              <Ionicons
+                name="person"
+                size={typeScale.caption[0]}
+                color={colors.ink}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              />
+            </>
+          )}
           {full ? ' · Completa' : ''}
           {session.rescheduled && !cancelled ? '\n↻ Cambió de horario' : ''}
-          {preview ? `\n${preview}` : ''}
         </Text>
       </View>
     </Pressable>
