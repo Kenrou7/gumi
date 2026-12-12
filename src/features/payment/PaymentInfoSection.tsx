@@ -19,7 +19,7 @@ import {
 
 const EMPTY: PaymentDraft = { paymentKey: '', holderName: '', whatsapp: '', instructions: '' };
 
-/** "Cómo te pagan" in Ajustes: where the student sends the transfer and the receipt. */
+/** "Cómo te pagan" in Comercio: where the student sends the transfer and the receipt. */
 export function PaymentInfoSection({ businessId }: { businessId: string }) {
   const showToast = useToast();
   const [draft, setDraft] = useState<PaymentDraft | null>(null);

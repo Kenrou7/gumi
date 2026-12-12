@@ -37,6 +37,10 @@ describe('selectedTabFor', () => {
     expect(selectedTabFor('[slug]')).toBe('explorar');
   });
 
+  it('marks Perfil on Ajustes, which has no tab of its own', () => {
+    expect(selectedTabFor('ajustes')).toBe('perfil');
+  });
+
   it('marks the route itself everywhere else', () => {
     expect(selectedTabFor('alumno/turnos')).toBe('alumno/turnos');
   });

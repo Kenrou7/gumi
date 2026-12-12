@@ -12,6 +12,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { TextLink } from '@/ui/TextLink';
 import { ReadField } from '@/ui/ReadField';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
@@ -142,6 +143,7 @@ export function AccountScreen() {
         <PasswordSection />
       </Section>
       <Section title="Cuenta">
+        <TextLink standalone label="Ajustes de la app" href="/ajustes" />
         <SignOutButton />
       </Section>
     </Screen>

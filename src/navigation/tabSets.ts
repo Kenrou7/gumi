@@ -21,7 +21,8 @@ export const PROFILE_ROUTE = 'perfil';
 export const SETTINGS_ROUTE = 'ajustes';
 
 const PROFILE_TAB: AppTab = { name: PROFILE_ROUTE, title: 'Perfil', icon: 'person-circle' };
-const SETTINGS_TAB: AppTab = { name: SETTINGS_ROUTE, title: 'Ajustes', icon: 'settings' };
+/** The teacher's business. Not "Mi comercio": the side switch already uses that name. */
+const BUSINESS_TAB: AppTab = { name: 'profe/comercio', title: 'Comercio', icon: 'storefront' };
 const EXPLORE_TAB: AppTab = { name: EXPLORE_ROUTE, title: 'Explorar', icon: 'search' };
 
 export const TABS_BY_AREA: Record<Role, AppTab[]> = {
@@ -35,7 +36,7 @@ export const TABS_BY_AREA: Record<Role, AppTab[]> = {
     { name: 'profe/index', title: 'Agenda', icon: 'calendar' },
     { name: 'profe/solicitudes', title: 'Solicitudes', icon: 'mail' },
     { name: 'profe/alumnos', title: 'Alumnos', icon: 'people' },
-    SETTINGS_TAB,
+    BUSINESS_TAB,
     PROFILE_TAB,
     EXPLORE_TAB,
   ],
@@ -61,5 +62,8 @@ export function tabAreaFor(access: AccessState, routeName: string): Role | null 
 
 /** The tab marked as current: a business page counts as part of Explorar. */
 export function selectedTabFor(routeName: string): string {
-  return routeName === BUSINESS_ROUTE ? EXPLORE_ROUTE : routeName;
+  if (routeName === BUSINESS_ROUTE) return EXPLORE_ROUTE;
+  // Ajustes opens from Perfil and has no tab of its own.
+  if (routeName === SETTINGS_ROUTE) return PROFILE_ROUTE;
+  return routeName;
 }

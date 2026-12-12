@@ -35,9 +35,9 @@ describe('homeChangeTarget', () => {
     expect(homeChangeTarget(ready('profe'), ['(app)', 'perfil'], '/profe')).toBeNull();
   });
 
-  it('keeps Ajustes on the teacher side and falls back to Perfil on the student side', () => {
+  it('stays on Ajustes when switching side, on either side', () => {
     expect(homeChangeTarget(ready('profe'), ['(app)', 'ajustes'], '/profe')).toBeNull();
-    expect(homeChangeTarget(ready('alumno'), ['(app)', 'ajustes'], '/alumno')).toBe('/perfil');
+    expect(homeChangeTarget(ready('alumno'), ['(app)', 'ajustes'], '/alumno')).toBeNull();
   });
 
   it('lets the old role-folder addresses redirect on their own', () => {

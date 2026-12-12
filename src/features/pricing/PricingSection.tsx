@@ -21,7 +21,7 @@ import {
 } from './pricingApi';
 import { moveItem, parseWholeNumber, validatePrice } from './pricingLogic';
 
-/** "Precios" in Ajustes: the single-class price and the list of packs. */
+/** "Precios" in Comercio: the single-class price and the list of packs. */
 export function PricingSection({ businessId }: { businessId: string }) {
   const showToast = useToast();
   const [options, setOptions] = useState<PriceOption[] | null>(null);

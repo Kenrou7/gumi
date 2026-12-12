@@ -76,9 +76,7 @@ export function AppTabs() {
       </Tabs.Protected>
       <Tabs.Protected guard={canEnterArea(access, 'profe')}>{areaScreens('profe/')}</Tabs.Protected>
       <Tabs.Screen name={PROFILE_ROUTE} options={tabOptions(findTab(PROFILE_ROUTE))} />
-      <Tabs.Protected guard={canEnterArea(access, 'profe')}>
-        <Tabs.Screen name={SETTINGS_ROUTE} options={tabOptions(findTab(SETTINGS_ROUTE))} />
-      </Tabs.Protected>
+      <Tabs.Screen name={SETTINGS_ROUTE} options={{ title: 'Ajustes' }} />
       <Tabs.Screen
         name={EXPLORE_ROUTE}
         options={tabOptions(findTab(EXPLORE_ROUTE))}

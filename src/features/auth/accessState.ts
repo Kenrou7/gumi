@@ -60,8 +60,7 @@ export function canCreateBusiness(state: AccessState): boolean {
 
 /**
  * Where to go when the home changes (sign-in, sign-out, switching side). Perfil and Ajustes
- * belong to the account, not a side: switching side there stays put (`null` = no navigation),
- * except Ajustes, which is the business's and falls back to Perfil on the student side.
+ * belong to the person, not a side: switching side there stays put (`null` = no navigation).
  */
 export function homeChangeTarget(
   state: AccessState,
@@ -71,8 +70,7 @@ export function homeChangeTarget(
   if (state.status !== 'ready') return home;
   // The last segment, so the old /profe/perfil-style addresses count too (they redirect on their own).
   const current = segments[segments.length - 1];
-  if (current === 'perfil') return null;
-  if (current === 'ajustes') return state.area === 'profe' ? null : '/perfil';
+  if (current === 'perfil' || current === 'ajustes') return null;
   return home;
 }
 

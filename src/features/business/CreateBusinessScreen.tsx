@@ -115,7 +115,7 @@ export function CreateBusinessScreen() {
           <>
             <CancellationField enabled={cancellationEnabled} onChange={setCancellationEnabled} />
             <Text className="font-body text-caption text-inkSoft">
-              Empezás en el plan Gratis. Podés cambiar todo esto después, en Ajustes.
+              Empezás en el plan Gratis. Podés cambiar todo esto después, en Comercio.
             </Text>
           </>
         ) : null}

@@ -26,7 +26,7 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
   });
 
   await test.step('profe carga precios y el alumno los ve con el ahorro', async () => {
-    await teacherPage.getByRole('tab', { name: 'Ajustes' }).click();
+    await teacherPage.getByRole('tab', { name: /Comercio$/ }).click();
     await teacherPage.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
     await teacherPage.getByRole('button', { name: 'Guardar precio de la clase' }).click();
     await expect(teacherPage.getByText('Guardamos el precio de la clase.')).toBeVisible();

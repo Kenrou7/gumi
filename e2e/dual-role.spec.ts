@@ -43,7 +43,7 @@ test('un profe abre el link de otro comercio, ve sus clases y cambia entre Mi co
 
   await test.step('cambia a Mis clases, la elección se recuerda y vuelve a Mi comercio', async () => {
     await teacher.goto('/');
-    await teacher.getByRole('tab', { name: 'Ajustes' }).click();
+    await teacher.getByRole('tab', { name: /Comercio$/ }).click();
     await teacher.getByRole('tab', { name: 'Mis clases' }).click();
     await expect(teacher.getByRole('tab', { name: 'Mis turnos' })).toBeVisible();
     await teacher.reload();
@@ -65,8 +65,21 @@ test('un profe abre el link de otro comercio, ve sus clases y cambia entre Mi co
     await teacher.getByRole('tab', { name: 'Mi comercio' }).click();
     await expect(teacher).toHaveURL(/\/perfil$/);
     await expect(teacher.getByRole('tab', { name: 'Solicitudes' })).toBeVisible();
-    await expect(teacher.getByRole('tab', { name: 'Ajustes' })).toBeVisible();
+    await expect(teacher.getByRole('tab', { name: /Comercio$/ })).toBeVisible();
     await teacher.goto('/profe/perfil');
+    await expect(teacher).toHaveURL(/\/perfil$/);
+  });
+
+  await test.step('Ajustes se abre desde Perfil, no saca la barra y vuelve a Perfil', async () => {
+    await teacher.goto('/');
+    await teacher.getByRole('tab', { name: 'Perfil' }).click();
+    await teacher.getByRole('link', { name: 'Ajustes de la app' }).click();
+    await expect(teacher).toHaveURL(/\/ajustes$/);
+    await expect(teacher.getByRole('tab', { name: 'Perfil' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await teacher.getByRole('link', { name: 'Ir a Perfil' }).click();
     await expect(teacher).toHaveURL(/\/perfil$/);
   });
 

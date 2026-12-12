@@ -26,7 +26,7 @@ test('las pantallas principales no desbordan en celular, tablet ni escritorio', 
       ['Agenda', 'Agenda'],
       ['Solicitudes', 'Solicitudes'],
       ['Alumnos', 'Alumnos'],
-      ['Ajustes', 'Mi comercio'],
+      ['Comercio', 'Mi comercio'],
       ['Perfil', 'Perfil'],
       ['Explorar', 'Explorar'],
     ] as const;
