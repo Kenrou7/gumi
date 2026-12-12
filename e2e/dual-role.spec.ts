@@ -35,6 +35,8 @@ test('un profe abre el link de otro comercio, ve sus clases y cambia entre Mi co
     await expect(teacher.getByText('Así te ven tus alumnos')).toBeVisible();
     await expect(teacher.getByRole('button', { name: 'Reservar' })).toHaveCount(0);
     await teacher.goto('/explorar');
+    // Explorar pages 20 shops ordered by name: search so a crowded local DB doesn't hide ours.
+    await teacher.getByLabel('Buscar comercio').fill(RUN_ID);
     await expect(teacher.getByText(`Otro ${RUN_ID}`).first()).toBeVisible();
     await expect(teacher.getByText(`Dual ${RUN_ID}`)).toHaveCount(0);
   });
