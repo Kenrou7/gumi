@@ -163,7 +163,8 @@ create function pg_temp.member_rpcs() returns text[] language sql as $$
     'ensure_class_sessions',   -- staff o alumno activo del comercio (solo genera la grilla)
     'get_payment_info',        -- devuelve filas solo a miembros activos/staff; si no, vacío (se prueba aparte)
     'is_business_staff',       -- predicados: devuelven boolean, no datos
-    'is_business_member'
+    'is_business_member',
+    'is_session_instructor'
   ]
 $$;
 

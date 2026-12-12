@@ -1,7 +1,7 @@
 -- Tests de RLS sobre el esquema base. Corren contra la base local con el seed cargado:
 --   npx supabase test db
 begin;
-select plan(30);
+select plan(31);
 
 -- Segundo comercio (con su dueño y un alumno) para probar el aislamiento entre tenants.
 insert into auth.users (instance_id, id, aud, role, email)
@@ -86,7 +86,7 @@ select is((select count(*)::int from public.booking where business_id = '0000000
 select pg_temp.login('00000000-0000-4000-8000-0000000000a1');
 select is((select count(*)::int from public.business), 1, 'el profe ve solo su comercio');
 select is((select count(*)::int from public.membership), 2, 'el profe ve a todos sus alumnos');
-select is((select count(*)::int from public.booking), 2, 'el profe ve todas las reservas de su comercio');
+select is((select count(*)::int from public.booking), 2, 'el profe ve las reservas de sus clases');
 select is((select count(*)::int from public.credit_ledger), 1, 'el profe ve el libro de su comercio');
 select lives_ok(
   $$insert into public.credit_ledger (business_id, user_id, delta, reason, created_by)
@@ -103,6 +103,12 @@ select throws_ok(
 select throws_ok(
   $$insert into public.booking (business_id, session_id, user_id, status)
     values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000032', '00000000-0000-4000-8000-0000000000b1', 'confirmed')$$,
+  '42501', null, 'no se puede anotar a nadie en una clase que no da (RLS)');
+-- Con una clase propia pero el comercio de otro, la RLS pasa y frena la FK compuesta.
+select throws_ok(
+  $$insert into public.booking (business_id, session_id, user_id, status)
+    select '00000000-0000-4000-8000-000000000002', id, '00000000-0000-4000-8000-0000000000b1', 'cancelled'
+    from public.class_session where business_id = '00000000-0000-4000-8000-000000000001' limit 1$$,
   '23503', null, 'no se puede reservar una clase de otro comercio (FK compuesta)');
 reset role;
 
