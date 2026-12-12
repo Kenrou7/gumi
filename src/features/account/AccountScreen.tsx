@@ -16,6 +16,7 @@ import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { loadProfileName, updateProfileName } from './accountApi';
+import { AvatarSection } from './AvatarSection';
 import { ContactSection } from './ContactSection';
 import { EmailSection } from './EmailSection';
 import { PasswordSection } from './PasswordSection';
@@ -104,6 +105,7 @@ export function AccountScreen() {
       <ScreenHeader title="Perfil" subtitle="Tu cuenta." />
       <AreaSwitch />
       <Section title="Datos">
+        <AvatarSection />
         <NameForm />
         <EmailSection />
         <ContactSection />

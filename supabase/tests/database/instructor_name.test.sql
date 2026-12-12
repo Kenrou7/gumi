@@ -29,12 +29,12 @@ reset role;
 -- Lo único del profe que sale es el nombre: ninguna otra columna lo identifica.
 select is((select array_agg(a order by a) from unnest((select proargnames from pg_proc
              where proname = 'get_public_schedule')) a
-           where a ~ '(instructor|user_id|email|phone)'), array['instructor_name'],
-  'el horario público solo suma instructor_name (ni user_id, mail ni teléfono)');
+           where a ~ '(instructor|user_id|email|phone)'), array['instructor_avatar_path', 'instructor_name'],
+  'el horario público solo suma el nombre y la ruta de la foto del profe (ni user_id, mail ni teléfono)');
 select is((select array_agg(a order by a) from unnest((select proargnames from pg_proc
              where proname = 'get_my_bookings')) a
-           where a ~ '(instructor|user_id|email|phone)'), array['instructor_name'],
-  'mis turnos solo suma instructor_name');
+           where a ~ '(instructor|user_id|email|phone)'), array['instructor_avatar_path', 'instructor_name'],
+  'mis turnos solo suma el nombre y la ruta de la foto del profe');
 
 select pg_temp.login(:ana);
 select public.book_session('00000000-0000-4000-8000-0000000000f1');

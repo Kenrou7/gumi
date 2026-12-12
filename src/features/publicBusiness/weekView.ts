@@ -11,6 +11,7 @@ export type PublicSession = {
   cancelled: boolean;
   /** Who teaches it (display name only). */
   instructorName: string;
+  instructorAvatarPath: string | null;
   /** My live booking on this class, if any. */
   myBooking: 'pending' | 'confirmed' | null;
 };

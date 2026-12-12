@@ -21,6 +21,7 @@ export async function loadMyBookings(
     status: row.status,
     sessionCancelled: row.session_cancelled,
     instructorName: row.instructor_name,
+    instructorAvatarPath: row.instructor_avatar_path,
     businessName: row.business_name,
     businessAddress: row.business_address,
     cancelDeadline: row.cancel_deadline,

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { getSupabase } from '@/lib/supabase/client';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
@@ -114,6 +115,7 @@ export function StudentsScreen() {
         ? state.data.map((student) => (
             <Card key={student.userId}>
               <View className="flex-row items-center justify-between gap-3 self-stretch">
+                <Avatar fullName={student.fullName} path={student.avatarPath} />
                 <View className="flex-1 gap-1">
                   <Text className="font-bodyBold text-body text-ink">{student.fullName}</Text>
                   <Text className="font-body text-small text-inkSoft">{expiryText(student)}</Text>

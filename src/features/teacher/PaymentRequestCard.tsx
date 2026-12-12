@@ -11,6 +11,7 @@ import { describePlanLines } from '@/features/checkout/checkoutLogic';
 import { formatArs } from '@/features/pricing/pricingLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { useToast } from '@/ui/toast/ToastProvider';
@@ -41,8 +42,11 @@ export function PaymentRequestCard({ request, onResolved }: Props) {
 
   return (
     <Card tone="highlight">
+      <View className="flex-row items-center gap-3">
+        <Avatar fullName={request.fullName} path={request.avatarPath} />
+        <Text className="flex-1 font-bodyBold text-body text-ink">{request.fullName}</Text>
+      </View>
       <View className="gap-1">
-        <Text className="font-bodyBold text-body text-ink">{request.fullName}</Text>
         <Text className="font-body text-body text-ink">
           Esperando pago: {formatArs(request.totalArs)} · {describePlanLines(request.lines)}
         </Text>

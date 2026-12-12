@@ -78,6 +78,7 @@ export async function loadMyPaymentRequests(
 export type TeacherPaymentRequest = {
   requestId: string;
   fullName: string;
+  avatarPath: string | null;
   totalArs: number;
   lines: SavedLine[];
   classes: ClassRef[];
@@ -95,6 +96,7 @@ export async function loadPendingPayments(
   return (data ?? []).map((row) => ({
     requestId: row.request_id,
     fullName: row.full_name,
+    avatarPath: row.avatar_path,
     totalArs: row.total_ars,
     lines: (row.lines as LineJson[]).map(({ kind, quantity, count }) => ({
       kind,

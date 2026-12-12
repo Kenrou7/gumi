@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { getSupabase } from '@/lib/supabase/client';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
@@ -100,12 +101,15 @@ export function RosterPanel({ sessionId, businessId, capacity, onChanged, starte
       ) : (
         roster.map((entry, index) => (
           <View key={entry.bookingId} className="gap-2">
-            <Text className="font-bodyStrong text-body text-ink">
-              {entry.fullName} ·{' '}
-              <Text className="text-inkSoft">
-                {labels[index]} · {creditsLabel(entry.credits)}
+            <View className="flex-row items-center gap-3">
+              <Avatar fullName={entry.fullName} path={entry.avatarPath} size={32} />
+              <Text className="flex-1 font-bodyStrong text-body text-ink">
+                {entry.fullName} ·{' '}
+                <Text className="text-inkSoft">
+                  {labels[index]} · {creditsLabel(entry.credits)}
+                </Text>
               </Text>
-            </Text>
+            </View>
             {entry.status === 'pending' ? (
               <PendingActions
                 bookingId={entry.bookingId}

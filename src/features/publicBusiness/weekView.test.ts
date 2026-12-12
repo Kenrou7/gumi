@@ -19,6 +19,7 @@ function session(overrides: Partial<PublicSession> = {}): PublicSession {
     spotsLeft: 4,
     cancelled: false,
     instructorName: 'Lu',
+    instructorAvatarPath: null,
     myBooking: null,
     ...overrides,
   };

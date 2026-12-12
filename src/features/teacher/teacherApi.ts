@@ -10,6 +10,7 @@ export type PendingRequest = {
   bookingId: string;
   userId: string;
   fullName: string;
+  avatarPath: string | null;
   sessionTitle: string;
   startsAt: string;
 };
@@ -17,6 +18,7 @@ export type PendingRequest = {
 export type StudentOverview = {
   userId: string;
   fullName: string;
+  avatarPath: string | null;
   blocked: boolean;
   credits: number;
   nextExpiry: string | null;
@@ -26,6 +28,7 @@ export type RosterEntry = {
   bookingId: string;
   userId: string;
   fullName: string;
+  avatarPath: string | null;
   status: 'pending' | 'confirmed' | 'attended' | 'no_show';
   /** Credits the student has left (valid packs). */
   credits: number;
@@ -41,6 +44,7 @@ export async function loadPendingRequests(
     bookingId: row.booking_id,
     userId: row.user_id,
     fullName: row.full_name,
+    avatarPath: row.avatar_path,
     sessionTitle: row.session_title,
     startsAt: row.starts_at,
   }));
@@ -73,6 +77,7 @@ export async function loadStudents(
   return (data ?? []).map((row) => ({
     userId: row.user_id,
     fullName: row.full_name,
+    avatarPath: row.avatar_path,
     blocked: row.status === 'blocked',
     credits: row.credits,
     nextExpiry: row.next_expiry,
@@ -111,6 +116,7 @@ export async function loadRoster(
             bookingId: row.booking_id,
             userId: row.user_id,
             fullName: row.full_name,
+            avatarPath: row.avatar_path,
             status: row.status,
             credits: row.credits,
           },

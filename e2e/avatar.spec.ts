@@ -1,0 +1,36 @@
+import { expect, test } from '@playwright/test';
+
+import { onboard } from './support/flows';
+import { signInAsNewUser, uniqueEmail } from './support/users';
+
+// A 2x1 PNG: not square on purpose, so the center crop has something to do.
+const PNG_2X1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEklEQVR4nGP8z8Dwn4GBgYEBAA0DAgD4rYpJAAAAAElFTkSuQmCC',
+  'base64',
+);
+
+test('subir, cambiar y quitar la foto de perfil', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await signInAsNewUser(page, uniqueEmail('foto'), '/');
+  await onboard(page, 'Foto Alumna');
+  await page.getByRole('tab', { name: 'Perfil' }).click();
+
+  await test.step('sin foto se ofrece subir una', async () => {
+    await expect(page.getByRole('button', { name: 'Subir foto' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Quitar foto' })).toHaveCount(0);
+  });
+
+  await test.step('subir una foto la guarda y ofrece cambiarla o quitarla', async () => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Subir foto' }).click();
+    await (await chooser).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG_2X1 });
+    await expect(page.getByText('Guardamos tu foto.').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Cambiar foto' })).toBeVisible();
+  });
+
+  await test.step('quitarla vuelve a las iniciales', async () => {
+    await page.getByRole('button', { name: 'Quitar foto' }).click();
+    await expect(page.getByText('Quitamos tu foto.').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Subir foto' })).toBeVisible();
+  });
+});

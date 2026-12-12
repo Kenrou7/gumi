@@ -8,6 +8,7 @@ export type MyBooking = {
   sessionCancelled: boolean;
   /** Who teaches it (display name only). */
   instructorName: string;
+  instructorAvatarPath: string | null;
   businessName: string;
   businessAddress: string;
   /** Last moment to cancel a confirmed booking; null when the shop doesn't allow cancelling. */

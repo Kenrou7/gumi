@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { StatusChip } from '@/ui/StatusChip';
 
@@ -37,7 +38,16 @@ export function SessionCard({
           >
             {timeRange(session)} · {session.title}
           </Text>
-          <Text className="font-body text-caption text-inkSoft">Con {session.instructorName}</Text>
+          <View className="flex-row items-center gap-2">
+            <Avatar
+              fullName={session.instructorName}
+              path={session.instructorAvatarPath}
+              size={24}
+            />
+            <Text className="font-body text-caption text-inkSoft">
+              Con {session.instructorName}
+            </Text>
+          </View>
           {status === 'open' || status === 'full' ? (
             <Text className="font-body text-caption text-inkSoft">{spotsLabel(session)}</Text>
           ) : null}

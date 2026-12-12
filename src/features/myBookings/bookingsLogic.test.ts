@@ -21,6 +21,7 @@ function booking(overrides: Partial<MyBooking> = {}): MyBooking {
     status: 'confirmed',
     sessionCancelled: false,
     instructorName: 'Lu',
+    instructorAvatarPath: null,
     businessName: 'Estudio Sol',
     businessAddress: 'Av. Siempreviva 742',
     cancelDeadline: '2026-12-13T21:00:00Z',

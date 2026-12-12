@@ -668,6 +668,7 @@ export type Database = {
       };
       profile: {
         Row: {
+          avatar_path: string | null;
           contact_email: string | null;
           created_at: string;
           full_name: string;
@@ -677,6 +678,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          avatar_path?: string | null;
           contact_email?: string | null;
           created_at?: string;
           full_name: string;
@@ -685,6 +687,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          avatar_path?: string | null;
           contact_email?: string | null;
           created_at?: string;
           full_name?: string;
@@ -857,6 +860,7 @@ export type Database = {
           business_name: string;
           cancel_deadline: string;
           ends_at: string;
+          instructor_avatar_path: string;
           instructor_name: string;
           session_cancelled: boolean;
           session_id: string;
@@ -892,6 +896,7 @@ export type Database = {
       get_pending_payment_requests: {
         Args: { p_business_id: string };
         Returns: {
+          avatar_path: string;
           bookings: Json;
           full_name: string;
           lines: Json;
@@ -904,6 +909,7 @@ export type Database = {
       get_pending_requests: {
         Args: { p_business_id: string };
         Returns: {
+          avatar_path: string;
           booking_id: string;
           full_name: string;
           requested_at: string;
@@ -941,6 +947,7 @@ export type Database = {
           cancelled: boolean;
           capacity: number;
           ends_at: string;
+          instructor_avatar_path: string;
           instructor_name: string;
           my_booking_status: Database['public']['Enums']['booking_status'];
           session_id: string;
@@ -964,6 +971,7 @@ export type Database = {
       get_session_roster: {
         Args: { p_session_id: string };
         Returns: {
+          avatar_path: string;
           booking_id: string;
           credits: number;
           full_name: string;
@@ -974,6 +982,7 @@ export type Database = {
       get_sessions_attendees: {
         Args: { p_business_id: string; p_session_ids: string[] };
         Returns: {
+          avatar_path: string;
           full_name: string;
           session_id: string;
           status: Database['public']['Enums']['booking_status'];
@@ -990,6 +999,7 @@ export type Database = {
       get_students_overview: {
         Args: { p_business_id: string };
         Returns: {
+          avatar_path: string;
           credits: number;
           full_name: string;
           next_expiry: string;

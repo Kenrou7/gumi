@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
@@ -22,11 +23,14 @@ type RequestCardProps = { request: PendingRequest; onResolved: (message: string)
 function RequestCard({ request, onResolved }: RequestCardProps) {
   return (
     <Card>
-      <View className="gap-1">
-        <Text className="font-bodyBold text-body text-ink">{request.fullName}</Text>
-        <Text className="font-body text-small text-inkSoft">
-          {request.sessionTitle} · {formatSessionStart(request.startsAt)}
-        </Text>
+      <View className="flex-row items-center gap-3">
+        <Avatar fullName={request.fullName} path={request.avatarPath} />
+        <View className="flex-1 gap-1">
+          <Text className="font-bodyBold text-body text-ink">{request.fullName}</Text>
+          <Text className="font-body text-small text-inkSoft">
+            {request.sessionTitle} · {formatSessionStart(request.startsAt)}
+          </Text>
+        </View>
       </View>
       <PendingActions
         bookingId={request.bookingId}
