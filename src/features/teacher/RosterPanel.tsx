@@ -16,7 +16,7 @@ import {
   type RosterEntry,
   type StudentOverview,
 } from './teacherApi';
-import { creditsLabel, describeTeacherError, rosterStatusLabels } from './teacherLogic';
+import { describeTeacherError, rosterStatusLabels } from './teacherLogic';
 
 type Props = {
   sessionId: string;
@@ -31,7 +31,7 @@ type Props = {
 };
 
 /**
- * Who is coming to one class: status and credits of each, approve pending ones, mark
+ * Who is coming to one class: status of each, approve pending ones, mark
  * present/absent and add people above the capacity.
  */
 export function RosterPanel({ sessionId, businessId, capacity, onChanged, started, open }: Props) {
@@ -104,10 +104,7 @@ export function RosterPanel({ sessionId, businessId, capacity, onChanged, starte
             <View className="flex-row items-center gap-3">
               <Avatar fullName={entry.fullName} path={entry.avatarPath} size={32} />
               <Text className="flex-1 font-bodyStrong text-body text-ink">
-                {entry.fullName} ·{' '}
-                <Text className="text-inkSoft">
-                  {labels[index]} · {creditsLabel(entry.credits)}
-                </Text>
+                {entry.fullName} · <Text className="text-inkSoft">{labels[index]}</Text>
               </Text>
             </View>
             {entry.status === 'pending' ? (
@@ -165,9 +162,7 @@ export function RosterPanel({ sessionId, businessId, capacity, onChanged, starte
           ) : (
             candidates.slice(0, 8).map((student) => (
               <View key={student.userId} className="gap-1">
-                <Text className="font-bodyStrong text-body text-ink">
-                  {student.fullName} · {creditsLabel(student.credits)}
-                </Text>
+                <Text className="font-bodyStrong text-body text-ink">{student.fullName}</Text>
                 <View className="flex-row gap-2">
                   {student.credits > 0 ? (
                     <Button
