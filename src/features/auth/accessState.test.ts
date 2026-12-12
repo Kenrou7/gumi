@@ -40,6 +40,10 @@ describe('homeChangeTarget', () => {
     expect(homeChangeTarget(ready('alumno'), ['(app)', 'ajustes'], '/alumno')).toBe('/perfil');
   });
 
+  it('lets the old role-folder addresses redirect on their own', () => {
+    expect(homeChangeTarget(ready('profe'), ['(app)', 'profe', 'perfil'], '/profe')).toBeNull();
+  });
+
   it('goes home from any other screen', () => {
     expect(homeChangeTarget(ready('alumno'), ['(app)', 'profe', 'alumnos'], '/alumno')).toBe(
       '/alumno',

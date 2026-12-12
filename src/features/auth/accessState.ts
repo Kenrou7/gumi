@@ -69,7 +69,8 @@ export function homeChangeTarget(
   home: Href,
 ): Href | null {
   if (state.status !== 'ready') return home;
-  const current = segments.find((segment) => !/^\(.*\)$/.test(segment));
+  // The last segment, so the old /profe/perfil-style addresses count too (they redirect on their own).
+  const current = segments[segments.length - 1];
   if (current === 'perfil') return null;
   if (current === 'ajustes') return state.area === 'profe' ? null : '/perfil';
   return home;
