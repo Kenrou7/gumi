@@ -47,6 +47,7 @@ export function SessionDetail({
   const showToast = useToast();
   const [step, setStep] = useState<Step>('detail');
   const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const cancelled = session.status === 'cancelled';
   // Fixed when the panel opens; it closes after every change anyway.
   const [now] = useState(() => Date.now());
@@ -83,7 +84,7 @@ export function SessionDetail({
     }, 'No pudimos borrar el horario');
 
   return (
-    <PanelModal onClose={onClose}>
+    <PanelModal onClose={onClose} dirty={dirty}>
       <Text accessibilityRole="header" className="font-heading text-title text-ink">
         {session.title}
       </Text>
@@ -106,6 +107,7 @@ export function SessionDetail({
           suggestedTime={suggested}
           onSaved={onChanged}
           onBack={() => setStep('detail')}
+          onDirtyChange={setDirty}
         />
       ) : null}
 

@@ -16,6 +16,7 @@ import {
   type SessionDraft,
   type SessionDraftErrors,
 } from './sessionEditLogic';
+import { useReportDirty } from './useReportDirty';
 
 type Props = {
   session: CalendarSession;
@@ -23,15 +24,18 @@ type Props = {
   suggestedTime?: string;
   onSaved: (message: string) => Promise<void>;
   onBack: () => void;
+  /** Lets the modal ask before closing over unsaved edits. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 /** "Solo esta clase": date, hour, duration and capacity of one class. Bookings stay in it. */
-export function SessionEditForm({ session, suggestedTime, onSaved, onBack }: Props) {
+export function SessionEditForm({ session, suggestedTime, onSaved, onBack, onDirtyChange }: Props) {
   const showToast = useToast();
   const [draft, setDraft] = useState<SessionDraft>(() => ({
     ...sessionToDraft(session),
     ...(suggestedTime ? { startTime: suggestedTime } : {}),
   }));
+  useReportDirty(draft, onDirtyChange);
   const [errors, setErrors] = useState<SessionDraftErrors>({});
   const [busy, setBusy] = useState(false);
 

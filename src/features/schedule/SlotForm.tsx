@@ -7,6 +7,7 @@ import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { createSlot, updateSlot } from './scheduleApi';
+import { useReportDirty } from './useReportDirty';
 import {
   EMPTY_SLOT,
   WEEKDAYS,
@@ -27,6 +28,8 @@ type Props = {
   defaultCapacity: number;
   onDone: () => Promise<void>;
   onCancel: () => void;
+  /** Lets the modal ask before closing over unsaved edits. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 export function SlotForm({
@@ -37,11 +40,13 @@ export function SlotForm({
   defaultCapacity,
   onDone,
   onCancel,
+  onDirtyChange,
 }: Props) {
   const showToast = useToast();
   const [draft, setDraft] = useState<SlotDraft>(
     slot ? slotToDraft(slot) : { ...EMPTY_SLOT, ...initial },
   );
+  useReportDirty(draft, onDirtyChange);
   const [errors, setErrors] = useState<SlotErrors>({});
   const [busy, setBusy] = useState(false);
 

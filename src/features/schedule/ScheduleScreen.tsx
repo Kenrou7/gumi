@@ -76,6 +76,7 @@ export function ScheduleScreen() {
   const [sessions, setSessions] = useState<CalendarSession[]>([]);
   const [selected, setSelected] = useState<CalendarSession | null>(null);
   const [editor, setEditor] = useState<SlotEditor | null>(null);
+  const [editorDirty, setEditorDirty] = useState(false);
   const [version, setVersion] = useState(0);
 
   const weekKey = visibleRange(date).from.getTime();
@@ -216,7 +217,7 @@ export function ScheduleScreen() {
             />
           ) : null}
           {editor ? (
-            <PanelModal onClose={() => setEditor(null)}>
+            <PanelModal onClose={() => setEditor(null)} dirty={editorDirty}>
               <Text accessibilityRole="header" className="font-heading text-title text-ink">
                 {editor.slot ? 'Editar horario' : 'Nuevo horario'}
               </Text>
@@ -230,6 +231,7 @@ export function ScheduleScreen() {
                   afterChange(editor.slot ? 'Guardamos el horario.' : 'Agregamos el horario.')
                 }
                 onCancel={() => setEditor(null)}
+                onDirtyChange={setEditorDirty}
               />
             </PanelModal>
           ) : null}
