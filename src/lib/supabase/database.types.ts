@@ -852,6 +852,7 @@ export type Database = {
       deactivate_my_account: { Args: Record<PropertyKey, never>; Returns: number };
       ensure_class_sessions: { Args: { p_business_id: string }; Returns: number };
       ensure_student_membership: { Args: { p_business_id: string }; Returns: undefined };
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
       generate_class_sessions: {
         Args: { p_business_id: string; p_weeks?: number };
         Returns: number;

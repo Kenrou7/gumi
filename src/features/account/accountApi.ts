@@ -56,6 +56,13 @@ export async function deactivateAccount(client: TypedSupabaseClient): Promise<nu
   return data ?? 0;
 }
 
+/** Everything the app keeps about the logged-in person (right of access, Ley 25.326). */
+export async function exportMyData(client: TypedSupabaseClient): Promise<unknown> {
+  const { data, error } = await client.rpc('export_my_data');
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 /** Undoes the pause: the account is visible again (cancelled bookings stay cancelled). */
 export async function reactivateAccount(client: TypedSupabaseClient): Promise<void> {
   const { error } = await client.rpc('reactivate_my_account');

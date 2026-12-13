@@ -1,5 +1,6 @@
 import {
   canChangeEmail,
+  dataExportFile,
   deactivationWarning,
   emailChangeErrorMessage,
   formatArgentinePhone,
@@ -133,6 +134,16 @@ describe('deactivationWarning', () => {
   it('always says the account hides and how to come back', () => {
     expect(deactivationWarning(0)).toMatch(/oculta/);
     expect(deactivationWarning(0)).toMatch(/reactivala/);
+  });
+});
+
+describe('dataExportFile', () => {
+  it('names the file by date and pretty-prints the JSON', () => {
+    const data = { profile: { full_name: 'Ana' } };
+    const file = dataExportFile(data, new Date('2027-01-02T15:00:00Z'));
+    expect(file.name).toBe('mis-datos-gumi-2027-01-02.json');
+    expect(JSON.parse(file.content)).toEqual(data);
+    expect(file.content).toContain('\n');
   });
 });
 

@@ -65,7 +65,7 @@ export const PRIVACY: LegalDocument = {
     {
       heading: 'Tus derechos',
       paragraphs: [
-        'Podés pedir acceso a tus datos, que los corrijamos, actualicemos o borremos, escribiéndonos al email de contacto. Respondemos el pedido de acceso dentro de los 10 días corridos y el de corrección o supresión dentro de los 5 días hábiles.',
+        'Podés descargar tus datos (perfil, comercios, reservas, movimientos de créditos y aceptaciones legales) cuando quieras desde Perfil, en "Descargar mis datos". También podés pedir que los corrijamos, actualicemos o borremos, escribiéndonos al email de contacto. Respondemos el pedido de acceso dentro de los 10 días corridos y el de corrección o supresión dentro de los 5 días hábiles.',
         'El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto conforme lo establecido en el artículo 14, inciso 3 de la Ley Nº 25.326.',
         'La Agencia de Acceso a la Información Pública, en su carácter de Órgano de Control de la Ley Nº 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.',
       ],

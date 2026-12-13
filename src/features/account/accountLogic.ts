@@ -110,6 +110,14 @@ export function deactivationWarning(upcomingBookings: number): string {
   return lines.join(' ');
 }
 
+/** Readable JSON of the export, with the date in the name so repeated downloads don't collide. */
+export function dataExportFile(data: unknown, now: Date): { name: string; content: string } {
+  return {
+    name: `mis-datos-gumi-${now.toISOString().slice(0, 10)}.json`,
+    content: JSON.stringify(data, null, 2),
+  };
+}
+
 export function googleLinkErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
   if (/already|exists|linked/i.test(message))
