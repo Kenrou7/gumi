@@ -46,12 +46,8 @@ export function AuthGate() {
       if (cancelled) return;
       // On a cold load the router may not have reported its segments yet (slow devices): the
       // address bar already knows where the person is, so a saved /perfil link isn't bounced home.
-      // Either source saying "Perfil/Ajustes" is enough: the router's segments can lag behind a
-      // legacy address that is still redirecting to /perfil (slow CI bounced it to the home).
-      const stay = booking
-        ? home
-        : homeChangeTarget(access, segmentsRef.current, home) &&
-          homeChangeTarget(access, addressSegments(), home);
+      const known = segmentsRef.current.length > 0 ? segmentsRef.current : addressSegments();
+      const stay = booking ? home : homeChangeTarget(access, known, home);
       if (stay) router.replace(destinationFor(access, stay, booking));
     });
     return () => {
