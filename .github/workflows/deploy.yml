@@ -62,7 +62,7 @@ jobs:
             echo "::warning::Falta SUPABASE_ACCESS_TOKEN: no se publicaron las Edge Functions (eliminar cuenta no va a andar)."
             exit 0
           fi
-          supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF" --use-api
+          supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
 
   web:
     name: Web en Cloudflare Pages
