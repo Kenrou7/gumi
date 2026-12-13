@@ -39,7 +39,7 @@ test('crear una contraseña con código por mail y entrar con ella', async ({ br
     await page.getByRole('button', { name: 'Guardar contraseña' }).click();
     await expect(page.getByText('Listo, guardamos tu contraseña.').first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cambiar contraseña' })).toBeVisible();
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
   });
 
   await test.step('en Ingresar entra con la contraseña; una incorrecta no dice nada del mail', async () => {

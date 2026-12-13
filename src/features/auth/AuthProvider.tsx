@@ -48,6 +48,8 @@ export function useSessionIdentity(): {
   email: string;
   provider: string | undefined;
   hasPassword: boolean;
+  /** Providers linked to the account (`email`, `google`). */
+  linkedProviders: string[];
 } {
   const user = useContext(SessionContext)?.user;
   const provider = user?.app_metadata?.provider;
@@ -55,6 +57,7 @@ export function useSessionIdentity(): {
     email: user?.email ?? '',
     provider: typeof provider === 'string' ? provider : undefined,
     hasPassword: user?.user_metadata?.has_password === true,
+    linkedProviders: (user?.identities ?? []).map((identity) => identity.provider),
   };
 }
 

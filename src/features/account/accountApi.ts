@@ -49,6 +49,30 @@ export async function savePassword(
   if (error) throw new Error(error.message);
 }
 
+/** Ends every session of the account (all devices), this one included. */
+export async function signOutEverywhere(client: TypedSupabaseClient): Promise<void> {
+  const { error } = await client.auth.signOut({ scope: 'global' });
+  if (error) throw new Error(error.message);
+}
+
+/** Goes to Google and comes back to `returnTo` with the identity linked to this account. */
+export async function linkGoogle(client: TypedSupabaseClient, returnTo: string): Promise<void> {
+  const { error } = await client.auth.linkIdentity({
+    provider: 'google',
+    options: { redirectTo: returnTo },
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function unlinkGoogle(client: TypedSupabaseClient): Promise<void> {
+  const { data, error } = await client.auth.getUserIdentities();
+  if (error) throw new Error(error.message);
+  const google = data.identities.find((identity) => identity.provider === 'google');
+  if (!google) return;
+  const { error: unlinkError } = await client.auth.unlinkIdentity(google);
+  if (unlinkError) throw new Error(unlinkError.message);
+}
+
 export async function loadProfileName(
   client: TypedSupabaseClient,
   userId: string,

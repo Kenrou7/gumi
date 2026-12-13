@@ -206,8 +206,8 @@
     "enable_signup": true,
     // Allow/disallow anonymous sign-ins to your project.
     "enable_anonymous_sign_ins": false,
-    // Allow/disallow testing manual linking of accounts
-    "enable_manual_linking": false,
+    // Gumi: Perfil permite vincular y desvincular Google (linkIdentity / unlinkIdentity).
+    "enable_manual_linking": true,
     // Gumi: la contraseña es opcional (el código por mail es el camino por defecto). Estas reglas
     // las aplica el servidor; la app no las repite.
     "minimum_password_length": 10,

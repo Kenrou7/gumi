@@ -2,6 +2,8 @@ import {
   canChangeEmail,
   emailChangeErrorMessage,
   formatArgentinePhone,
+  googleLinkErrorMessage,
+  googleLinkState,
   passwordChangeErrorMessage,
   signInMethodLabel,
   validateContact,
@@ -105,5 +107,26 @@ describe('validateContact', () => {
     expect(validateContact({ phone: '', useStaffPhone: true, staffPhone: '11 5555-1234' })).toEqual(
       {},
     );
+  });
+});
+
+describe('googleLinkState', () => {
+  it('is notLinked without a google identity', () => {
+    expect(googleLinkState(['email'])).toBe('notLinked');
+    expect(googleLinkState([])).toBe('notLinked');
+  });
+
+  it('allows unlinking only while another way in exists', () => {
+    expect(googleLinkState(['email', 'google'])).toBe('linked');
+    expect(googleLinkState(['google'])).toBe('onlyWayIn');
+  });
+});
+
+describe('googleLinkErrorMessage', () => {
+  it('explains the only-way-in case and falls back to a generic text', () => {
+    expect(googleLinkErrorMessage(new Error('User must have at least 2 identities'))).toMatch(
+      /única forma/,
+    );
+    expect(googleLinkErrorMessage(new Error('boom'))).toMatch(/Probá de nuevo/);
   });
 });

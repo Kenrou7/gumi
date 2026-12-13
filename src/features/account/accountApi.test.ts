@@ -2,6 +2,9 @@ import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import {
   confirmEmailChange,
+  linkGoogle,
+  signOutEverywhere,
+  unlinkGoogle,
   loadProfileContact,
   loadProfileName,
   requestEmailChange,
@@ -135,5 +138,59 @@ describe('profile contact api', () => {
     await expect(updateProfileContact(client, 'u1', { phone: '', staffPhone: '' })).rejects.toThrow(
       'check violation',
     );
+  });
+});
+
+describe('sessions and google identity api', () => {
+  function authClient(over: Record<string, unknown> = {}) {
+    const auth = {
+      signOut: jest.fn().mockResolvedValue({ error: null }),
+      linkIdentity: jest.fn().mockResolvedValue({ error: null }),
+      unlinkIdentity: jest.fn().mockResolvedValue({ error: null }),
+      getUserIdentities: jest.fn().mockResolvedValue({
+        data: { identities: [{ provider: 'email' }, { provider: 'google', id: 'g1' }] },
+        error: null,
+      }),
+      ...over,
+    };
+    return { auth, client: { auth } as unknown as TypedSupabaseClient };
+  }
+
+  it('signs out of every device with the global scope', async () => {
+    const { auth, client } = authClient();
+    await signOutEverywhere(client);
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'global' });
+  });
+
+  it('throws when the global sign out fails', async () => {
+    const { client } = authClient({
+      signOut: jest.fn().mockResolvedValue({ error: { message: 'x' } }),
+    });
+    await expect(signOutEverywhere(client)).rejects.toThrow('x');
+  });
+
+  it('links google coming back to the given page', async () => {
+    const { auth, client } = authClient();
+    await linkGoogle(client, 'https://app/perfil');
+    expect(auth.linkIdentity).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: 'https://app/perfil' },
+    });
+  });
+
+  it('unlinks only the google identity', async () => {
+    const { auth, client } = authClient();
+    await unlinkGoogle(client);
+    expect(auth.unlinkIdentity).toHaveBeenCalledWith({ provider: 'google', id: 'g1' });
+  });
+
+  it('does nothing when google is not linked', async () => {
+    const { auth, client } = authClient({
+      getUserIdentities: jest
+        .fn()
+        .mockResolvedValue({ data: { identities: [{ provider: 'email' }] }, error: null }),
+    });
+    await unlinkGoogle(client);
+    expect(auth.unlinkIdentity).not.toHaveBeenCalled();
   });
 });

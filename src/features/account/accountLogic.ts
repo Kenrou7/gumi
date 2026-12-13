@@ -84,3 +84,21 @@ export function validateContact({ phone, useStaffPhone, staffPhone }: ContactInp
   if (useStaffPhone && !formatArgentinePhone(staffPhone)) errors.staffPhone = PHONE_ERROR;
   return errors;
 }
+
+/** What the Google row in "Seguridad" offers, given the providers linked to the account. */
+export type GoogleLinkState = 'notLinked' | 'linked' | 'onlyWayIn';
+
+/** Google can only be unlinked while another way in (the mailed code) is linked: never lock the person out. */
+export function googleLinkState(linkedProviders: string[]): GoogleLinkState {
+  if (!linkedProviders.includes('google')) return 'notLinked';
+  return linkedProviders.some((provider) => provider !== 'google') ? 'linked' : 'onlyWayIn';
+}
+
+export function googleLinkErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  if (/already|exists|linked/i.test(message))
+    return 'Esa cuenta de Google no se pudo vincular. Probá con otra.';
+  if (/at least 2|minimum|only/i.test(message))
+    return 'No podés desvincular Google: es tu única forma de entrar.';
+  return 'No pudimos completar el cambio. Probá de nuevo.';
+}
