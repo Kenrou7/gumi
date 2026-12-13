@@ -508,6 +508,19 @@
     "backend": "postgres",
   },
 
+  // Producción: el Deploy corre `supabase config push --remote=production`. Todo lo que declara el
+  // archivo se sube, así que lo que difiere de local (URLs, Google) se pisa acá con variables del
+  // entorno del workflow; nunca sube localhost. Ver docs/AUTH.md.
+  "remotes": {
+    "production": {
+      "project_id": "opgxdekskpyxpzfolshj",
+      "auth": {
+        "site_url": "env(PROD_SITE_URL)",
+        "additional_redirect_urls": ["env(PROD_SITE_URL)", "env(PROD_SITE_URL_WILDCARD)"],
+      },
+    },
+  },
+
   // Experimental features may be deprecated any time
   "experimental": {
     // Configures S3 bucket URL, eg. <bucket_name>.s3-<region>.amazonaws.com

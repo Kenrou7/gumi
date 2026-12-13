@@ -13,13 +13,9 @@
 
 ## Cambio de mail: retest cuando se implemente Resend (SMTP propio)
 
-Hoy en prod los mails de Auth salen por el SMTP por defecto de Supabase y con la configuración del dashboard sin replicar, así que el cambio de mail manda **un link a cada mail (viejo y nuevo)** en vez de un código solo al nuevo. Local (`supabase/config.jsonc`) ya está como se espera: `double_confirm_changes: false`, plantilla `email_change.html` con `{{ .Token }}` y notificación `email_changed`.
+Los mails de Auth salen por el SMTP por defecto de Supabase. La confirmación solo al mail nuevo (`double_confirm_changes: false`), la plantilla `email_change.html` con `{{ .Token }}` y la notificación `email_changed` ya se sincronizan solas con el Deploy (ver abajo).
 
-Al conectar Resend, en el dashboard de Supabase (Auth) y antes de retestear:
-1. SMTP: Resend como SMTP custom.
-2. Desactivar "Secure email change" (confirmación solo al mail nuevo).
-3. Plantilla "Change Email" = `supabase/templates/email_change.html` (usa `{{ .Token }}`).
-4. Activar la notificación "Email address changed" con `email_changed_notification.html`.
+Al conectar Resend, en el dashboard de Supabase (Auth) y antes de retestear: SMTP con Resend como SMTP custom (cuando se sume a `config.jsonc`, se sincroniza solo).
 
 Retest (cuenta con ingreso por código):
 - [ ] Perfil → Cambiar mail → el **mail nuevo** recibe un código de 6 dígitos (sin link); el viejo **no** recibe link de confirmación.
@@ -29,3 +25,14 @@ Retest (cuenta con ingreso por código):
 - [ ] Mail igual al actual, código incorrecto y "Cancelar".
 - [ ] Cuenta con Google: se ve el mail sin editar con "Lo maneja tu cuenta de Google".
 - [ ] Los mails llegan a bandeja (no a spam) y con remitente propio.
+
+## Configuración de Auth en producción
+
+El workflow Deploy (job "Configuración de Auth de Supabase", después de las migraciones y antes de publicar la web) corre `supabase config diff` (se ve en el log) y `supabase config push --remote=production`.
+
+- **Se sincroniza solo:** todo lo que `supabase/config.jsonc` declara en `auth`: plantillas de mail con código, avisos de cambio de mail y contraseña, confirmación del cambio de mail (solo al mail nuevo + aviso al viejo), largo y vencimiento del código, Google.
+- **Distinto en prod:** el bloque `remotes.production` pisa `site_url` y `additional_redirect_urls` con `EXPO_PUBLIC_APP_URL` (variable del repo); nunca se sube localhost. El Deploy falla si falta esa variable o no es https.
+- **Google:** si `EXPO_PUBLIC_GOOGLE_AUTH_ENABLED=true`, hacen falta los secretos `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` y `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` en GitHub; sin ellos el Deploy falla (subir el archivo sin credenciales las borraría en prod).
+- **No se sincroniza:** lo que `config.jsonc` no declara (ej. SMTP propio: hoy se usa el de Supabase; cuando esté Resend se suma `auth.email.smtp` con variables) queda como esté en el dashboard.
+- **Secreto necesario:** `SUPABASE_ACCESS_TOKEN`.
+- **Cambiar algo de Auth:** editar `config.jsonc`, no el dashboard: el próximo Deploy lo pisa.
