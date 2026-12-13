@@ -33,9 +33,9 @@ end $$;
 -- Funciones security definer de public.
 create function pg_temp.reviewed_functions() returns text[] language sql as $$
   select array[
-    'add_over_capacity', 'adjust_credits', 'approve_pending_booking', 'assert_staff', 'book_session',
+    'add_over_capacity', 'adjust_credits', 'anonymize_user', 'approve_pending_booking', 'assert_staff', 'book_session',
     'cancel_booking', 'cancel_class_session', 'class_template_resync', 'confirm_payment_request',
-    'booking_guard_deactivated', 'create_business', 'create_payment_request', 'deactivate_my_account',
+    'booking_guard_deactivated', 'cancel_future_bookings', 'create_business', 'create_payment_request', 'deactivate_my_account',
     'ensure_class_sessions', 'ensure_student_membership', 'export_my_data',
     'generate_class_sessions', 'get_my_bookings', 'get_my_businesses', 'get_my_credit_history', 'get_my_credits', 'get_my_payment_requests',
     'get_payment_info', 'get_public_business', 'get_public_prices', 'get_public_schedule',

@@ -59,13 +59,13 @@ export const PRIVACY: LegalDocument = {
     {
       heading: 'Cuánto tiempo los guardamos',
       paragraphs: [
-        'Mientras tu cuenta esté activa. Si la das de baja, borramos o anonimizamos tus datos dentro de los 30 días, salvo los que debamos conservar por obligaciones legales o fiscales, que se guardan solo por el plazo que la ley exige.',
+        'Mientras tu cuenta esté activa. Si la desactivás, queda oculta y podés reactivarla cuando quieras. Si la eliminás desde Perfil, en el momento borramos tu nombre, mail, teléfono y foto; las reservas y movimientos de créditos que tus profes necesitan para su historial se conservan sin identificarte, como "Alumno eliminado", y los créditos sin usar se pierden. Se guardan solo por el plazo que exijan obligaciones legales o fiscales.',
       ],
     },
     {
       heading: 'Tus derechos',
       paragraphs: [
-        'Podés descargar tus datos (perfil, comercios, reservas, movimientos de créditos y aceptaciones legales) cuando quieras desde Perfil, en "Descargar mis datos". También podés pedir que los corrijamos, actualicemos o borremos, escribiéndonos al email de contacto. Respondemos el pedido de acceso dentro de los 10 días corridos y el de corrección o supresión dentro de los 5 días hábiles.',
+        'Podés descargar tus datos (perfil, comercios, reservas, movimientos de créditos y aceptaciones legales) cuando quieras desde Perfil, en "Descargar mis datos". Podés eliminar tu cuenta cuando quieras desde Perfil, en "Eliminar mi cuenta". También podés pedir que corrijamos o actualicemos tus datos, o que los borremos, escribiéndonos al email de contacto. Respondemos el pedido de acceso dentro de los 10 días corridos y el de corrección o supresión dentro de los 5 días hábiles.',
         'El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto conforme lo establecido en el artículo 14, inciso 3 de la Ley Nº 25.326.',
         'La Agencia de Acceso a la Información Pública, en su carácter de Órgano de Control de la Ley Nº 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.',
       ],

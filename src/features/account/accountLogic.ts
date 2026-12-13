@@ -118,6 +118,39 @@ export function dataExportFile(data: unknown, now: Date): { name: string; conten
   };
 }
 
+/** The word the person types to confirm deleting the account (the Edge Function demands it too). */
+export const DELETE_CONFIRMATION = 'ELIMINAR';
+
+/** Stray spaces and case don't matter: the point is to make the person stop and read. */
+export function isDeleteConfirmed(typed: string): boolean {
+  return typed.trim().toUpperCase() === DELETE_CONFIRMATION;
+}
+
+/** What deleting the account does and doesn't do, spelled out before confirming. Never empty. */
+export function deletionWarning(upcomingBookings: number): string {
+  const lines = [
+    'Se borran tu nombre, mail, teléfono y foto. No se puede deshacer.',
+    'Tus profes siguen viendo las clases y los créditos del pasado como "Alumno eliminado".',
+    'Los créditos que no usaste se pierden.',
+  ];
+  if (upcomingBookings > 0) {
+    lines.push(
+      upcomingBookings === 1
+        ? 'Se cancela tu reserva futura, sin penalidad.'
+        : `Se cancelan tus ${upcomingBookings} reservas futuras, sin penalidad.`,
+    );
+  }
+  return lines.join(' ');
+}
+
+/** Friendly text for a failed deletion. */
+export function deleteAccountErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  if (message === 'teacher_has_business')
+    return 'Para eliminar tu cuenta primero tenés que cerrar o pausar tu comercio.';
+  return 'No pudimos eliminar tu cuenta. Probá de nuevo.';
+}
+
 export function googleLinkErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
   if (/already|exists|linked/i.test(message))

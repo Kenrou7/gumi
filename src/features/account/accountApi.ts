@@ -1,3 +1,5 @@
+import { FunctionsHttpError } from '@supabase/supabase-js';
+
 import { normalizeEmail } from '@/features/auth/validation';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
@@ -54,6 +56,25 @@ export async function deactivateAccount(client: TypedSupabaseClient): Promise<nu
   const { data, error } = await client.rpc('deactivate_my_account');
   if (error) throw new Error(error.message);
   return data ?? 0;
+}
+
+/**
+ * Deletes the account for good (anonymizing what the businesses keep). The Edge Function does it
+ * with the service role and checks the typed word too. Throws the function's error code.
+ */
+export async function deleteAccount(
+  client: TypedSupabaseClient,
+  confirmation: string,
+): Promise<void> {
+  const { error } = await client.functions.invoke('delete-account', { body: { confirmation } });
+  if (!error) return;
+  if (error instanceof FunctionsHttpError) {
+    const detail = (await (error.context as Response).json().catch(() => null)) as {
+      error?: unknown;
+    } | null;
+    if (typeof detail?.error === 'string') throw new Error(detail.error);
+  }
+  throw new Error(error.message);
 }
 
 /** Everything the app keeps about the logged-in person (right of access, Ley 25.326). */

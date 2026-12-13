@@ -22,6 +22,7 @@ import { loadProfileName, updateProfileName } from './accountApi';
 import { AvatarSection } from './AvatarSection';
 import { ContactSection } from './ContactSection';
 import { DeactivateAccount } from './DeactivateAccount';
+import { DeleteAccount } from './DeleteAccount';
 import { DownloadMyData } from './DownloadMyData';
 import { EmailSection } from './EmailSection';
 import { GoogleSection } from './GoogleSection';
@@ -120,6 +121,7 @@ function NameForm() {
 export function AccountScreen() {
   const router = useRouter();
   const { access } = useAuth();
+  const isTeacher = access.status === 'ready' && access.role === 'profe';
 
   return (
     <Screen>
@@ -154,7 +156,8 @@ export function AccountScreen() {
         <SignOutButton />
         <SignOutEverywhere />
         <DownloadMyData />
-        <DeactivateAccount isTeacher={access.status === 'ready' && access.role === 'profe'} />
+        <DeactivateAccount isTeacher={isTeacher} />
+        <DeleteAccount isTeacher={isTeacher} />
       </Section>
     </Screen>
   );

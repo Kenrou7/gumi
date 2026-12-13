@@ -12,6 +12,8 @@ module.exports = defineConfig([
       'dist-e2e/*',
       '.expo/*',
       'wip/*',
+      // Deno (Edge Functions): tiene sus propios imports y tipos.
+      'supabase/functions/*',
       'coverage/*',
       'playwright-report/*',
       'test-results/*',

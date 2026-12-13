@@ -668,6 +668,7 @@ export type Database = {
       };
       profile: {
         Row: {
+          anonymized_at: string | null;
           avatar_path: string | null;
           created_at: string;
           deactivated_at: string | null;
@@ -679,6 +680,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          anonymized_at?: string | null;
           avatar_path?: string | null;
           created_at?: string;
           deactivated_at?: string | null;
@@ -689,6 +691,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          anonymized_at?: string | null;
           avatar_path?: string | null;
           created_at?: string;
           deactivated_at?: string | null;
@@ -815,6 +818,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      anonymize_user: { Args: { p_user_id: string }; Returns: number };
       approve_pending_booking: {
         Args: { p_booking_id: string; p_days?: number; p_quantity: number };
         Returns: undefined;
@@ -829,6 +833,7 @@ export type Database = {
       };
       cancel_booking: { Args: { p_booking_id: string }; Returns: undefined };
       cancel_class_session: { Args: { p_session_id: string }; Returns: number };
+      cancel_future_bookings: { Args: { p_note: string; p_user_id: string }; Returns: number };
       confirm_payment_request: { Args: { p_request_id: string }; Returns: undefined };
       create_business: {
         Args: {

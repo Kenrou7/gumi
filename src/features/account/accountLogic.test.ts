@@ -2,10 +2,13 @@ import {
   canChangeEmail,
   dataExportFile,
   deactivationWarning,
+  deleteAccountErrorMessage,
+  deletionWarning,
   emailChangeErrorMessage,
   formatArgentinePhone,
   googleLinkErrorMessage,
   googleLinkState,
+  isDeleteConfirmed,
   passwordChangeErrorMessage,
   signInMethodLabel,
   validateContact,
@@ -134,6 +137,39 @@ describe('deactivationWarning', () => {
   it('always says the account hides and how to come back', () => {
     expect(deactivationWarning(0)).toMatch(/oculta/);
     expect(deactivationWarning(0)).toMatch(/reactivala/);
+  });
+});
+
+describe('isDeleteConfirmed', () => {
+  it('accepts ELIMINAR ignoring case and stray spaces, nothing else', () => {
+    expect(isDeleteConfirmed('ELIMINAR')).toBe(true);
+    expect(isDeleteConfirmed('  eliminar ')).toBe(true);
+    expect(isDeleteConfirmed('')).toBe(false);
+    expect(isDeleteConfirmed('ELIMINA')).toBe(false);
+    expect(isDeleteConfirmed('ELIMINAR TODO')).toBe(false);
+  });
+});
+
+describe('deletionWarning', () => {
+  it('always says what is erased, what stays and that unused credits are lost', () => {
+    const text = deletionWarning(0);
+    expect(text).toMatch(/nombre, mail, teléfono y foto/);
+    expect(text).toMatch(/Alumno eliminado/);
+    expect(text).toMatch(/créditos que no usaste se pierden/);
+    expect(text).not.toMatch(/Se cancela/);
+  });
+
+  it('mentions the future bookings when there are some', () => {
+    expect(deletionWarning(1)).toMatch(/Se cancela tu reserva futura/);
+    expect(deletionWarning(3)).toMatch(/Se cancelan tus 3 reservas futuras/);
+  });
+});
+
+describe('deleteAccountErrorMessage', () => {
+  it('explains the teacher block and falls back to a generic text', () => {
+    expect(deleteAccountErrorMessage(new Error('teacher_has_business'))).toMatch(/cerrar o pausar/);
+    expect(deleteAccountErrorMessage(new Error('boom'))).toMatch(/No pudimos eliminar/);
+    expect(deleteAccountErrorMessage('x')).toMatch(/No pudimos eliminar/);
   });
 });
 
