@@ -176,18 +176,18 @@ export function occupancyLabel(session: CalendarSession): string {
   return `${session.booked}/${session.capacity}`;
 }
 
-export type OccupancyLevel = 'available' | 'fillingUp' | 'full';
-
 /**
- * How booked a class is, for its colour: up to half the spots taken stays "available", more
- * than half is "fillingUp" and no spots left is "full". Exactly half counts as available
- * because half the class is still free.
+ * Share of the spots taken, from 0 to 1, for the block's fill bar. A class with no capacity
+ * reads as full; overbooked is capped at full; the rest is exact (3 of 9 is a third).
  */
-export function occupancyLevel(
-  session: Pick<CalendarSession, 'booked' | 'capacity'>,
-): OccupancyLevel {
-  if (session.capacity <= 0 || session.booked >= session.capacity) return 'full';
-  return session.booked / session.capacity > 0.5 ? 'fillingUp' : 'available';
+export function occupiedFraction(session: Pick<CalendarSession, 'booked' | 'capacity'>): number {
+  if (session.capacity <= 0) return 1;
+  return Math.min(1, Math.max(0, session.booked / session.capacity));
+}
+
+/** The fill as a whole percentage (width of the occupied part of the bar). */
+export function occupiedPercent(session: Pick<CalendarSession, 'booked' | 'capacity'>): number {
+  return Math.round(occupiedFraction(session) * 100);
 }
 
 /** "18:30" from a wall-clock date. */

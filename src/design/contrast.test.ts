@@ -32,9 +32,7 @@ describe('palette accessibility (AA)', () => {
     ['error message', 'danger', 'surface'],
     ['error toast', 'danger', 'dangerSoft'],
     ['success toast', 'mint', 'mintSoft'],
-    ['class with room (calendar)', 'ink', 'mintSoft'],
-    ['class filling up (calendar)', 'ink', 'orangeSoft'],
-    ['class full (calendar)', 'ink', 'dangerSoft'],
+    ['class block text (calendar)', 'ink', 'surface'],
     ['orange text on its soft background', 'orange', 'orangeSoft'],
   ];
 
@@ -68,6 +66,10 @@ describe('palette accessibility (AA)', () => {
 
   it.each(matrix)('%s text on %s meets 4.5:1', (fg, bg) => {
     expect(contrastRatio(colors[fg], colors[bg])).toBeGreaterThanOrEqual(AA.text);
+  });
+
+  it('occupied and free parts of a class bar differ by 3:1 in luminosity, not just hue', () => {
+    expect(contrastRatio(colors.danger, colors.mintSoft)).toBeGreaterThanOrEqual(AA.ui);
   });
 
   it.each(['canvas', 'surface'] as const)('outline (borders, icons) on %s meets 3:1', (bg) => {

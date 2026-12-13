@@ -12,12 +12,11 @@ import {
   formatClock,
   hourBounds,
   occupancyLabel,
-  occupancyLevel,
+  occupiedPercent,
   toCalendarEvent,
   type CalendarEvent,
   type CalendarMode,
   type CalendarSession,
-  type OccupancyLevel,
 } from './calendarLogic';
 
 const HOUR_ROW_HEIGHT = 64;
@@ -90,12 +89,8 @@ export function AgendaCalendar({ sessions, date, mode, onPressSession, onPressEm
   );
 }
 
-/** Block colours by how booked the class is (text stays `ink`, checked for AA on each). */
-const LEVEL_BLOCK: Record<OccupancyLevel, string> = {
-  available: 'border-mint bg-mintSoft',
-  fillingUp: 'border-orange bg-orangeSoft',
-  full: 'border-danger bg-dangerSoft',
-};
+/** Text stays `ink` on `surface`; the occupancy is shown by the fill bar, not the block colour. */
+const ACTIVE_BLOCK = 'border-outline bg-surface';
 const CANCELLED_BLOCK = 'border-outline bg-sunken';
 
 type EventBlockProps = {
@@ -120,7 +115,7 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
     >
       <View
         className={`flex-1 overflow-hidden rounded-input border-2 px-1 py-1 ${
-          cancelled ? CANCELLED_BLOCK : LEVEL_BLOCK[occupancyLevel(session)]
+          cancelled ? CANCELLED_BLOCK : ACTIVE_BLOCK
         }`}
         style={cancelled ? { opacity: 0.8 } : undefined}
       >
@@ -149,7 +144,29 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
           {full ? ' · Completa' : ''}
           {session.rescheduled && !cancelled ? '\n↻ Cambió de horario' : ''}
         </Text>
+        {cancelled ? null : <FillBar percent={occupiedPercent(session)} />}
       </View>
     </Pressable>
+  );
+}
+
+/** Stripes on the occupied part so it differs from the free part by texture, not only hue. */
+const OCCUPIED_STRIPES = {
+  backgroundImage: `repeating-linear-gradient(45deg, ${colors.danger} 0 4px, ${colors.ink} 4px 6px)`,
+} as object;
+
+/**
+ * Proportional fill: occupied (dark red, striped on web) from the left, free (light green) for
+ * the rest. Decorative: the text and the screen-reader label already say "N/M".
+ */
+function FillBar({ percent }: { percent: number }) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      className="mt-1 h-2 flex-row overflow-hidden rounded-input border border-ink bg-mintSoft"
+    >
+      <View style={[{ width: `${percent}%` }, OCCUPIED_STRIPES]} className="h-full bg-danger" />
+    </View>
   );
 }

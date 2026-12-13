@@ -6,7 +6,8 @@ import {
   modeForWidth,
   nextSessionToday,
   occupancyLabel,
-  occupancyLevel,
+  occupiedFraction,
+  occupiedPercent,
   rangeLabel,
   shiftDate,
   startOfWeek,
@@ -98,17 +99,28 @@ describe('events', () => {
   });
 
   it.each([
-    [0, 8, 'available'],
-    [3, 8, 'available'],
-    [4, 8, 'available'],
-    [5, 8, 'fillingUp'],
-    [7, 8, 'fillingUp'],
-    [8, 8, 'full'],
-    [9, 8, 'full'],
-    [0, 0, 'full'],
-    [1, 1, 'full'],
-  ] as const)('%i of %i booked is %s', (booked, capacity, level) => {
-    expect(occupancyLevel({ booked, capacity })).toBe(level);
+    [0, 8, 0],
+    [1, 8, 0.125],
+    [3, 9, 1 / 3],
+    [8, 8, 1],
+    [9, 8, 1],
+    [-1, 8, 0],
+    [0, 0, 1],
+    [2, 0, 1],
+  ] as const)('%i of %i booked fills %d of the bar', (booked, capacity, fraction) => {
+    expect(occupiedFraction({ booked, capacity })).toBeCloseTo(fraction, 10);
+  });
+
+  it.each([
+    [1, 8, 13],
+    [3, 9, 33],
+    [6, 9, 67],
+    [0, 8, 0],
+    [8, 8, 100],
+    [12, 8, 100],
+    [0, 0, 100],
+  ] as const)('%i of %i booked is %i%% of the bar', (booked, capacity, percent) => {
+    expect(occupiedPercent({ booked, capacity })).toBe(percent);
   });
 
   it('describes a class for screen readers', () => {
