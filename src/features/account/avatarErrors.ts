@@ -24,7 +24,11 @@ const MESSAGES: Record<AvatarFailure, string> = {
 };
 
 export function avatarErrorMessage(cause: unknown): string {
-  return MESSAGES[cause instanceof AvatarError ? cause.failure : classifyStorageMessage(cause)];
+  const message =
+    MESSAGES[cause instanceof AvatarError ? cause.failure : classifyStorageMessage(cause)];
+  // Show the technical reason too, so a report says why it failed and not only that it did.
+  const detail = cause instanceof Error ? cause.message.trim().slice(0, 120) : '';
+  return detail ? `${message} (Detalle: ${detail})` : message;
 }
 
 /** Maps what Supabase Storage (or fetch) says to a reason a person can act on. */

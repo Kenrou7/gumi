@@ -18,6 +18,11 @@ describe('avatarErrorMessage', () => {
     expect(avatarErrorMessage(new AvatarError('unreadable', 'x'))).toContain('No pudimos leer');
   });
 
+  it('adds the technical detail so a report says why it failed', () => {
+    const message = avatarErrorMessage(new AvatarError('unreadable', 'Failed to load the image'));
+    expect(message).toContain('(Detalle: Failed to load the image)');
+  });
+
   it('classifies plain errors from storage', () => {
     expect(avatarErrorMessage(new Error('exceeded the maximum allowed size'))).toContain('pesada');
   });

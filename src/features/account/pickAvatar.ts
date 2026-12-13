@@ -23,8 +23,11 @@ export async function pickSquareAvatar(): Promise<ArrayBuffer | null> {
 }
 
 async function shrinkToSquareJpeg(asset: ImagePicker.ImagePickerAsset): Promise<ArrayBuffer> {
-  const { uri, width, height } = asset;
-  const rendered = await ImageManipulator.manipulate(uri)
+  // The picker's width/height can disagree with the decoded image (EXIF rotation, odd
+  // encoders), and a crop outside the real bounds fails: measure the decoded image instead.
+  const decoded = await ImageManipulator.manipulate(asset.uri).renderAsync();
+  const { width, height } = decoded;
+  const rendered = await ImageManipulator.manipulate(decoded)
     .crop(centerSquare(width, height))
     .resize({ width: AVATAR_SIZE_PX })
     .renderAsync();
