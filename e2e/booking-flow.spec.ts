@@ -93,6 +93,23 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
     await expect(teacherPage.getByText('2 créditos')).toBeVisible();
   });
 
+  await test.step('profe suma 1 crédito sin motivo y lo quita con motivo y confirmación', async () => {
+    await teacherPage.getByRole('button', { name: 'Sumar créditos' }).click();
+    await teacherPage.getByRole('button', { name: 'Sumar créditos' }).click();
+    await expect(teacherPage.getByText('3 créditos')).toBeVisible();
+
+    await teacherPage.getByRole('button', { name: 'Quitar créditos' }).click();
+    await teacherPage.getByRole('button', { name: 'Quitar créditos' }).click();
+    await expect(teacherPage.getByText('Contanos el motivo.')).toBeVisible();
+    await teacherPage.getByRole('textbox', { name: 'Motivo' }).fill('Error de carga');
+    await teacherPage.getByRole('button', { name: 'Quitar créditos' }).click();
+    await expect(
+      teacherPage.getByText(/¿Quitarle 1 crédito a Alumno E2E\? Le quedan 2\./),
+    ).toBeVisible();
+    await teacherPage.getByRole('button', { name: 'Sí, quitar' }).click();
+    await expect(teacherPage.getByText('2 créditos')).toBeVisible();
+  });
+
   await test.step('alumno reserva con créditos y se le descuenta 1', async () => {
     await studentPage.goto(`/${SLUG}`);
     await expect(studentPage.getByText('Tus créditos: 2')).toBeVisible();

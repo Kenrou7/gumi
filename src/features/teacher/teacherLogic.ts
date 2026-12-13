@@ -27,23 +27,50 @@ export function validatePack(draft: PackDraft): {
   return { value: { quantity, days }, errors };
 }
 
-export type AdjustmentDraft = { delta: string; note: string };
 export type AdjustmentInput = { delta: number; note: string };
 
-/** Positive adds credits, negative removes them. The reason is mandatory. */
-export function validateAdjustment(draft: AdjustmentDraft): {
-  value?: AdjustmentInput;
-  errors: Partial<Record<keyof AdjustmentDraft, string>>;
+export const MAX_ADJUST_CREDITS = MAX_CREDITS;
+
+/** The − [n] + stepper: stays within 1 and `max`. */
+export function stepQuantity(current: number, step: 1 | -1, max: number): number {
+  return Math.min(Math.max(current + step, 1), Math.max(max, 1));
+}
+
+export type AddCreditsDraft = { quantity: number; days: string; note: string };
+
+/** Adding: a whole quantity and the days until expiry; the reason is optional. */
+export function validateAddCredits(draft: AddCreditsDraft): {
+  value?: { adjustment: AdjustmentInput; days: number };
+  errors: { days?: string };
 } {
-  const delta = parseInteger(draft.delta, -MAX_CREDITS, MAX_CREDITS);
+  const days = parseInteger(draft.days, 1, MAX_DAYS);
+  if (days === null) return { errors: { days: `Poné un número de días de 1 a ${MAX_DAYS}.` } };
+  return {
+    value: { adjustment: { delta: draft.quantity, note: draft.note.trim() }, days },
+    errors: {},
+  };
+}
+
+export type RemoveCreditsDraft = { quantity: number; note: string };
+
+/** Removing: can't take more than the balance and the reason is mandatory. */
+export function validateRemoveCredits(
+  draft: RemoveCreditsDraft,
+  balance: number,
+): { value?: AdjustmentInput; errors: { quantity?: string; note?: string } } {
+  const errors: { quantity?: string; note?: string } = {};
+  if (draft.quantity > balance) errors.quantity = `Solo tiene ${creditsLabel(balance)}.`;
   const note = draft.note.trim();
-  const errors: Partial<Record<keyof AdjustmentDraft, string>> = {};
-  if (delta === null || delta === 0) {
-    errors.delta = 'Poné un número distinto de 0, por ejemplo 2 o -1.';
-  }
   if (note === '') errors.note = 'Contanos el motivo.';
-  if (delta === null || delta === 0 || note === '') return { errors };
-  return { value: { delta, note }, errors };
+  if (errors.quantity || errors.note) return { errors };
+  return { value: { delta: -draft.quantity, note }, errors };
+}
+
+/** "¿Quitarle 2 créditos a Ana? Le queda 1." */
+export function removalConfirmation(name: string, quantity: number, balance: number): string {
+  const left = balance - quantity;
+  const remaining = left === 1 ? 'Le queda 1.' : `Le quedan ${left}.`;
+  return `¿Quitarle ${creditsLabel(quantity)} a ${name}? ${remaining}`;
 }
 
 const TEACHER_ERRORS: Record<string, string> = {

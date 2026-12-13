@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
+import { QuantityStepper } from './QuantityStepper';
 import { ScreenHeader } from './ScreenHeader';
 import { StatusChip } from './StatusChip';
 import { TextField } from './TextField';
@@ -100,5 +101,24 @@ describe('EmptyState', () => {
     await render(<EmptyState title="Todo al día" body="No hay nada pendiente." />);
 
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('QuantityStepper', () => {
+  it('steps up and disables minus at the minimum', async () => {
+    const onChange = jest.fn();
+    await render(
+      <QuantityStepper label="Cantidad de créditos" value={1} max={2} onChange={onChange} />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Menos. Cantidad de créditos' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Más. Cantidad de créditos' }));
+    expect(onChange).toHaveBeenCalledWith(2);
+  });
+
+  it('disables plus at the maximum', async () => {
+    await render(<QuantityStepper label="Cantidad" value={2} max={2} onChange={() => {}} />);
+
+    expect(screen.getByRole('button', { name: 'Más. Cantidad' })).toBeDisabled();
   });
 });

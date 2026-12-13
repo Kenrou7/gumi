@@ -2,8 +2,11 @@ import {
   creditsLabel,
   describeTeacherError,
   rosterStatusLabels,
-  validateAdjustment,
+  removalConfirmation,
+  stepQuantity,
+  validateAddCredits,
   validatePack,
+  validateRemoveCredits,
 } from './teacherLogic';
 
 describe('rosterStatusLabels', () => {
@@ -47,19 +50,59 @@ describe('validatePack', () => {
   });
 });
 
-describe('validateAdjustment', () => {
-  it('accepts signed numbers with a reason', () => {
-    expect(validateAdjustment({ delta: '-2', note: ' Faltó ' }).value).toEqual({
+describe('stepQuantity', () => {
+  it('never goes below 1 or above the max', () => {
+    expect(stepQuantity(1, -1, 5)).toBe(1);
+    expect(stepQuantity(5, 1, 5)).toBe(5);
+    expect(stepQuantity(2, 1, 5)).toBe(3);
+    expect(stepQuantity(1, 1, 0)).toBe(1);
+  });
+});
+
+describe('validateAddCredits', () => {
+  it('accepts a quantity with days and no reason', () => {
+    expect(validateAddCredits({ quantity: 4, days: '30', note: '  ' }).value).toEqual({
+      adjustment: { delta: 4, note: '' },
+      days: 30,
+    });
+  });
+
+  it.each(['0', '', 'abc', '1.5', '9999'])('rejects days=%s', (days) => {
+    const result = validateAddCredits({ quantity: 1, days, note: '' });
+    expect(result.value).toBeUndefined();
+    expect(result.errors.days).toBeDefined();
+  });
+});
+
+describe('validateRemoveCredits', () => {
+  it('sends a negative delta with the trimmed reason', () => {
+    expect(validateRemoveCredits({ quantity: 2, note: ' Faltó ' }, 3).value).toEqual({
       delta: -2,
       note: 'Faltó',
     });
-    expect(validateAdjustment({ delta: '+3', note: 'Regalo' }).value?.delta).toBe(3);
   });
 
-  it('requires a non-zero number and a reason', () => {
-    expect(validateAdjustment({ delta: '0', note: 'x' }).errors.delta).toBeDefined();
-    expect(validateAdjustment({ delta: '', note: 'x' }).errors.delta).toBeDefined();
-    expect(validateAdjustment({ delta: '2', note: '   ' }).errors.note).toBeDefined();
+  it('requires a reason', () => {
+    expect(validateRemoveCredits({ quantity: 1, note: '  ' }, 3).errors.note).toBeDefined();
+  });
+
+  it('does not remove more than the balance', () => {
+    const result = validateRemoveCredits({ quantity: 4, note: 'x' }, 3);
+    expect(result.value).toBeUndefined();
+    expect(result.errors.quantity).toMatch(/3 créditos/);
+    expect(validateRemoveCredits({ quantity: 1, note: 'x' }, 0).errors.quantity).toBeDefined();
+  });
+
+  it('allows removing exactly the balance', () => {
+    expect(validateRemoveCredits({ quantity: 3, note: 'x' }, 3).value?.delta).toBe(-3);
+  });
+});
+
+describe('removalConfirmation', () => {
+  it('names the student and what is left', () => {
+    expect(removalConfirmation('Ana', 2, 3)).toBe('¿Quitarle 2 créditos a Ana? Le queda 1.');
+    expect(removalConfirmation('Ana', 1, 4)).toBe('¿Quitarle 1 crédito a Ana? Le quedan 3.');
+    expect(removalConfirmation('Ana', 3, 3)).toBe('¿Quitarle 3 créditos a Ana? Le quedan 0.');
   });
 });
 

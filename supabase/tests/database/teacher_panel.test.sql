@@ -1,7 +1,7 @@
 -- Panel del profe: aprobar/rechazar con pack, ajustes manuales, sobrecupo, asistencia
 -- y consultas. Todo movimiento de créditos queda en el ledger; el alumno no puede usar nada.
 begin;
-select plan(38);
+select plan(42);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -84,8 +84,16 @@ select throws_ok($$select public.adjust_credits('00000000-0000-4000-8000-0000000
   'P0001', 'insufficient_credits', 'no se puede restar más de lo que tiene');
 select is((select coalesce(sum(delta), 0)::int from public.credit_ledger where user_id = :beto), 1,
   'el ajuste fallido no deja movimientos parciales');
-select throws_ok($$select public.adjust_credits('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000b2', 3, '  ')$$,
-  'P0001', 'note_required', 'el motivo es obligatorio');
+select throws_ok($$select public.adjust_credits('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000b2', -1, '  ')$$,
+  'P0001', 'note_required', 'el motivo es obligatorio al restar');
+select is((select coalesce(sum(delta), 0)::int from public.credit_ledger where user_id = :beto), 1,
+  'restar sin motivo no mueve el saldo');
+select lives_ok($$select public.adjust_credits('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000b2', 1, null)$$,
+  'sumar sin motivo se puede');
+select is((select count(*)::int from public.credit_ledger where user_id = :beto and delta = 1 and note is null), 1,
+  'sumar sin motivo deja la nota vacía');
+select lives_ok($$select public.adjust_credits('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000b2', -1, 'Se arrepintió')$$,
+  'quitar con motivo deshace el crédito sin motivo');
 select lives_ok($$select public.adjust_credits('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000b2', 3, 'Regalo')$$,
   'sumar créditos con motivo');
 select is((select coalesce(sum(delta), 0)::int from public.credit_ledger where user_id = :beto), 4, 'el saldo sube a 4');
