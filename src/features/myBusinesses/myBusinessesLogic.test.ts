@@ -2,6 +2,7 @@ import {
   creditsLabel,
   deltaText,
   entryLabel,
+  filterMyBusinesses,
   leaveWarning,
   type CreditEntry,
   type MyBusiness,
@@ -54,5 +55,24 @@ describe('myBusinessesLogic', () => {
     expect(leaveWarning({ ...business, upcomingBookings: 1 })).toContain(
       'Se cancela tu reserva futura.',
     );
+  });
+});
+
+describe('filterMyBusinesses', () => {
+  const shops: MyBusiness[] = [
+    { ...business, businessId: 'a', name: 'Estudio Sol' },
+    { ...business, businessId: 'b', name: 'Yóga Luna' },
+  ];
+
+  it('keeps everything on an empty search', () => {
+    expect(filterMyBusinesses(shops, '  ')).toHaveLength(2);
+  });
+
+  it('matches by name ignoring case and accents', () => {
+    expect(filterMyBusinesses(shops, 'YOGA').map((b) => b.businessId)).toEqual(['b']);
+  });
+
+  it('returns nothing when no name matches', () => {
+    expect(filterMyBusinesses(shops, 'pilates')).toEqual([]);
   });
 });

@@ -28,9 +28,15 @@ test('el alumno ve sus comercios en Perfil, mira sus movimientos y deja el comer
     await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
   });
 
-  await test.step('Perfil lista el comercio con sus créditos y el link', async () => {
-    await student.getByRole('tab', { name: 'Perfil' }).click();
-    await expect(student.getByText(NAME)).toBeVisible();
+  await test.step('Explorar > Mis comercios lista el comercio con sus créditos y el link', async () => {
+    await student.getByRole('tab', { name: 'Explorar' }).click();
+    await student.getByRole('radio', { name: 'Mis comercios' }).click();
+    await expect(student.getByText(NAME).first()).toBeVisible();
+    // The search narrows this list too.
+    await student.getByLabel('Buscar comercio').fill('zzz-no-existe');
+    await expect(student.getByText('No encontramos comercios')).toBeVisible();
+    await student.getByLabel('Buscar comercio').fill(RUN_ID);
+    await expect(student.getByText(NAME).first()).toBeVisible();
     await expect(student.getByText('Sin créditos')).toBeVisible();
     await expect(student.getByRole('link', { name: 'Ver comercio' })).toBeVisible();
   });

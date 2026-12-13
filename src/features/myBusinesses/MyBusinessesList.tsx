@@ -5,6 +5,7 @@ import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { EmptyState } from '@/ui/EmptyState';
 import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
 
@@ -13,6 +14,7 @@ import {
   creditsLabel,
   deltaText,
   entryLabel,
+  filterMyBusinesses,
   leaveWarning,
   type CreditEntry,
   type MyBusiness,
@@ -119,8 +121,8 @@ function BusinessRow({ business, onLeft }: BusinessRowProps) {
   );
 }
 
-/** Student side of Perfil: the shops they attend, credits in each, movements and leaving. */
-export function MyBusinessesSection() {
+/** Explorar's "Mis comercios" filter: shops the student attends, credits, movements and leaving. */
+export function MyBusinessesList({ query }: { query: string }) {
   const [businesses, setBusinesses] = useState<MyBusiness[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -147,14 +149,23 @@ export function MyBusinessesSection() {
       </Card>
     );
   }
-  // Nothing to show for people who don't attend any shop (e.g. a teacher only).
-  if (!businesses || businesses.length === 0) return null;
+  if (!businesses) {
+    return <Text className="text-center font-body text-body text-inkSoft">Buscando…</Text>;
+  }
+  const shown = filterMyBusinesses(businesses, query);
+  if (shown.length === 0) {
+    return query.trim() === '' ? (
+      <EmptyState
+        title="Todavía no sos alumno de ningún comercio"
+        body="Cuando reserves tu primera clase, el comercio aparece acá con tus créditos."
+      />
+    ) : (
+      <EmptyState title="No encontramos comercios" body="Probá con otra palabra." />
+    );
+  }
   return (
     <Card>
-      <Text accessibilityRole="header" className="font-bodyStrong text-body text-ink">
-        Mis comercios
-      </Text>
-      {businesses.map((business) => (
+      {shown.map((business) => (
         <BusinessRow key={business.businessId} business={business} onLeft={reload} />
       ))}
     </Card>

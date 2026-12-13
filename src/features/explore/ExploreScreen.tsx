@@ -2,6 +2,8 @@ import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { useUserId } from '@/features/auth/AuthProvider';
+import { MyBusinessesList } from '@/features/myBusinesses/MyBusinessesList';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -12,6 +14,8 @@ import { TextField } from '@/ui/TextField';
 
 import { BusinessRow } from './BusinessRow';
 import { EXPLORE_PAGE_SIZE, listPublicBusinesses } from './exploreApi';
+import { filterOptions, type ExploreFilter } from './exploreFilters';
+import { FilterChips } from './FilterChips';
 import { appendPage, type ExploreList } from './exploreLogic';
 
 /** Wait for a pause in typing before asking the server. */
@@ -22,6 +26,9 @@ type Loaded = { state: 'loading' } | { state: 'failed' } | ({ state: 'ready' } &
 /** Explorar: every listed shop, searchable by name or neighborhood. Open with or without a session. */
 export function ExploreScreen({ top }: { top?: ReactNode }) {
   const router = useRouter();
+  const userId = useUserId();
+  const options = filterOptions(userId !== null);
+  const [filter, setFilter] = useState<ExploreFilter>('all');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
@@ -82,14 +89,21 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
         returnKeyType="search"
         accessibilityRole="search"
       />
-      <Results
-        loaded={shown}
-        searching={search !== ''}
-        loadingMore={loadingMore}
-        onOpen={(slug) => router.push(`/${slug}` as Href)}
-        onRetry={() => setAttempt(attempt + 1)}
-        onMore={() => void loadMore()}
-      />
+      {options.length > 1 ? (
+        <FilterChips options={options} value={filter} onChange={setFilter} />
+      ) : null}
+      {filter === 'mine' ? (
+        <MyBusinessesList query={search} />
+      ) : (
+        <Results
+          loaded={shown}
+          searching={search !== ''}
+          loadingMore={loadingMore}
+          onOpen={(slug) => router.push(`/${slug}` as Href)}
+          onRetry={() => setAttempt(attempt + 1)}
+          onMore={() => void loadMore()}
+        />
+      )}
     </Screen>
   );
 }

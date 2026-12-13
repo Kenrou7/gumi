@@ -61,3 +61,15 @@ export function leaveWarning(business: MyBusiness): string {
   lines.push('Se borra tu historial en este comercio.');
   return lines.join(' ');
 }
+
+/** Lowercase and without accents, so "Yóga" matches "yoga". */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/** The shops whose name contains the search text; an empty search keeps them all. */
+export function filterMyBusinesses(businesses: MyBusiness[], query: string): MyBusiness[] {
+  const needle = fold(query.trim());
+  if (needle === '') return businesses;
+  return businesses.filter((business) => fold(business.name).includes(needle));
+}
