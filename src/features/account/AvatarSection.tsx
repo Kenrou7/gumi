@@ -9,6 +9,7 @@ import { useToast } from '@/ui/toast/ToastProvider';
 
 import { loadAvatarPath, removeAvatar, uploadAvatar } from './avatarApi';
 import { loadProfileName } from './accountApi';
+import { avatarErrorMessage } from './avatarErrors';
 import { pickSquareAvatar } from './pickAvatar';
 
 /** Own profile photo: upload, change or remove. Without one, the initials show instead. */
@@ -39,7 +40,7 @@ export function AvatarSection() {
       showToast('Guardamos tu foto.', 'success');
     } catch (cause) {
       console.error('No se pudo subir la foto', cause);
-      showToast('No pudimos guardar tu foto. Probá con otra.', 'error');
+      showToast(avatarErrorMessage(cause), 'error');
     } finally {
       setBusy(false);
     }
