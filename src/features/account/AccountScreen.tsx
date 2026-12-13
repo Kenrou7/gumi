@@ -27,6 +27,7 @@ import { DownloadMyData } from './DownloadMyData';
 import { EmailSection } from './EmailSection';
 import { GoogleSection } from './GoogleSection';
 import { PasswordSection } from './PasswordSection';
+import { ReportProblem } from './ReportProblem';
 import { SignOutEverywhere } from './SignOutEverywhere';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -150,6 +151,9 @@ export function AccountScreen() {
       <Section title="Seguridad">
         <PasswordSection />
         <GoogleSection />
+      </Section>
+      <Section title="Ayuda">
+        <ReportProblem />
       </Section>
       <Section title="Cuenta">
         <TextLink standalone label="Ajustes de la app" href="/ajustes" />

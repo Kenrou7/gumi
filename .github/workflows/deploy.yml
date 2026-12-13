@@ -78,6 +78,8 @@ jobs:
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
       EXPO_PUBLIC_GOOGLE_AUTH_ENABLED: ${{ vars.EXPO_PUBLIC_GOOGLE_AUTH_ENABLED }}
+      # The deployed commit: sent along with feedback reports so a bug maps to a version.
+      EXPO_PUBLIC_APP_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:

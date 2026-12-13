@@ -3,6 +3,8 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { normalizeEmail } from '@/features/auth/validation';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
+import type { FeedbackContext, FeedbackKind } from './feedbackLogic';
+
 /** Sends a 6-digit code to the new mail; the change only applies once it is confirmed. */
 export async function requestEmailChange(
   client: TypedSupabaseClient,
@@ -82,6 +84,22 @@ export async function exportMyData(client: TypedSupabaseClient): Promise<unknown
   const { data, error } = await client.rpc('export_my_data');
   if (error) throw new Error(error.message);
   return data;
+}
+
+/** Stores a problem report or suggestion. The table is write-only for clients (RLS); the daily limit is a trigger. */
+export async function sendFeedback(
+  client: TypedSupabaseClient,
+  userId: string,
+  feedback: { kind: FeedbackKind; message: string; contactOk: boolean; context: FeedbackContext },
+): Promise<void> {
+  const { error } = await client.from('feedback').insert({
+    user_id: userId,
+    kind: feedback.kind,
+    message: feedback.message.trim(),
+    contact_ok: feedback.contactOk,
+    context: feedback.context,
+  });
+  if (error) throw new Error(error.message);
 }
 
 /** Undoes the pause: the account is visible again (cancelled bookings stay cancelled). */

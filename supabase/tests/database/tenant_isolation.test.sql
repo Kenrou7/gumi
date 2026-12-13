@@ -194,6 +194,7 @@ select is(
    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
      and c.relname <> all (pg_temp.tenant_tables())),
   array['business',          -- el propio comercio (su id es el tenant)
+        'feedback',          -- por usuario (user_id), sin lectura desde el cliente
         'legal_acceptance',  -- por usuario (user_id), nunca compartida
         'plan',              -- catálogo público de planes y límites: lo ven todos los logueados
         'profile']::text[],  -- por usuario (user_id)

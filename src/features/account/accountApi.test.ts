@@ -10,6 +10,7 @@ import {
   requestEmailChange,
   requestPasswordCode,
   savePassword,
+  sendFeedback,
   updateProfileContact,
   updateProfileName,
 } from './accountApi';
@@ -192,5 +193,45 @@ describe('sessions and google identity api', () => {
     });
     await unlinkGoogle(client);
     expect(auth.unlinkIdentity).not.toHaveBeenCalled();
+  });
+});
+
+describe('sendFeedback', () => {
+  const feedback = {
+    kind: 'problem' as const,
+    message: '  No carga la agenda  ',
+    contactOk: true,
+    context: {
+      screen: '/perfil',
+      role: 'alumno',
+      area: 'alumno',
+      app: 'abc1234',
+      device: 'x',
+      width: 390,
+    },
+  };
+
+  function insertClient(error: { message: string } | null) {
+    const insert = jest.fn().mockResolvedValue({ error });
+    const from = jest.fn().mockReturnValue({ insert });
+    return { from, insert, client: { from } as unknown as TypedSupabaseClient };
+  }
+
+  it('inserts the report for the person with the trimmed text and the context', async () => {
+    const { from, insert, client } = insertClient(null);
+    await sendFeedback(client, 'u1', feedback);
+    expect(from).toHaveBeenCalledWith('feedback');
+    expect(insert).toHaveBeenCalledWith({
+      user_id: 'u1',
+      kind: 'problem',
+      message: 'No carga la agenda',
+      contact_ok: true,
+      context: feedback.context,
+    });
+  });
+
+  it('throws the database error (e.g. the daily limit)', async () => {
+    const { client } = insertClient({ message: 'feedback_daily_limit' });
+    await expect(sendFeedback(client, 'u1', feedback)).rejects.toThrow('feedback_daily_limit');
   });
 });

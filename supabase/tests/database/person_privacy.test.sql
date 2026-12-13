@@ -36,7 +36,7 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'add_over_capacity', 'adjust_credits', 'anonymize_user', 'approve_pending_booking', 'assert_staff', 'book_session',
     'cancel_booking', 'cancel_class_session', 'class_template_resync', 'confirm_payment_request',
     'booking_guard_deactivated', 'cancel_future_bookings', 'create_business', 'create_payment_request', 'deactivate_my_account',
-    'ensure_class_sessions', 'ensure_student_membership', 'export_my_data',
+    'ensure_class_sessions', 'ensure_student_membership', 'export_my_data', 'feedback_enforce_daily_limit',
     'generate_class_sessions', 'get_my_bookings', 'get_my_businesses', 'get_my_credit_history', 'get_my_credits', 'get_my_payment_requests',
     'get_payment_info', 'get_public_business', 'get_public_prices', 'get_public_schedule',
     'get_session_history',
@@ -71,6 +71,7 @@ create function pg_temp.reviewed_person_tables() returns text[] language sql as 
     'booking',            -- el propio alumno o el profe de la clase
     'credit_ledger',      -- el propio alumno o el staff
     'credit_pack',        -- el propio alumno o el staff
+    'feedback',           -- nadie desde el cliente (solo insert); lo lee el dueño de Gumi en el panel
     'instructor',         -- el nombre del profe es público por diseño
     'legal_acceptance',   -- solo la propia persona
     'membership',         -- la propia alumna o el staff del comercio
@@ -197,7 +198,7 @@ select pg_temp.login(:ana);
 select is(
   (select coalesce(array_agg(t order by t), '{}') from unnest(pg_temp.reviewed_person_tables()) t
    where t <> 'instructor' -- el nombre del profe es público
-     and pg_temp.probe(format('select * from public.%I where user_id <> %L', t, :ana)) <> 'empty'),
+     and pg_temp.probe(format('select * from public.%I where user_id <> %L', t, :ana)) not in ('empty', '42501')),
   '{}'::text[], 'una alumna no ve filas de otras personas en ninguna tabla');
 select is(pg_temp.calls_not_denied(pg_temp.identity_calls(:biz, :s_a, :beto)), '{}'::text[],
   'una alumna no lee identidades por ninguna función');
@@ -208,7 +209,7 @@ select pg_temp.login(:owner_b);
 select is(
   (select coalesce(array_agg(t order by t), '{}') from unnest(pg_temp.reviewed_person_tables()) t
    where t <> 'instructor'
-     and pg_temp.probe(format('select * from public.%I where user_id in (%L, %L)', t, :ana, :beto)) <> 'empty'),
+     and pg_temp.probe(format('select * from public.%I where user_id in (%L, %L)', t, :ana, :beto)) not in ('empty', '42501')),
   '{}'::text[], 'un profe de otro comercio no ve a los alumnos de este');
 select is(pg_temp.calls_not_denied(pg_temp.identity_calls(:biz, :s_a, :beto)), '{}'::text[],
   'un profe de otro comercio no lee identidades por ninguna función');

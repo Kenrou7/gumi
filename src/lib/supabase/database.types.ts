@@ -414,6 +414,37 @@ export type Database = {
           },
         ];
       };
+      feedback: {
+        Row: {
+          contact_ok: boolean;
+          context: NonNullable<Json>;
+          created_at: string;
+          id: string;
+          kind: string;
+          message: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          contact_ok?: boolean;
+          context?: NonNullable<Json>;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          message: string;
+          user_id: string;
+        };
+        Update: {
+          contact_ok?: boolean;
+          context?: NonNullable<Json>;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          message?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       instructor: {
         Row: {
           business_id: string;
