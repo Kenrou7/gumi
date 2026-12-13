@@ -1,0 +1,63 @@
+export type MyBusiness = {
+  businessId: string;
+  slug: string;
+  name: string;
+  credits: number;
+  upcomingBookings: number;
+};
+
+export type LedgerReason =
+  'pack_load' | 'booking' | 'cancel_refund' | 'late_cancel' | 'manual_adjustment' | 'expiration';
+
+export type CreditEntry = {
+  entryId: string;
+  createdAt: string;
+  delta: number;
+  reason: LedgerReason;
+  note: string | null;
+  sessionTitle: string | null;
+};
+
+const REASON_LABELS: Record<LedgerReason, string> = {
+  pack_load: 'Carga de créditos',
+  booking: 'Reserva',
+  cancel_refund: 'Devolución por cancelación',
+  late_cancel: 'Cancelación fuera de plazo',
+  manual_adjustment: 'Ajuste de tu profe',
+  expiration: 'Créditos vencidos',
+};
+
+/** "Reserva · Yoga" / "Carga de créditos": what a movement was, with the class when it has one. */
+export function entryLabel(entry: CreditEntry): string {
+  const base = REASON_LABELS[entry.reason];
+  return entry.sessionTitle ? `${base} · ${entry.sessionTitle}` : base;
+}
+
+/** "+4" / "−1": the sign is always spelled out so it doesn't depend on color. */
+export function deltaText(delta: number): string {
+  return delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`;
+}
+
+export function creditsLabel(credits: number): string {
+  if (credits === 0) return 'Sin créditos';
+  return credits === 1 ? '1 crédito' : `${credits} créditos`;
+}
+
+/** What the person loses by leaving, spelled out before they confirm. Never empty. */
+export function leaveWarning(business: MyBusiness): string {
+  const lines: string[] = [];
+  if (business.upcomingBookings > 0) {
+    lines.push(
+      business.upcomingBookings === 1
+        ? 'Se cancela tu reserva futura.'
+        : `Se cancelan tus ${business.upcomingBookings} reservas futuras.`,
+    );
+  }
+  if (business.credits > 0) {
+    lines.push(
+      `Perdés ${creditsLabel(business.credits)} y no se devuelven. Si volvés a sumarte, empezás de cero.`,
+    );
+  }
+  lines.push('Se borra tu historial en este comercio.');
+  return lines.join(' ');
+}

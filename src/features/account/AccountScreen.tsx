@@ -7,6 +7,7 @@ import { AreaSwitch } from '@/features/auth/AreaSwitch';
 import { useAuth, useUserId } from '@/features/auth/AuthProvider';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { validateProfile } from '@/features/auth/validation';
+import { MyBusinessesSection } from '@/features/myBusinesses/MyBusinessesSection';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -126,6 +127,7 @@ export function AccountScreen() {
         <EmailSection />
         <ContactSection />
       </Section>
+      <MyBusinessesSection />
       {canCreateBusiness(access) ? (
         <Card>
           <Text className="font-bodyStrong text-body text-ink">¿Das clases?</Text>

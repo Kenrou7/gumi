@@ -869,6 +869,28 @@ export type Database = {
           title: string;
         }[];
       };
+      get_my_businesses: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          business_id: string;
+          credits: number;
+          name: string;
+          slug: string;
+          upcoming_bookings: number;
+        }[];
+      };
+      get_my_credit_history: {
+        Args: { p_limit?: number; p_slug: string };
+        Returns: {
+          created_at: string;
+          delta: number;
+          entry_id: string;
+          note: string;
+          reason: Database['public']['Enums']['ledger_reason'];
+          session_starts_at: string;
+          session_title: string;
+        }[];
+      };
       get_my_credits: { Args: { p_slug: string }; Returns: number };
       get_my_payment_requests: {
         Args: { p_slug: string };
@@ -1022,8 +1044,10 @@ export type Database = {
       is_business_member: { Args: { p_business_id: string }; Returns: boolean };
       is_business_staff: { Args: { p_business_id: string }; Returns: boolean };
       is_reserved_slug: { Args: { p_slug: string }; Returns: boolean };
+      is_session_instructor: { Args: { p_session_id: string }; Returns: boolean };
       is_slug_available: { Args: { p_slug: string }; Returns: boolean };
       join_business: { Args: { p_slug: string }; Returns: string };
+      leave_business: { Args: { p_slug: string }; Returns: undefined };
       list_public_businesses: {
         Args: { p_limit?: number; p_offset?: number; p_query?: string };
         Returns: {
