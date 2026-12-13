@@ -52,6 +52,23 @@ jobs:
           db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${password}@${SUPABASE_POOLER_HOST}:5432/postgres"
           echo "::add-mask::$db_url"
           supabase db push --db-url "$db_url" --yes
+
+  functions:
+    name: Edge Functions de Supabase
+    # Separado de las migraciones y de la web: si el token no alcanza, la web igual se
+    # publica (este job queda en rojo y avisa, pero no la frena).
+    needs: migrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
       - name: Publicar Edge Functions
         # Needs a personal access token (Supabase → Account → Access Tokens) saved as the
         # SUPABASE_ACCESS_TOKEN secret; without it the step is skipped and says so.
