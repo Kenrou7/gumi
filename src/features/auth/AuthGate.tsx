@@ -37,6 +37,10 @@ export function AuthGate() {
     segmentsRef.current = segments;
   }, [segments]);
 
+  // Where the page was opened from (a saved /perfil link). The router can briefly report the tab
+  // it lands on by default while the area's screens unlock, which used to bounce Perfil home.
+  const entryRef = useRef<string[] | null>(addressSegments());
+
   useEffect(() => {
     if (home === null || onPublicPageRef.current) return;
     let cancelled = false;
@@ -46,7 +50,10 @@ export function AuthGate() {
       if (cancelled) return;
       // On a cold load the router may not have reported its segments yet (slow devices): the
       // address bar already knows where the person is, so a saved /perfil link isn't bounced home.
-      const known = segmentsRef.current.length > 0 ? segmentsRef.current : addressSegments();
+      const entry = entryRef.current;
+      entryRef.current = null;
+      const live = segmentsRef.current.length > 0 ? segmentsRef.current : addressSegments();
+      const known = entry && entry.length > 0 ? entry : live;
       const stay = booking ? home : homeChangeTarget(access, known, home);
       if (stay) router.replace(destinationFor(access, stay, booking));
     });
