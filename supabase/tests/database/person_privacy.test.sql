@@ -35,7 +35,8 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
   select array[
     'add_over_capacity', 'adjust_credits', 'approve_pending_booking', 'assert_staff', 'book_session',
     'cancel_booking', 'cancel_class_session', 'class_template_resync', 'confirm_payment_request',
-    'create_business', 'create_payment_request', 'ensure_class_sessions', 'ensure_student_membership',
+    'booking_guard_deactivated', 'create_business', 'create_payment_request', 'deactivate_my_account',
+    'ensure_class_sessions', 'ensure_student_membership',
     'generate_class_sessions', 'get_my_bookings', 'get_my_businesses', 'get_my_credit_history', 'get_my_credits', 'get_my_payment_requests',
     'get_payment_info', 'get_public_business', 'get_public_prices', 'get_public_schedule',
     'get_session_history',
@@ -43,7 +44,7 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'get_sessions_attendees', 'get_student_contact', 'get_students_overview',
     'grant_pack', 'is_business_member', 'is_business_staff', 'is_session_instructor', 'is_slug_available',
     'join_business', 'leave_business', 'list_public_businesses', 'mark_attendance', 'my_role', 'next_usable_pack',
-    'reject_payment_request', 'reject_pending_booking', 'release_stale_pending_bookings',
+    'reactivate_my_account', 'reject_payment_request', 'reject_pending_booking', 'release_stale_pending_bookings',
     'reorder_price_options', 'reschedule_class_session'
   ]
 $$;

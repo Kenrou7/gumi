@@ -74,7 +74,7 @@ export async function loadAccessState(
   rememberedArea: Role | null = null,
 ): Promise<AccessState> {
   const [profile, acceptances, role] = await Promise.all([
-    client.from('profile').select('user_id').eq('user_id', userId).maybeSingle(),
+    client.from('profile').select('user_id, deactivated_at').eq('user_id', userId).maybeSingle(),
     client.from('legal_acceptance').select('kind, version, accepted_at').eq('user_id', userId),
     client.rpc('my_role'),
   ]);
@@ -87,6 +87,7 @@ export async function loadAccessState(
       ? [{ kind: row.kind, version: row.version, acceptedAt: new Date(row.accepted_at) }]
       : [],
   );
+  if (profile.data?.deactivated_at) return { status: 'deactivated' };
   if (!profile.data || needsLegalAcceptance(accepted)) return { status: 'needsOnboarding' };
   const accountRole: Role = role.data === 'profe' ? 'profe' : 'alumno';
   return { status: 'ready', role: accountRole, area: resolveArea(accountRole, rememberedArea) };

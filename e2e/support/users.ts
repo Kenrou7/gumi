@@ -19,6 +19,12 @@ export async function createSession(email: string) {
   const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, options);
   const created = await admin.auth.admin.createUser({ email, email_confirm: true });
   if (created.error) throw created.error;
+  return sessionFor(email);
+}
+
+/** A session for a user that already exists (signing in again, same as the code flow). */
+async function sessionFor(email: string) {
+  const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, options);
   const link = await admin.auth.admin.generateLink({ type: 'magiclink', email });
   if (link.error) throw link.error;
 
@@ -35,6 +41,16 @@ export async function createSession(email: string) {
 /** A fresh address per run: the local database is never reset between runs. */
 export function uniqueEmail(role: string): string {
   return `e2e-${role}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
+}
+
+/** Signs an existing user in again on a fresh page, opening `path`. */
+export async function signInAgain(page: Page, email: string, path: string): Promise<void> {
+  const session = await sessionFor(email);
+  await page.addInitScript(
+    ([key, value]) => window.localStorage.setItem(key as string, value as string),
+    [SESSION_STORAGE_KEY, JSON.stringify(session)],
+  );
+  await page.goto(path);
 }
 
 /** Opens `path` already signed in as a brand-new user (who still has to onboard). */

@@ -670,6 +670,7 @@ export type Database = {
         Row: {
           avatar_path: string | null;
           created_at: string;
+          deactivated_at: string | null;
           full_name: string;
           phone: string | null;
           staff_phone: string | null;
@@ -680,6 +681,7 @@ export type Database = {
         Insert: {
           avatar_path?: string | null;
           created_at?: string;
+          deactivated_at?: string | null;
           full_name: string;
           phone?: string | null;
           staff_phone?: string | null;
@@ -689,6 +691,7 @@ export type Database = {
         Update: {
           avatar_path?: string | null;
           created_at?: string;
+          deactivated_at?: string | null;
           full_name?: string;
           phone?: string | null;
           staff_phone?: string | null;
@@ -846,6 +849,7 @@ export type Database = {
           request_id: string;
         }[];
       };
+      deactivate_my_account: { Args: Record<PropertyKey, never>; Returns: number };
       ensure_class_sessions: { Args: { p_business_id: string }; Returns: number };
       ensure_student_membership: { Args: { p_business_id: string }; Returns: undefined };
       generate_class_sessions: {
@@ -1061,6 +1065,7 @@ export type Database = {
       mark_attendance: { Args: { p_attended: boolean; p_booking_id: string }; Returns: undefined };
       my_role: { Args: Record<PropertyKey, never>; Returns: string };
       next_usable_pack: { Args: { p_business_id: string; p_user_id: string }; Returns: string };
+      reactivate_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       reject_payment_request: { Args: { p_request_id: string }; Returns: undefined };
       reject_pending_booking: { Args: { p_booking_id: string }; Returns: undefined };
       release_stale_pending_bookings: { Args: Record<PropertyKey, never>; Returns: number };

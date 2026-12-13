@@ -65,6 +65,7 @@ describe('homePathFor', () => {
     [{ status: 'loading' }, null],
     [{ status: 'signedOut' }, '/'],
     [{ status: 'needsOnboarding' }, '/bienvenida'],
+    [{ status: 'deactivated' }, '/reactivar'],
     [student, '/alumno'],
     [teacher, '/profe'],
     [teacherAsStudent, '/alumno'],

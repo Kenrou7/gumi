@@ -1,5 +1,6 @@
 import {
   canChangeEmail,
+  deactivationWarning,
   emailChangeErrorMessage,
   formatArgentinePhone,
   googleLinkErrorMessage,
@@ -119,6 +120,19 @@ describe('googleLinkState', () => {
   it('allows unlinking only while another way in exists', () => {
     expect(googleLinkState(['email', 'google'])).toBe('linked');
     expect(googleLinkState(['google'])).toBe('onlyWayIn');
+  });
+});
+
+describe('deactivationWarning', () => {
+  it('only mentions bookings when there are some', () => {
+    expect(deactivationWarning(0)).not.toMatch(/Se cancela/);
+    expect(deactivationWarning(1)).toMatch(/Se cancela tu reserva futura/);
+    expect(deactivationWarning(3)).toMatch(/Se cancelan tus 3 reservas futuras/);
+  });
+
+  it('always says the account hides and how to come back', () => {
+    expect(deactivationWarning(0)).toMatch(/oculta/);
+    expect(deactivationWarning(0)).toMatch(/reactivala/);
   });
 });
 

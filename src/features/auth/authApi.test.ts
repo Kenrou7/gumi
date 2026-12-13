@@ -99,6 +99,14 @@ describe('loadAccessState', () => {
     expect(await loadAccessState(client, 'u1')).toEqual({ status: 'needsOnboarding' });
   });
 
+  it('is deactivated when the profile says so, before anything else', async () => {
+    const { client } = fakeClient({
+      profile: { data: { user_id: 'u1', deactivated_at: '2026-12-01T10:00:00Z' } },
+      legal_acceptance: { data: [] },
+    });
+    expect(await loadAccessState(client, 'u1')).toEqual({ status: 'deactivated' });
+  });
+
   it('needs onboarding when the legal documents were never accepted', async () => {
     const { client } = fakeClient({
       profile: { data: { user_id: 'u1' } },

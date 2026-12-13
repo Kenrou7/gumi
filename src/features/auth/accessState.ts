@@ -8,6 +8,8 @@ export type AccessState =
   | { status: 'loading' }
   | { status: 'signedOut' }
   | { status: 'needsOnboarding' }
+  // Paused by the person: the only way forward is to reactivate (or sign out).
+  | { status: 'deactivated' }
   // `role` is what the account can do (a teacher also studies); `area` is the side it is using.
   | { status: 'ready'; role: Role; area: Role };
 
@@ -20,6 +22,8 @@ export function homePathFor(state: AccessState): Href | null {
       return '/';
     case 'needsOnboarding':
       return '/bienvenida';
+    case 'deactivated':
+      return '/reactivar';
     case 'ready':
       return state.area === 'profe' ? '/profe' : '/alumno';
   }

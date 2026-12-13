@@ -15,6 +15,13 @@ describe('publicNavFor', () => {
     });
   });
 
+  it('sends a paused account to reactivate', () => {
+    expect(publicNavFor({ status: 'deactivated' })?.primary).toEqual({
+      label: 'Reactivar cuenta',
+      href: '/reactivar',
+    });
+  });
+
   it('shows no main action while the session is still loading', () => {
     expect(publicNavFor({ status: 'loading' })?.primary).toBeNull();
   });

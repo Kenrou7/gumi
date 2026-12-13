@@ -8,6 +8,9 @@ describe('bookActionFor', () => {
   it('sends people without a profile to onboarding first', () => {
     expect(bookActionFor({ status: 'needsOnboarding' })).toBe('onboarding');
   });
+  it('sends a paused account to reactivate before booking', () => {
+    expect(bookActionFor({ status: 'deactivated' })).toBe('reactivate');
+  });
   it('books right away when the account is ready, whatever the role', () => {
     expect(bookActionFor({ status: 'ready', role: 'alumno', area: 'alumno' })).toBe('book');
     expect(bookActionFor({ status: 'ready', role: 'profe', area: 'profe' })).toBe('book');

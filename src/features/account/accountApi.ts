@@ -49,6 +49,19 @@ export async function savePassword(
   if (error) throw new Error(error.message);
 }
 
+/** Pauses the account: cancels future bookings (credits come back). Returns how many it cancelled. */
+export async function deactivateAccount(client: TypedSupabaseClient): Promise<number> {
+  const { data, error } = await client.rpc('deactivate_my_account');
+  if (error) throw new Error(error.message);
+  return data ?? 0;
+}
+
+/** Undoes the pause: the account is visible again (cancelled bookings stay cancelled). */
+export async function reactivateAccount(client: TypedSupabaseClient): Promise<void> {
+  const { error } = await client.rpc('reactivate_my_account');
+  if (error) throw new Error(error.message);
+}
+
 /** Ends every session of the account (all devices), this one included. */
 export async function signOutEverywhere(client: TypedSupabaseClient): Promise<void> {
   const { error } = await client.auth.signOut({ scope: 'global' });

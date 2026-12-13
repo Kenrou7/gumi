@@ -94,6 +94,22 @@ export function googleLinkState(linkedProviders: string[]): GoogleLinkState {
   return linkedProviders.some((provider) => provider !== 'google') ? 'linked' : 'onlyWayIn';
 }
 
+/** What pausing the account does, spelled out before the person confirms. Never empty. */
+export function deactivationWarning(upcomingBookings: number): string {
+  const lines = ['Tu cuenta queda oculta para los profes y se cierra tu sesión.'];
+  if (upcomingBookings > 0) {
+    lines.push(
+      upcomingBookings === 1
+        ? 'Se cancela tu reserva futura y te devolvemos el crédito, sin penalidad.'
+        : `Se cancelan tus ${upcomingBookings} reservas futuras y te devolvemos los créditos, sin penalidad.`,
+    );
+  }
+  lines.push(
+    'Para volver, entrá de nuevo y reactivala: vuelve todo menos las reservas canceladas.',
+  );
+  return lines.join(' ');
+}
+
 export function googleLinkErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
   if (/already|exists|linked/i.test(message))

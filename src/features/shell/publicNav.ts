@@ -23,6 +23,8 @@ export function publicNavFor(access: AccessState): PublicNav | null {
       return { home: '/', primary: { label: 'Ingresar', href: '/ingresar' } };
     case 'needsOnboarding':
       return { home: '/bienvenida', primary: { label: 'Completar perfil', href: '/bienvenida' } };
+    case 'deactivated':
+      return { home: '/reactivar', primary: { label: 'Reactivar cuenta', href: '/reactivar' } };
     case 'ready':
       return null;
   }

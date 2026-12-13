@@ -18,7 +18,7 @@ export function pendingBookingOutcome(
 }
 
 /** What tapping "Reservar" has to do first, given who is looking at the page. */
-export type BookAction = 'wait' | 'login' | 'onboarding' | 'book';
+export type BookAction = 'wait' | 'login' | 'onboarding' | 'reactivate' | 'book';
 
 export function bookActionFor(access: AccessState): BookAction {
   switch (access.status) {
@@ -28,6 +28,8 @@ export function bookActionFor(access: AccessState): BookAction {
       return 'login';
     case 'needsOnboarding':
       return 'onboarding';
+    case 'deactivated':
+      return 'reactivate';
     case 'ready':
       // No "join" step: booking makes them a student of the business (book_session).
       return 'book';

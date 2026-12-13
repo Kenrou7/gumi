@@ -144,10 +144,12 @@ export function BusinessSchedule({
   async function book(session: PublicSession) {
     const action = bookActionFor(access);
     if (action === 'wait' || (loaded.state === 'ready' && loaded.business.isStaff)) return;
-    if (action === 'login' || action === 'onboarding') {
-      // Sign-in / onboarding bring them back here to finish this booking (see AuthGate).
+    if (action === 'login' || action === 'onboarding' || action === 'reactivate') {
+      // Sign-in / onboarding / reactivating bring them back here to finish this booking (see AuthGate).
       await rememberPendingBooking({ slug, sessionId: session.id });
-      router.push(action === 'login' ? '/ingresar' : '/bienvenida');
+      router.push(
+        action === 'login' ? '/ingresar' : action === 'onboarding' ? '/bienvenida' : '/reactivar',
+      );
       return;
     }
     if (loaded.state === 'ready' && loaded.prices.length > 0) {

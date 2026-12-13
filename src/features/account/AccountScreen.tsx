@@ -21,6 +21,7 @@ import { useToast } from '@/ui/toast/ToastProvider';
 import { loadProfileName, updateProfileName } from './accountApi';
 import { AvatarSection } from './AvatarSection';
 import { ContactSection } from './ContactSection';
+import { DeactivateAccount } from './DeactivateAccount';
 import { EmailSection } from './EmailSection';
 import { GoogleSection } from './GoogleSection';
 import { PasswordSection } from './PasswordSection';
@@ -151,6 +152,7 @@ export function AccountScreen() {
         <TextLink standalone label="Ajustes de la app" href="/ajustes" />
         <SignOutButton />
         <SignOutEverywhere />
+        <DeactivateAccount isTeacher={access.status === 'ready' && access.role === 'profe'} />
       </Section>
     </Screen>
   );

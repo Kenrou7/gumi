@@ -69,6 +69,9 @@ export function AuthGate() {
       <Stack.Protected guard={access.status === 'needsOnboarding'}>
         <Stack.Screen name="bienvenida" />
       </Stack.Protected>
+      <Stack.Protected guard={access.status === 'deactivated'}>
+        <Stack.Screen name="reactivar" />
+      </Stack.Protected>
       <Stack.Protected guard={canCreateBusiness(access)}>
         <Stack.Screen name="comercio/nuevo" />
       </Stack.Protected>
