@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 
+import { FillBar } from '@/features/schedule/FillBar';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { StatusChip } from '@/ui/StatusChip';
@@ -50,7 +51,13 @@ export function SessionCard({
             </Text>
           </View>
           {status === 'open' || status === 'full' ? (
-            <Text className="font-body text-caption text-inkSoft">{spotsLabel(session)}</Text>
+            <>
+              <Text className="font-body text-caption text-inkSoft">{spotsLabel(session)}</Text>
+              <FillBar
+                booked={Math.max(0, session.capacity - session.spotsLeft)}
+                capacity={session.capacity}
+              />
+            </>
           ) : null}
         </View>
         <StatusChip status={status} />

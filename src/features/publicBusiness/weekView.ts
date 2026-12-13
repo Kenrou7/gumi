@@ -1,4 +1,5 @@
 import { APP_TIME_ZONE } from '@/config/locale';
+import type { CalendarSession } from '@/features/schedule/calendarLogic';
 import type { BookingStatus } from '@/ui/status';
 
 export type PublicSession = {
@@ -35,20 +36,6 @@ export function spotsLabel(session: PublicSession): string {
   return session.spotsLeft === 1 ? 'Queda 1 lugar' : `Quedan ${session.spotsLeft} lugares`;
 }
 
-const dayKeyFormat = new Intl.DateTimeFormat('en-CA', {
-  timeZone: APP_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-const dayHeadingFormat = new Intl.DateTimeFormat('es-AR', {
-  timeZone: APP_TIME_ZONE,
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
-
 const timeFormat = new Intl.DateTimeFormat('es-AR', {
   timeZone: APP_TIME_ZONE,
   hour: '2-digit',
@@ -56,29 +43,20 @@ const timeFormat = new Intl.DateTimeFormat('es-AR', {
   hourCycle: 'h23',
 });
 
-export type DayGroup = { key: string; heading: string; sessions: PublicSession[] };
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/** Sessions grouped by Buenos Aires calendar day, in time order ("Lunes 14 de diciembre"). */
-export function groupByDay(sessions: PublicSession[]): DayGroup[] {
-  const sorted = [...sessions].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const groups = new Map<string, DayGroup>();
-  for (const session of sorted) {
-    const date = new Date(session.startsAt);
-    const key = dayKeyFormat.format(date);
-    const group = groups.get(key) ?? {
-      key,
-      // Some ICU versions add a comma after the weekday ("lunes, 14 de …"); drop it for one look.
-      heading: capitalize(dayHeadingFormat.format(date).replace(',', '')),
-      sessions: [],
-    };
-    group.sessions.push(session);
-    groups.set(key, group);
-  }
-  return [...groups.values()];
+/** A bookable class as the calendar draws it (the student never sees who else is going). */
+export function toCalendarSession(session: PublicSession): CalendarSession {
+  return {
+    id: session.id,
+    templateId: null,
+    title: session.title,
+    startsAt: session.startsAt,
+    endsAt: session.endsAt,
+    capacity: session.capacity,
+    booked: Math.max(0, session.capacity - session.spotsLeft),
+    attendees: [],
+    status: session.cancelled ? 'cancelled' : 'scheduled',
+    rescheduled: false,
+  };
 }
 
 /** "18:00 – 19:00" in Buenos Aires time. */

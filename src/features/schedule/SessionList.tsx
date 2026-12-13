@@ -1,0 +1,85 @@
+import { Pressable, Text, View } from 'react-native';
+
+import { groupByDay } from '@/features/classView/dayGroups';
+import { Card } from '@/ui/Card';
+import { EmptyState } from '@/ui/EmptyState';
+
+import {
+  eventAccessibilityLabel,
+  formatClock,
+  occupancyLabel,
+  toCalendarEvent,
+  type CalendarSession,
+} from './calendarLogic';
+import { FillBar } from './FillBar';
+
+type Props = {
+  sessions: CalendarSession[];
+  now: Date;
+  onPressSession: (session: CalendarSession) => void;
+};
+
+/** The teacher's classes as a list by day: same data and same detail panel as the calendar. */
+export function SessionList({ sessions, now, onPressSession }: Props) {
+  const days = groupByDay(sessions, now);
+  if (days.length === 0) {
+    return (
+      <EmptyState
+        title="No hay clases en esta semana"
+        body="Probá con otra semana o sumá un horario."
+      />
+    );
+  }
+  return (
+    <View className="gap-3">
+      {days.map((day) => (
+        <Card key={day.key}>
+          <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
+            {day.heading}
+          </Text>
+          {day.sessions.map((session) => (
+            <SessionRow
+              key={session.id}
+              session={session}
+              onPress={() => onPressSession(session)}
+            />
+          ))}
+        </Card>
+      ))}
+    </View>
+  );
+}
+
+function SessionRow({ session, onPress }: { session: CalendarSession; onPress: () => void }) {
+  const event = toCalendarEvent(session);
+  const cancelled = session.status === 'cancelled';
+  const full = !cancelled && session.booked >= session.capacity;
+  const time = formatClock(event.start);
+  return (
+    <View className="gap-1 border-b border-hairline pb-3">
+      <View className="flex-row items-center justify-between gap-3">
+        <View className="flex-1">
+          <Text
+            className={`font-bodyStrong text-body ${cancelled ? 'text-inkSoft line-through' : 'text-ink'}`}
+          >
+            {time} · {session.title}
+          </Text>
+          <Text className="font-body text-caption text-inkSoft">
+            {occupancyLabel(session)}
+            {full ? ' · Completa' : ''}
+            {session.rescheduled && !cancelled ? ' · ↻ Cambió de horario' : ''}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Ver detalle: ${eventAccessibilityLabel(event)}`}
+          onPress={onPress}
+          className="min-h-touch justify-center rounded-pill bg-raspberrySoft px-4"
+        >
+          <Text className="font-bodyBold text-body text-raspberry">Ver detalle</Text>
+        </Pressable>
+      </View>
+      {cancelled ? null : <FillBar booked={session.booked} capacity={session.capacity} />}
+    </View>
+  );
+}

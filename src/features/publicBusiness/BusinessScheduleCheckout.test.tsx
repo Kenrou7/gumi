@@ -12,6 +12,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@/lib/supabase/client', () => ({ getSupabase: () => ({ rpc: mockRpc }) }));
 jest.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({ access: { status: 'ready', role: 'alumno' } }),
+  useUserId: () => 'u1',
 }));
 jest.mock('@/ui/toast/ToastProvider', () => ({ useToast: () => mockToast }));
 

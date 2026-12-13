@@ -3,7 +3,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Text, View } from 'react-native';
 
 import { BOOK_PARAM } from '@/features/auth/accessState';
-import { useAuth } from '@/features/auth/AuthProvider';
+import { useAuth, useUserId } from '@/features/auth/AuthProvider';
+import { ClassViewToggle } from '@/features/classView/ClassViewToggle';
+import { groupByDay } from '@/features/classView/dayGroups';
+import { useViewMode } from '@/features/classView/viewMode';
 import {
   createPaymentRequest,
   loadMyPaymentRequests,
@@ -36,7 +39,8 @@ import {
   type PublicBusiness,
 } from './publicApi';
 import { SessionCard } from './SessionCard';
-import { canBook, groupByDay, sessionStatus, type PublicSession } from './weekView';
+import { PublicCalendar } from './PublicCalendar';
+import { canBook, sessionStatus, type PublicSession } from './weekView';
 
 type Loaded =
   | { state: 'loading' }
@@ -98,6 +102,7 @@ export function BusinessSchedule({
   const router = useRouter();
   const showToast = useToast();
   const { access } = useAuth();
+  const [classView, setClassView] = useViewMode('student', useUserId());
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -272,7 +277,7 @@ export function BusinessSchedule({
 
   const { business, sessions } = loaded;
   const now = new Date();
-  const days = groupByDay(sessions);
+  const days = groupByDay(sessions, now);
   const preview = business.isStaff;
   const details = [business.address, business.contactPhone].filter((line) => line !== '');
   const hasPrices = loaded.prices.length > 0;
@@ -382,27 +387,40 @@ export function BusinessSchedule({
           body="Cuando el profe publique los horarios, los vas a ver acá."
         />
       ) : (
-        days.map((day) => (
-          <Card key={day.key}>
-            <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
-              {day.heading}
-            </Text>
-            <View className="gap-4">
-              {day.sessions.map((session) => (
-                <SessionCard
-                  key={session.id}
-                  session={session}
-                  now={now}
-                  busy={bookingId === session.id}
-                  selected={selectedIds.has(session.id)}
-                  preview={preview}
-                  onBook={() => void book(session)}
-                />
-              ))}
-            </View>
-          </Card>
-        ))
+        <ClassViewToggle value={classView} onChange={setClassView} />
       )}
+      {days.length > 0 && classView === 'calendar' ? (
+        <PublicCalendar
+          sessions={sessions}
+          now={now}
+          busyId={bookingId}
+          selectedIds={selectedIds}
+          preview={preview}
+          onBook={(session) => void book(session)}
+        />
+      ) : null}
+      {days.length > 0 && classView === 'list'
+        ? days.map((day) => (
+            <Card key={day.key}>
+              <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
+                {day.heading}
+              </Text>
+              <View className="gap-4">
+                {day.sessions.map((session) => (
+                  <SessionCard
+                    key={session.id}
+                    session={session}
+                    now={now}
+                    busy={bookingId === session.id}
+                    selected={selectedIds.has(session.id)}
+                    preview={preview}
+                    onBook={() => void book(session)}
+                  />
+                ))}
+              </View>
+            </Card>
+          ))
+        : null}
     </Screen>
   );
 }

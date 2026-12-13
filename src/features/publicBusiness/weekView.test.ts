@@ -1,9 +1,11 @@
+import { groupByDay } from '@/features/classView/dayGroups';
+
 import {
   canBook,
-  groupByDay,
   sessionStatus,
   spotsLabel,
   timeRange,
+  toCalendarSession,
   type PublicSession,
 } from './weekView';
 
@@ -87,6 +89,20 @@ describe('groupByDay', () => {
   });
   it('returns nothing for no sessions', () => {
     expect(groupByDay([])).toEqual([]);
+  });
+});
+
+describe('toCalendarSession', () => {
+  it('derives booked from the free spots and carries no attendee identity', () => {
+    const result = toCalendarSession(session({ capacity: 8, spotsLeft: 3 }));
+    expect(result.booked).toBe(5);
+    expect(result.attendees).toEqual([]);
+    expect(result.status).toBe('scheduled');
+  });
+  it('marks cancelled classes and never goes below zero', () => {
+    const result = toCalendarSession(session({ capacity: 4, spotsLeft: 9, cancelled: true }));
+    expect(result.booked).toBe(0);
+    expect(result.status).toBe('cancelled');
   });
 });
 

@@ -12,12 +12,12 @@ import {
   formatClock,
   hourBounds,
   occupancyLabel,
-  occupiedPercent,
   toCalendarEvent,
   type CalendarEvent,
   type CalendarMode,
   type CalendarSession,
 } from './calendarLogic';
+import { FillBar } from './FillBar';
 
 const HOUR_ROW_HEIGHT = 64;
 const CALENDAR_HEIGHT = 560;
@@ -31,7 +31,8 @@ type Props = {
   mode: CalendarMode;
   onPressSession: (session: CalendarSession) => void;
   /** Wall-clock date of the tapped empty hour. */
-  onPressEmptyCell: (wall: Date) => void;
+  /** Omit it when tapping an empty hour must do nothing (the student's view). */
+  onPressEmptyCell?: (wall: Date) => void;
 };
 
 const THEME = {
@@ -144,29 +145,8 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
           {full ? ' · Completa' : ''}
           {session.rescheduled && !cancelled ? '\n↻ Cambió de horario' : ''}
         </Text>
-        {cancelled ? null : <FillBar percent={occupiedPercent(session)} />}
+        {cancelled ? null : <FillBar booked={session.booked} capacity={session.capacity} />}
       </View>
     </Pressable>
-  );
-}
-
-/** Stripes on the occupied part so it differs from the free part by texture, not only hue. */
-const OCCUPIED_STRIPES = {
-  backgroundImage: `repeating-linear-gradient(45deg, ${colors.danger} 0 4px, ${colors.ink} 4px 6px)`,
-} as object;
-
-/**
- * Proportional fill: occupied (dark red, striped on web) from the left, free (light green) for
- * the rest. Decorative: the text and the screen-reader label already say "N/M".
- */
-function FillBar({ percent }: { percent: number }) {
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      className="mt-1 h-2 flex-row overflow-hidden rounded-input border border-ink bg-mintSoft"
-    >
-      <View style={[{ width: `${percent}%` }, OCCUPIED_STRIPES]} className="h-full bg-danger" />
-    </View>
   );
 }

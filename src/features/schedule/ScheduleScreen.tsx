@@ -3,6 +3,8 @@ import { Text, useWindowDimensions, View } from 'react-native';
 
 import { useUserId } from '@/features/auth/AuthProvider';
 import { loadMyBusiness } from '@/features/business/businessApi';
+import { ClassViewToggle } from '@/features/classView/ClassViewToggle';
+import { useViewMode } from '@/features/classView/viewMode';
 import { SessionHistory } from '@/features/teacher/SessionHistory';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
@@ -18,6 +20,7 @@ import { DefaultCapacityCard } from './DefaultCapacityCard';
 import { NextClassCard } from './NextClassCard';
 import { PanelModal } from './PanelModal';
 import { SessionDetail } from './SessionDetail';
+import { SessionList } from './SessionList';
 import { SlotForm } from './SlotForm';
 import {
   cellToSlotDefaults,
@@ -70,6 +73,9 @@ export function ScheduleScreen() {
   const showToast = useToast();
   const { width } = useWindowDimensions();
   const mode = modeForWidth(width);
+  const [view, setView] = useViewMode('teacher', userId);
+  // The list always covers the loaded week, so its arrows move by weeks.
+  const navMode = view === 'list' ? 'week' : mode;
   const [base, setBase] = useState<Base | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'no-business' | 'failed'>('loading');
   const [date, setDate] = useState(today);
@@ -165,25 +171,32 @@ export function ScheduleScreen() {
           <Text accessibilityRole="header" className="font-heading text-title text-ink">
             Calendario
           </Text>
+          <ClassViewToggle value={view} onChange={setView} />
           <CalendarNav
             date={date}
-            mode={mode}
-            onPrevious={() => setDate(shiftDate(date, mode, -1))}
-            onNext={() => setDate(shiftDate(date, mode, 1))}
+            mode={navMode}
+            onPrevious={() => setDate(shiftDate(date, navMode, -1))}
+            onNext={() => setDate(shiftDate(date, navMode, 1))}
             onToday={() => setDate(today())}
           />
-          <AgendaCalendar
-            sessions={sessions}
-            date={date}
-            mode={mode}
-            onPressSession={setSelected}
-            onPressEmptyCell={(wall) =>
-              setEditor({ slot: null, initial: cellToSlotDefaults(wall) })
-            }
-          />
+          {view === 'calendar' ? (
+            <AgendaCalendar
+              sessions={sessions}
+              date={date}
+              mode={mode}
+              onPressSession={setSelected}
+              onPressEmptyCell={(wall) =>
+                setEditor({ slot: null, initial: cellToSlotDefaults(wall) })
+              }
+            />
+          ) : (
+            <SessionList sessions={sessions} now={new Date()} onPressSession={setSelected} />
+          )}
           {base.slots.length === 0 ? (
             <Text className="font-body text-body text-inkSoft">
-              Todavía no cargaste horarios. Tocá un hueco del calendario o agregá el primero.
+              {view === 'calendar'
+                ? 'Todavía no cargaste horarios. Tocá un hueco del calendario o agregá el primero.'
+                : 'Todavía no cargaste horarios. Agregá el primero.'}
             </Text>
           ) : null}
           <View className="flex-row">
