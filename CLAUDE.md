@@ -17,6 +17,7 @@ El plan completo, las reglas de negocio y las fases están en `docs/PLAN.md`: le
 - Precios, límites de planes y códigos promo viven en la base, nunca hardcodeados.
 - Zona horaria: America/Argentina/Buenos_Aires. Moneda: ARS.
 - Diseño: usar la skill `frontend-design` en toda carta con UI.
+- Botones: ícono antes que palabra (lápiz para editar, tacho para borrar, calendario con cruz para cancelar una clase, etc.), con `accessibilityLabel` y una descripción al pasar el mouse en web. Llevan texto solo "Aceptar" y "Cancelar" en confirmaciones y diálogos, y la acción principal de una pantalla si no hay un ícono que se entienda solo (ej. "Reservar").
 - Accesibilidad (toda carta con UI): contraste de texto WCAG AA (4,5:1; 3:1 en textos grandes e íconos); el color nunca es la única señal (sumar texto o ícono, ej. "Quedan 2 lugares"); áreas de toque de 44 px como mínimo; `accessibilityLabel`/`accessibilityRole` en todo lo que se toca; los textos crecen con el tamaño de letra del sistema sin romperse; probar a ojo en ancho de celular.
 - Estilos: usar solo clases que existen en los tokens (`src/design/tokens.ts` reemplaza la escala de Tailwind: no hay `bg-black`, `h-7` solo porque se agregó, etc.). Si falta un valor, sumarlo a los tokens.
 - Seguridad: correr `insecure-defaults` en cartas de auth/config, `differential-review` antes de cerrar cartas que tocan RLS, RPC o pagos, y `supply-chain-risk-auditor` al sumar dependencias.
