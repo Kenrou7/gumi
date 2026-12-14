@@ -78,6 +78,20 @@ export function homeChangeTarget(
   return home;
 }
 
+/**
+ * On a cold load of a saved /perfil (or old /profe/perfil) link the router can land on the
+ * default tab first and stay there. Returns the screen to go back to when the address said
+ * Perfil or Ajustes but the router isn't there; null when nothing needs fixing.
+ */
+export function personalScreenToRestore(
+  entry: readonly string[],
+  live: readonly string[],
+): Href | null {
+  const wanted = entry[entry.length - 1];
+  if (wanted !== 'perfil' && wanted !== 'ajustes') return null;
+  return live[live.length - 1] === wanted ? null : `/${wanted}`;
+}
+
 /** The area to open: the remembered one if the account may enter it, else its own role's. */
 export function resolveArea(role: Role, remembered: Role | null): Role {
   return role === 'profe' && remembered === 'alumno' ? 'alumno' : role;

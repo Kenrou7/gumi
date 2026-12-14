@@ -10,6 +10,7 @@ import {
   homeChangeTarget,
   homePathFor,
   isPublicRoute,
+  personalScreenToRestore,
 } from './accessState';
 import { useAuth } from './AuthProvider';
 
@@ -55,7 +56,12 @@ export function AuthGate() {
       const live = segmentsRef.current.length > 0 ? segmentsRef.current : addressSegments();
       const known = entry && entry.length > 0 ? entry : live;
       const stay = booking ? home : homeChangeTarget(access, known, home);
-      if (stay) router.replace(destinationFor(access, stay, booking));
+      if (stay) {
+        router.replace(destinationFor(access, stay, booking));
+        return;
+      }
+      const restore = entry ? personalScreenToRestore(entry, segmentsRef.current) : null;
+      if (restore) router.replace(restore);
     });
     return () => {
       cancelled = true;

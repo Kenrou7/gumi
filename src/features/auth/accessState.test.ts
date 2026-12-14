@@ -6,6 +6,7 @@ import {
   homePathFor,
   isPublicRoute,
   parseArea,
+  personalScreenToRestore,
   resolveArea,
   type AccessState,
 } from './accessState';
@@ -20,6 +21,22 @@ describe('isPublicRoute', () => {
     expect(isPublicRoute(['(app)', 'alumno', 'turnos'])).toBe(false);
     expect(isPublicRoute(['ingresar'])).toBe(false);
     expect(isPublicRoute([])).toBe(false);
+  });
+});
+
+describe('personalScreenToRestore', () => {
+  it('goes back to Perfil when a cold load of the old address landed on the default tab', () => {
+    expect(personalScreenToRestore(['profe', 'perfil'], ['(app)', 'alumno'])).toBe('/perfil');
+  });
+
+  it('does the same for Ajustes', () => {
+    expect(personalScreenToRestore(['ajustes'], ['(app)', 'alumno'])).toBe('/ajustes');
+  });
+
+  it('does nothing when the router is already there or the address was another screen', () => {
+    expect(personalScreenToRestore(['perfil'], ['(app)', 'perfil'])).toBeNull();
+    expect(personalScreenToRestore(['profe', 'alumnos'], ['(app)', 'alumno'])).toBeNull();
+    expect(personalScreenToRestore([], [])).toBeNull();
   });
 });
 
