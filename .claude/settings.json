@@ -9,7 +9,10 @@
       "Bash(node:*)",
       "Bash(supabase:*)",
       "Bash(gh:*)",
-      "Bash(kanbot:*)"
+      "Bash(kanbot:*)",
+      "Bash(python3 -I wip/:*)",
+      "Bash(RATE=* npx playwright test:*)",
+      "Bash(CI=1 npx playwright test:*)"
     ],
     "deny": [
       "Bash(git push --force:*)",
