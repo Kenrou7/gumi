@@ -1,0 +1,87 @@
+import { expect, test } from '@playwright/test';
+
+import { addSlot, createBusiness, onboard } from './support/flows';
+import { signInAsNewUser, uniqueEmail } from './support/users';
+
+const RUN_ID = Math.random().toString(36).slice(2, 8);
+const SLUG = `e2e-pareja-${RUN_ID}`;
+
+test('pack de pareja: el alumno compra el pack especial, suma a su acompañante y el profe ve "Ana + Juan · 2 lugares"', async ({
+  browser,
+}) => {
+  const teacherPage = await (await browser.newContext()).newPage();
+  const studentPage = await (await browser.newContext()).newPage();
+
+  await test.step('profe: comercio, clase, precio, pack de pareja y datos de cobro', async () => {
+    await signInAsNewUser(teacherPage, uniqueEmail('profe'), '/');
+    await onboard(teacherPage, 'Profe Pareja');
+    await createBusiness(teacherPage, { name: `Estudio Pareja ${RUN_ID}`, slug: SLUG });
+    await addSlot(teacherPage, { title: 'Yoga pareja', daysAhead: 3 });
+
+    await teacherPage.getByRole('tab', { name: /Comercio$/ }).click();
+    await teacherPage.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
+    await teacherPage.getByRole('button', { name: 'Guardar precio de la clase' }).click();
+    await expect(teacherPage.getByText('Guardamos el precio de la clase.')).toBeVisible();
+    await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+    await teacherPage.getByLabel('Nombre del pack').fill('Pack Pareja');
+    await teacherPage.getByLabel('Personas por clase').fill('2');
+    await teacherPage.getByLabel('Cantidad de clases').fill('2');
+    await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('50000');
+    await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+    await expect(teacherPage.getByText('Guardamos el pack.')).toBeVisible();
+
+    await teacherPage.getByLabel('Alias o CBU/CVU').fill('gumi.pareja');
+    await teacherPage.getByLabel('Titular de la cuenta').fill('Profe Pareja');
+    await teacherPage.getByLabel('Celular de WhatsApp para comprobantes').fill('11 5555-1234');
+    await teacherPage.getByRole('button', { name: 'Guardar cómo te pagan' }).click();
+    await expect(teacherPage.getByText('Guardamos cómo te pagan.')).toBeVisible();
+  });
+
+  await test.step('alumna: ve el pack aparte, lo elige a mano y el comprobante dice Pack Pareja', async () => {
+    await signInAsNewUser(studentPage, uniqueEmail('alumna'), '/');
+    await onboard(studentPage, 'Ana Pareja');
+    await studentPage.goto(`/${SLUG}`);
+    await expect(studentPage.getByText('2 personas por clase').first()).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
+    await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
+    // Not part of the automatic total: the cheapest plan is the single class.
+    await expect(studentPage.getByLabel('Total a pagar: $ 30.000')).toBeVisible();
+    await studentPage.getByRole('radio', { name: /Pack Pareja/ }).click();
+    await expect(studentPage.getByLabel('Total a pagar: $ 50.000')).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
+    await expect(studentPage.getByLabel('Total a transferir: $ 50.000')).toBeVisible();
+    await expect(studentPage.getByText(/Pack Pareja/).first()).toBeVisible();
+  });
+
+  await test.step('profe confirma el pago', async () => {
+    await teacherPage.getByRole('tab', { name: 'Solicitudes' }).click();
+    await expect(teacherPage.getByText(/Esperando pago: \$ 50\.000/)).toBeVisible();
+    await teacherPage.getByRole('button', { name: 'Confirmar pago' }).click();
+    await expect(teacherPage.getByText('Confirmamos el pago de Ana Pareja.')).toBeVisible();
+  });
+
+  await test.step('alumna suma a su acompañante en Mis turnos', async () => {
+    await studentPage.goto('/');
+    await studentPage.getByRole('tab', { name: 'Mis turnos' }).click();
+    await studentPage.getByRole('button', { name: 'Sumar acompañante' }).click();
+    await studentPage.getByLabel('Nombre de tu acompañante (opcional)').fill('Juan');
+    await studentPage.getByRole('button', { name: 'Guardar' }).click();
+    await expect(studentPage.getByText('Vas con Juan (2 lugares)')).toBeVisible();
+  });
+
+  await test.step('profe ve a los dos y los 2 lugares', async () => {
+    // The booked class is the one 3 days ahead, which may fall in next week's page.
+    await teacherPage.goto('/');
+    await teacherPage.getByRole('radio', { name: 'Lista' }).click();
+    const detail = teacherPage.getByRole('button', { name: /^Ver detalle: Yoga pareja/ });
+    await expect(
+      detail.or(teacherPage.getByText('No hay clases en esta semana')).first(),
+    ).toBeVisible();
+    if (!(await detail.first().isVisible())) {
+      await teacherPage.getByRole('button', { name: 'Semana siguiente' }).click();
+    }
+    await detail.first().click();
+    await expect(teacherPage.getByText(/Ana Pareja \+ Juan/)).toBeVisible();
+    await expect(teacherPage.getByText(/2 lugares/).first()).toBeVisible();
+  });
+});

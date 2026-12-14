@@ -12,7 +12,8 @@ function parseInteger(raw: string, min: number, max: number): number | null {
 }
 
 export type PackDraft = { quantity: string; days: string };
-export type PackInput = { quantity: number; days: number };
+/** `people`: people per class of the pack being loaded (1 unless it is a couple/group pack). */
+export type PackInput = { quantity: number; days: number; people?: number };
 
 export function validatePack(draft: PackDraft): {
   value?: PackInput;
@@ -97,17 +98,28 @@ type RosterStatus = 'pending' | 'confirmed' | 'attended' | 'no_show';
  * beyond the capacity (pending ones don't take a spot yet) are the teacher's over-capacity adds.
  */
 export function rosterStatusLabels(
-  entries: { status: RosterStatus }[],
+  entries: { status: RosterStatus; seats?: number }[],
   capacity: number,
 ): string[] {
   let taken = 0;
-  return entries.map(({ status }) => {
+  return entries.map(({ status, seats = 1 }) => {
     if (status === 'pending') return 'Pendiente de pack';
-    taken += 1;
+    taken += seats;
     if (status === 'attended') return 'Presente';
     if (status === 'no_show') return 'Ausente';
     return taken > capacity ? 'Sobrecupo' : 'Confirmada';
   });
+}
+
+/** "Ana P." / "Ana P. + Juan" / "Ana P. + 1 más" (a second place with no name). */
+export function bookingWho(fullName: string, seats: number, companionName: string | null): string {
+  if (companionName) return `${fullName} + ${companionName}`;
+  return seats > 1 ? `${fullName} + ${seats - 1} más` : fullName;
+}
+
+/** "2 lugares" for a booking that takes more than one; null for the usual single place. */
+export function seatsLabel(seats: number): string | null {
+  return seats > 1 ? `${seats} lugares` : null;
 }
 
 /** "3 créditos" / "1 crédito". */
@@ -135,6 +147,7 @@ export type ApprovalOption = {
   label: string;
   quantity: number;
   days: number;
+  people: number;
 };
 
 type ApprovalPrice = {
@@ -145,6 +158,7 @@ type ApprovalPrice = {
   validityDays: number | null;
   active: boolean;
   name: string;
+  peoplePerClass: number;
 };
 
 /** "Clase suelta $ 30.000" / "Pack de 4 $ 110.000" (each with its own name), active prices only; the single class goes first. */
@@ -162,13 +176,20 @@ export function approvalOptions(
     label: `${price.name} ${formatPrice(price.priceArs)}`,
     quantity: price.quantity,
     days: price.validityDays ?? DEFAULT_PACK_DAYS,
+    people: price.peoplePerClass,
   }));
 }
 
 /** What is loaded when the teacher doesn't pick: the single class, else the first price, else 1 credit. */
 export function defaultApproval(options: ApprovalOption[]): ApprovalOption {
   return (
-    options[0] ?? { id: 'default', label: 'Clase suelta', quantity: 1, days: DEFAULT_PACK_DAYS }
+    options[0] ?? {
+      id: 'default',
+      label: 'Clase suelta',
+      quantity: 1,
+      days: DEFAULT_PACK_DAYS,
+      people: 1,
+    }
   );
 }
 

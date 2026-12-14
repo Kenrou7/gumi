@@ -2,9 +2,11 @@ import {
   cancelBlockedReason,
   cancelErrorMessage,
   canCancel,
+  companionText,
   creditsText,
   historyLabel,
   isUpcoming,
+  seatsErrorMessage,
   splitBookings,
   type MyBooking,
 } from './bookingsLogic';
@@ -25,9 +27,35 @@ function booking(overrides: Partial<MyBooking> = {}): MyBooking {
     businessName: 'Estudio Sol',
     businessAddress: 'Av. Siempreviva 742',
     cancelDeadline: '2026-12-13T21:00:00Z',
+    seats: 1,
+    companionName: null,
+    maxSeats: 1,
     ...overrides,
   };
 }
+
+describe('companionText', () => {
+  it('says nothing when going alone', () => {
+    expect(companionText(booking())).toBeNull();
+  });
+  it('names the companion and counts the places', () => {
+    expect(companionText(booking({ seats: 2, companionName: 'Juan' }))).toBe(
+      'Vas con Juan (2 lugares)',
+    );
+  });
+  it('counts people when the companion has no name', () => {
+    expect(companionText(booking({ seats: 2 }))).toBe('Vas con 1 persona más (2 lugares)');
+    expect(companionText(booking({ seats: 3 }))).toBe('Vas con 2 personas más (3 lugares)');
+  });
+});
+
+describe('seatsErrorMessage', () => {
+  it('explains a full class and a pack that does not reach', () => {
+    expect(seatsErrorMessage(new Error('session_full'))).toContain('No quedan lugares');
+    expect(seatsErrorMessage(new Error('seats_not_allowed'))).toContain('pack');
+    expect(seatsErrorMessage(new Error('boom'))).toContain('No pudimos');
+  });
+});
 
 describe('isUpcoming', () => {
   it('is true for a live booking in the future', () => {

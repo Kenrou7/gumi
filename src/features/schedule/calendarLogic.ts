@@ -11,6 +11,9 @@ import { normalizeTime } from './scheduleLogic';
 export type Attendee = {
   fullName: string;
   status: 'pending' | 'confirmed' | 'attended' | 'no_show';
+  /** Places the booking takes (2 for a couple pack). */
+  seats: number;
+  companionName: string | null;
 };
 
 export type CalendarSession = {

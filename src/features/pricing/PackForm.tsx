@@ -31,6 +31,7 @@ function initialDraft(pack: PriceOption | null): PackDraft {
       quantity: '',
       price: '',
       validityDays: String(DEFAULT_VALIDITY_DAYS),
+      peoplePerClass: '1',
     };
   }
   return {
@@ -39,6 +40,7 @@ function initialDraft(pack: PriceOption | null): PackDraft {
     quantity: String(pack.quantity),
     price: String(pack.priceArs),
     validityDays: String(pack.validityDays ?? DEFAULT_VALIDITY_DAYS),
+    peoplePerClass: String(pack.peoplePerClass),
   };
 }
 
@@ -61,6 +63,7 @@ export function PackForm({ pack, onSave, onCancel }: PackFormProps) {
         quantity,
         priceArs: parseWholeNumber(draft.price) ?? 0,
         validityDays: parseWholeNumber(draft.validityDays) ?? 0,
+        peoplePerClass: parseWholeNumber(draft.peoplePerClass) ?? 1,
       });
     } finally {
       setBusy(false);
@@ -93,6 +96,15 @@ export function PackForm({ pack, onSave, onCancel }: PackFormProps) {
         error={errors.quantity}
         keyboardType="number-pad"
         maxLength={3}
+      />
+      <TextField
+        label="Personas por clase"
+        hint="1 es lo común. Poné 2 para un pack de pareja: con cada crédito van dos personas y se reservan dos lugares. Un pack para varias personas se muestra aparte, como pack especial."
+        value={draft.peoplePerClass}
+        onChangeText={(peoplePerClass) => setDraft({ ...draft, peoplePerClass })}
+        error={errors.peoplePerClass}
+        keyboardType="number-pad"
+        maxLength={2}
       />
       <TextField
         label="Precio total del pack (en pesos)"

@@ -149,7 +149,8 @@ export async function loadSessionsInRange(
       startsAt: row.starts_at,
       endsAt: row.ends_at,
       capacity: row.capacity,
-      booked: going.length,
+      // The count is places, not bookings: a couple takes two.
+      booked: going.reduce((places, attendee) => places + attendee.seats, 0),
       attendees: going,
       status: row.status,
       rescheduled: row.original_starts_at !== null,
@@ -173,7 +174,12 @@ async function loadAttendees(
   for (const row of data ?? []) {
     if (row.status === 'cancelled') continue;
     const list = bySession.get(row.session_id) ?? [];
-    list.push({ fullName: row.full_name, status: row.status });
+    list.push({
+      fullName: row.full_name,
+      status: row.status,
+      seats: row.seats,
+      companionName: row.companion_name,
+    });
     bySession.set(row.session_id, list);
   }
   return bySession;

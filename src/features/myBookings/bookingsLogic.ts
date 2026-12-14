@@ -13,7 +13,37 @@ export type MyBooking = {
   businessAddress: string;
   /** Last moment to cancel a confirmed booking; null when the shop doesn't allow cancelling. */
   cancelDeadline: string | null;
+  /** Places the booking takes (2 when going as a couple). */
+  seats: number;
+  companionName: string | null;
+  /** Most people the pack that paid this booking lets in (1 for an ordinary pack). */
+  maxSeats: number;
 };
+
+/** "Vas con Juan (2 lugares)" / "Vas con 1 persona más (2 lugares)"; null when going alone. */
+export function companionText(booking: Pick<MyBooking, 'seats' | 'companionName'>): string | null {
+  if (booking.seats <= 1) return null;
+  const who =
+    booking.companionName ??
+    `${booking.seats - 1} ${booking.seats === 2 ? 'persona más' : 'personas más'}`;
+  return `Vas con ${who} (${booking.seats} lugares)`;
+}
+
+const SEATS_ERRORS: Record<string, string> = {
+  session_full: 'No quedan lugares para sumar a alguien más en esta clase.',
+  seats_not_allowed: 'Tu pack no alcanza para tantas personas por clase.',
+  not_confirmed: 'Primero tiene que confirmarse tu turno.',
+  session_past: 'Esa clase ya empezó.',
+  booking_not_found: 'No encontramos ese turno.',
+  invalid_seats: 'Revisá la cantidad de personas y el nombre.',
+};
+
+/** Spanish message for a failed set_booking_seats call. */
+export function seatsErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  const code = Object.keys(SEATS_ERRORS).find((key) => message.includes(key));
+  return (code && SEATS_ERRORS[code]) || 'No pudimos guardar con quién vas. Probá de nuevo.';
+}
 
 /** A booking still holding a spot in a class that hasn't started and wasn't called off. */
 export function isUpcoming(booking: MyBooking, now: Date): boolean {

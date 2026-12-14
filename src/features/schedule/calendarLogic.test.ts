@@ -27,9 +27,9 @@ const session: CalendarSession = {
   capacity: 8,
   booked: 3,
   attendees: [
-    { fullName: 'Ana Pérez', status: 'confirmed' },
-    { fullName: 'beto', status: 'pending' },
-    { fullName: 'Carla Gómez Ruiz', status: 'confirmed' },
+    { fullName: 'Ana Pérez', status: 'confirmed', seats: 1, companionName: null },
+    { fullName: 'beto', status: 'pending', seats: 1, companionName: null },
+    { fullName: 'Carla Gómez Ruiz', status: 'confirmed', seats: 1, companionName: null },
   ],
   status: 'scheduled',
   rescheduled: false,

@@ -45,7 +45,7 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'grant_pack', 'is_business_member', 'is_business_staff', 'is_session_instructor', 'is_slug_available',
     'join_business', 'leave_business', 'list_public_businesses', 'mark_attendance', 'my_role', 'next_usable_pack',
     'reactivate_my_account', 'reject_payment_request', 'reject_pending_booking', 'release_stale_pending_bookings',
-    'reorder_price_options', 'reschedule_class_session'
+    'reorder_price_options', 'reschedule_class_session', 'set_booking_seats'
   ]
 $$;
 

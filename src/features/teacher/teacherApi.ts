@@ -32,6 +32,10 @@ export type RosterEntry = {
   status: 'pending' | 'confirmed' | 'attended' | 'no_show';
   /** Credits the student has left (valid packs). */
   credits: number;
+  /** Places the booking takes (2 for a couple pack). */
+  seats: number;
+  /** Who comes along, written by the student; null when nobody or not named. */
+  companionName: string | null;
 };
 
 export async function loadPendingRequests(
@@ -59,6 +63,7 @@ export async function approveRequest(
     p_booking_id: bookingId,
     p_quantity: pack.quantity,
     p_days: pack.days,
+    p_people: pack.people ?? 1,
   });
   throwIfError(error);
 }
@@ -132,6 +137,8 @@ export async function loadRoster(
             avatarPath: row.avatar_path,
             status: row.status,
             credits: row.credits,
+            seats: row.seats,
+            companionName: row.companion_name,
           },
         ],
   );

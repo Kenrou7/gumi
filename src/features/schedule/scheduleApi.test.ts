@@ -138,10 +138,38 @@ describe('errors and rpc', () => {
       const rpc = jest.fn().mockResolvedValue({
         error: null,
         data: [
-          { session_id: 'a', user_id: 'u1', full_name: 'Ana', status: 'confirmed' },
-          { session_id: 'a', user_id: 'u2', full_name: 'Beto', status: 'pending' },
-          { session_id: 'a', user_id: 'u3', full_name: 'Cata', status: 'cancelled' },
-          { session_id: 'b', user_id: 'u1', full_name: 'Ana', status: 'confirmed' },
+          {
+            session_id: 'a',
+            user_id: 'u1',
+            full_name: 'Ana',
+            status: 'confirmed',
+            seats: 2,
+            companion_name: 'Juan',
+          },
+          {
+            session_id: 'a',
+            user_id: 'u2',
+            full_name: 'Beto',
+            status: 'pending',
+            seats: 1,
+            companion_name: null,
+          },
+          {
+            session_id: 'a',
+            user_id: 'u3',
+            full_name: 'Cata',
+            status: 'cancelled',
+            seats: 1,
+            companion_name: null,
+          },
+          {
+            session_id: 'b',
+            user_id: 'u1',
+            full_name: 'Ana',
+            status: 'confirmed',
+            seats: 1,
+            companion_name: null,
+          },
         ],
       });
       Object.assign(client, { rpc });
@@ -153,11 +181,12 @@ describe('errors and rpc', () => {
         p_session_ids: ['a', 'b', 'c'],
       });
       expect(sessions[0]?.attendees).toEqual([
-        { fullName: 'Ana', status: 'confirmed' },
-        { fullName: 'Beto', status: 'pending' },
+        { fullName: 'Ana', status: 'confirmed', seats: 2, companionName: 'Juan' },
+        { fullName: 'Beto', status: 'pending', seats: 1, companionName: null },
       ]);
+      // The count is places: Ana + Juan take two, Beto one.
       expect(sessions.map((s) => [s.id, s.booked, s.status])).toEqual([
-        ['a', 2, 'scheduled'],
+        ['a', 3, 'scheduled'],
         ['b', 1, 'scheduled'],
         ['c', 0, 'cancelled'],
       ]);

@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { Card } from '@/ui/Card';
 
 import type { PriceOption } from './pricingApi';
-import { formatArs, packSummary } from './pricingLogic';
+import { formatArs, packSummary, peopleLabel } from './pricingLogic';
 
 /** "Precios" on the shop's public page: the single class and each common pack, then the special packs apart. */
 export function PublicPrices({ prices }: { prices: PriceOption[] }) {
@@ -14,7 +14,9 @@ export function PublicPrices({ prices }: { prices: PriceOption[] }) {
   const packLine = (pack: PriceOption) => (
     <PriceLine
       key={pack.id}
-      title={`${pack.name} · ${pack.quantity} clases`}
+      title={[`${pack.name} · ${pack.quantity} clases`, peopleLabel(pack.peoplePerClass)]
+        .filter((part) => part !== null)
+        .join(' · ')}
       amount={formatArs(pack.priceArs)}
       detail={`${packSummary(single?.priceArs ?? null, pack.priceArs, pack.quantity)} · vence a los ${pack.validityDays} días`}
       conditions={pack.conditions}

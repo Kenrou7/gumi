@@ -21,8 +21,10 @@ import {
 } from './teacherApi';
 import {
   approvalOptions,
+  bookingWho,
   describeTeacherError,
   rosterStatusLabels,
+  seatsLabel,
   type ApprovalOption,
 } from './teacherLogic';
 
@@ -70,7 +72,8 @@ export function RosterPanel({
     try {
       const loaded = await loadRoster(getSupabase(), sessionId);
       setRoster(loaded);
-      onLoadedRef.current?.(loaded.length);
+      // The agenda counts places, not bookings: a couple takes two.
+      onLoadedRef.current?.(loaded.reduce((places, entry) => places + entry.seats, 0));
     } catch (error) {
       console.error('No se pudo cargar la lista de la clase', error);
       showToast('No pudimos cargar quién viene.', 'error');
@@ -136,7 +139,10 @@ export function RosterPanel({
             <View className="flex-row items-center gap-3">
               <Avatar fullName={entry.fullName} path={entry.avatarPath} size={32} />
               <Text className="flex-1 font-bodyStrong text-body text-ink">
-                {entry.fullName} · <Text className="text-inkSoft">{labels[index]}</Text>
+                {bookingWho(entry.fullName, entry.seats, entry.companionName)} ·{' '}
+                <Text className="text-inkSoft">
+                  {[seatsLabel(entry.seats), labels[index]].filter(Boolean).join(' · ')}
+                </Text>
               </Text>
             </View>
             {entry.status === 'pending' ? (

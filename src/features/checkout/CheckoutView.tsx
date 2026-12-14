@@ -10,6 +10,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import {
   computeCheckout,
   describePlanLines,
+  specialDetail,
   upgradeLabel,
   type ClassRef,
   type PricedOption,
@@ -130,7 +131,7 @@ export function CheckoutView({ classes, credits, options, busy, onConfirm, onBac
                 <PlanChoice
                   key={option.id}
                   title={describePlanLines(choice.lines)}
-                  detail={`${formatArs(choice.total)} · Condiciones: ${option.conditions ?? ''}`}
+                  detail={`${formatArs(choice.total)} · ${specialDetail(option)}`}
                   selected={special?.option.id === option.id}
                   onPress={() => setPickedSpecialId(option.id)}
                 />

@@ -15,6 +15,7 @@ import { StatusChip } from '@/ui/StatusChip';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { cancelBooking, loadMyBookings } from './bookingsApi';
+import { CompanionEditor } from './CompanionEditor';
 import {
   cancelBlockedReason,
   cancelErrorMessage,
@@ -96,6 +97,9 @@ function UpcomingCard({ booking, now, onCancelled }: UpcomingCardProps) {
           })}
         />
       )}
+      {booking.status === 'confirmed' && booking.maxSeats > 1 ? (
+        <CompanionEditor booking={booking} onSaved={onCancelled} />
+      ) : null}
       {blocked ? <Text className="font-body text-caption text-inkSoft">{blocked}</Text> : null}
       {canCancel(booking, now) ? (
         confirming ? (

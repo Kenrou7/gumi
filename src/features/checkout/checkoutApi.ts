@@ -30,7 +30,7 @@ export async function createPaymentRequest(
 }
 
 /** Purchase lines as saved in a request (a snapshot: later price changes don't touch them). */
-export type SavedLine = Pick<PlanLine, 'kind' | 'quantity' | 'count'>;
+export type SavedLine = Pick<PlanLine, 'kind' | 'quantity' | 'count' | 'name'>;
 
 export type OpenPaymentRequest = {
   requestId: string;
@@ -45,7 +45,25 @@ export type OpenPaymentRequest = {
   instructions: string;
 };
 
-type LineJson = { kind: 'single' | 'pack'; quantity: number; count: number };
+type LineJson = {
+  kind: 'single' | 'pack';
+  quantity: number;
+  count: number;
+  name?: string;
+  people_per_class?: number;
+};
+
+/** A pack for several people keeps its own name ("Pack Pareja") on the receipt; others read "pack de n". */
+export function toSavedLine({
+  kind,
+  quantity,
+  count,
+  name,
+  people_per_class,
+}: LineJson): SavedLine {
+  const forSeveral = (people_per_class ?? 1) > 1;
+  return forSeveral && name ? { kind, quantity, count, name } : { kind, quantity, count };
+}
 type ClassJson = { title: string; starts_at: string };
 
 /** Payments the signed-in student still has to make at this shop (newest first). */
@@ -58,11 +76,7 @@ export async function loadMyPaymentRequests(
   return (data ?? []).map((row) => ({
     requestId: row.request_id,
     totalArs: row.total_ars,
-    lines: (row.lines as LineJson[]).map(({ kind, quantity, count }) => ({
-      kind,
-      quantity,
-      count,
-    })),
+    lines: (row.lines as LineJson[]).map(toSavedLine),
     classes: ((row.sessions ?? []) as ClassJson[]).map((c) => ({
       title: c.title,
       startsAt: c.starts_at,
@@ -98,11 +112,7 @@ export async function loadPendingPayments(
     fullName: row.full_name,
     avatarPath: row.avatar_path,
     totalArs: row.total_ars,
-    lines: (row.lines as LineJson[]).map(({ kind, quantity, count }) => ({
-      kind,
-      quantity,
-      count,
-    })),
+    lines: (row.lines as LineJson[]).map(toSavedLine),
     classes: ((row.bookings ?? []) as ClassJson[]).map((b) => ({
       title: b.title,
       startsAt: b.starts_at,

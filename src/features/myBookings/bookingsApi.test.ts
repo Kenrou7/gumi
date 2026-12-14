@@ -1,6 +1,6 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
-import { cancelBooking, loadMyBookings } from './bookingsApi';
+import { cancelBooking, loadMyBookings, setBookingSeats } from './bookingsApi';
 
 function fakeClient(result: { data?: unknown; error?: { message: string } | null }) {
   const rpc = jest.fn().mockResolvedValue({ error: null, ...result });
@@ -23,6 +23,9 @@ describe('bookingsApi', () => {
           business_name: 'Estudio Sol',
           business_address: '',
           cancel_deadline: null,
+          seats: 2,
+          companion_name: 'Juan',
+          max_seats: 2,
         },
       ],
     });
@@ -41,8 +44,27 @@ describe('bookingsApi', () => {
         businessName: 'Estudio Sol',
         businessAddress: '',
         cancelDeadline: null,
+        seats: 2,
+        companionName: 'Juan',
+        maxSeats: 2,
       },
     ]);
+  });
+
+  it('sets the seats through the RPC, sending no companion when the name is blank', async () => {
+    const { client, rpc } = fakeClient({ data: null });
+    await setBookingSeats(client, 'b1', 2, '  Juan ');
+    expect(rpc).toHaveBeenCalledWith('set_booking_seats', {
+      p_booking_id: 'b1',
+      p_seats: 2,
+      p_companion: 'Juan',
+    });
+    await setBookingSeats(client, 'b1', 2, '  ');
+    expect(rpc).toHaveBeenLastCalledWith('set_booking_seats', {
+      p_booking_id: 'b1',
+      p_seats: 2,
+      p_companion: undefined,
+    });
   });
 
   it('cancels through the RPC and surfaces its error', async () => {

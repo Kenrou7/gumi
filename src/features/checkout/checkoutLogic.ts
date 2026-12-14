@@ -1,4 +1,4 @@
-import { formatArs } from '@/features/pricing/pricingLogic';
+import { formatArs, peopleLabel } from '@/features/pricing/pricingLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 
 /** A price the teacher offers: the single class (quantity 1) or a pack. */
@@ -12,7 +12,18 @@ export type PricedOption = {
   /** Special packs (with conditions) are chosen by hand and never enter the automatic total. */
   isSpecial?: boolean;
   conditions?: string | null;
+  /** More than 1 for a couple/group pack. */
+  peoplePerClass?: number;
 };
+
+/** "2 personas por clase · Condiciones: Solo de noche" for a special pack's detail line. */
+export function specialDetail(option: PricedOption): string {
+  const parts = [
+    peopleLabel(option.peoplePerClass ?? 1),
+    option.conditions ? `Condiciones: ${option.conditions}` : null,
+  ];
+  return parts.filter((part) => part !== null).join(' · ');
+}
 
 /** `count` units of one option inside a purchase. */
 export type PlanLine = {

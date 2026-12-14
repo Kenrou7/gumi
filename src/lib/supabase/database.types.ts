@@ -7,9 +7,11 @@ export type Database = {
         Row: {
           business_id: string;
           cancelled_at: string | null;
+          companion_name: string | null;
           created_at: string;
           id: string;
           payment_request_id: string | null;
+          seats: number;
           session_id: string;
           status: Database['public']['Enums']['booking_status'];
           user_id: string;
@@ -18,9 +20,11 @@ export type Database = {
         Insert: {
           business_id: string;
           cancelled_at?: string | null;
+          companion_name?: string | null;
           created_at?: string;
           id?: string;
           payment_request_id?: string | null;
+          seats?: number;
           session_id: string;
           status?: Database['public']['Enums']['booking_status'];
           user_id: string;
@@ -28,9 +32,11 @@ export type Database = {
         Update: {
           business_id?: string;
           cancelled_at?: string | null;
+          companion_name?: string | null;
           created_at?: string;
           id?: string;
           payment_request_id?: string | null;
+          seats?: number;
           session_id?: string;
           status?: Database['public']['Enums']['booking_status'];
           user_id?: string;
@@ -375,6 +381,7 @@ export type Database = {
           created_by: string;
           expires_at: string;
           id: string;
+          people_per_class: number;
           quantity: number;
           user_id: string;
         };
@@ -385,6 +392,7 @@ export type Database = {
           created_by: string;
           expires_at: string;
           id?: string;
+          people_per_class?: number;
           quantity: number;
           user_id: string;
         };
@@ -394,6 +402,7 @@ export type Database = {
           created_by?: string;
           expires_at?: string;
           id?: string;
+          people_per_class?: number;
           quantity?: number;
           user_id?: string;
         };
@@ -662,6 +671,7 @@ export type Database = {
           is_special: boolean | null;
           kind: Database['public']['Enums']['price_kind'];
           name: string;
+          people_per_class: number;
           position: number;
           price_ars: number;
           quantity: number;
@@ -677,6 +687,7 @@ export type Database = {
           is_special?: never;
           kind: Database['public']['Enums']['price_kind'];
           name: string;
+          people_per_class?: number;
           position?: number;
           price_ars: number;
           quantity: number;
@@ -691,6 +702,7 @@ export type Database = {
           is_special?: never;
           kind?: Database['public']['Enums']['price_kind'];
           name?: string;
+          people_per_class?: number;
           position?: number;
           price_ars?: number;
           quantity?: number;
@@ -860,12 +872,12 @@ export type Database = {
       };
       anonymize_user: { Args: { p_user_id: string }; Returns: number };
       approve_pending_booking: {
-        Args: { p_booking_id: string; p_days?: number; p_quantity: number };
+        Args: { p_booking_id: string; p_days?: number; p_people?: number; p_quantity: number };
         Returns: undefined;
       };
       assert_staff: { Args: { p_business_id: string }; Returns: string };
       book_session: {
-        Args: { p_session_id: string };
+        Args: { p_companion?: string; p_seats?: number; p_session_id: string };
         Returns: {
           booking_id: string;
           status: Database['public']['Enums']['booking_status'];
@@ -909,9 +921,12 @@ export type Database = {
           business_address: string;
           business_name: string;
           cancel_deadline: string;
+          companion_name: string;
           ends_at: string;
           instructor_avatar_path: string;
           instructor_name: string;
+          max_seats: number;
+          seats: number;
           session_cancelled: boolean;
           session_id: string;
           starts_at: string;
@@ -1010,6 +1025,7 @@ export type Database = {
           is_special: boolean;
           kind: Database['public']['Enums']['price_kind'];
           name: string;
+          people_per_class: number;
           price_ars: number;
           quantity: number;
           validity_days: number;
@@ -1048,8 +1064,10 @@ export type Database = {
         Returns: {
           avatar_path: string;
           booking_id: string;
+          companion_name: string;
           credits: number;
           full_name: string;
+          seats: number;
           status: Database['public']['Enums']['booking_status'];
           user_id: string;
         }[];
@@ -1058,7 +1076,9 @@ export type Database = {
         Args: { p_business_id: string; p_session_ids: string[] };
         Returns: {
           avatar_path: string;
+          companion_name: string;
           full_name: string;
+          seats: number;
           session_id: string;
           status: Database['public']['Enums']['booking_status'];
           user_id: string;
@@ -1088,6 +1108,7 @@ export type Database = {
           p_by: string;
           p_days: number;
           p_note: string;
+          p_people?: number;
           p_quantity: number;
           p_reason: Database['public']['Enums']['ledger_reason'];
           p_user_id: string;
@@ -1113,7 +1134,10 @@ export type Database = {
       };
       mark_attendance: { Args: { p_attended: boolean; p_booking_id: string }; Returns: undefined };
       my_role: { Args: Record<PropertyKey, never>; Returns: string };
-      next_usable_pack: { Args: { p_business_id: string; p_user_id: string }; Returns: string };
+      next_usable_pack: {
+        Args: { p_business_id: string; p_people?: number; p_user_id: string };
+        Returns: string;
+      };
       reactivate_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       reject_payment_request: { Args: { p_request_id: string }; Returns: undefined };
       reject_pending_booking: { Args: { p_booking_id: string }; Returns: undefined };
@@ -1132,6 +1156,10 @@ export type Database = {
         Returns: undefined;
       };
       search_key: { Args: { p_text: string }; Returns: string };
+      set_booking_seats: {
+        Args: { p_booking_id: string; p_companion?: string; p_seats: number };
+        Returns: undefined;
+      };
     };
     Enums: {
       booking_status: 'pending' | 'confirmed' | 'cancelled' | 'attended' | 'no_show';

@@ -135,6 +135,7 @@ describe('approvalOptions', () => {
     validityDays: 60,
     active: true,
     name: 'Pack de 4',
+    peoplePerClass: 1,
     ...over,
   });
   const fmt = (n: number) => `$${n}`;
@@ -163,6 +164,12 @@ describe('approvalOptions', () => {
   it('labels each option with its own name', () => {
     const [option] = approvalOptions([price({ id: 'promo', name: 'Promo verano' })], fmt);
     expect(option?.label).toBe('Promo verano $110000');
+  });
+
+  it('carries the people per class of a couple pack', () => {
+    const [option] = approvalOptions([price({ id: 'pair', peoplePerClass: 2 })], fmt);
+    expect(option).toMatchObject({ people: 2 });
+    expect(defaultApproval([])).toMatchObject({ people: 1 });
   });
 
   it('defaults to the first option, or 1 credit for 30 days without prices', () => {

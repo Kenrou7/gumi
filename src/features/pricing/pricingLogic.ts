@@ -5,6 +5,7 @@ export const MAX_VALIDITY_DAYS = 365;
 export const MAX_PRICE_ARS = 100_000_000;
 export const MAX_NAME_LENGTH = 40;
 export const MAX_CONDITIONS_LENGTH = 200;
+export const MAX_PEOPLE_PER_CLASS = 10;
 
 /** Name a pack gets when the teacher leaves it empty. */
 export function defaultPackName(quantity: number): string {
@@ -16,6 +17,11 @@ export function formatArs(amount: number): string {
   const digits = String(Math.round(Math.abs(amount)));
   const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `${amount < 0 ? '-' : ''}$ ${grouped}`;
+}
+
+/** "2 personas por clase" for a couple/group pack, null for an ordinary one. */
+export function peopleLabel(peoplePerClass: number): string | null {
+  return peoplePerClass > 1 ? `${peoplePerClass} personas por clase` : null;
 }
 
 /** What each class costs inside a pack, rounded to whole pesos. */
@@ -57,6 +63,7 @@ export type PackDraft = {
   quantity: string;
   price: string;
   validityDays: string;
+  peoplePerClass: string;
 };
 export type PackErrors = Partial<Record<keyof PackDraft, string>>;
 
@@ -79,6 +86,10 @@ export function validatePack(draft: PackDraft): PackErrors {
   }
   if (draft.conditions.trim().length > MAX_CONDITIONS_LENGTH) {
     errors.conditions = `Las condiciones tienen hasta ${MAX_CONDITIONS_LENGTH} caracteres.`;
+  }
+  const people = parseWholeNumber(draft.peoplePerClass);
+  if (people === null || people < 1 || people > MAX_PEOPLE_PER_CLASS) {
+    errors.peoplePerClass = `Las personas por clase van de 1 a ${MAX_PEOPLE_PER_CLASS}.`;
   }
   const price = validatePrice(draft.price);
   if (price) errors.price = price;

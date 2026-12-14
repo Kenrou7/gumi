@@ -49,6 +49,14 @@ describe('teacherApi', () => {
       p_booking_id: 'b1',
       p_quantity: 8,
       p_days: 15,
+      p_people: 1,
+    });
+    await approveRequest(client, 'b1', { quantity: 4, days: 30, people: 2 });
+    expect(rpc).toHaveBeenLastCalledWith('approve_pending_booking', {
+      p_booking_id: 'b1',
+      p_quantity: 4,
+      p_days: 30,
+      p_people: 2,
     });
   });
 

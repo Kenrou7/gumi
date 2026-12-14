@@ -4,7 +4,7 @@ import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
 
 import type { PriceOption } from './pricingApi';
-import { formatArs, packSummary } from './pricingLogic';
+import { formatArs, packSummary, peopleLabel } from './pricingLogic';
 
 type PackRowProps = {
   pack: PriceOption;
@@ -38,6 +38,11 @@ export function PackRow({
         {packSummary(singlePrice, pack.priceArs, pack.quantity)} · vence a los {pack.validityDays}{' '}
         días
       </Text>
+      {peopleLabel(pack.peoplePerClass) ? (
+        <Text className="font-body text-caption text-ink">
+          Pack especial · {peopleLabel(pack.peoplePerClass)}
+        </Text>
+      ) : null}
       {pack.conditions ? (
         <Text className="font-body text-caption text-ink">
           Pack especial · Condiciones: {pack.conditions}

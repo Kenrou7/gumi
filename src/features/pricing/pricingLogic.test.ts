@@ -4,6 +4,7 @@ import {
   moveItem,
   packSummary,
   parseWholeNumber,
+  peopleLabel,
   pricePerClass,
   savingsPercent,
   validatePack,
@@ -61,7 +62,14 @@ describe('validatePrice', () => {
 });
 
 describe('validatePack', () => {
-  const ok = { name: '', conditions: '', quantity: '4', price: '110000', validityDays: '30' };
+  const ok = {
+    name: '',
+    conditions: '',
+    quantity: '4',
+    price: '110000',
+    validityDays: '30',
+    peoplePerClass: '1',
+  };
   it('accepts a good pack, with or without name and conditions', () => {
     expect(validatePack(ok)).toEqual({});
     expect(
@@ -80,6 +88,17 @@ describe('validatePack', () => {
     expect(validatePack({ ...ok, name: 'a'.repeat(41) }).name).toBeDefined();
     expect(validatePack({ ...ok, conditions: 'a'.repeat(200) }).conditions).toBeUndefined();
     expect(validatePack({ ...ok, conditions: 'a'.repeat(201) }).conditions).toBeDefined();
+  });
+  it('allows 1 to 10 people per class', () => {
+    expect(validatePack({ ...ok, peoplePerClass: '2' }).peoplePerClass).toBeUndefined();
+    expect(validatePack({ ...ok, peoplePerClass: '10' }).peoplePerClass).toBeUndefined();
+    expect(validatePack({ ...ok, peoplePerClass: '0' }).peoplePerClass).toBeDefined();
+    expect(validatePack({ ...ok, peoplePerClass: '11' }).peoplePerClass).toBeDefined();
+    expect(validatePack({ ...ok, peoplePerClass: '' }).peoplePerClass).toBeDefined();
+  });
+  it('labels packs for several people only', () => {
+    expect(peopleLabel(1)).toBeNull();
+    expect(peopleLabel(2)).toBe('2 personas por clase');
   });
   it('names a pack "Pack de n" by default', () => {
     expect(defaultPackName(4)).toBe('Pack de 4');

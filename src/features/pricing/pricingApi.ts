@@ -12,6 +12,8 @@ export type PriceOption = {
   /** Short text such as "Válido de lunes a viernes"; a pack with conditions is special. */
   conditions: string | null;
   isSpecial: boolean;
+  /** How many people one credit covers (2 for a couple pack). */
+  peoplePerClass: number;
 };
 
 export type PackValues = {
@@ -20,6 +22,7 @@ export type PackValues = {
   quantity: number;
   priceArs: number;
   validityDays: number;
+  peoplePerClass: number;
 };
 
 function throwIfError(error: { message: string } | null): void {
@@ -27,7 +30,7 @@ function throwIfError(error: { message: string } | null): void {
 }
 
 const COLUMNS =
-  'id, kind, quantity, price_ars, validity_days, active, name, conditions, is_special';
+  'id, kind, quantity, price_ars, validity_days, active, name, conditions, is_special, people_per_class';
 
 type Row = {
   id: string;
@@ -39,6 +42,7 @@ type Row = {
   name: string;
   conditions: string | null;
   is_special: boolean | null;
+  people_per_class: number;
 };
 
 function toOption(row: Row): PriceOption {
@@ -52,6 +56,7 @@ function toOption(row: Row): PriceOption {
     name: row.name,
     conditions: row.conditions,
     isSpecial: row.is_special ?? false,
+    peoplePerClass: row.people_per_class,
   };
 }
 
@@ -117,6 +122,7 @@ export async function savePack(
     quantity: values.quantity,
     price_ars: values.priceArs,
     validity_days: values.validityDays,
+    people_per_class: values.peoplePerClass,
   };
   const query = existingId
     ? client.from('price_option').update(columns).eq('id', existingId)

@@ -84,7 +84,10 @@ export function PendingActions({ bookingId, fullName, options, credits, onResolv
   function approve() {
     const checked = editing
       ? validatePack(draft)
-      : { value: { quantity: selected.quantity, days: selected.days }, errors: {} };
+      : {
+          value: { quantity: selected.quantity, days: selected.days, people: selected.people },
+          errors: {},
+        };
     setErrors(checked.errors);
     const { value } = checked;
     if (!value) return;
