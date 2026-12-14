@@ -34,7 +34,8 @@ describe.each(SCHEMES)('%s palette accessibility (AA)', (_scheme, colors) => {
     ['error message', 'danger', 'surface'],
     ['error toast', 'danger', 'dangerSoft'],
     ['success toast', 'mint', 'mintSoft'],
-    ['class block text (calendar)', 'ink', 'surface'],
+    ['class block text on the booked part', 'ink', 'fillBooked'],
+    ['class block text on the free part', 'ink', 'mintSoft'],
     ['orange text on its soft background', 'orange', 'orangeSoft'],
   ];
 
@@ -70,9 +71,14 @@ describe.each(SCHEMES)('%s palette accessibility (AA)', (_scheme, colors) => {
     expect(contrastRatio(colors[fg], colors[bg])).toBeGreaterThanOrEqual(AA.text);
   });
 
-  it('occupied and free parts of a class bar differ by 3:1 in luminosity, not just hue', () => {
-    expect(contrastRatio(colors.danger, colors.mintSoft)).toBeGreaterThanOrEqual(AA.ui);
-  });
+  // Text legible on both parts leaves little luminosity gap between them, so the ink divider
+  // is what tells booked from free without relying on hue.
+  it.each(['fillBooked', 'mintSoft'] as const)(
+    'the divider in a class block meets 3:1 on %s',
+    (part) => {
+      expect(contrastRatio(colors.ink, colors[part])).toBeGreaterThanOrEqual(AA.ui);
+    },
+  );
 
   it.each(['canvas', 'surface'] as const)('outline (borders, icons) on %s meets 3:1', (bg) => {
     expect(contrastRatio(colors.outline, colors[bg])).toBeGreaterThanOrEqual(AA.ui);

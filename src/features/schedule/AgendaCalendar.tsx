@@ -18,7 +18,7 @@ import {
   type CalendarMode,
   type CalendarSession,
 } from './calendarLogic';
-import { FillBar } from './FillBar';
+import { FillBackground } from './FillBackground';
 
 const HOUR_ROW_HEIGHT = 64;
 const CALENDAR_HEIGHT = 560;
@@ -93,8 +93,8 @@ export function AgendaCalendar({ sessions, date, mode, onPressSession, onPressEm
   );
 }
 
-/** Text stays `ink` on `surface`; the occupancy is shown by the fill bar, not the block colour. */
-const ACTIVE_BLOCK = 'border-outline bg-surface';
+/** The block is the bar: its own background is the free part, the booked part is drawn over it. */
+const ACTIVE_BLOCK = 'border-outline bg-mintSoft';
 const CANCELLED_BLOCK = 'border-outline bg-sunken';
 
 type EventBlockProps = {
@@ -124,6 +124,7 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
         }`}
         style={cancelled ? { opacity: 0.8 } : undefined}
       >
+        {cancelled ? null : <FillBackground booked={session.booked} capacity={session.capacity} />}
         {/* One Text with line breaks (not sibling blocks): the browser then reads the block as
             "Yoga 10:00 · 0/10", which the label starts with ("label in name", WCAG 2.5.3). The
             person icon sits after the occupancy, joined by a non-breaking space so it never
@@ -149,7 +150,6 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
           {full ? ' · Completa' : ''}
           {session.rescheduled && !cancelled ? '\n↻ Cambió de horario' : ''}
         </Text>
-        {cancelled ? null : <FillBar booked={session.booked} capacity={session.capacity} />}
       </View>
     </Pressable>
   );
