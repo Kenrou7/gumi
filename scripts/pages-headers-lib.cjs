@@ -19,7 +19,8 @@ function buildCsp({ supabaseUrl, scriptHashes }) {
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", 'data:', 'blob:', origin],
     'font-src': ["'self'", 'data:'],
-    'connect-src': ["'self'", origin],
+    // data:/blob: so the avatar picker can read back the image it just resized in the browser.
+    'connect-src': ["'self'", 'data:', 'blob:', origin],
     'frame-ancestors': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],

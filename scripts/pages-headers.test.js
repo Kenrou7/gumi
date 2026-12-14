@@ -13,8 +13,10 @@ describe('inlineScriptHashes', () => {
 describe('buildCsp', () => {
   const csp = buildCsp({ supabaseUrl: 'https://abc.supabase.co/', scriptHashes: ["'sha256-x'"] });
 
-  it('only allows the Supabase origin for connections', () => {
-    expect(csp).toContain("connect-src 'self' https://abc.supabase.co");
+  it('only allows the Supabase origin (plus local data:/blob: images) for connections', () => {
+    // data:/blob: let the avatar picker fetch the image it resized in the browser; a regression
+    // here made photo upload fail in production only ("Failed to fetch").
+    expect(csp).toContain("connect-src 'self' data: blob: https://abc.supabase.co");
   });
   it('blocks framing, plugins and unhashed inline scripts', () => {
     expect(csp).toContain("frame-ancestors 'none'");
