@@ -46,7 +46,8 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
     await teacherPage.getByLabel('Nombre del pack').fill('Promo verano');
     await teacherPage.getByLabel('Condiciones (opcional)').fill('Válido de lunes a viernes');
     await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
-    await expect(teacherPage.getByText('Guardamos el pack.')).toBeVisible();
+    // The first pack's toast may still be on screen: check the newest one.
+    await expect(teacherPage.getByText('Guardamos el pack.').last()).toBeVisible();
   });
 
   await test.step('profe carga cómo le pagan', async () => {
