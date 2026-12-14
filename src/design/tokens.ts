@@ -29,6 +29,39 @@ export const colors = {
 } as const;
 
 export type ColorToken = keyof typeof colors;
+export type Palette = Record<ColorToken, string>;
+
+/**
+ * Dark palette: same token names, so every screen follows the scheme without changes.
+ * "Soft" tokens become deep tints and text tokens become light tones; `white` is the
+ * text-on-accent color, so it turns dark ink (the accents are light here). AA is checked in tests.
+ */
+export const darkColors: Palette = {
+  canvas: '#15102B',
+  surface: '#201A3D',
+  sunken: '#2B2450',
+  ink: '#F4F0FF',
+  inkSoft: '#C4BBE6',
+  outline: '#9A90C6',
+  hairline: '#3B3369',
+  raspberry: '#FF86B3',
+  raspberryPressed: '#FFA3C5',
+  raspberrySoft: '#4B1733',
+  mint: '#5FE3C0',
+  mintSoft: '#0F3F34',
+  lemon: '#FFD36B',
+  lemonSoft: '#4A3800',
+  orange: '#FFAA6B',
+  orangeSoft: '#4F2500',
+  danger: '#FF8F86',
+  dangerSoft: '#4F1A16',
+  neutralSoft: '#2F2853',
+  white: '#1B0F26',
+};
+
+export type ColorScheme = 'light' | 'dark';
+
+export const palettes: Record<ColorScheme, Palette> = { light: colors, dark: darkColors };
 
 /** Font family names as registered by `useFonts` (same key on web and native). */
 export const fonts = {

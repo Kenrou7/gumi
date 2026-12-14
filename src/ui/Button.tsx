@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/design/tokens';
+import { useColors } from '@/design/ThemeProvider';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
 
@@ -45,6 +45,7 @@ export function Button({
   block = false,
   accessibilityHint,
 }: ButtonProps) {
+  const colors = useColors();
   const inactive = disabled || loading;
 
   return (

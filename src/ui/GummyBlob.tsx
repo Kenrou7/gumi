@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
-import { colors, type ColorToken } from '@/design/tokens';
+import { useColors } from '@/design/ThemeProvider';
+import type { ColorToken } from '@/design/tokens';
 
 type GummyBlobProps = {
   size?: number;
@@ -12,6 +13,7 @@ type GummyBlobProps = {
  * Corner radii are proportional so the silhouette holds at any size.
  */
 export function GummyBlob({ size = 96, color = 'raspberry' }: GummyBlobProps) {
+  const colors = useColors();
   return (
     <View
       accessibilityElementsHidden

@@ -10,10 +10,17 @@ import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ThemeProvider, useTheme } from '@/design/ThemeProvider';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 import { useWebPageIdentity } from '@/ui/useWebPageIdentity';
+
+/** Dark icons over the light canvas, light icons over the dark one. */
+function ThemedStatusBar() {
+  const { scheme } = useTheme();
+  return <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
+}
 
 export default function RootLayout() {
   useWebPageIdentity();
@@ -32,12 +39,14 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <ToastProvider>
-        <StatusBar style="dark" />
-        <AuthProvider>
-          <AuthGate />
-        </AuthProvider>
-      </ToastProvider>
+      <ThemeProvider>
+        <ThemedStatusBar />
+        <ToastProvider>
+          <AuthProvider>
+            <AuthGate />
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

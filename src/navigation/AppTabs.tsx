@@ -4,7 +4,8 @@ import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBar, Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 
-import { colors, fonts, layout } from '@/design/tokens';
+import { useColors } from '@/design/ThemeProvider';
+import { fonts, layout, type Palette } from '@/design/tokens';
 import { canEnterArea, type AccessState } from '@/features/auth/accessState';
 import { useAuth } from '@/features/auth/AuthProvider';
 
@@ -24,8 +25,6 @@ import { tabBarPositionFor } from './tabBarPlacement';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 // The darker raspberry: the plain one drops to 4.1:1 over the side bar's active background.
-const ACTIVE_TINT = colors.raspberryPressed;
-const INACTIVE_TINT = colors.inkSoft;
 /** The stock 25 px icon plus a label overflows the 49 px bar on phones and clips the text. */
 const TAB_ICON_SIZE = 22;
 const BOTTOM_BAR_HEIGHT = 64;
@@ -40,6 +39,7 @@ export function AppTabs() {
   const { width } = useWindowDimensions();
   const position = tabBarPositionFor(width);
   const { bottom } = useSafeAreaInsets();
+  const colors = useColors();
 
   return (
     <Tabs
@@ -51,8 +51,8 @@ export function AppTabs() {
         tabBarHideOnKeyboard: true,
         tabBarPosition: position,
         tabBarVariant: position === 'left' ? 'material' : 'uikit',
-        tabBarActiveTintColor: ACTIVE_TINT,
-        tabBarInactiveTintColor: INACTIVE_TINT,
+        tabBarActiveTintColor: colors.raspberryPressed,
+        tabBarInactiveTintColor: colors.inkSoft,
         tabBarActiveBackgroundColor: position === 'left' ? colors.raspberrySoft : undefined,
         // Five teacher tabs share ~72 px each at 360 px: 12 px keeps "Solicitudes" on one line.
         tabBarLabelStyle: { fontFamily: fonts.bodyStrong, fontSize: 12, lineHeight: 16 },
@@ -72,14 +72,16 @@ export function AppTabs() {
       }}
     >
       <Tabs.Protected guard={canEnterArea(access, 'alumno')}>
-        {areaScreens('alumno/')}
+        {areaScreens('alumno/', colors)}
       </Tabs.Protected>
-      <Tabs.Protected guard={canEnterArea(access, 'profe')}>{areaScreens('profe/')}</Tabs.Protected>
-      <Tabs.Screen name={PROFILE_ROUTE} options={tabOptions(findTab(PROFILE_ROUTE))} />
+      <Tabs.Protected guard={canEnterArea(access, 'profe')}>
+        {areaScreens('profe/', colors)}
+      </Tabs.Protected>
+      <Tabs.Screen name={PROFILE_ROUTE} options={tabOptions(findTab(PROFILE_ROUTE), colors)} />
       <Tabs.Screen name={SETTINGS_ROUTE} options={{ title: 'Ajustes' }} />
       <Tabs.Screen
         name={EXPLORE_ROUTE}
-        options={tabOptions(findTab(EXPLORE_ROUTE))}
+        options={tabOptions(findTab(EXPLORE_ROUTE), colors)}
         listeners={({ navigation }) => ({
           // On a business page the bar already marks Explorar, so the tab bar ignores the press.
           tabPress: () => {
@@ -96,20 +98,20 @@ function findTab(name: string): AppTab | undefined {
   return ALL_TABS.find((tab) => tab.name === name);
 }
 
-function areaScreens(prefix: string) {
+function areaScreens(prefix: string, colors: Palette) {
   return ALL_TABS.filter((tab) => tab.name.startsWith(prefix)).map((tab) => (
-    <Tabs.Screen key={tab.name} name={tab.name} options={tabOptions(tab)} />
+    <Tabs.Screen key={tab.name} name={tab.name} options={tabOptions(tab, colors)} />
   ));
 }
 
-function tabOptions(tab: AppTab | undefined) {
+function tabOptions(tab: AppTab | undefined, colors: Palette) {
   if (!tab) return {};
   return {
     title: tab.title,
     tabBarIcon: ({ focused }: { focused: boolean }) => (
       <Ionicons
         name={focused ? tab.icon : (`${tab.icon}-outline` as IconName)}
-        color={focused ? ACTIVE_TINT : INACTIVE_TINT}
+        color={focused ? colors.raspberryPressed : colors.inkSoft}
         size={TAB_ICON_SIZE}
       />
     ),

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors } from '@/design/tokens';
+import { useColors } from '@/design/ThemeProvider';
 
 type TextFieldProps = Omit<TextInputProps, 'style' | 'className' | 'placeholderTextColor'> & {
   label: string;
@@ -10,6 +10,7 @@ type TextFieldProps = Omit<TextInputProps, 'style' | 'className' | 'placeholderT
 };
 
 export function TextField({ label, hint, error, onFocus, onBlur, ...inputProps }: TextFieldProps) {
+  const colors = useColors();
   const [focused, setFocused] = useState(false);
   const helpId = useId();
   const help = error ?? hint;

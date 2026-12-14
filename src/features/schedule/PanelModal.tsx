@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useTheme } from '@/design/ThemeProvider';
 import { layout } from '@/design/tokens';
 
 const BACKDROP = 'rgba(36, 26, 77, 0.45)'; // `ink` at 45%
@@ -30,10 +31,12 @@ function confirmDiscard(onDiscard: () => void) {
 /** Centered card over a dimmed backdrop; scrolls when the content is taller than the screen. */
 export function PanelModal({ children, onClose, dirty = false }: Props) {
   const requestClose = () => (dirty ? confirmDiscard(onClose) : onClose());
+  const { style: themeStyle } = useTheme();
 
   return (
+    // A Modal renders outside the root view, so it brings the color variables itself.
     <Modal transparent animationType="fade" onRequestClose={requestClose}>
-      <SafeAreaView className="flex-1" style={{ backgroundColor: BACKDROP }}>
+      <SafeAreaView className="flex-1" style={[themeStyle, { backgroundColor: BACKDROP }]}>
         <ScrollView
           contentContainerClassName="grow"
           automaticallyAdjustKeyboardInsets

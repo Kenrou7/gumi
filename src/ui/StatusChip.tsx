@@ -1,10 +1,12 @@
 import { Text, View } from 'react-native';
 
+import { useColors } from '@/design/ThemeProvider';
+
 import { STATUS_APPEARANCE, statusColors, type BookingStatus } from './status';
 
 export function StatusChip({ status }: { status: BookingStatus }) {
   const { label } = STATUS_APPEARANCE[status];
-  const { text, background } = statusColors(status);
+  const { text, background } = statusColors(status, useColors());
 
   return (
     <View

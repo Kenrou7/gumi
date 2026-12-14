@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 
-import { colors } from '@/design/tokens';
+import { useColors } from '@/design/ThemeProvider';
 
 /** Shown on every legal text that has not been reviewed by a lawyer yet. */
 export function DraftNotice() {
+  const colors = useColors();
   return (
     <View
       accessibilityRole="alert"

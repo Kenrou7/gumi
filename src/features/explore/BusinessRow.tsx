@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/design/tokens';
+import { useColors } from '@/design/ThemeProvider';
 
 import type { ExploreBusiness } from './exploreApi';
 import { flavorFor, upcomingClassesLabel, type ShopFlavor } from './exploreLogic';
@@ -18,6 +18,7 @@ type BusinessRowProps = { business: ExploreBusiness; onOpen: () => void };
 
 /** A shop in the Explorar list: its gummy initial, where it is and how busy its week looks. */
 export function BusinessRow({ business, onOpen }: BusinessRowProps) {
+  const colors = useColors();
   const classes = upcomingClassesLabel(business.upcomingClasses);
 
   // No explicit label: the name comes from the row's own text (decorative icons and the initial

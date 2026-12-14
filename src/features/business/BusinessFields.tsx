@@ -1,6 +1,6 @@
 import { Switch, Text, View } from 'react-native';
 
-import { colors } from '@/design/tokens';
+import { useColors } from '@/design/ThemeProvider';
 import { TextField } from '@/ui/TextField';
 
 import {
@@ -111,6 +111,7 @@ type SwitchRowProps = {
 };
 
 export function SwitchRow({ title, detail, accessibilityLabel, value, onChange }: SwitchRowProps) {
+  const colors = useColors();
   return (
     <View className="flex-row items-center justify-between gap-4 self-stretch">
       <View className="shrink gap-1">

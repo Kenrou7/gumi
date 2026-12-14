@@ -1,4 +1,4 @@
-import { colors, type ColorToken } from '@/design/tokens';
+import { colors, type ColorToken, type Palette } from '@/design/tokens';
 
 /** Booking and class-availability states shown to students and teachers. */
 export type BookingStatus =
@@ -30,7 +30,10 @@ export const STATUS_APPEARANCE: Record<BookingStatus, StatusAppearance> = {
   past: { label: 'Pasada', text: 'inkSoft', background: 'neutralSoft' },
 };
 
-export function statusColors(status: BookingStatus): { text: string; background: string } {
+export function statusColors(
+  status: BookingStatus,
+  palette: Palette = colors,
+): { text: string; background: string } {
   const appearance = STATUS_APPEARANCE[status];
-  return { text: colors[appearance.text], background: colors[appearance.background] };
+  return { text: palette[appearance.text], background: palette[appearance.background] };
 }

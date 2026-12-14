@@ -1,7 +1,7 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
-import { colors } from '@/design/tokens';
+import { useColors } from '@/design/ThemeProvider';
 import { takePendingBooking } from '@/features/publicBusiness/pendingBusiness';
 
 import {
@@ -20,6 +20,7 @@ import { useAuth } from './AuthProvider';
  * access state changes (signed in, signed out, onboarding done) it moves you to your home.
  */
 export function AuthGate() {
+  const colors = useColors();
   const { access } = useAuth();
   const router = useRouter();
   const home = homePathFor(access);

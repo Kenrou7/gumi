@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable } from 'react-native';
 
-import { colors, sizes } from '@/design/tokens';
+import { useColors } from '@/design/ThemeProvider';
+import { sizes } from '@/design/tokens';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -18,6 +19,7 @@ const hoverTitle = (title: string) => ({ title }) as object;
 
 /** An action shown as an icon (no visible text): 44 px touch area, labelled for screen readers. */
 export function IconButton({ icon, label, onPress, disabled = false }: IconButtonProps) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"

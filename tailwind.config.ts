@@ -1,11 +1,14 @@
 import type { Config } from 'tailwindcss';
 
+import { colorVar } from './src/design/colorVars';
 import { colors, fonts, radii, sizes, spacing, typeScale } from './src/design/tokens';
 
 /** Tailwind wants CSS lengths; tokens are plain numbers (px). */
 function toPx(scale: Record<string, number>): Record<string, string> {
   return Object.fromEntries(Object.entries(scale).map(([key, value]) => [key, `${value}px`]));
 }
+
+const colorVars = Object.fromEntries(Object.keys(colors).map((name) => [name, colorVar(name)]));
 
 const fontSize = Object.fromEntries(
   Object.entries(typeScale).map(([name, [size, lineHeight]]) => [
@@ -27,7 +30,8 @@ const config: Config = {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   presets: [require('nativewind/preset')],
   theme: {
-    colors: { ...colors, transparent: 'transparent' },
+    // Values are CSS variables that ThemeProvider sets for the active scheme.
+    colors: { ...colorVars, transparent: 'transparent' },
     spacing: toPx(spacing),
     borderRadius: { none: '0px', ...toPx(radii) },
     fontFamily,

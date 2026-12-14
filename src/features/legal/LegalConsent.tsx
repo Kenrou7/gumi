@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Fragment } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { colors } from '@/design/tokens';
+import { useColors } from '@/design/ThemeProvider';
 import { TextLink } from '@/ui/TextLink';
 
 import { LEGAL_DOCUMENT_KINDS, legalDocument } from './documents';
@@ -26,6 +26,7 @@ export function LegalConsent({
   isUpdate = false,
   error,
 }: LegalConsentProps) {
+  const colors = useColors();
   const documents = kinds.map(legalDocument);
   const titles = documents.map((document) => document.title).join(' y ');
   const lead = isUpdate ? 'Leí y acepto la nueva versión de: ' : 'Leí y acepto: ';

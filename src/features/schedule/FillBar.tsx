@@ -1,12 +1,12 @@
 import { View } from 'react-native';
 
-import { colors } from '@/design/tokens';
+import { colorVar } from '@/design/colorVars';
 
 import { occupiedPercent } from './calendarLogic';
 
 /** Stripes on the occupied part so it differs from the free part by texture, not only hue. */
 const OCCUPIED_STRIPES = {
-  backgroundImage: `repeating-linear-gradient(45deg, ${colors.danger} 0 4px, ${colors.ink} 4px 6px)`,
+  backgroundImage: `repeating-linear-gradient(45deg, ${colorVar('danger')} 0 4px, ${colorVar('ink')} 4px 6px)`,
 } as object;
 
 /**

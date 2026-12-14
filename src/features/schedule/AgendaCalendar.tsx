@@ -5,7 +5,8 @@ import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Calendar } from 'react-native-big-calendar';
 
-import { colors, fonts, typeScale } from '@/design/tokens';
+import { useColors } from '@/design/ThemeProvider';
+import { fonts, typeScale, type Palette } from '@/design/tokens';
 
 import {
   eventAccessibilityLabel,
@@ -35,7 +36,7 @@ type Props = {
   onPressEmptyCell?: (wall: Date) => void;
 };
 
-const THEME = {
+const themeFor = (colors: Palette) => ({
   palette: {
     primary: { main: colors.raspberry, contrastText: colors.white },
     nowIndicator: colors.danger,
@@ -52,10 +53,12 @@ const THEME = {
     sm: { fontFamily: fonts.bodyStrong, fontSize: 14 },
     xl: { fontFamily: fonts.bodyBold, fontSize: 18 },
   },
-};
+});
 
 /** Week (or day) grid with the concrete classes; occupancy and state are always text. */
 export function AgendaCalendar({ sessions, date, mode, onPressSession, onPressEmptyCell }: Props) {
+  const colors = useColors();
+  const theme = useMemo(() => themeFor(colors), [colors]);
   const events = useMemo(() => sessions.map(toCalendarEvent), [sessions]);
   const { minHour, maxHour } = useMemo(() => hourBounds(events), [events]);
 
@@ -75,7 +78,7 @@ export function AgendaCalendar({ sessions, date, mode, onPressSession, onPressEm
         weekStartsOn={1}
         swipeEnabled={false}
         hideNowIndicator
-        theme={THEME}
+        theme={theme}
         onPressCell={onPressEmptyCell}
         renderEvent={(event, touchable) => (
           <EventBlock
@@ -101,6 +104,7 @@ type EventBlockProps = {
 };
 
 function EventBlock({ event, style, onPress }: EventBlockProps) {
+  const colors = useColors();
   const { session } = event;
   const cancelled = session.status === 'cancelled';
   const full = !cancelled && session.booked >= session.capacity;

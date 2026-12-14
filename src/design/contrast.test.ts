@@ -1,7 +1,7 @@
 import { STATUS_APPEARANCE, statusColors, type BookingStatus } from '@/ui/status';
 
 import { AA, contrastRatio, relativeLuminance } from './contrast';
-import { colors } from './tokens';
+import { palettes, type ColorScheme, type Palette } from './tokens';
 
 describe('contrastRatio', () => {
   it('is 21 for black on white and symmetric', () => {
@@ -19,8 +19,10 @@ describe('contrastRatio', () => {
   });
 });
 
-describe('palette accessibility (AA)', () => {
-  const textPairs: [string, keyof typeof colors, keyof typeof colors][] = [
+const SCHEMES = Object.entries(palettes) as [ColorScheme, Palette][];
+
+describe.each(SCHEMES)('%s palette accessibility (AA)', (_scheme, colors) => {
+  const textPairs: [string, keyof Palette, keyof Palette][] = [
     ['body text on canvas', 'ink', 'canvas'],
     ['secondary text on canvas', 'inkSoft', 'canvas'],
     ['secondary text on cards', 'inkSoft', 'surface'],
@@ -43,7 +45,7 @@ describe('palette accessibility (AA)', () => {
   it.each(Object.keys(STATUS_APPEARANCE) as BookingStatus[])(
     'status chip "%s" meets 4.5:1',
     (status) => {
-      const { text, background } = statusColors(status);
+      const { text, background } = statusColors(status, colors);
       expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(AA.text);
     },
   );
