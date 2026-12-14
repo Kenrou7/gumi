@@ -1,4 +1,5 @@
 import {
+  addCreditsMessage,
   creditsLabel,
   describeTeacherError,
   rosterStatusLabels,
@@ -118,5 +119,18 @@ describe('creditsLabel', () => {
   it('pluralizes', () => {
     expect(creditsLabel(1)).toBe('1 crédito');
     expect(creditsLabel(0)).toBe('0 créditos');
+  });
+});
+
+describe('addCreditsMessage', () => {
+  it('only reports the credits when nothing was confirmed', () => {
+    expect(addCreditsMessage('Ana', 1, [])).toBe('Sumaste 1 crédito a Ana.');
+  });
+
+  it('lists the bookings that got confirmed', () => {
+    expect(addCreditsMessage('Ana', 4, ['jue 8 ene 18:00', 'sáb 10 ene 10:00'])).toBe(
+      'Sumaste 4 créditos a Ana. Se confirmaron 2 reservas pendientes (jue 8 ene 18:00, sáb 10 ene 10:00).',
+    );
+    expect(addCreditsMessage('Ana', 1, ['jue 8 ene 18:00'])).toContain('Se confirmó 1 reserva');
   });
 });

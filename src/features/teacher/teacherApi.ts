@@ -84,15 +84,22 @@ export async function loadStudents(
   }));
 }
 
-/** Positive adds a pack that lasts `days`; negative takes from the packs expiring first. */
+export type ConfirmedBooking = { bookingId: string; title: string; startsAt: string };
+
+type AdjustResult = { confirmed?: { booking_id: string; title: string; starts_at: string }[] };
+
+/**
+ * Positive adds a pack that lasts `days` and confirms the student's pending bookings the new
+ * credits cover (closest class first); negative takes from the packs expiring first.
+ */
 export async function adjustCredits(
   client: TypedSupabaseClient,
   businessId: string,
   userId: string,
   adjustment: AdjustmentInput,
   days: number,
-): Promise<void> {
-  const { error } = await client.rpc('adjust_credits', {
+): Promise<ConfirmedBooking[]> {
+  const { data, error } = await client.rpc('adjust_credits', {
     p_business_id: businessId,
     p_user_id: userId,
     p_delta: adjustment.delta,
@@ -100,6 +107,12 @@ export async function adjustCredits(
     p_days: days,
   });
   throwIfError(error);
+  const result = (data ?? {}) as AdjustResult;
+  return (result.confirmed ?? []).map((row) => ({
+    bookingId: row.booking_id,
+    title: row.title,
+    startsAt: row.starts_at,
+  }));
 }
 
 export async function loadRoster(

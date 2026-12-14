@@ -847,7 +847,7 @@ export type Database = {
           p_note: string;
           p_user_id: string;
         };
-        Returns: undefined;
+        Returns: Json;
       };
       anonymize_user: { Args: { p_user_id: string }; Returns: number };
       approve_pending_booking: {

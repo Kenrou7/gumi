@@ -114,3 +114,17 @@ export function rosterStatusLabels(
 export function creditsLabel(credits: number): string {
   return `${credits} ${credits === 1 ? 'crédito' : 'créditos'}`;
 }
+
+/** "Sumaste 4 créditos a Ana. Se confirmaron 2 reservas pendientes (jue 18:00, sáb 10:00)." */
+export function addCreditsMessage(
+  name: string,
+  quantity: number,
+  confirmedStarts: string[],
+): string {
+  const base = `Sumaste ${creditsLabel(quantity)} a ${name}.`;
+  if (confirmedStarts.length === 0) return base;
+  const count = confirmedStarts.length;
+  const noun =
+    count === 1 ? 'Se confirmó 1 reserva pendiente' : `Se confirmaron ${count} reservas pendientes`;
+  return `${base} ${noun} (${confirmedStarts.join(', ')}).`;
+}

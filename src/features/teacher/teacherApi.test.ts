@@ -73,6 +73,15 @@ describe('teacherApi', () => {
     });
   });
 
+  it('returns the bookings confirmed by the added credits', async () => {
+    const { client } = fakeClient({
+      data: { confirmed: [{ booking_id: 'b1', title: 'Yoga', starts_at: '2027-01-07T21:00:00Z' }] },
+    });
+    expect(await adjustCredits(client, 'biz', 'u1', { delta: 2, note: '' }, 30)).toEqual([
+      { bookingId: 'b1', title: 'Yoga', startsAt: '2027-01-07T21:00:00Z' },
+    ]);
+  });
+
   it('skips cancelled rows in the roster', async () => {
     const { client } = fakeClient({
       data: [

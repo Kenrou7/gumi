@@ -9,8 +9,10 @@ import { useToast } from '@/ui/toast/ToastProvider';
 
 import { type PriceOption } from '../pricing/pricingApi';
 import { formatArs } from '../pricing/pricingLogic';
-import { adjustCredits, type StudentOverview } from './teacherApi';
+import { formatSessionStart } from '../schedule/scheduleLogic';
+import { adjustCredits, type ConfirmedBooking, type StudentOverview } from './teacherApi';
 import {
+  addCreditsMessage,
   creditsLabel,
   DEFAULT_PACK_DAYS,
   describeTeacherError,
@@ -41,7 +43,7 @@ function useAdjustment(
   businessId: string,
   student: StudentOverview,
   onDone: () => Promise<void>,
-  doneMessage: string,
+  doneMessage: (confirmed: ConfirmedBooking[]) => string,
 ) {
   const showToast = useToast();
   const [busy, setBusy] = useState(false);
@@ -49,8 +51,14 @@ function useAdjustment(
   async function run(delta: number, note: string, days: number) {
     setBusy(true);
     try {
-      await adjustCredits(getSupabase(), businessId, student.userId, { delta, note }, days);
-      showToast(doneMessage, 'success');
+      const confirmed = await adjustCredits(
+        getSupabase(),
+        businessId,
+        student.userId,
+        { delta, note },
+        days,
+      );
+      showToast(doneMessage(confirmed), 'success');
       await onDone();
     } catch (error) {
       console.error('No se pudo ajustar los créditos', error);
@@ -66,11 +74,12 @@ function AddCreditsForm({ businessId, student, options, onDone, onCancel }: Pane
   const [days, setDays] = useState(String(DEFAULT_PACK_DAYS));
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | undefined>();
-  const { busy, run } = useAdjustment(
-    businessId,
-    student,
-    onDone,
-    `Le sumamos créditos a ${student.fullName}.`,
+  const { busy, run } = useAdjustment(businessId, student, onDone, (confirmed) =>
+    addCreditsMessage(
+      student.fullName,
+      quantity,
+      confirmed.map((booking) => formatSessionStart(booking.startsAt)),
+    ),
   );
 
   function pick(option: PriceOption) {
@@ -132,7 +141,7 @@ function RemoveCreditsForm({ businessId, student, onDone, onCancel }: PanelProps
     businessId,
     student,
     onDone,
-    `Le quitamos créditos a ${student.fullName}.`,
+    () => `Le quitamos créditos a ${student.fullName}.`,
   );
 
   function askConfirmation() {
