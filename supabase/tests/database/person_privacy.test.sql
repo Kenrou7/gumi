@@ -38,7 +38,7 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'booking_guard_deactivated', 'cancel_future_bookings', 'create_business', 'create_payment_request', 'deactivate_my_account',
     'ensure_class_sessions', 'ensure_student_membership', 'export_my_data', 'feedback_enforce_daily_limit',
     'generate_class_sessions', 'get_my_bookings', 'get_my_businesses', 'get_my_credit_history', 'get_my_credits', 'get_my_payment_requests',
-    'get_payment_info', 'get_public_business', 'get_public_prices', 'get_public_schedule',
+    'get_checkout_payment_info', 'get_payment_info', 'get_public_business', 'get_public_prices', 'get_public_schedule',
     'get_session_history',
     'get_pending_payment_requests', 'get_pending_requests', 'get_session_roster',
     'get_sessions_attendees', 'get_student_contact', 'get_students_overview',

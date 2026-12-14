@@ -914,6 +914,15 @@ export type Database = {
         Args: { p_business_id: string; p_weeks?: number };
         Returns: number;
       };
+      get_checkout_payment_info: {
+        Args: { p_slug: string };
+        Returns: {
+          holder_name: string;
+          instructions: string;
+          payment_key: string;
+          whatsapp: string;
+        }[];
+      };
       get_my_bookings: {
         Args: { p_slug: string };
         Returns: {

@@ -58,6 +58,18 @@ function answerRpc(credits: number) {
         return Promise.resolve({ data: credits, error: null });
       case 'get_my_payment_requests':
         return Promise.resolve({ data: [], error: null });
+      case 'get_checkout_payment_info':
+        return Promise.resolve({
+          data: [
+            {
+              payment_key: 'gumi.estudio',
+              holder_name: 'Profe Gumi',
+              whatsapp: '5491155551234',
+              instructions: null,
+            },
+          ],
+          error: null,
+        });
       case 'create_payment_request':
         return Promise.resolve({
           data: [{ request_id: null, confirmed_count: 1, pending_count: 0 }],

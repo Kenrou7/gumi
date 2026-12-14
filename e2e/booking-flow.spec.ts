@@ -76,8 +76,12 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
     // Cheapest: two single classes; the 4-pack is offered for $ 50.000 more.
     await expect(studentPage.getByLabel('Total a pagar: $ 60.000')).toBeVisible();
     await expect(studentPage.getByText(/Por \$ 50\.000 más llevás 4 clases/)).toBeVisible();
+    // Without credits the summary already shows where to transfer, for single classes and packs.
+    await expect(studentPage.getByText('gumi.estudio')).toBeVisible();
+    await expect(studentPage.getByText(/se libera 2 h antes de la clase/)).toBeVisible();
     await studentPage.getByRole('radio', { name: /pack de 4/ }).click();
     await expect(studentPage.getByLabel('Total a pagar: $ 110.000')).toBeVisible();
+    await expect(studentPage.getByText('gumi.estudio')).toBeVisible();
     await studentPage.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
     await expect(studentPage.getByLabel('Total a transferir: $ 110.000')).toBeVisible();
     await expect(studentPage.getByText('gumi.estudio')).toBeVisible();

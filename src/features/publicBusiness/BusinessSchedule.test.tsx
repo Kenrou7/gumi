@@ -56,6 +56,7 @@ function answerRpc(
       case 'get_my_credits':
         return Promise.resolve({ data: 0, error: null });
       case 'get_my_payment_requests':
+      case 'get_checkout_payment_info':
         return Promise.resolve({ data: [], error: null });
       case 'book_session':
         return Promise.resolve({ data: null, error: null, ...bookResult });

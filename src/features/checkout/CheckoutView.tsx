@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import type { PaymentInfo } from '@/features/payment/paymentApi';
 import { formatArs } from '@/features/pricing/pricingLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { Button } from '@/ui/Button';
@@ -21,6 +22,8 @@ type Props = {
   classes: ClassRef[];
   credits: number;
   options: PricedOption[];
+  /** Where to transfer; null when the teacher has not set it up yet. */
+  paymentInfo: PaymentInfo | null;
   busy: boolean;
   onConfirm: (plan: PurchasePlan | null) => void;
   onBack: () => void;
@@ -49,8 +52,54 @@ function PlanChoice({ title, detail, selected, onPress }: ChoiceProps) {
   );
 }
 
+/** Where to transfer, or a clear notice when the teacher has not loaded it. */
+function PaymentDataCard({ info }: { info: PaymentInfo | null }) {
+  return (
+    <Card>
+      <Text accessibilityRole="header" className="font-heading text-title text-ink">
+        Datos de pago
+      </Text>
+      {info ? (
+        <>
+          <View className="gap-1">
+            <Text className="font-body text-caption text-inkSoft">Alias / CBU</Text>
+            <Text selectable className="font-bodyBold text-lead text-ink">
+              {info.paymentKey}
+            </Text>
+          </View>
+          <View className="gap-1">
+            <Text className="font-body text-caption text-inkSoft">Titular</Text>
+            <Text selectable className="font-body text-body text-ink">
+              {info.holderName}
+            </Text>
+          </View>
+          {info.instructions !== '' ? (
+            <Text className="font-body text-body text-ink">{info.instructions}</Text>
+          ) : null}
+          <Text className="font-body text-caption text-inkSoft">
+            Transferís después de confirmar y mandás el comprobante a tu profe.
+          </Text>
+        </>
+      ) : (
+        <Text className="font-body text-body text-ink">
+          Tu profe todavía no cargó cómo cobrar. Escribile para coordinar el pago: por ahora no se
+          puede confirmar la reserva.
+        </Text>
+      )}
+    </Card>
+  );
+}
+
 /** The booking summary: classes picked, credits used, what to buy (cheapest first) and the total. */
-export function CheckoutView({ classes, credits, options, busy, onConfirm, onBack }: Props) {
+export function CheckoutView({
+  classes,
+  credits,
+  options,
+  paymentInfo,
+  busy,
+  onConfirm,
+  onBack,
+}: Props) {
   const checkout = computeCheckout({ classCount: classes.length, credits, options });
   const { recommended, upgrade, specials } = checkout;
   // "recommended" until the student picks the bigger pack or a special pack by hand.
@@ -64,7 +113,8 @@ export function CheckoutView({ classes, credits, options, busy, onConfirm, onBac
     setPickedSpecialId(null);
   };
   const needsPayment = checkout.toBuy > 0;
-  const canConfirm = !needsPayment || plan !== null;
+  // Without the teacher's payment data the request can't be made (the database refuses it too).
+  const canConfirm = !needsPayment || (plan !== null && paymentInfo !== null);
 
   return (
     <>
@@ -147,6 +197,7 @@ export function CheckoutView({ classes, credits, options, busy, onConfirm, onBac
           ) : null}
         </Card>
       ) : null}
+      {needsPayment ? <PaymentDataCard info={paymentInfo} /> : null}
       <Card tone="highlight">
         <Text
           accessibilityLabel={`Total a pagar: ${formatArs(plan?.total ?? 0)}`}

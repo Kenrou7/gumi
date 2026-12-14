@@ -51,6 +51,17 @@ export async function loadPaymentInfoForStudent(
   return row ? toInfo(row) : null;
 }
 
+/** Where to transfer, shown in the booking summary before the student is a member; null when not set up. */
+export async function loadCheckoutPaymentInfo(
+  client: TypedSupabaseClient,
+  slug: string,
+): Promise<PaymentInfo | null> {
+  const { data, error } = await client.rpc('get_checkout_payment_info', { p_slug: slug });
+  if (error) throw new Error(error.message);
+  const row = data?.[0];
+  return row ? toInfo(row) : null;
+}
+
 /** Creates or replaces the shop's data (one row per shop). */
 export async function savePaymentInfo(
   client: TypedSupabaseClient,

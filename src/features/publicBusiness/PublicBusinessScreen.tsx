@@ -16,6 +16,7 @@ import {
 import type { PurchasePlan } from '@/features/checkout/checkoutLogic';
 import { CheckoutView } from '@/features/checkout/CheckoutView';
 import { PaymentView } from '@/features/checkout/PaymentView';
+import { loadCheckoutPaymentInfo, type PaymentInfo } from '@/features/payment/paymentApi';
 import { formatArs } from '@/features/pricing/pricingLogic';
 import { loadPublicPrices, type PriceOption } from '@/features/pricing/pricingApi';
 import { PublicPrices } from '@/features/pricing/PublicPrices';
@@ -55,6 +56,8 @@ type Loaded =
       credits: number | null;
       /** Transfers the signed-in student still has to make here. */
       payments: OpenPaymentRequest[];
+      /** Where to transfer, shown in the booking summary; null when the teacher has not set it up. */
+      paymentInfo: PaymentInfo | null;
     };
 
 /** What the page shows: the class list, the booking summary, or how to pay a request. */
@@ -118,15 +121,16 @@ export function BusinessSchedule({
 
   const fetchPage = useCallback(async (): Promise<Loaded> => {
     const client = getSupabase();
-    const [business, sessions, prices, credits, payments] = await Promise.all([
+    const [business, sessions, prices, credits, payments, paymentInfo] = await Promise.all([
       loadPublicBusiness(client, slug),
       loadPublicSchedule(client, slug),
       loadPublicPrices(client, slug),
       identity === 'ready' ? loadMyCredits(client, slug) : Promise.resolve(null),
       identity === 'ready' ? loadMyPaymentRequests(client, slug) : Promise.resolve([]),
+      identity === 'ready' ? loadCheckoutPaymentInfo(client, slug) : Promise.resolve(null),
     ]);
     return business
-      ? { state: 'ready', business, sessions, prices, credits, payments }
+      ? { state: 'ready', business, sessions, prices, credits, payments, paymentInfo }
       : { state: 'missing' };
   }, [slug, identity]);
 
@@ -296,6 +300,7 @@ export function BusinessSchedule({
           classes={selected.map((s) => ({ title: s.title, startsAt: s.startsAt }))}
           credits={loaded.credits ?? 0}
           options={loaded.prices}
+          paymentInfo={loaded.paymentInfo}
           busy={checkoutBusy}
           onConfirm={(plan) => void confirmCheckout(selected, plan)}
           onBack={() => setView({ name: 'list' })}

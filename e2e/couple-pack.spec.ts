@@ -48,6 +48,7 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await expect(studentPage.getByLabel('Total a pagar: $ 30.000')).toBeVisible();
     await studentPage.getByRole('radio', { name: /Pack Pareja/ }).click();
     await expect(studentPage.getByLabel('Total a pagar: $ 50.000')).toBeVisible();
+    await expect(studentPage.getByText('gumi.pareja')).toBeVisible();
     await studentPage.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
     await expect(studentPage.getByLabel('Total a transferir: $ 50.000')).toBeVisible();
     await expect(studentPage.getByText(/Pack Pareja/).first()).toBeVisible();
