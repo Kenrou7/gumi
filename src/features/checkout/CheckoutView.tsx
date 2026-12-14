@@ -51,10 +51,17 @@ function PlanChoice({ title, detail, selected, onPress }: ChoiceProps) {
 /** The booking summary: classes picked, credits used, what to buy (cheapest first) and the total. */
 export function CheckoutView({ classes, credits, options, busy, onConfirm, onBack }: Props) {
   const checkout = computeCheckout({ classCount: classes.length, credits, options });
-  const { recommended, upgrade } = checkout;
-  // "recommended" until the student picks the bigger pack by hand.
+  const { recommended, upgrade, specials } = checkout;
+  // "recommended" until the student picks the bigger pack or a special pack by hand.
   const [pickedUpgrade, setPickedUpgrade] = useState(false);
-  const plan = pickedUpgrade && upgrade ? upgrade.plan : recommended;
+  const [pickedSpecialId, setPickedSpecialId] = useState<string | null>(null);
+  const special = specials.find((s) => s.option.id === pickedSpecialId) ?? null;
+  const upgradeSelected = pickedUpgrade && upgrade !== null && !special;
+  const plan = special?.plan ?? (upgradeSelected ? upgrade.plan : recommended);
+  const pickRecommended = () => {
+    setPickedUpgrade(false);
+    setPickedSpecialId(null);
+  };
   const needsPayment = checkout.toBuy > 0;
   const canConfirm = !needsPayment || plan !== null;
 
@@ -94,23 +101,42 @@ export function CheckoutView({ classes, credits, options, busy, onConfirm, onBac
               <PlanChoice
                 title={describePlanLines(recommended.lines)}
                 detail={`${formatArs(recommended.total)} · la opción más barata`}
-                selected={!pickedUpgrade || !upgrade}
-                onPress={() => setPickedUpgrade(false)}
+                selected={!special && !upgradeSelected}
+                onPress={pickRecommended}
               />
               {upgrade ? (
                 <PlanChoice
                   title={describePlanLines(upgrade.plan.lines)}
                   detail={`${formatArs(upgrade.plan.total)} · ${upgradeLabel(upgrade)}`}
-                  selected={pickedUpgrade}
-                  onPress={() => setPickedUpgrade(true)}
+                  selected={upgradeSelected}
+                  onPress={() => {
+                    setPickedSpecialId(null);
+                    setPickedUpgrade(true);
+                  }}
                 />
               ) : null}
             </View>
-          ) : (
+          ) : specials.length === 0 ? (
             <Text className="font-body text-body text-ink">
               Tu profe todavía no cargó precios. Escribile para coordinar el pago.
             </Text>
-          )}
+          ) : null}
+          {specials.length > 0 ? (
+            <View accessibilityRole="radiogroup" className="gap-3">
+              <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
+                Packs especiales
+              </Text>
+              {specials.map(({ option, plan: choice }) => (
+                <PlanChoice
+                  key={option.id}
+                  title={describePlanLines(choice.lines)}
+                  detail={`${formatArs(choice.total)} · Condiciones: ${option.conditions ?? ''}`}
+                  selected={special?.option.id === option.id}
+                  onPress={() => setPickedSpecialId(option.id)}
+                />
+              ))}
+            </View>
+          ) : null}
           {plan && plan.credits > checkout.toBuy ? (
             <Text className="font-body text-caption text-inkSoft">
               Las {plan.credits - checkout.toBuy}{' '}

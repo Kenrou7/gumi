@@ -157,7 +157,6 @@ export function PricingSection({ businessId }: { businessId: string }) {
           <PackForm
             key={pack.id}
             pack={pack}
-            takenQuantities={packs.filter((p) => p.id !== pack.id).map((p) => p.quantity)}
             onSave={submitPack}
             onCancel={() => setEditing(null)}
           />
@@ -180,12 +179,7 @@ export function PricingSection({ businessId }: { businessId: string }) {
         ),
       )}
       {editing === 'new' ? (
-        <PackForm
-          pack={null}
-          takenQuantities={packs.map((p) => p.quantity)}
-          onSave={submitPack}
-          onCancel={() => setEditing(null)}
-        />
+        <PackForm pack={null} onSave={submitPack} onCancel={() => setEditing(null)} />
       ) : (
         <Button label="Agregar pack" variant="secondary" onPress={() => setEditing('new')} />
       )}

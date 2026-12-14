@@ -656,9 +656,12 @@ export type Database = {
         Row: {
           active: boolean;
           business_id: string;
+          conditions: string | null;
           created_at: string;
           id: string;
+          is_special: boolean | null;
           kind: Database['public']['Enums']['price_kind'];
+          name: string;
           position: number;
           price_ars: number;
           quantity: number;
@@ -668,9 +671,12 @@ export type Database = {
         Insert: {
           active?: boolean;
           business_id: string;
+          conditions?: string | null;
           created_at?: string;
           id?: string;
+          is_special?: never;
           kind: Database['public']['Enums']['price_kind'];
+          name: string;
           position?: number;
           price_ars: number;
           quantity: number;
@@ -679,9 +685,12 @@ export type Database = {
         Update: {
           active?: boolean;
           business_id?: string;
+          conditions?: string | null;
           created_at?: string;
           id?: string;
+          is_special?: never;
           kind?: Database['public']['Enums']['price_kind'];
+          name?: string;
           position?: number;
           price_ars?: number;
           quantity?: number;
@@ -996,8 +1005,11 @@ export type Database = {
       get_public_prices: {
         Args: { p_slug: string };
         Returns: {
+          conditions: string;
           id: string;
+          is_special: boolean;
           kind: Database['public']['Enums']['price_kind'];
+          name: string;
           price_ars: number;
           quantity: number;
           validity_days: number;

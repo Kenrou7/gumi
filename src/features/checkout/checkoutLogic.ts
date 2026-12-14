@@ -7,6 +7,11 @@ export type PricedOption = {
   kind: 'single' | 'pack';
   quantity: number;
   priceArs: number;
+  /** Shown for special packs. */
+  name?: string;
+  /** Special packs (with conditions) are chosen by hand and never enter the automatic total. */
+  isSpecial?: boolean;
+  conditions?: string | null;
 };
 
 /** `count` units of one option inside a purchase. */
@@ -15,6 +20,8 @@ export type PlanLine = {
   kind: 'single' | 'pack';
   quantity: number;
   count: number;
+  /** Only for special packs: their own name instead of "pack de n". */
+  name?: string;
 };
 
 export type PurchasePlan = {
@@ -36,7 +43,11 @@ export type Checkout = {
   recommended: PurchasePlan | null;
   /** A bigger pack for a little more, to offer next to the recommended plan. */
   upgrade: PlanUpgrade | null;
+  /** Special packs the student can pick by hand, each already sized to cover `toBuy`. */
+  specials: SpecialChoice[];
 };
+
+export type SpecialChoice = { option: PricedOption; plan: PurchasePlan };
 
 const NO_PLAN: PurchasePlan = { lines: [], total: 0, credits: 0 };
 
@@ -124,6 +135,24 @@ function bestUpgrade(options: PricedOption[], recommended: PurchasePlan): PlanUp
   };
 }
 
+/** Enough units of one special pack to cover `needed` classes. */
+function specialPlan(option: PricedOption, needed: number): PurchasePlan {
+  const count = Math.ceil(needed / option.quantity);
+  return {
+    lines: [
+      {
+        optionId: option.id,
+        kind: option.kind,
+        quantity: option.quantity,
+        count,
+        name: option.name,
+      },
+    ],
+    total: option.priceArs * count,
+    credits: option.quantity * count,
+  };
+}
+
 /** What the student has to pay for `classCount` classes, spending the credits they already have first. */
 export function computeCheckout(input: {
   classCount: number;
@@ -133,16 +162,24 @@ export function computeCheckout(input: {
   const classCount = Math.max(0, Math.floor(input.classCount));
   const creditsUsed = Math.min(classCount, Math.max(0, Math.floor(input.credits)));
   const toBuy = classCount - creditsUsed;
-  if (toBuy === 0) return { creditsUsed, toBuy, recommended: null, upgrade: null };
-  const recommended = cheapestPlan(input.options, toBuy);
-  const upgrade = recommended ? bestUpgrade(input.options, recommended) : null;
-  return { creditsUsed, toBuy, recommended, upgrade };
+  if (toBuy === 0) return { creditsUsed, toBuy, recommended: null, upgrade: null, specials: [] };
+  // Only common packs take part in the automatic total.
+  const common = input.options.filter((o) => !o.isSpecial);
+  const recommended = cheapestPlan(common, toBuy);
+  const upgrade = recommended ? bestUpgrade(common, recommended) : null;
+  const specials = input.options
+    .filter((o) => o.isSpecial && o.quantity > 0 && o.priceArs > 0)
+    .map((option) => ({ option, plan: specialPlan(option, toBuy) }));
+  return { creditsUsed, toBuy, recommended, upgrade, specials };
 }
 
 /** "pack de 2 + 1 clase", "2 packs de 4", "3 clases". */
-export function describePlanLines(lines: Pick<PlanLine, 'kind' | 'quantity' | 'count'>[]): string {
+export function describePlanLines(
+  lines: Pick<PlanLine, 'kind' | 'quantity' | 'count' | 'name'>[],
+): string {
   return lines
     .map((line) => {
+      if (line.name) return line.count === 1 ? line.name : `${line.count} × ${line.name}`;
       if (line.kind === 'single') return line.count === 1 ? '1 clase' : `${line.count} clases`;
       return line.count === 1
         ? `pack de ${line.quantity}`
@@ -164,7 +201,7 @@ export type ClassRef = { title: string; startsAt: string };
 export function buildReceiptMessage(input: {
   studentName: string;
   total: number;
-  lines: Pick<PlanLine, 'kind' | 'quantity' | 'count'>[];
+  lines: Pick<PlanLine, 'kind' | 'quantity' | 'count' | 'name'>[];
   classes: ClassRef[];
 }): string {
   const classes = input.classes

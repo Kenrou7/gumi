@@ -144,9 +144,10 @@ type ApprovalPrice = {
   priceArs: number;
   validityDays: number | null;
   active: boolean;
+  name: string;
 };
 
-/** "Clase suelta $ 30.000" / "Pack de 4 $ 110.000", active prices only; the single class goes first. */
+/** "Clase suelta $ 30.000" / "Pack de 4 $ 110.000" (each with its own name), active prices only; the single class goes first. */
 export function approvalOptions(
   prices: ApprovalPrice[],
   formatPrice: (amount: number) => string,
@@ -158,7 +159,7 @@ export function approvalOptions(
   ];
   return ordered.map((price) => ({
     id: price.id,
-    label: `${price.kind === 'single' ? 'Clase suelta' : `Pack de ${price.quantity}`} ${formatPrice(price.priceArs)}`,
+    label: `${price.name} ${formatPrice(price.priceArs)}`,
     quantity: price.quantity,
     days: price.validityDays ?? DEFAULT_PACK_DAYS,
   }));

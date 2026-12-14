@@ -303,7 +303,7 @@ select is(
   (select jsonb_object_agg(p.proname, pg_get_function_result(p.oid)) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname in
      ('get_public_business', 'get_public_prices', 'get_public_schedule', 'list_public_businesses')),
-  '{"get_public_prices": "TABLE(id uuid, kind price_kind, quantity integer, price_ars integer, validity_days integer)", "get_public_business": "TABLE(name text, address text, contact_phone text, description text, logo_path text, is_staff boolean)", "get_public_schedule": "TABLE(session_id uuid, title text, starts_at timestamp with time zone, ends_at timestamp with time zone, capacity integer, spots_left integer, cancelled boolean, booked_by_me boolean, my_booking_status booking_status, instructor_name text, instructor_avatar_path text)", "list_public_businesses": "TABLE(slug text, name text, description text, address text, upcoming_classes integer)"}'::jsonb,
+  '{"get_public_prices": "TABLE(id uuid, kind price_kind, quantity integer, price_ars integer, validity_days integer, name text, conditions text, is_special boolean)", "get_public_business": "TABLE(name text, address text, contact_phone text, description text, logo_path text, is_staff boolean)", "get_public_schedule": "TABLE(session_id uuid, title text, starts_at timestamp with time zone, ends_at timestamp with time zone, capacity integer, spots_left integer, cancelled boolean, booked_by_me boolean, my_booking_status booking_status, instructor_name text, instructor_avatar_path text)", "list_public_businesses": "TABLE(slug text, name text, description text, address text, upcoming_classes integer)"}'::jsonb,
   'columnas de las funciones públicas (sumar un campo sensible, ej. mail o user_id, rompe esto)');
 
 -- ===== 6. SQL injection

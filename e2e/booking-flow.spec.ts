@@ -35,13 +35,18 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
     await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('110000');
     await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
     await expect(teacherPage.getByText('Guardamos el pack.')).toBeVisible();
-    // A second pack of the same size is rejected by the form.
+    // A name longer than 40 characters is rejected by the form.
     await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+    await teacherPage.getByLabel('Nombre del pack').fill('a'.repeat(41));
     await teacherPage.getByLabel('Cantidad de clases').fill('4');
     await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('100000');
     await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
-    await expect(teacherPage.getByText('Ya tenés un pack de 4 clases.')).toBeVisible();
-    await teacherPage.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(teacherPage.getByText('El nombre tiene hasta 40 caracteres.')).toBeVisible();
+    // A special pack of the same size is fine: it has its own name and conditions.
+    await teacherPage.getByLabel('Nombre del pack').fill('Promo verano');
+    await teacherPage.getByLabel('Condiciones (opcional)').fill('Válido de lunes a viernes');
+    await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+    await expect(teacherPage.getByText('Guardamos el pack.')).toBeVisible();
   });
 
   await test.step('profe carga cómo le pagan', async () => {
@@ -58,6 +63,8 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
     await studentPage.goto(`/${SLUG}`);
     await expect(studentPage.getByLabel(/^Clase suelta: \$ 30\.000/)).toBeVisible();
     await expect(studentPage.getByText(/\$ 27\.500 por clase · ahorrás 8 %/)).toBeVisible();
+    await expect(studentPage.getByRole('heading', { name: 'Packs especiales' })).toBeVisible();
+    await expect(studentPage.getByText('Condiciones: Válido de lunes a viernes')).toBeVisible();
     // The slot repeats weekly, so each class shows up more than once. Picked classes switch
     // their button to "Quitar", so the first "Reservar" is always the next free one.
     await expect(studentPage.getByText('Yoga A').first()).toBeVisible();

@@ -134,6 +134,7 @@ describe('approvalOptions', () => {
     priceArs: 110000,
     validityDays: 60,
     active: true,
+    name: 'Pack de 4',
     ...over,
   });
   const fmt = (n: number) => `$${n}`;
@@ -143,13 +144,25 @@ describe('approvalOptions', () => {
       [
         price({ id: 'p4' }),
         price({ id: 'off', active: false }),
-        price({ id: 's', kind: 'single', quantity: 1, priceArs: 30000, validityDays: null }),
+        price({
+          id: 's',
+          kind: 'single',
+          quantity: 1,
+          priceArs: 30000,
+          validityDays: null,
+          name: 'Clase suelta',
+        }),
       ],
       fmt,
     );
     expect(options.map((o) => o.id)).toEqual(['s', 'p4']);
     expect(options[0]).toMatchObject({ label: 'Clase suelta $30000', quantity: 1, days: 30 });
     expect(options[1]).toMatchObject({ label: 'Pack de 4 $110000', quantity: 4, days: 60 });
+  });
+
+  it('labels each option with its own name', () => {
+    const [option] = approvalOptions([price({ id: 'promo', name: 'Promo verano' })], fmt);
+    expect(option?.label).toBe('Promo verano $110000');
   });
 
   it('defaults to the first option, or 1 credit for 30 days without prices', () => {

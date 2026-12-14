@@ -3,6 +3,13 @@ export const PACK_MAX_QUANTITY = 100;
 export const DEFAULT_VALIDITY_DAYS = 30;
 export const MAX_VALIDITY_DAYS = 365;
 export const MAX_PRICE_ARS = 100_000_000;
+export const MAX_NAME_LENGTH = 40;
+export const MAX_CONDITIONS_LENGTH = 200;
+
+/** Name a pack gets when the teacher leaves it empty. */
+export function defaultPackName(quantity: number): string {
+  return `Pack de ${quantity}`;
+}
 
 /** Argentine pesos with dot thousands separator: 110000 → "$ 110.000". Done by hand so it never depends on the device's ICU data. */
 export function formatArs(amount: number): string {
@@ -44,7 +51,13 @@ export function parseWholeNumber(text: string): number | null {
   return /^\d+$/.test(digits) ? Number(digits) : null;
 }
 
-export type PackDraft = { quantity: string; price: string; validityDays: string };
+export type PackDraft = {
+  name: string;
+  conditions: string;
+  quantity: string;
+  price: string;
+  validityDays: string;
+};
 export type PackErrors = Partial<Record<keyof PackDraft, string>>;
 
 export function validatePrice(text: string): string | undefined {
@@ -54,14 +67,18 @@ export function validatePrice(text: string): string | undefined {
   return undefined;
 }
 
-/** Form checks for a pack; `takenQuantities` are the other packs' sizes (no repeats allowed). */
-export function validatePack(draft: PackDraft, takenQuantities: number[]): PackErrors {
+/** Form checks for a pack. An empty name falls back to "Pack de n"; two packs may share a size. */
+export function validatePack(draft: PackDraft): PackErrors {
   const errors: PackErrors = {};
   const quantity = parseWholeNumber(draft.quantity);
   if (quantity === null || quantity < PACK_MIN_QUANTITY || quantity > PACK_MAX_QUANTITY) {
     errors.quantity = `Un pack tiene entre ${PACK_MIN_QUANTITY} y ${PACK_MAX_QUANTITY} clases.`;
-  } else if (takenQuantities.includes(quantity)) {
-    errors.quantity = `Ya tenés un pack de ${quantity} clases.`;
+  }
+  if (draft.name.trim().length > MAX_NAME_LENGTH) {
+    errors.name = `El nombre tiene hasta ${MAX_NAME_LENGTH} caracteres.`;
+  }
+  if (draft.conditions.trim().length > MAX_CONDITIONS_LENGTH) {
+    errors.conditions = `Las condiciones tienen hasta ${MAX_CONDITIONS_LENGTH} caracteres.`;
   }
   const price = validatePrice(draft.price);
   if (price) errors.price = price;

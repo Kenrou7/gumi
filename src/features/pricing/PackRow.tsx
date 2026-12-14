@@ -26,9 +26,9 @@ export function PackRow({
   onToggleActive,
   onMove,
 }: PackRowProps) {
-  const title = `Pack de ${pack.quantity} clases · ${formatArs(pack.priceArs)}`;
-  // Button labels carry the pack so every button in the list has a distinct accessible name.
-  const of = `pack de ${pack.quantity}`;
+  const title = `${pack.name} · ${pack.quantity} clases · ${formatArs(pack.priceArs)}`;
+  // Button labels carry the pack's name so every button in the list has a distinct accessible name.
+  const of = pack.name;
   return (
     <View className="gap-2 self-stretch border-t-2 border-hairline pt-4">
       <Text accessibilityLabel={title} className="font-bodyBold text-body text-ink">
@@ -38,6 +38,11 @@ export function PackRow({
         {packSummary(singlePrice, pack.priceArs, pack.quantity)} · vence a los {pack.validityDays}{' '}
         días
       </Text>
+      {pack.conditions ? (
+        <Text className="font-body text-caption text-ink">
+          Pack especial · Condiciones: {pack.conditions}
+        </Text>
+      ) : null}
       <Text className="font-bodyStrong text-caption text-ink">
         {pack.active ? 'Visible para tus alumnos' : 'Desactivado: tus alumnos no lo ven'}
       </Text>

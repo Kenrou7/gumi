@@ -11,13 +11,51 @@ describe('loadPublicPrices', () => {
   it('maps rows and marks them active', async () => {
     const { client } = rpcClient({
       data: [
-        { id: 'a', kind: 'single', quantity: 1, price_ars: 30000, validity_days: null },
-        { id: 'b', kind: 'pack', quantity: 4, price_ars: 110000, validity_days: 30 },
+        {
+          id: 'a',
+          kind: 'single',
+          quantity: 1,
+          price_ars: 30000,
+          validity_days: null,
+          name: 'Clase suelta',
+          conditions: null,
+          is_special: false,
+        },
+        {
+          id: 'b',
+          kind: 'pack',
+          quantity: 4,
+          price_ars: 90000,
+          validity_days: 30,
+          name: 'Promo verano',
+          conditions: 'Válido de lunes a viernes',
+          is_special: true,
+        },
       ],
     });
     expect(await loadPublicPrices(client, 'estudio')).toEqual([
-      { id: 'a', kind: 'single', quantity: 1, priceArs: 30000, validityDays: null, active: true },
-      { id: 'b', kind: 'pack', quantity: 4, priceArs: 110000, validityDays: 30, active: true },
+      {
+        id: 'a',
+        kind: 'single',
+        quantity: 1,
+        priceArs: 30000,
+        validityDays: null,
+        active: true,
+        name: 'Clase suelta',
+        conditions: null,
+        isSpecial: false,
+      },
+      {
+        id: 'b',
+        kind: 'pack',
+        quantity: 4,
+        priceArs: 90000,
+        validityDays: 30,
+        active: true,
+        name: 'Promo verano',
+        conditions: 'Válido de lunes a viernes',
+        isSpecial: true,
+      },
     ]);
   });
 
@@ -39,11 +77,11 @@ describe('reorderPacks', () => {
 });
 
 describe('priceErrorMessage', () => {
-  it('explains a repeated pack size', () => {
-    const error = new Error(
-      'duplicate key value violates unique constraint "price_option_pack_quantity_idx"',
-    );
-    expect(priceErrorMessage(error)).toMatch(/Ya tenés un pack/);
+  it('explains a name or conditions that are too long', () => {
+    const name = new Error('violates check constraint "price_option_name_length"');
+    expect(priceErrorMessage(name)).toMatch(/nombre/);
+    const conditions = new Error('violates check constraint "price_option_conditions_length"');
+    expect(priceErrorMessage(conditions)).toMatch(/condiciones/i);
   });
   it('falls back to a generic message', () => {
     expect(priceErrorMessage(new Error('x'))).toMatch(/No pudimos guardar/);

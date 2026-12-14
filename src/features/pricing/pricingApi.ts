@@ -8,15 +8,26 @@ export type PriceOption = {
   /** Days a pack stays valid after buying it; null for the single class. */
   validityDays: number | null;
   active: boolean;
+  name: string;
+  /** Short text such as "Válido de lunes a viernes"; a pack with conditions is special. */
+  conditions: string | null;
+  isSpecial: boolean;
 };
 
-export type PackValues = { quantity: number; priceArs: number; validityDays: number };
+export type PackValues = {
+  name: string;
+  conditions: string | null;
+  quantity: number;
+  priceArs: number;
+  validityDays: number;
+};
 
 function throwIfError(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
 }
 
-const COLUMNS = 'id, kind, quantity, price_ars, validity_days, active';
+const COLUMNS =
+  'id, kind, quantity, price_ars, validity_days, active, name, conditions, is_special';
 
 type Row = {
   id: string;
@@ -25,6 +36,9 @@ type Row = {
   price_ars: number;
   validity_days: number | null;
   active?: boolean;
+  name: string;
+  conditions: string | null;
+  is_special: boolean | null;
 };
 
 function toOption(row: Row): PriceOption {
@@ -35,6 +49,9 @@ function toOption(row: Row): PriceOption {
     priceArs: row.price_ars,
     validityDays: row.validity_days,
     active: row.active ?? true,
+    name: row.name,
+    conditions: row.conditions,
+    isSpecial: row.is_special ?? false,
   };
 }
 
@@ -76,9 +93,13 @@ export async function saveSinglePrice(
 ): Promise<void> {
   const query = existingId
     ? client.from('price_option').update({ price_ars: priceArs }).eq('id', existingId)
-    : client
-        .from('price_option')
-        .insert({ business_id: businessId, kind: 'single', quantity: 1, price_ars: priceArs });
+    : client.from('price_option').insert({
+        business_id: businessId,
+        kind: 'single',
+        quantity: 1,
+        price_ars: priceArs,
+        name: 'Clase suelta',
+      });
   const { error } = await query;
   throwIfError(error);
 }
@@ -91,6 +112,8 @@ export async function savePack(
   values: PackValues,
 ): Promise<void> {
   const columns = {
+    name: values.name,
+    conditions: values.conditions,
     quantity: values.quantity,
     price_ars: values.priceArs,
     validity_days: values.validityDays,
@@ -124,11 +147,14 @@ export async function reorderPacks(
   throwIfError(error);
 }
 
-/** Spanish message for a failed save; the unique index name tells a repeated quantity apart. */
+/** Spanish message for a failed save; the constraint name says which field was rejected. */
 export function priceErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
-  if (message.includes('price_option_pack_quantity_idx')) {
-    return 'Ya tenés un pack con esa cantidad de clases (puede estar desactivado).';
+  if (message.includes('price_option_name_length')) {
+    return 'El nombre del pack tiene hasta 40 caracteres.';
+  }
+  if (message.includes('price_option_conditions_length')) {
+    return 'Las condiciones tienen hasta 200 caracteres.';
   }
   return 'No pudimos guardar el precio. Probá de nuevo.';
 }

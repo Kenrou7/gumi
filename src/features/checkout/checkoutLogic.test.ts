@@ -107,7 +107,13 @@ describe('computeCheckout · existing credits', () => {
 
   it('pays nothing when the credits are enough', () => {
     const result = computeCheckout({ classCount: 2, credits: 5, options: all });
-    expect(result).toEqual({ creditsUsed: 2, toBuy: 0, recommended: null, upgrade: null });
+    expect(result).toEqual({
+      creditsUsed: 2,
+      toBuy: 0,
+      recommended: null,
+      upgrade: null,
+      specials: [],
+    });
   });
 
   it('pays nothing when there are no classes', () => {
@@ -118,6 +124,53 @@ describe('computeCheckout · existing credits', () => {
     const result = computeCheckout({ classCount: 2.9, credits: -3, options: all });
     expect(result.creditsUsed).toBe(0);
     expect(result.toBuy).toBe(2);
+  });
+});
+
+describe('computeCheckout · special packs', () => {
+  const promo: PricedOption = {
+    id: 'promo',
+    kind: 'pack',
+    quantity: 4,
+    priceArs: 60000,
+    name: 'Promo verano',
+    isSpecial: true,
+    conditions: 'Válido de lunes a viernes',
+  };
+
+  it('keeps special packs out of the automatic total and the upgrade', () => {
+    // Cheaper than the common 4-pack, yet never chosen on its own.
+    const result = computeCheckout({ classCount: 4, credits: 0, options: [...all, promo] });
+    expect(result.recommended?.lines).toEqual([
+      { optionId: 'p4', kind: 'pack', quantity: 4, count: 1 },
+    ]);
+    expect(result.recommended?.total).toBe(110000);
+    expect(result.upgrade).toBeNull();
+  });
+
+  it('offers each special pack apart, sized to cover the missing classes', () => {
+    const result = computeCheckout({ classCount: 6, credits: 0, options: [...all, promo] });
+    expect(result.specials).toHaveLength(1);
+    expect(result.specials[0]?.plan).toEqual({
+      lines: [{ optionId: 'promo', kind: 'pack', quantity: 4, count: 2, name: 'Promo verano' }],
+      total: 120000,
+      credits: 8,
+    });
+  });
+
+  it('works with only special packs: nothing recommended, but they can be picked', () => {
+    const result = computeCheckout({ classCount: 2, credits: 0, options: [promo] });
+    expect(result.recommended).toBeNull();
+    expect(result.specials[0]?.plan.total).toBe(60000);
+  });
+
+  it('names a special pack in the text', () => {
+    expect(describePlanLines([{ kind: 'pack', quantity: 4, count: 1, name: 'Promo verano' }])).toBe(
+      'Promo verano',
+    );
+    expect(describePlanLines([{ kind: 'pack', quantity: 4, count: 2, name: 'Promo verano' }])).toBe(
+      '2 × Promo verano',
+    );
   });
 });
 

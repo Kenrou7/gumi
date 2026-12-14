@@ -34,8 +34,7 @@ type PanelProps = {
 };
 
 function optionLabel(option: PriceOption): string {
-  const name = option.kind === 'single' ? 'Clase suelta' : `Pack de ${option.quantity}`;
-  return `${name} · ${formatArs(option.priceArs)}`;
+  return `${option.name} ·${formatArs(option.priceArs)}`;
 }
 
 /** Runs the adjustment and reports back; keeps the busy flag in one place for both panels. */

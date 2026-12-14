@@ -1,7 +1,7 @@
 -- Precios del comercio: RLS (solo el profe escribe), validaciones y reorden de packs.
 -- Usa el seed (comercio 1, slug estudio-gumi; el profe a1 y la alumna b1).
 begin;
-select plan(16);
+select plan(23);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -26,8 +26,23 @@ select is((select array_agg(quantity order by position) from public.price_option
 -- ===== validaciones
 select throws_ok($$insert into public.price_option (business_id, kind, quantity, price_ars)
   values ('00000000-0000-4000-8000-000000000001', 'single', 1, 25000)$$, '23505', null, 'una sola clase suelta');
-select throws_ok($$insert into public.price_option (business_id, kind, quantity, price_ars, validity_days)
-  values ('00000000-0000-4000-8000-000000000001', 'pack', 4, 90000, 30)$$, '23505', null, 'sin dos packs con la misma cantidad');
+select lives_ok($$insert into public.price_option (business_id, kind, quantity, price_ars, validity_days, name, conditions)
+  values ('00000000-0000-4000-8000-000000000001', 'pack', 4, 90000, 30, 'Promo verano', 'Válido de lunes a viernes')$$,
+  'puede haber dos packs con la misma cantidad');
+select is((select name from public.price_option where quantity = 2 and kind = 'pack'), 'Pack de 2',
+  'sin nombre, el pack lleva el nombre por defecto');
+select is((select name from public.price_option where kind = 'single'), 'Clase suelta', 'la suelta se llama Clase suelta');
+select is((select array_agg(is_special order by name) from public.price_option where quantity = 4),
+  array[false, true], 'con condiciones es especial; sin condiciones, común');
+select throws_ok($$update public.price_option set name = '   ' where quantity = 2$$, '23514', null, 'el nombre es obligatorio');
+select throws_ok($$update public.price_option set name = repeat('a', 41) where quantity = 2$$, '23514', null, 'el nombre tiene hasta 40 caracteres');
+select throws_ok($$update public.price_option set conditions = repeat('a', 201) where quantity = 2$$, '23514', null, 'las condiciones tienen hasta 200 caracteres');
+select lives_ok($$update public.price_option set conditions = repeat('a', 200), name = repeat('b', 40) where quantity = 2$$, 'los límites exactos se aceptan');
+update public.price_option set conditions = null, name = 'Pack de 2' where quantity = 2;
+-- El profe no borra ofertas (solo las desactiva): la de prueba se saca con el rol dueño de la tabla.
+reset role;
+delete from public.price_option where name = 'Promo verano';
+select pg_temp.login(:teacher::uuid);
 select throws_ok($$insert into public.price_option (business_id, kind, quantity, price_ars, validity_days)
   values ('00000000-0000-4000-8000-000000000001', 'pack', 1, 90000, 30)$$, '23514', null, 'un pack tiene al menos 2 clases');
 select throws_ok($$insert into public.price_option (business_id, kind, quantity, price_ars, validity_days)

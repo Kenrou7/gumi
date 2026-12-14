@@ -1,4 +1,5 @@
 import {
+  defaultPackName,
   formatArs,
   moveItem,
   packSummary,
@@ -60,21 +61,34 @@ describe('validatePrice', () => {
 });
 
 describe('validatePack', () => {
-  const ok = { quantity: '4', price: '110000', validityDays: '30' };
-  it('accepts a good pack', () => {
-    expect(validatePack(ok, [2])).toEqual({});
+  const ok = { name: '', conditions: '', quantity: '4', price: '110000', validityDays: '30' };
+  it('accepts a good pack, with or without name and conditions', () => {
+    expect(validatePack(ok)).toEqual({});
+    expect(
+      validatePack({ ...ok, name: 'Promo verano', conditions: 'Válido de lunes a viernes' }),
+    ).toEqual({});
   });
   it('needs at least 2 classes', () => {
-    expect(validatePack({ ...ok, quantity: '1' }, []).quantity).toBeDefined();
+    expect(validatePack({ ...ok, quantity: '1' }).quantity).toBeDefined();
   });
-  it('rejects a repeated quantity', () => {
-    expect(validatePack(ok, [4]).quantity).toMatch(/Ya tenés/);
+  it('does not mind two packs of the same size', () => {
+    // The size is no longer unique: "Pack de 4" and "Promo 4 clases" can coexist.
+    expect(validatePack(ok).quantity).toBeUndefined();
+  });
+  it('limits the name to 40 characters and the conditions to 200', () => {
+    expect(validatePack({ ...ok, name: 'a'.repeat(40) }).name).toBeUndefined();
+    expect(validatePack({ ...ok, name: 'a'.repeat(41) }).name).toBeDefined();
+    expect(validatePack({ ...ok, conditions: 'a'.repeat(200) }).conditions).toBeUndefined();
+    expect(validatePack({ ...ok, conditions: 'a'.repeat(201) }).conditions).toBeDefined();
+  });
+  it('names a pack "Pack de n" by default', () => {
+    expect(defaultPackName(4)).toBe('Pack de 4');
   });
   it('checks price and validity', () => {
-    const errors = validatePack({ quantity: '4', price: '0', validityDays: '0' }, []);
+    const errors = validatePack({ ...ok, price: '0', validityDays: '0' });
     expect(errors.price).toBeDefined();
     expect(errors.validityDays).toBeDefined();
-    expect(validatePack({ ...ok, validityDays: '400' }, []).validityDays).toBeDefined();
+    expect(validatePack({ ...ok, validityDays: '400' }).validityDays).toBeDefined();
   });
 });
 
