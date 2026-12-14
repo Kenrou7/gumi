@@ -17,6 +17,20 @@ export async function onboard(page: Page, fullName: string) {
   await expect(page.getByRole('tab', { name: 'Perfil' })).toBeVisible();
 }
 
+/** The screens grouped under "Mi comercio" in the teacher's bar. */
+export const BUSINESS_SECTIONS = ['Solicitudes', 'Alumnos', 'Datos del comercio'] as const;
+export type BusinessSection = (typeof BUSINESS_SECTIONS)[number];
+
+/**
+ * Opens a screen of "Mi comercio": the group unfolds on the side rail and opens a sheet on
+ * phones, so open it first unless it already shows its items.
+ */
+export async function openBusinessSection(page: Page, section: BusinessSection) {
+  const group = page.getByRole('tab', { name: /^Mi comercio/ });
+  if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
+  await page.getByRole('tab', { name: section, exact: true }).click();
+}
+
 export async function createBusiness(page: Page, business: { name: string; slug: string }) {
   // Everyone starts as a student; the teacher area opens after creating a business.
   await page.getByRole('tab', { name: 'Perfil' }).click();

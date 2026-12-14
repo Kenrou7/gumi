@@ -10,8 +10,8 @@ export type AccessState =
   | { status: 'needsOnboarding' }
   // Paused by the person: the only way forward is to reactivate (or sign out).
   | { status: 'deactivated' }
-  // `role` is what the account can do (a teacher also studies); `area` is the side it is using.
-  | { status: 'ready'; role: Role; area: Role };
+  // `role` is what the account can do: a teacher also studies, with the same bar.
+  | { status: 'ready'; role: Role };
 
 /** Where a person belongs right now. `null` while we still don't know. */
 export function homePathFor(state: AccessState): Href | null {
@@ -25,7 +25,7 @@ export function homePathFor(state: AccessState): Href | null {
     case 'deactivated':
       return '/reactivar';
     case 'ready':
-      return state.area === 'profe' ? '/profe' : '/alumno';
+      return state.role === 'profe' ? '/profe' : '/alumno';
   }
 }
 
@@ -63,8 +63,8 @@ export function canCreateBusiness(state: AccessState): boolean {
 }
 
 /**
- * Where to go when the home changes (sign-in, sign-out, switching side). Perfil and Ajustes
- * belong to the person, not a side: switching side there stays put (`null` = no navigation).
+ * Where to go when the home changes (sign-in, sign-out, becoming a teacher). Perfil and Ajustes
+ * belong to the person, not a role: a change there stays put (`null` = no navigation).
  */
 export function homeChangeTarget(
   state: AccessState,
@@ -90,16 +90,6 @@ export function personalScreenToRestore(
   const wanted = entry[entry.length - 1];
   if (wanted !== 'perfil' && wanted !== 'ajustes') return null;
   return live[live.length - 1] === wanted ? null : `/${wanted}`;
-}
-
-/** The area to open: the remembered one if the account may enter it, else its own role's. */
-export function resolveArea(role: Role, remembered: Role | null): Role {
-  return role === 'profe' && remembered === 'alumno' ? 'alumno' : role;
-}
-
-/** Narrows whatever was stored to an area (storage can hold anything). */
-export function parseArea(raw: string | null): Role | null {
-  return raw === 'alumno' || raw === 'profe' ? raw : null;
 }
 
 /** The teacher area is for teachers only; the student area is open to any signed-in person. */

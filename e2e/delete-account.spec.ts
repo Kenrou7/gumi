@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard } from './support/flows';
+import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -34,7 +34,7 @@ test('eliminar la cuenta pide escribir ELIMINAR, borra al usuario y el profe ya 
     await student.goto(`/${SLUG}`);
     await student.getByRole('button', { name: 'Reservar' }).first().click();
     await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
-    await teacher.getByRole('tab', { name: 'Alumnos' }).click();
+    await openBusinessSection(teacher, 'Alumnos');
     await expect(teacher.getByText(STUDENT)).toBeVisible();
   });
 
@@ -52,7 +52,7 @@ test('eliminar la cuenta pide escribir ELIMINAR, borra al usuario y el profe ya 
 
   await test.step('el profe ya no ve a la alumna ni su reserva', async () => {
     await teacher.reload();
-    await teacher.getByRole('tab', { name: 'Alumnos' }).click();
+    await openBusinessSection(teacher, 'Alumnos');
     await expect(teacher.getByText(STUDENT)).toHaveCount(0);
   });
 });

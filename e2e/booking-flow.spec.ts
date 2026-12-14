@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard } from './support/flows';
+import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -26,7 +26,7 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
   });
 
   await test.step('profe carga precios y el alumno los ve con el ahorro', async () => {
-    await teacherPage.getByRole('tab', { name: /Comercio$/ }).click();
+    await openBusinessSection(teacherPage, 'Datos del comercio');
     await teacherPage.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
     await teacherPage.getByRole('button', { name: 'Guardar precio de la clase' }).click();
     await expect(teacherPage.getByText('Guardamos el precio de la clase.')).toBeVisible();
@@ -95,12 +95,12 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
   });
 
   await test.step('profe confirma el pago: se cargan 4 créditos y se confirman las 2 reservas', async () => {
-    await teacherPage.getByRole('tab', { name: 'Solicitudes' }).click();
+    await openBusinessSection(teacherPage, 'Solicitudes');
     await expect(teacherPage.getByText('Alumno E2E')).toBeVisible();
     await expect(teacherPage.getByText(/Esperando pago: \$ 110\.000 · pack de 4/)).toBeVisible();
     await teacherPage.getByRole('button', { name: 'Confirmar pago' }).click();
     await expect(teacherPage.getByText('Confirmamos el pago de Alumno E2E.')).toBeVisible();
-    await teacherPage.getByRole('tab', { name: 'Alumnos' }).click();
+    await openBusinessSection(teacherPage, 'Alumnos');
     // 4 bought, 2 spent on the confirmed bookings.
     await expect(teacherPage.getByText('2 créditos')).toBeVisible();
   });

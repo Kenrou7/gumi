@@ -8,7 +8,7 @@ import {
 import { LEGAL_DOCUMENT_KINDS } from '@/features/legal/documents';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
-import { resolveArea, type AccessState, type Role } from './accessState';
+import type { AccessState, Role } from './accessState';
 import { normalizeEmail, type ProfileInput } from './validation';
 
 /** Google needs OAuth credentials in Supabase: the button only works once the flag is on. */
@@ -67,11 +67,10 @@ export async function signOut(client: TypedSupabaseClient): Promise<void> {
   throwIfError(error);
 }
 
-/** Decides what a signed-in user still needs: onboarding (profile + legal) or their area. */
+/** Decides what a signed-in user still needs: onboarding (profile + legal) or their role. */
 export async function loadAccessState(
   client: TypedSupabaseClient,
   userId: string,
-  rememberedArea: Role | null = null,
 ): Promise<AccessState> {
   const [profile, acceptances, role] = await Promise.all([
     client.from('profile').select('user_id, deactivated_at').eq('user_id', userId).maybeSingle(),
@@ -90,7 +89,7 @@ export async function loadAccessState(
   if (profile.data?.deactivated_at) return { status: 'deactivated' };
   if (!profile.data || needsLegalAcceptance(accepted)) return { status: 'needsOnboarding' };
   const accountRole: Role = role.data === 'profe' ? 'profe' : 'alumno';
-  return { status: 'ready', role: accountRole, area: resolveArea(accountRole, rememberedArea) };
+  return { status: 'ready', role: accountRole };
 }
 
 /** First sign-in: stores the minimal profile and the acceptance of terms and privacy. */

@@ -12,8 +12,8 @@ describe('bookActionFor', () => {
     expect(bookActionFor({ status: 'deactivated' })).toBe('reactivate');
   });
   it('books right away when the account is ready, whatever the role', () => {
-    expect(bookActionFor({ status: 'ready', role: 'alumno', area: 'alumno' })).toBe('book');
-    expect(bookActionFor({ status: 'ready', role: 'profe', area: 'profe' })).toBe('book');
+    expect(bookActionFor({ status: 'ready', role: 'alumno' })).toBe('book');
+    expect(bookActionFor({ status: 'ready', role: 'profe' })).toBe('book');
   });
   it('waits while the session is still being restored', () => {
     expect(bookActionFor({ status: 'loading' })).toBe('wait');

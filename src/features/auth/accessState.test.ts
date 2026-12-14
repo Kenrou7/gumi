@@ -5,9 +5,7 @@ import {
   homeChangeTarget,
   homePathFor,
   isPublicRoute,
-  parseArea,
   personalScreenToRestore,
-  resolveArea,
   type AccessState,
 } from './accessState';
 
@@ -41,18 +39,14 @@ describe('personalScreenToRestore', () => {
 });
 
 describe('homeChangeTarget', () => {
-  const ready = (area: 'alumno' | 'profe'): AccessState => ({
-    status: 'ready',
-    role: 'profe',
-    area,
-  });
+  const ready = (role: 'alumno' | 'profe'): AccessState => ({ status: 'ready', role });
 
-  it('stays on Perfil when switching side', () => {
+  it('stays on Perfil when the home changes', () => {
     expect(homeChangeTarget(ready('alumno'), ['(app)', 'perfil'], '/alumno')).toBeNull();
     expect(homeChangeTarget(ready('profe'), ['(app)', 'perfil'], '/profe')).toBeNull();
   });
 
-  it('stays on Ajustes when switching side, on either side', () => {
+  it('stays on Ajustes when the home changes, for either role', () => {
     expect(homeChangeTarget(ready('profe'), ['(app)', 'ajustes'], '/profe')).toBeNull();
     expect(homeChangeTarget(ready('alumno'), ['(app)', 'ajustes'], '/alumno')).toBeNull();
   });
@@ -72,10 +66,8 @@ describe('homeChangeTarget', () => {
   });
 });
 
-const student: AccessState = { status: 'ready', role: 'alumno', area: 'alumno' };
-const teacher: AccessState = { status: 'ready', role: 'profe', area: 'profe' };
-// A teacher who chose to study: still a teacher, but living in the student side.
-const teacherAsStudent: AccessState = { status: 'ready', role: 'profe', area: 'alumno' };
+const student: AccessState = { status: 'ready', role: 'alumno' };
+const teacher: AccessState = { status: 'ready', role: 'profe' };
 
 describe('homePathFor', () => {
   it.each([
@@ -85,7 +77,6 @@ describe('homePathFor', () => {
     [{ status: 'deactivated' }, '/reactivar'],
     [student, '/alumno'],
     [teacher, '/profe'],
-    [teacherAsStudent, '/alumno'],
   ] as [AccessState, string | null][])('%j -> %s', (state, path) => {
     expect(homePathFor(state)).toBe(path);
   });
@@ -140,29 +131,5 @@ describe('canEnterArea', () => {
   it('lets teachers into both areas', () => {
     expect(canEnterArea(teacher, 'profe')).toBe(true);
     expect(canEnterArea(teacher, 'alumno')).toBe(true);
-    expect(canEnterArea(teacherAsStudent, 'profe')).toBe(true);
-  });
-});
-
-describe('resolveArea', () => {
-  it('opens a teacher on the side they used last', () => {
-    expect(resolveArea('profe', 'alumno')).toBe('alumno');
-    expect(resolveArea('profe', 'profe')).toBe('profe');
-  });
-  it('defaults a teacher to their business', () => {
-    expect(resolveArea('profe', null)).toBe('profe');
-  });
-  it('never sends a plain student to the teacher area, whatever is stored', () => {
-    expect(resolveArea('alumno', 'profe')).toBe('alumno');
-    expect(resolveArea('alumno', null)).toBe('alumno');
-  });
-});
-
-describe('parseArea', () => {
-  it('accepts the two areas and ignores anything else', () => {
-    expect(parseArea('alumno')).toBe('alumno');
-    expect(parseArea('profe')).toBe('profe');
-    expect(parseArea('admin')).toBeNull();
-    expect(parseArea(null)).toBeNull();
   });
 });

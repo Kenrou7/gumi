@@ -120,7 +120,6 @@ export function ReportProblem() {
   const context = buildFeedbackContext({
     pathname,
     role: ready ? access.role : 'sin definir',
-    area: ready ? access.area : 'sin definir',
     commit: process.env.EXPO_PUBLIC_APP_COMMIT,
     device: deviceDescription(),
     width,

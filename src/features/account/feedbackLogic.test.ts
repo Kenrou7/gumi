@@ -9,7 +9,6 @@ import {
 const input = {
   pathname: '/perfil',
   role: 'profe',
-  area: 'alumno',
   commit: '0123456789abcdef',
   device: 'Mozilla/5.0',
   width: 390.4,
@@ -20,7 +19,6 @@ describe('buildFeedbackContext', () => {
     expect(buildFeedbackContext(input)).toEqual({
       screen: '/perfil',
       role: 'profe',
-      area: 'alumno',
       app: '0123456',
       device: 'Mozilla/5.0',
       width: 390,
@@ -42,7 +40,7 @@ describe('contextLines', () => {
     const lines = contextLines(buildFeedbackContext(input));
     expect(lines).toEqual([
       'Pantalla: /perfil',
-      'Rol: profe (vista de alumno)',
+      'Rol: profe',
       'Versión de la app: 0123456',
       'Dispositivo: Mozilla/5.0',
       'Ancho de pantalla: 390 px',

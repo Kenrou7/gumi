@@ -145,6 +145,22 @@ export async function loadProfileName(
   return data.full_name;
 }
 
+export type ProfileBadge = { fullName: string; avatarPath: string | null };
+
+/** Name and photo for the navigation bar's Perfil item. */
+export async function loadProfileBadge(
+  client: TypedSupabaseClient,
+  userId: string,
+): Promise<ProfileBadge> {
+  const { data, error } = await client
+    .from('profile')
+    .select('full_name, avatar_path')
+    .eq('user_id', userId)
+    .single();
+  if (error) throw new Error(error.message);
+  return { fullName: data.full_name, avatarPath: data.avatar_path };
+}
+
 export async function updateProfileName(
   client: TypedSupabaseClient,
   userId: string,

@@ -5,6 +5,7 @@ import {
   linkGoogle,
   signOutEverywhere,
   unlinkGoogle,
+  loadProfileBadge,
   loadProfileContact,
   loadProfileName,
   requestEmailChange,
@@ -94,6 +95,15 @@ describe('account api', () => {
   it('reads the name of the profile', async () => {
     const { client } = fakeClient({ data: { full_name: 'Ana' } });
     await expect(loadProfileName(client, 'u1')).resolves.toBe('Ana');
+  });
+
+  it('reads the name and photo for the navigation bar', async () => {
+    const { client, eq } = fakeClient({ data: { full_name: 'Ana', avatar_path: 'u1/a.jpg' } });
+    await expect(loadProfileBadge(client, 'u1')).resolves.toEqual({
+      fullName: 'Ana',
+      avatarPath: 'u1/a.jpg',
+    });
+    expect(eq).toHaveBeenCalledWith('user_id', 'u1');
   });
 
   it('saves the trimmed name for that user only', async () => {
@@ -204,7 +214,6 @@ describe('sendFeedback', () => {
     context: {
       screen: '/perfil',
       role: 'alumno',
-      area: 'alumno',
       app: 'abc1234',
       device: 'x',
       width: 390,

@@ -109,6 +109,8 @@ export const sizes = {
   chip: 52,
   swatch: 104,
   navLabel: 160,
+  /** Side navigation rail on wide windows. */
+  rail: 264,
   measureNarrow: 320,
   measure: 360,
 } as const;

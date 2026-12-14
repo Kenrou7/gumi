@@ -3,7 +3,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { canCreateBusiness } from '@/features/auth/accessState';
-import { AreaSwitch } from '@/features/auth/AreaSwitch';
 import { useAuth, useUserId } from '@/features/auth/AuthProvider';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { validateProfile } from '@/features/auth/validation';
@@ -126,7 +125,6 @@ export function AccountScreen() {
   return (
     <Screen>
       <ScreenHeader title="Perfil" subtitle="Tu cuenta." />
-      <AreaSwitch />
       <Section title="Datos">
         <AvatarSection />
         <NameForm />

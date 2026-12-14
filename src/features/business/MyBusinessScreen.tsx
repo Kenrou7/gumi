@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
-import { AreaSwitch } from '@/features/auth/AreaSwitch';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { getSupabase } from '@/lib/supabase/client';
 import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
@@ -70,8 +69,7 @@ export function MyBusinessScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Mi comercio" subtitle="Lo que ven tus alumnos." />
-      <AreaSwitch />
+      <ScreenHeader title="Datos del comercio" subtitle="Lo que ven tus alumnos." />
       {failed ? (
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar tu comercio.</Text>

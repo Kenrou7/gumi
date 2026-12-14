@@ -1,5 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 
+import { BUSINESS_SECTIONS, openBusinessSection, type BusinessSection } from './flows';
+
+function isBusinessSection(name: string): name is BusinessSection {
+  return (BUSINESS_SECTIONS as readonly string[]).includes(name);
+}
+
 /** Phones (360/390/430), tablet and desktop widths the responsive card asks to cover. */
 export const WIDTHS = [360, 390, 430, 768, 1280] as const;
 
@@ -27,9 +33,17 @@ export async function expectNoHorizontalScroll(page: Page, where: string) {
 
 /** Switches tab and waits until it is the selected one (the screen swap is not instant). */
 export async function openTab(page: Page, name: string, screenTitle: string) {
-  const tab = page.getByRole('tab', { name });
-  await tab.click();
-  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  if (isBusinessSection(name)) {
+    await openBusinessSection(page, name);
+    // On phones the item lives in a sheet that closes: "Mi comercio" itself is marked.
+    await expect(
+      page.getByRole('tab', { selected: true, name: new RegExp(`^(${name}|Mi comercio)`) }),
+    ).toBeVisible();
+  } else {
+    const tab = page.getByRole('tab', { name, exact: true });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+  }
   // Readiness signal only: the dev server bundles each route on first visit, so the old
   // screen stays up until the new one's heading shows.
   await expect(page.getByRole('heading', { name: screenTitle, exact: true })).toBeVisible();

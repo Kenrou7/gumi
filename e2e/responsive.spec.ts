@@ -24,11 +24,12 @@ test('las pantallas principales no desbordan en celular, tablet ni escritorio', 
     await addSlot(teacher, { title: 'Pilates', daysAhead: 2 });
     const teacherTabs = [
       ['Agenda', 'Agenda'],
+      ['Mis turnos', 'Mis turnos'],
+      ['Explorar', 'Explorar'],
       ['Solicitudes', 'Solicitudes'],
       ['Alumnos', 'Alumnos'],
-      ['Comercio', 'Mi comercio'],
+      ['Datos del comercio', 'Datos del comercio'],
       ['Perfil', 'Perfil'],
-      ['Explorar', 'Explorar'],
     ] as const;
     for (const [tab, title] of teacherTabs) {
       await openTab(teacher, tab, title);

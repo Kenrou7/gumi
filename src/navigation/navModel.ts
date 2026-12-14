@@ -1,0 +1,100 @@
+import type Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps } from 'react';
+
+import type { Role } from '@/features/auth/accessState';
+
+import type { TabBarPosition } from './tabBarPlacement';
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
+export type NavItem = {
+  /** Route name inside the `(app)` group (e.g. `alumno/index`, `explorar`). */
+  route: string;
+  title: string;
+  icon: IconName;
+};
+
+/** Explorar and business links (`/<slug>`) live outside the role folders. */
+export const EXPLORE_ROUTE = 'explorar';
+export const BUSINESS_ROUTE = '[slug]';
+
+/** Perfil and Ajustes belong to the account, not to a role. */
+export const PROFILE_ROUTE = 'perfil';
+export const SETTINGS_ROUTE = 'ajustes';
+
+export const STUDENT_HOME: NavItem = { route: 'alumno/index', title: 'Clases', icon: 'calendar' };
+export const TEACHER_HOME: NavItem = { route: 'profe/index', title: 'Agenda', icon: 'calendar' };
+const MY_BOOKINGS: NavItem = { route: 'alumno/turnos', title: 'Mis turnos', icon: 'ticket' };
+const EXPLORE: NavItem = { route: EXPLORE_ROUTE, title: 'Explorar', icon: 'search' };
+
+export const PROFILE: NavItem = { route: PROFILE_ROUTE, title: 'Perfil', icon: 'person-circle' };
+export const SETTINGS: NavItem = { route: SETTINGS_ROUTE, title: 'Ajustes', icon: 'settings' };
+
+/** What a teacher runs: grouped under "Mi comercio" so the bar stays short. */
+export const BUSINESS_GROUP = {
+  title: 'Mi comercio',
+  /** On the phone bar "Mi comercio" gets cut at 360 px; the accessible name keeps the full one. */
+  shortTitle: 'Comercio',
+  icon: 'storefront' as IconName,
+  items: [
+    { route: 'profe/solicitudes', title: 'Solicitudes', icon: 'mail' },
+    { route: 'profe/alumnos', title: 'Alumnos', icon: 'people' },
+    { route: 'profe/comercio', title: 'Datos del comercio', icon: 'information-circle' },
+  ] satisfies NavItem[],
+};
+
+export type NavLayout = {
+  /** One tap away, in this order. */
+  main: NavItem[];
+  /** Shown as the "Mi comercio" group; only for teachers. */
+  business: NavItem[] | null;
+};
+
+/**
+ * One bar per account, no switching sides: a teacher keeps the student's Mis turnos and
+ * Explorar next to the Agenda, and gets the business group on top of it.
+ */
+export function navFor(role: Role): NavLayout {
+  if (role === 'profe') {
+    return { main: [TEACHER_HOME, MY_BOOKINGS, EXPLORE], business: BUSINESS_GROUP.items };
+  }
+  return { main: [STUDENT_HOME, MY_BOOKINGS, EXPLORE], business: null };
+}
+
+/** Every route the bar can open, once, for declaring the navigator's screens. */
+export const ALL_NAV_ITEMS: NavItem[] = [
+  STUDENT_HOME,
+  TEACHER_HOME,
+  MY_BOOKINGS,
+  EXPLORE,
+  ...BUSINESS_GROUP.items,
+  PROFILE,
+  SETTINGS,
+];
+
+/**
+ * The bar item marked as current. A business page counts as Explorar; on phones Ajustes has
+ * no item of its own (it opens from Perfil), on the side rail it does.
+ */
+export function selectedRouteFor(routeName: string, position: TabBarPosition): string {
+  if (routeName === BUSINESS_ROUTE) return EXPLORE_ROUTE;
+  if (routeName === SETTINGS_ROUTE && position === 'bottom') return PROFILE_ROUTE;
+  return routeName;
+}
+
+export function isBusinessRoute(routeName: string): boolean {
+  return BUSINESS_GROUP.items.some((item) => item.route === routeName);
+}
+
+/** Number on the "Mi comercio" bubble; null hides it. */
+export function pendingBadgeText(count: number): string | null {
+  if (count <= 0) return null;
+  return count > 99 ? '99+' : String(count);
+}
+
+/** Accessible name of the group: the bubble is not only color, it is also said out loud. */
+export function businessGroupLabel(pending: number): string {
+  if (pending <= 0) return BUSINESS_GROUP.title;
+  const noun = pending === 1 ? 'pendiente' : 'pendientes';
+  return `${BUSINESS_GROUP.title}, ${pending} ${noun}`;
+}

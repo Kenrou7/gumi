@@ -2,7 +2,6 @@ import { Text } from 'react-native';
 
 import { APPEARANCE_OPTIONS } from '@/design/appearance';
 import { useTheme } from '@/design/ThemeProvider';
-import { AreaSwitch } from '@/features/auth/AreaSwitch';
 import { REMINDER_OPTIONS, useReminder } from '@/features/calendar/reminder';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
@@ -17,7 +16,6 @@ export function SettingsScreen() {
   return (
     <Screen>
       <ScreenHeader title="Ajustes" subtitle="Cómo funciona la app para vos." />
-      <AreaSwitch />
       <Card>
         <Text accessibilityRole="header" className="font-heading text-lead text-ink">
           Apariencia

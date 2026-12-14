@@ -12,7 +12,6 @@ export const FEEDBACK_KIND_LABELS: Record<FeedbackKind, string> = {
 export type FeedbackContext = {
   screen: string;
   role: string;
-  area: string;
   app: string;
   device: string;
   width: number;
@@ -21,7 +20,6 @@ export type FeedbackContext = {
 export type FeedbackContextInput = {
   pathname: string;
   role: string;
-  area: string;
   commit: string | undefined;
   device: string;
   width: number;
@@ -33,7 +31,6 @@ export function buildFeedbackContext(input: FeedbackContextInput): FeedbackConte
   return {
     screen: input.pathname,
     role: input.role,
-    area: input.area,
     app: commit ? commit.slice(0, 7) : 'desarrollo',
     device: input.device.slice(0, 300),
     width: Math.round(input.width),
@@ -44,7 +41,7 @@ export function buildFeedbackContext(input: FeedbackContextInput): FeedbackConte
 export function contextLines(context: FeedbackContext): string[] {
   return [
     `Pantalla: ${context.screen}`,
-    `Rol: ${context.role} (vista de ${context.area})`,
+    `Rol: ${context.role}`,
     `Versión de la app: ${context.app}`,
     `Dispositivo: ${context.device}`,
     `Ancho de pantalla: ${context.width} px`,

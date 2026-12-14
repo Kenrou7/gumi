@@ -34,11 +34,13 @@ test('axe no encuentra problemas serios en ninguna pantalla', async ({ browser }
     await addSlot(teacher, { title: 'Yoga', daysAhead: 1 });
     const tabs = [
       ['Agenda', 'Agenda'],
+      ['Mis turnos', 'Mis turnos'],
+      ['Explorar', 'Explorar'],
       ['Solicitudes', 'Solicitudes'],
       ['Alumnos', 'Alumnos'],
-      ['Comercio', 'Mi comercio'],
+      ['Datos del comercio', 'Datos del comercio'],
+      ['Ajustes', 'Ajustes'],
       ['Perfil', 'Perfil'],
-      ['Explorar', 'Explorar'],
     ] as const;
     for (const [tab, title] of tabs) {
       await openTab(teacher, tab, title);
