@@ -6,6 +6,7 @@ import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
+import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
@@ -73,6 +74,20 @@ export function StudentsScreen() {
                 <Text className="font-heading text-title text-raspberry">
                   {creditsLabel(student.credits)}
                 </Text>
+                {adjusting?.userId === student.userId ? null : (
+                  <View className="flex-row items-center">
+                    <IconButton
+                      icon="add-circle-outline"
+                      label="Sumar créditos"
+                      onPress={() => setAdjusting({ userId: student.userId, mode: 'add' })}
+                    />
+                    <IconButton
+                      icon="remove-circle-outline"
+                      label="Quitar créditos"
+                      onPress={() => setAdjusting({ userId: student.userId, mode: 'remove' })}
+                    />
+                  </View>
+                )}
               </View>
               {adjusting?.userId === student.userId ? (
                 <CreditsPanel
@@ -86,19 +101,7 @@ export function StudentsScreen() {
                     await reload();
                   }}
                 />
-              ) : (
-                <View className="gap-2 self-stretch">
-                  <Button
-                    label="Sumar créditos"
-                    onPress={() => setAdjusting({ userId: student.userId, mode: 'add' })}
-                  />
-                  <Button
-                    label="Quitar créditos"
-                    variant="ghost"
-                    onPress={() => setAdjusting({ userId: student.userId, mode: 'remove' })}
-                  />
-                </View>
-              )}
+              ) : null}
             </Card>
           ))
         : null}
