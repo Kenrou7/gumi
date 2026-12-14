@@ -25,6 +25,19 @@ function unfold(ics: string): string {
   return ics.replace(/\r\n /g, '');
 }
 
+describe('buildIcs reminder', () => {
+  const event = bookedClassToEvent(BOOKING);
+  it('adds no alarm by default', () => {
+    expect(buildIcs(event, NOW)).not.toContain('VALARM');
+  });
+  it('adds an alarm the chosen minutes before the start, inside the event', () => {
+    const lines = linesOf(buildIcs(event, NOW, 180));
+    expect(lines).toContain('TRIGGER:-PT180M');
+    expect(lines.indexOf('BEGIN:VALARM')).toBeGreaterThan(lines.indexOf('BEGIN:VEVENT'));
+    expect(lines.indexOf('END:VALARM')).toBeLessThan(lines.indexOf('END:VEVENT'));
+  });
+});
+
 describe('buildIcs', () => {
   const ics = buildIcs(bookedClassToEvent(BOOKING), NOW);
 

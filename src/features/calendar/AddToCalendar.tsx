@@ -7,6 +7,7 @@ import { useToast } from '@/ui/toast/ToastProvider';
 import { googleCalendarUrl, type CalendarEvent } from './calendarEvent';
 import { canDownloadFiles, downloadIcs } from './downloadIcs';
 import { buildIcs, icsFileName } from './ics';
+import { reminderMinutes, useReminder } from './reminder';
 
 type AddToCalendarProps = {
   event: CalendarEvent;
@@ -19,6 +20,7 @@ type AddToCalendarProps = {
 export function AddToCalendar({ event }: AddToCalendarProps) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
+  const [reminder] = useReminder();
   const offersIcs = Platform.OS === 'web' && canDownloadFiles();
 
   async function openGoogle() {
@@ -31,7 +33,7 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
   }
 
   function saveIcs() {
-    downloadIcs(buildIcs(event, new Date()), icsFileName(event));
+    downloadIcs(buildIcs(event, new Date(), reminderMinutes(reminder)), icsFileName(event));
     setOpen(false);
     toast('Descargamos el turno. Abrilo para sumarlo a tu calendario.', 'success');
   }

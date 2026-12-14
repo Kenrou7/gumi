@@ -1,0 +1,60 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useEffect, useState } from 'react';
+
+/** Minutes before the class that the calendar alarm rings, as a string ('0' = no alarm). */
+export type ReminderChoice = '0' | '60' | '180' | '1440';
+
+export const DEFAULT_REMINDER: ReminderChoice = '0';
+
+/** Per device (AsyncStorage is device-local), like the appearance. */
+export const REMINDER_KEY = 'gumi.calendarReminder';
+
+export const REMINDER_OPTIONS: { value: ReminderChoice; label: string }[] = [
+  { value: '0', label: 'Sin aviso' },
+  { value: '60', label: '1 hora antes' },
+  { value: '180', label: '3 horas antes' },
+  { value: '1440', label: '1 día antes' },
+];
+
+export function parseReminder(raw: string | null): ReminderChoice | null {
+  return REMINDER_OPTIONS.find((option) => option.value === raw)?.value ?? null;
+}
+
+/** Minutes to ring before the start; 0 means no alarm. */
+export function reminderMinutes(choice: ReminderChoice): number {
+  return Number(choice);
+}
+
+export async function loadReminder(): Promise<ReminderChoice> {
+  return parseReminder(await AsyncStorage.getItem(REMINDER_KEY)) ?? DEFAULT_REMINDER;
+}
+
+export async function saveReminder(choice: ReminderChoice): Promise<void> {
+  await AsyncStorage.setItem(REMINDER_KEY, choice);
+}
+
+/** The remembered reminder (default until it loads) and a setter that remembers. */
+export function useReminder(): [ReminderChoice, (choice: ReminderChoice) => void] {
+  const [choice, setChoice] = useState<ReminderChoice>(DEFAULT_REMINDER);
+
+  useEffect(() => {
+    let stale = false;
+    loadReminder()
+      .then((stored) => {
+        if (!stale) setChoice(stored);
+      })
+      .catch((error: unknown) => console.error('No se pudo leer el recordatorio', error));
+    return () => {
+      stale = true;
+    };
+  }, []);
+
+  const choose = useCallback((next: ReminderChoice) => {
+    setChoice(next);
+    saveReminder(next).catch((error: unknown) =>
+      console.error('No se pudo guardar el recordatorio', error),
+    );
+  }, []);
+
+  return [choice, choose];
+}

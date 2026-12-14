@@ -45,8 +45,22 @@ export function foldIcsLine(line: string): string {
   return chunks.join(`${CRLF} `);
 }
 
-/** Builds a single-event .ics file that Apple Calendar, Outlook and Google can import. */
-export function buildIcs(event: CalendarEvent, now: Date): string {
+/** A display alarm that rings `minutes` before the event starts (RFC 5545 §3.6.6). */
+function alarmLines(minutes: number): string[] {
+  return [
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Recordatorio de tu turno',
+    `TRIGGER:-PT${minutes}M`,
+    'END:VALARM',
+  ];
+}
+
+/**
+ * Builds a single-event .ics file that Apple Calendar, Outlook and Google can import.
+ * With `reminderMinutes` > 0 the event carries an alarm that many minutes before the start.
+ */
+export function buildIcs(event: CalendarEvent, now: Date, reminderMinutes = 0): string {
   assertValidRange(event.start, event.end);
   const lines = [
     'BEGIN:VCALENDAR',
@@ -62,6 +76,7 @@ export function buildIcs(event: CalendarEvent, now: Date): string {
     `SUMMARY:${escapeIcsText(event.title)}`,
     `LOCATION:${escapeIcsText(event.location)}`,
     ...(event.description ? [`DESCRIPTION:${escapeIcsText(event.description)}`] : []),
+    ...(reminderMinutes > 0 ? alarmLines(reminderMinutes) : []),
     'END:VEVENT',
     'END:VCALENDAR',
   ];
