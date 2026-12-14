@@ -2,12 +2,12 @@ import { SegmentedControl } from '@/ui/SegmentedControl';
 
 import type { ViewMode } from './viewMode';
 
-const OPTIONS: { value: ViewMode; label: string }[] = [
-  { value: 'calendar', label: 'Calendario' },
-  { value: 'list', label: 'Lista' },
+const OPTIONS: { value: ViewMode; label: string; icon: 'calendar-outline' | 'list-outline' }[] = [
+  { value: 'calendar', label: 'Calendario', icon: 'calendar-outline' },
+  { value: 'list', label: 'Lista', icon: 'list-outline' },
 ];
 
-/** "Calendario | Lista" switch shared by the teacher's agenda and the student's business page. */
+/** Calendar / list icon switch shared by the teacher's agenda and the student's business page. */
 export function ClassViewToggle({
   value,
   onChange,
