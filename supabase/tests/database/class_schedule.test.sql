@@ -15,9 +15,10 @@ end $$;
 \set beto '''00000000-0000-4000-8000-0000000000b2'''
 
 -- ===== 1. generación
-select is((select count(*)::int from public.class_session where template_id = '00000000-0000-4000-8000-000000000021'
-           and starts_at > now() and starts_at <= now() + interval '29 days'), 4,
-  'el trigger del seed generó 4 semanas del horario semanal');
+-- Son 4 semanas, o 3 si hoy es el día del horario y su hora ya pasó (la de hoy no cuenta como futura).
+select ok((select count(*)::int from public.class_session where template_id = '00000000-0000-4000-8000-000000000021'
+           and starts_at > now() and starts_at <= now() + interval '29 days') in (3, 4),
+  'el trigger del seed generó 4 semanas del horario semanal (3 si la clase de hoy ya pasó)');
 select is((select count(*)::int from public.class_session
            where template_id = '00000000-0000-4000-8000-000000000021'
              and ((starts_at at time zone 'America/Argentina/Buenos_Aires')::time <> '18:00'
