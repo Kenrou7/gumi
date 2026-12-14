@@ -7,6 +7,9 @@ import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
+import { loadPriceOptions } from '@/features/pricing/pricingApi';
+import { formatArs } from '@/features/pricing/pricingLogic';
+
 import { PendingActions } from './PendingActions';
 import {
   addOverCapacity,
@@ -16,7 +19,12 @@ import {
   type RosterEntry,
   type StudentOverview,
 } from './teacherApi';
-import { describeTeacherError, rosterStatusLabels } from './teacherLogic';
+import {
+  approvalOptions,
+  describeTeacherError,
+  rosterStatusLabels,
+  type ApprovalOption,
+} from './teacherLogic';
 
 type Props = {
   sessionId: string;
@@ -53,6 +61,7 @@ export function RosterPanel({
   });
   const [roster, setRoster] = useState<RosterEntry[] | null>(null);
   const [students, setStudents] = useState<StudentOverview[] | null>(null);
+  const [options, setOptions] = useState<ApprovalOption[]>([]);
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
@@ -72,6 +81,12 @@ export function RosterPanel({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
     void reload();
   }, [reload]);
+
+  useEffect(() => {
+    loadPriceOptions(getSupabase(), businessId)
+      .then((prices) => setOptions(approvalOptions(prices, formatArs)))
+      .catch((error) => console.error('No se pudieron cargar los precios', error));
+  }, [businessId]);
 
   async function act(action: () => Promise<void>, message?: string) {
     setBusy(true);
@@ -128,6 +143,8 @@ export function RosterPanel({
               <PendingActions
                 bookingId={entry.bookingId}
                 fullName={entry.fullName}
+                options={options}
+                credits={entry.credits}
                 onResolved={async (message) => {
                   showToast(message, 'success');
                   await reload();

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
@@ -8,29 +8,65 @@ import { useToast } from '@/ui/toast/ToastProvider';
 
 import { approveRequest, rejectRequest } from './teacherApi';
 import {
-  DEFAULT_PACK_DAYS,
-  DEFAULT_PACK_QUANTITY,
+  approvalSummary,
+  balanceLabel,
+  creditsLabel,
+  defaultApproval,
   describeTeacherError,
   validatePack,
+  type ApprovalOption,
   type PackDraft,
 } from './teacherLogic';
 
 type Props = {
   bookingId: string;
   fullName: string;
+  /** The shop's active prices as choices; empty when it has none. */
+  options: ApprovalOption[];
+  /** The student's current balance, read-only; null while unknown. */
+  credits: number | null;
   /** Resolved (approved or rejected): show the message and reload whatever lists it. */
   onResolved: (message: string) => Promise<void>;
 };
 
-/** Approve a pending booking by loading a pack (quantity + days), or reject it. */
-export function PendingActions({ bookingId, fullName, onResolved }: Props) {
+type ChoiceProps = { option: ApprovalOption; selected: boolean; onPress: () => void };
+
+/** One price to load, single-select: a radio mark plus text, never color alone. */
+function PriceChoice({ option, selected, onPress }: ChoiceProps) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={option.label}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      className={`min-h-touch flex-row items-center gap-3 rounded-card border-2 px-4 py-2 ${
+        selected ? 'border-raspberry bg-raspberrySoft' : 'border-hairline bg-surface'
+      }`}
+    >
+      <Text className="font-bodyBold text-lead text-raspberry">{selected ? '●' : '○'}</Text>
+      <Text className="flex-1 font-bodyBold text-body text-ink">{option.label}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Approve a pending booking by loading one of the shop's prices (the first, the single class,
+ * by default) or a custom quantity + days behind "Editar"; or reject it.
+ */
+export function PendingActions({ bookingId, fullName, options, credits, onResolved }: Props) {
   const showToast = useToast();
-  const [draft, setDraft] = useState<PackDraft>({
-    quantity: String(DEFAULT_PACK_QUANTITY),
-    days: String(DEFAULT_PACK_DAYS),
-  });
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const selected = options.find((option) => option.id === pickedId) ?? defaultApproval(options);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<PackDraft>({ quantity: '', days: '' });
   const [errors, setErrors] = useState<Partial<Record<keyof PackDraft, string>>>({});
   const [busy, setBusy] = useState(false);
+
+  function startEditing() {
+    setDraft({ quantity: String(selected.quantity), days: String(selected.days) });
+    setErrors({});
+    setEditing(true);
+  }
 
   async function run(action: () => Promise<void>, doneMessage: string) {
     setBusy(true);
@@ -46,42 +82,66 @@ export function PendingActions({ bookingId, fullName, onResolved }: Props) {
   }
 
   function approve() {
-    const { value, errors: found } = validatePack(draft);
-    setErrors(found);
+    const checked = editing
+      ? validatePack(draft)
+      : { value: { quantity: selected.quantity, days: selected.days }, errors: {} };
+    setErrors(checked.errors);
+    const { value } = checked;
     if (!value) return;
     void run(
       () => approveRequest(getSupabase(), bookingId, value),
-      `Aprobamos a ${fullName} con ${value.quantity} ${value.quantity === 1 ? 'crédito' : 'créditos'}.`,
+      `Aprobamos a ${fullName} con ${creditsLabel(value.quantity)}.`,
     );
   }
 
+  const pack = editing ? validatePack(draft).value : selected;
+
   return (
     <View className="gap-3 self-stretch">
-      <View className="flex-row gap-3 self-stretch">
-        <View className="flex-1">
-          <TextField
-            label="Créditos"
-            keyboardType="number-pad"
-            value={draft.quantity}
-            error={errors.quantity}
-            onChangeText={(quantity) => setDraft({ ...draft, quantity })}
-          />
+      {credits === null ? null : (
+        <Text className="font-body text-small text-inkSoft">{balanceLabel(credits)}</Text>
+      )}
+      {editing ? (
+        <View className="flex-row gap-3 self-stretch">
+          <View className="flex-1">
+            <TextField
+              label="Créditos"
+              keyboardType="number-pad"
+              value={draft.quantity}
+              error={errors.quantity}
+              onChangeText={(quantity) => setDraft({ ...draft, quantity })}
+            />
+          </View>
+          <View className="flex-1">
+            <TextField
+              label="Vencen en (días)"
+              keyboardType="number-pad"
+              value={draft.days}
+              error={errors.days}
+              onChangeText={(days) => setDraft({ ...draft, days })}
+            />
+          </View>
         </View>
-        <View className="flex-1">
-          <TextField
-            label="Vencen en (días)"
-            keyboardType="number-pad"
-            value={draft.days}
-            error={errors.days}
-            onChangeText={(days) => setDraft({ ...draft, days })}
-          />
+      ) : options.length > 0 ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel="Qué cargarle" className="gap-2">
+          {options.map((option) => (
+            <PriceChoice
+              key={option.id}
+              option={option}
+              selected={option.id === selected.id}
+              onPress={() => setPickedId(option.id)}
+            />
+          ))}
         </View>
-      </View>
+      ) : null}
       <Text className="font-body text-caption text-inkSoft">
-        Al aprobar se confirma la reserva y se descuenta 1 crédito.
+        {pack ? approvalSummary(pack) : 'Poné cuántos créditos y cuántos días.'}
       </Text>
       <View className="flex-row gap-2">
         <Button label="Aprobar" loading={busy} onPress={approve} />
+        {editing ? null : (
+          <Button label="Editar" variant="secondary" disabled={busy} onPress={startEditing} />
+        )}
         <Button
           label="Rechazar"
           variant="ghost"

@@ -1,5 +1,9 @@
 import {
   addCreditsMessage,
+  approvalOptions,
+  approvalSummary,
+  balanceLabel,
+  defaultApproval,
   creditsLabel,
   describeTeacherError,
   rosterStatusLabels,
@@ -119,6 +123,53 @@ describe('creditsLabel', () => {
   it('pluralizes', () => {
     expect(creditsLabel(1)).toBe('1 crédito');
     expect(creditsLabel(0)).toBe('0 créditos');
+  });
+});
+
+describe('approvalOptions', () => {
+  const price = (over: object) => ({
+    id: 'x',
+    kind: 'pack' as const,
+    quantity: 4,
+    priceArs: 110000,
+    validityDays: 60,
+    active: true,
+    ...over,
+  });
+  const fmt = (n: number) => `$${n}`;
+
+  it('puts the single class first and skips inactive prices', () => {
+    const options = approvalOptions(
+      [
+        price({ id: 'p4' }),
+        price({ id: 'off', active: false }),
+        price({ id: 's', kind: 'single', quantity: 1, priceArs: 30000, validityDays: null }),
+      ],
+      fmt,
+    );
+    expect(options.map((o) => o.id)).toEqual(['s', 'p4']);
+    expect(options[0]).toMatchObject({ label: 'Clase suelta $30000', quantity: 1, days: 30 });
+    expect(options[1]).toMatchObject({ label: 'Pack de 4 $110000', quantity: 4, days: 60 });
+  });
+
+  it('defaults to the first option, or 1 credit for 30 days without prices', () => {
+    const options = approvalOptions([price({ id: 'p4' })], fmt);
+    expect(defaultApproval(options).id).toBe('p4');
+    expect(defaultApproval([])).toMatchObject({ quantity: 1, days: 30 });
+  });
+});
+
+describe('approvalSummary and balanceLabel', () => {
+  it('words what approving loads', () => {
+    expect(approvalSummary({ quantity: 1, days: 30 })).toBe(
+      'Al aprobar le cargás 1 crédito (vence en 30 días) y se confirma esta clase.',
+    );
+    expect(approvalSummary({ quantity: 4, days: 1 })).toContain('4 créditos (vence en 1 día)');
+  });
+
+  it('shows the balance', () => {
+    expect(balanceLabel(0)).toBe('Tiene 0 créditos');
+    expect(balanceLabel(1)).toBe('Tiene 1 crédito');
   });
 });
 

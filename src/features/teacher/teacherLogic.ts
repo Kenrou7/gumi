@@ -128,3 +128,56 @@ export function addCreditsMessage(
     count === 1 ? 'Se confirmó 1 reserva pendiente' : `Se confirmaron ${count} reservas pendientes`;
   return `${base} ${noun} (${confirmedStarts.join(', ')}).`;
 }
+
+/** One thing the teacher can load when approving: a shop price (single class or pack). */
+export type ApprovalOption = {
+  id: string;
+  label: string;
+  quantity: number;
+  days: number;
+};
+
+type ApprovalPrice = {
+  id: string;
+  kind: 'single' | 'pack';
+  quantity: number;
+  priceArs: number;
+  validityDays: number | null;
+  active: boolean;
+};
+
+/** "Clase suelta $ 30.000" / "Pack de 4 $ 110.000", active prices only; the single class goes first. */
+export function approvalOptions(
+  prices: ApprovalPrice[],
+  formatPrice: (amount: number) => string,
+): ApprovalOption[] {
+  const active = prices.filter((price) => price.active);
+  const ordered = [
+    ...active.filter((price) => price.kind === 'single'),
+    ...active.filter((price) => price.kind === 'pack'),
+  ];
+  return ordered.map((price) => ({
+    id: price.id,
+    label: `${price.kind === 'single' ? 'Clase suelta' : `Pack de ${price.quantity}`} ${formatPrice(price.priceArs)}`,
+    quantity: price.quantity,
+    days: price.validityDays ?? DEFAULT_PACK_DAYS,
+  }));
+}
+
+/** What is loaded when the teacher doesn't pick: the single class, else the first price, else 1 credit. */
+export function defaultApproval(options: ApprovalOption[]): ApprovalOption {
+  return (
+    options[0] ?? { id: 'default', label: 'Clase suelta', quantity: 1, days: DEFAULT_PACK_DAYS }
+  );
+}
+
+/** "Al aprobar le cargás 1 crédito (vence en 30 días) y se confirma esta clase." */
+export function approvalSummary(pack: PackInput): string {
+  const days = pack.days === 1 ? '1 día' : `${pack.days} días`;
+  return `Al aprobar le cargás ${creditsLabel(pack.quantity)} (vence en ${days}) y se confirma esta clase.`;
+}
+
+/** "Tiene 0 créditos" / "Tiene 1 crédito". */
+export function balanceLabel(credits: number): string {
+  return `Tiene ${creditsLabel(credits)}`;
+}

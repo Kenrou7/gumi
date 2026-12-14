@@ -12,15 +12,23 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { loadPendingPayments } from '@/features/checkout/checkoutApi';
+import { loadPriceOptions } from '@/features/pricing/pricingApi';
+import { formatArs } from '@/features/pricing/pricingLogic';
 
 import { PaymentRequestCard } from './PaymentRequestCard';
 import { PendingActions } from './PendingActions';
-import { loadPendingRequests, type PendingRequest } from './teacherApi';
+import { loadPendingRequests, loadStudents, type PendingRequest } from './teacherApi';
+import { approvalOptions, type ApprovalOption } from './teacherLogic';
 import { useBusinessData } from './useAsyncData';
 
-type RequestCardProps = { request: PendingRequest; onResolved: (message: string) => Promise<void> };
+type RequestCardProps = {
+  request: PendingRequest;
+  options: ApprovalOption[];
+  credits: number | null;
+  onResolved: (message: string) => Promise<void>;
+};
 
-function RequestCard({ request, onResolved }: RequestCardProps) {
+function RequestCard({ request, options, credits, onResolved }: RequestCardProps) {
   return (
     <Card>
       <View className="flex-row items-center gap-3">
@@ -35,6 +43,8 @@ function RequestCard({ request, onResolved }: RequestCardProps) {
       <PendingActions
         bookingId={request.bookingId}
         fullName={request.fullName}
+        options={options}
+        credits={credits}
         onResolved={onResolved}
       />
     </Card>
@@ -46,11 +56,14 @@ export function RequestsScreen() {
   const showToast = useToast();
   const load = useCallback(async (businessId: string) => {
     const client = getSupabase();
-    const [requests, payments] = await Promise.all([
+    const [requests, payments, prices, students] = await Promise.all([
       loadPendingRequests(client, businessId),
       loadPendingPayments(client, businessId),
+      loadPriceOptions(client, businessId),
+      loadStudents(client, businessId),
     ]);
-    return { requests, payments };
+    const balances = new Map(students.map((student) => [student.userId, student.credits]));
+    return { requests, payments, options: approvalOptions(prices, formatArs), balances };
   }, []);
   const { state, reload } = useBusinessData(load);
 
@@ -90,7 +103,13 @@ export function RequestsScreen() {
         : null}
       {state.status === 'ready'
         ? state.data.requests.map((request) => (
-            <RequestCard key={request.bookingId} request={request} onResolved={resolved} />
+            <RequestCard
+              key={request.bookingId}
+              request={request}
+              options={state.data.options}
+              credits={state.data.balances.get(request.userId) ?? 0}
+              onResolved={resolved}
+            />
           ))
         : null}
     </Screen>
