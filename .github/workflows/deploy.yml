@@ -128,7 +128,10 @@ jobs:
 
   web:
     name: Web en Cloudflare Pages
-    needs: [migrate, auth-config]
+    # Solo depende de las migraciones (el código nuevo necesita la base nueva). Las Edge
+    # Functions y la config de Auth van aparte: si fallan avisan en rojo pero no frenan la web
+    # (cuando auth-config la frenaba, ningún cambio llegaba a producción: carta 7zRvHXuy).
+    needs: migrate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
