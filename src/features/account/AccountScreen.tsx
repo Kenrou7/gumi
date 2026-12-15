@@ -1,17 +1,18 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 
 import { canCreateBusiness } from '@/features/auth/accessState';
 import { useAuth, useUserId } from '@/features/auth/AuthProvider';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { validateProfile } from '@/features/auth/validation';
+import { tabBarPositionFor } from '@/navigation/tabBarPlacement';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
-import { TextLink } from '@/ui/TextLink';
+import { IconButton } from '@/ui/IconButton';
 import { ReadField } from '@/ui/ReadField';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
@@ -121,10 +122,25 @@ export function AccountScreen() {
   const router = useRouter();
   const { access } = useAuth();
   const isTeacher = access.status === 'ready' && access.role === 'profe';
+  const { width } = useWindowDimensions();
+  // On wide windows the side rail already has Ajustes; on phones this is the only way in.
+  const showSettings = tabBarPositionFor(width) === 'bottom';
 
   return (
     <Screen>
-      <ScreenHeader title="Perfil" subtitle="Tu cuenta." />
+      <ScreenHeader
+        title="Perfil"
+        subtitle="Tu cuenta."
+        action={
+          showSettings ? (
+            <IconButton
+              icon="settings-outline"
+              label="Ajustes"
+              onPress={() => router.push('/ajustes')}
+            />
+          ) : null
+        }
+      />
       <Section title="Datos">
         <AvatarSection />
         <NameForm />
@@ -152,7 +168,6 @@ export function AccountScreen() {
         <ReportProblem />
       </Section>
       <Section title="Cuenta">
-        <TextLink standalone label="Ajustes de la app" href="/ajustes" />
         <SignOutButton />
         <SignOutEverywhere />
         <DownloadMyData />

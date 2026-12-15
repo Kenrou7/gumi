@@ -17,7 +17,6 @@ import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { SegmentedControl } from '@/ui/SegmentedControl';
 import { ScreenHeader } from '@/ui/ScreenHeader';
-import { TextLink } from '@/ui/TextLink';
 
 /** App settings only (appearance, reminders…); personal data is in Perfil, the shop in Comercio. */
 export function SettingsScreen() {
@@ -98,12 +97,6 @@ export function SettingsScreen() {
         <Text className="font-body text-caption text-inkSoft">
           Día en que empieza la semana en el calendario. Se guarda en este dispositivo.
         </Text>
-      </Card>
-      <Card>
-        <Text className="font-body text-body text-inkSoft">
-          Tus datos y tu cuenta están en Perfil.
-        </Text>
-        <TextLink standalone label="Ir a Perfil" href="/perfil" />
       </Card>
     </Screen>
   );

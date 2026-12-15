@@ -90,16 +90,21 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await expect(teacher).toHaveURL(/\/perfil$/);
   });
 
-  await test.step('Ajustes está en la barra junto a Perfil y también se abre desde Perfil', async () => {
+  await test.step('Ajustes está en la barra y no enlaza de vuelta a Perfil', async () => {
     await teacher.goto('/');
     const settings = teacher.getByRole('tab', { name: 'Ajustes' });
     await settings.click();
     await expect(teacher).toHaveURL(/\/ajustes$/);
     await expect(settings).toHaveAttribute('aria-selected', 'true');
-    await teacher.getByRole('link', { name: 'Ir a Perfil' }).click();
-    await expect(teacher).toHaveURL(/\/perfil$/);
-    await teacher.getByRole('link', { name: 'Ajustes de la app' }).click();
+    await expect(teacher.getByRole('link', { name: 'Ir a Perfil' })).toHaveCount(0);
+    // Wide window: Ajustes is in the side rail, so Perfil has no gear.
+    await teacher.getByRole('tab', { name: 'Perfil' }).click();
+    await expect(teacher.getByRole('button', { name: 'Ajustes' })).toHaveCount(0);
+    // Phone: the gear in Perfil is the only way into Ajustes.
+    await teacher.setViewportSize({ width: 390, height: 844 });
+    await teacher.getByRole('button', { name: 'Ajustes' }).click();
     await expect(teacher).toHaveURL(/\/ajustes$/);
+    await teacher.setViewportSize({ width: 1280, height: 800 });
   });
 
   await test.step('cerrar sesión vive solo en Perfil, y el nombre se edita ahí', async () => {
