@@ -60,6 +60,16 @@ describe('weeks', () => {
     expect(startOfWeek(new Date(2026, 11, 14)).getDate()).toBe(14); // Monday
   });
 
+  it('starts on Sunday when asked, including on a Saturday or a Sunday', () => {
+    expect(startOfWeek(new Date(2026, 11, 16), 0).getDate()).toBe(13); // Wednesday
+    expect(startOfWeek(new Date(2026, 11, 13), 0).getDate()).toBe(13); // Sunday
+    expect(startOfWeek(new Date(2026, 11, 19), 0).getDate()).toBe(13); // Saturday
+    expect(visibleRange(new Date(2026, 11, 16, 10), 0).from.toISOString()).toBe(
+      '2026-12-13T03:00:00.000Z',
+    );
+    expect(rangeLabel(new Date(2026, 11, 16), 'week', 0)).toBe('Semana del 13 al 19 de dic');
+  });
+
   it('covers seven days as instants', () => {
     const { from, to } = visibleRange(new Date(2026, 11, 16, 10));
     expect(from.toISOString()).toBe('2026-12-14T03:00:00.000Z');

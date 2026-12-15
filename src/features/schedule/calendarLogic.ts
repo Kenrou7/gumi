@@ -1,5 +1,7 @@
 import { APP_TIME_ZONE } from '@/config/locale';
 
+import { DEFAULT_WEEK_START, type WeekStart } from '@/features/calendar/calendarPrefs';
+
 import { normalizeTime } from './scheduleLogic';
 
 /**
@@ -86,10 +88,10 @@ export function toCalendarEvent(session: CalendarSession): CalendarEvent {
   };
 }
 
-/** Monday 00:00 of the week containing `wall` (weeks run Monday to Sunday). */
-export function startOfWeek(wall: Date): Date {
-  const daysSinceMonday = (wall.getDay() + 6) % 7;
-  return new Date(wall.getFullYear(), wall.getMonth(), wall.getDate() - daysSinceMonday);
+/** 00:00 of the first day of the week containing `wall` (Monday by default, or Sunday). */
+export function startOfWeek(wall: Date, weekStart: WeekStart = DEFAULT_WEEK_START): Date {
+  const daysSinceStart = (wall.getDay() - weekStart + 7) % 7;
+  return new Date(wall.getFullYear(), wall.getMonth(), wall.getDate() - daysSinceStart);
 }
 
 export function addDays(wall: Date, days: number): Date {
@@ -111,8 +113,11 @@ export function shiftDate(wall: Date, mode: CalendarMode, direction: 1 | -1): Da
 }
 
 /** Instants [from, to) covering what the calendar shows around `wall`; the full week either way. */
-export function visibleRange(wall: Date): { from: Date; to: Date } {
-  const start = startOfWeek(wall);
+export function visibleRange(
+  wall: Date,
+  weekStart: WeekStart = DEFAULT_WEEK_START,
+): { from: Date; to: Date } {
+  const start = startOfWeek(wall, weekStart);
   return { from: fromWallClock(start), to: fromWallClock(addDays(start, 7)) };
 }
 
@@ -121,7 +126,11 @@ function capitalize(text: string): string {
 }
 
 /** "Semana del 14 al 20 de dic" / "Lunes 14 de diciembre". */
-export function rangeLabel(wall: Date, mode: CalendarMode): string {
+export function rangeLabel(
+  wall: Date,
+  mode: CalendarMode,
+  weekStart: WeekStart = DEFAULT_WEEK_START,
+): string {
   if (mode === 'day') {
     // Algunas versiones de ICU agregan una coma tras el día de la semana.
     const text = new Intl.DateTimeFormat('es-AR', {
@@ -131,7 +140,7 @@ export function rangeLabel(wall: Date, mode: CalendarMode): string {
     }).format(wall);
     return capitalize(text.replace(',', ''));
   }
-  const start = startOfWeek(wall);
+  const start = startOfWeek(wall, weekStart);
   const end = addDays(start, 6);
   const month = new Intl.DateTimeFormat('es-AR', { month: 'short' });
   const startMonth = month.format(start).replace('.', '');

@@ -14,6 +14,8 @@ import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
 
+import { useWeekStart } from '@/features/calendar/calendarPrefs';
+
 import { AgendaCalendar } from './AgendaCalendar';
 import { CalendarNav } from './CalendarNav';
 import { DefaultCapacityCard } from './DefaultCapacityCard';
@@ -74,6 +76,7 @@ export function ScheduleScreen() {
   const { width } = useWindowDimensions();
   const mode = modeForWidth(width);
   const [view, setView] = useViewMode('teacher', userId);
+  const [weekStart] = useWeekStart();
   // The list always covers the loaded week, so its arrows move by weeks.
   const navMode = view === 'list' ? 'week' : mode;
   const [base, setBase] = useState<Base | null>(null);
@@ -85,7 +88,7 @@ export function ScheduleScreen() {
   const [editorDirty, setEditorDirty] = useState(false);
   const [version, setVersion] = useState(0);
 
-  const weekKey = visibleRange(date).from.getTime();
+  const weekKey = visibleRange(date, weekStart).from.getTime();
   const businessId = base?.businessId;
 
   const reloadBase = useCallback(async () => {
@@ -175,6 +178,7 @@ export function ScheduleScreen() {
           <CalendarNav
             date={date}
             mode={navMode}
+            weekStart={weekStart}
             onPrevious={() => setDate(shiftDate(date, navMode, -1))}
             onNext={() => setDate(shiftDate(date, navMode, 1))}
             onToday={() => setDate(today())}
@@ -184,6 +188,7 @@ export function ScheduleScreen() {
               sessions={sessions}
               date={date}
               mode={mode}
+              weekStart={weekStart}
               onPressSession={setSelected}
               onPressEmptyCell={(wall) =>
                 setEditor({ slot: null, initial: cellToSlotDefaults(wall) })

@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
+import type { WeekStart } from '@/features/calendar/calendarPrefs';
 import { Button } from '@/ui/Button';
 
 import { rangeLabel, type CalendarMode } from './calendarLogic';
@@ -7,6 +8,7 @@ import { rangeLabel, type CalendarMode } from './calendarLogic';
 type Props = {
   date: Date;
   mode: CalendarMode;
+  weekStart: WeekStart;
   onPrevious: () => void;
   onNext: () => void;
   onToday: () => void;
@@ -26,7 +28,7 @@ function Arrow({ glyph, label, onPress }: { glyph: string; label: string; onPres
 }
 
 /** Previous/next arrows (a day on phones, a week on wide screens), the range label and "Hoy". */
-export function CalendarNav({ date, mode, onPrevious, onNext, onToday }: Props) {
+export function CalendarNav({ date, mode, weekStart, onPrevious, onNext, onToday }: Props) {
   const unit = mode === 'week' ? 'Semana' : 'Día';
   return (
     <View className="flex-row flex-wrap items-center gap-2 self-stretch">
@@ -35,7 +37,7 @@ export function CalendarNav({ date, mode, onPrevious, onNext, onToday }: Props) 
         accessibilityRole="header"
         className="min-w-navLabel flex-1 text-center font-bodyBold text-body text-ink"
       >
-        {rangeLabel(date, mode)}
+        {rangeLabel(date, mode, weekStart)}
       </Text>
       <Arrow glyph="›" label={`${unit} siguiente`} onPress={onNext} />
       <Button label="Hoy" variant="secondary" onPress={onToday} />

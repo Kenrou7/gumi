@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
+import { useWeekStart } from '@/features/calendar/calendarPrefs';
 import { AgendaCalendar } from '@/features/schedule/AgendaCalendar';
 import { CalendarNav } from '@/features/schedule/CalendarNav';
 import { modeForWidth, shiftDate, toWallClock } from '@/features/schedule/calendarLogic';
@@ -28,6 +29,7 @@ function today(): Date {
 export function PublicCalendar({ sessions, now, busyId, selectedIds, preview, onBook }: Props) {
   const { width } = useWindowDimensions();
   const mode = modeForWidth(width);
+  const [weekStart] = useWeekStart();
   const [date, setDate] = useState(today);
   const [openId, setOpenId] = useState<string | null>(null);
   const calendarSessions = useMemo(() => sessions.map(toCalendarSession), [sessions]);
@@ -39,6 +41,7 @@ export function PublicCalendar({ sessions, now, busyId, selectedIds, preview, on
       <CalendarNav
         date={date}
         mode={mode}
+        weekStart={weekStart}
         onPrevious={() => setDate(shiftDate(date, mode, -1))}
         onNext={() => setDate(shiftDate(date, mode, 1))}
         onToday={() => setDate(today())}
@@ -47,6 +50,7 @@ export function PublicCalendar({ sessions, now, busyId, selectedIds, preview, on
         sessions={calendarSessions}
         date={date}
         mode={mode}
+        weekStart={weekStart}
         onPressSession={(session) => setOpenId(session.id)}
       />
       {open ? (

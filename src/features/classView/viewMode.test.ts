@@ -1,6 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { DEFAULT_VIEW, loadViewMode, parseViewMode, saveViewMode, viewModeKey } from './viewMode';
+import {
+  DEFAULT_VIEW,
+  DEFAULT_VIEW_KEY,
+  loadViewMode,
+  parseDefaultViewChoice,
+  parseViewMode,
+  saveDefaultViewChoice,
+  saveViewMode,
+  viewModeKey,
+} from './viewMode';
 
 jest.mock('@react-native-async-storage/async-storage', () => {
   const store = new Map<string, string>();
@@ -10,6 +19,10 @@ jest.mock('@react-native-async-storage/async-storage', () => {
       getItem: jest.fn((k: string) => Promise.resolve(store.get(k) ?? null)),
       setItem: jest.fn((k: string, v: string) => {
         store.set(k, v);
+        return Promise.resolve();
+      }),
+      removeItem: jest.fn((k: string) => {
+        store.delete(k);
         return Promise.resolve();
       }),
     },
@@ -44,5 +57,27 @@ describe('view mode storage', () => {
   });
   it('keys signed-out visitors apart from accounts', () => {
     expect(viewModeKey('student', null)).toBe('gumi.classView.student.anon');
+  });
+});
+
+describe('default view setting', () => {
+  it('accepts auto plus the two views', () => {
+    expect(parseDefaultViewChoice('auto')).toBe('auto');
+    expect(parseDefaultViewChoice('list')).toBe('list');
+    expect(parseDefaultViewChoice('x')).toBeNull();
+  });
+  it('overrides the per-side default but not a remembered pick', async () => {
+    await AsyncStorage.setItem(DEFAULT_VIEW_KEY, 'list');
+    expect(await loadViewMode('teacher', 'd1')).toBe('list');
+    await saveViewMode('teacher', 'd1', 'calendar');
+    expect(await loadViewMode('teacher', 'd1')).toBe('calendar');
+  });
+  it('changing it forgets the remembered picks so it takes effect', async () => {
+    await saveViewMode('student', 'd2', 'calendar');
+    await saveDefaultViewChoice('list', 'd2');
+    expect(await loadViewMode('student', 'd2')).toBe('list');
+    expect(await loadViewMode('teacher', 'd2')).toBe('list');
+    await saveDefaultViewChoice('auto', 'd2');
+    expect(await loadViewMode('teacher', 'd2')).toBe('calendar');
   });
 });

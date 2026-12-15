@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Calendar } from 'react-native-big-calendar';
 
 import { useColors } from '@/design/ThemeProvider';
+import type { WeekStart } from '@/features/calendar/calendarPrefs';
 import { fonts, typeScale, type Palette } from '@/design/tokens';
 
 import {
@@ -30,6 +31,7 @@ type Props = {
   /** Wall-clock date (Buenos Aires fields) of the day/week on screen. */
   date: Date;
   mode: CalendarMode;
+  weekStart: WeekStart;
   onPressSession: (session: CalendarSession) => void;
   /** Wall-clock date of the tapped empty hour. */
   /** Omit it when tapping an empty hour must do nothing (the student's view). */
@@ -56,7 +58,14 @@ const themeFor = (colors: Palette) => ({
 });
 
 /** Week (or day) grid with the concrete classes; occupancy and state are always text. */
-export function AgendaCalendar({ sessions, date, mode, onPressSession, onPressEmptyCell }: Props) {
+export function AgendaCalendar({
+  sessions,
+  date,
+  mode,
+  weekStart,
+  onPressSession,
+  onPressEmptyCell,
+}: Props) {
   const colors = useColors();
   const theme = useMemo(() => themeFor(colors), [colors]);
   const events = useMemo(() => sessions.map(toCalendarEvent), [sessions]);
@@ -75,7 +84,7 @@ export function AgendaCalendar({ sessions, date, mode, onPressSession, onPressEm
         scrollOffsetMinutes={Math.max(0, 8 - minHour) * 60}
         locale="es"
         ampm={false}
-        weekStartsOn={1}
+        weekStartsOn={weekStart}
         swipeEnabled={false}
         hideNowIndicator
         theme={theme}

@@ -14,14 +14,86 @@ export function parseViewMode(raw: string | null): ViewMode | null {
   return raw === 'calendar' || raw === 'list' ? raw : null;
 }
 
+/** What Ajustes offers: a fixed view, or "auto" = the per-side default above. */
+export type DefaultViewChoice = ViewMode | 'auto';
+
+export const DEFAULT_VIEW_CHOICE: DefaultViewChoice = 'auto';
+
+/** Per device, like the other settings. */
+export const DEFAULT_VIEW_KEY = 'gumi.classView.default';
+
+export const DEFAULT_VIEW_OPTIONS: { value: DefaultViewChoice; label: string }[] = [
+  { value: 'auto', label: 'Automática' },
+  { value: 'calendar', label: 'Calendario' },
+  { value: 'list', label: 'Lista' },
+];
+
+export function parseDefaultViewChoice(raw: string | null): DefaultViewChoice | null {
+  return raw === 'auto' ? raw : parseViewMode(raw);
+}
+
 /** Per account and device (AsyncStorage is device-local); signed-out visitors share one key. */
 export function viewModeKey(side: ViewSide, userId: string | null): string {
   return `gumi.classView.${side}.${userId ?? 'anon'}`;
 }
 
+export async function loadDefaultViewChoice(): Promise<DefaultViewChoice> {
+  const stored = parseDefaultViewChoice(await AsyncStorage.getItem(DEFAULT_VIEW_KEY));
+  return stored ?? DEFAULT_VIEW_CHOICE;
+}
+
+/**
+ * Changing the default also forgets the views picked with the switch; otherwise the remembered
+ * choice would still win and the setting would look broken.
+ */
+export async function saveDefaultViewChoice(
+  choice: DefaultViewChoice,
+  userId: string | null,
+): Promise<void> {
+  await AsyncStorage.setItem(DEFAULT_VIEW_KEY, choice);
+  await Promise.all(
+    (['teacher', 'student'] as const).map((side) =>
+      AsyncStorage.removeItem(viewModeKey(side, userId)),
+    ),
+  );
+}
+
+/** Remembered pick, else the chosen default, else the one for this side. */
 export async function loadViewMode(side: ViewSide, userId: string | null): Promise<ViewMode> {
   const stored = parseViewMode(await AsyncStorage.getItem(viewModeKey(side, userId)));
-  return stored ?? DEFAULT_VIEW[side];
+  if (stored) return stored;
+  const choice = await loadDefaultViewChoice();
+  return choice === 'auto' ? DEFAULT_VIEW[side] : choice;
+}
+
+export function useDefaultViewChoice(
+  userId: string | null,
+): [DefaultViewChoice, (choice: DefaultViewChoice) => void] {
+  const [choice, setChoice] = useState<DefaultViewChoice>(DEFAULT_VIEW_CHOICE);
+
+  useEffect(() => {
+    let stale = false;
+    loadDefaultViewChoice()
+      .then((stored) => {
+        if (!stale) setChoice(stored);
+      })
+      .catch((error: unknown) => console.error('No se pudo leer la vista por defecto', error));
+    return () => {
+      stale = true;
+    };
+  }, []);
+
+  const choose = useCallback(
+    (next: DefaultViewChoice) => {
+      setChoice(next);
+      saveDefaultViewChoice(next, userId).catch((error: unknown) =>
+        console.error('No se pudo guardar la vista por defecto', error),
+      );
+    },
+    [userId],
+  );
+
+  return [choice, choose];
 }
 
 export async function saveViewMode(
