@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { loadMyBusinesses } from '@/features/myBusinesses/myBusinessesApi';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
@@ -58,43 +59,45 @@ function DeleteForm() {
     // The user no longer exists: only the local session is left to clear.
     const { error } = await getSupabase().auth.signOut({ scope: 'local' });
     if (error) console.error('No se pudo limpiar la sesión local', error);
+    // Close the modal first: it renders above everything and would cover the login screen.
+    setConfirming(false);
     await refresh().catch(() => undefined);
   }
 
-  if (!confirming) {
-    return (
-      <Button label="Eliminar mi cuenta" variant="ghost" onPress={() => setConfirming(true)} />
-    );
+  function dismiss() {
+    setTyped('');
+    setConfirming(false);
   }
+
   return (
-    <View className="gap-3">
-      <Text className="font-body text-body text-ink">{deletionWarning(upcoming)}</Text>
-      <TextField
-        label={`Para confirmar, escribí ${DELETE_CONFIRMATION}`}
-        value={typed}
-        onChangeText={setTyped}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        editable={!busy}
-      />
-      <View className="flex-row flex-wrap gap-2">
-        <Button
-          label="Sí, eliminar mi cuenta"
-          loading={busy}
-          disabled={!isDeleteConfirmed(typed)}
-          onPress={() => void confirm()}
-        />
-        <Button
-          label="No, quedarme"
-          variant="ghost"
-          disabled={busy}
-          onPress={() => {
-            setTyped('');
-            setConfirming(false);
-          }}
-        />
-      </View>
-    </View>
+    <>
+      <Button label="Eliminar mi cuenta" variant="ghost" onPress={() => setConfirming(true)} />
+      {confirming ? (
+        <PanelModal onClose={busy ? () => undefined : dismiss}>
+          <Text accessibilityRole="header" className="font-heading text-title text-ink">
+            ¿Eliminar tu cuenta?
+          </Text>
+          <Text className="font-body text-body text-ink">{deletionWarning(upcoming)}</Text>
+          <TextField
+            label={`Para confirmar, escribí ${DELETE_CONFIRMATION}`}
+            value={typed}
+            onChangeText={setTyped}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            editable={!busy}
+          />
+          <View className="flex-row flex-wrap gap-2">
+            <Button
+              label="Sí, eliminar mi cuenta"
+              loading={busy}
+              disabled={!isDeleteConfirmed(typed)}
+              onPress={() => void confirm()}
+            />
+            <Button label="No, quedarme" variant="ghost" disabled={busy} onPress={dismiss} />
+          </View>
+        </PanelModal>
+      ) : null}
+    </>
   );
 }
 
