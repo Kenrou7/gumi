@@ -48,11 +48,18 @@ export function PaymentView({ request, onBack }: Props) {
     }
   }
 
+  // A request with no classes is a credit purchase: nothing is saved, the credits arrive on confirmation.
+  const purchaseOnly = request.classes.length === 0;
+
   return (
     <>
       <ScreenHeader
         title="Pagá por transferencia"
-        subtitle="Tus lugares están guardados hasta que tu profe confirme el pago."
+        subtitle={
+          purchaseOnly
+            ? 'Tus créditos se suman cuando tu profe confirme el pago.'
+            : 'Tus lugares están guardados hasta que tu profe confirme el pago.'
+        }
       />
       <Card tone="highlight">
         <Text className="font-body text-caption text-inkSoft">Total a transferir</Text>
@@ -84,18 +91,24 @@ export function PaymentView({ request, onBack }: Props) {
         ) : null}
         <Button label="Copiar alias" variant="secondary" onPress={() => void copyAlias()} />
       </Card>
-      <Card>
-        <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
-          Clases reservadas
-        </Text>
-        {request.classes.map((c) => (
-          <Text key={`${c.title}-${c.startsAt}`} className="font-body text-body text-ink">
-            {c.title} · {formatSessionStart(c.startsAt)}
+      {purchaseOnly ? null : (
+        <Card>
+          <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
+            Clases reservadas
           </Text>
-        ))}
-      </Card>
+          {request.classes.map((c) => (
+            <Text key={`${c.title}-${c.startsAt}`} className="font-body text-body text-ink">
+              {c.title} · {formatSessionStart(c.startsAt)}
+            </Text>
+          ))}
+        </Card>
+      )}
       <Button label="Mandar comprobante por WhatsApp" onPress={() => void sendReceipt()} />
-      <Button label="Volver a las clases" variant="ghost" onPress={onBack} />
+      <Button
+        label={purchaseOnly ? 'Volver' : 'Volver a las clases'}
+        variant="ghost"
+        onPress={onBack}
+      />
     </>
   );
 }

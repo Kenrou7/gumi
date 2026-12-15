@@ -1,6 +1,9 @@
 import { formatArs, peopleLabel } from '@/features/pricing/pricingLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 
+/** Query param that opens a shop's page straight on "Comprar créditos" (from Mis comercios). */
+export const BUY_PARAM = 'comprar';
+
 /** A price the teacher offers: the single class (quantity 1) or a pack. */
 export type PricedOption = {
   id: string;
@@ -199,6 +202,30 @@ export function describePlanLines(
     .join(' + ');
 }
 
+/** What one unit of an option is called: "1 clase", "pack de 4" or a special pack's own name. */
+export function describeOption(option: PricedOption): string {
+  return describePlanLines([
+    {
+      kind: option.kind,
+      quantity: option.quantity,
+      count: 1,
+      name: option.isSpecial ? option.name : undefined,
+    },
+  ]);
+}
+
+/** The options a student can buy on their own (no classes picked): common first, specials after. */
+export function purchasableOptions(options: PricedOption[]): {
+  common: PricedOption[];
+  specials: PricedOption[];
+} {
+  const usable = options.filter((o) => o.quantity > 0 && o.priceArs > 0);
+  return {
+    common: usable.filter((o) => !o.isSpecial),
+    specials: usable.filter((o) => o.isSpecial),
+  };
+}
+
 export function upgradeLabel(upgrade: PlanUpgrade): string {
   const quantity = upgrade.plan.credits;
   return upgrade.extraArs === 0
@@ -215,14 +242,13 @@ export function buildReceiptMessage(input: {
   lines: Pick<PlanLine, 'kind' | 'quantity' | 'count' | 'name'>[];
   classes: ClassRef[];
 }): string {
+  const intro = `Hola, soy ${input.studentName}. Te mando el comprobante de la transferencia por ${formatArs(input.total)} (${describePlanLines(input.lines)}).`;
+  // A purchase without bookings has no classes to list.
+  if (input.classes.length === 0) return intro;
   const classes = input.classes
     .map((c) => `• ${c.title}, ${formatSessionStart(c.startsAt)}`)
     .join('\n');
-  return [
-    `Hola, soy ${input.studentName}. Te mando el comprobante de la transferencia por ${formatArs(input.total)} (${describePlanLines(input.lines)}).`,
-    'Clases que reservé:',
-    classes,
-  ].join('\n');
+  return [intro, 'Clases que reservé:', classes].join('\n');
 }
 
 /** Opens a chat with `phone` ("549" + 10 digits) with the message already written. */

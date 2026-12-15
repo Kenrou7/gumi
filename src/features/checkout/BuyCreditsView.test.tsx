@@ -1,0 +1,71 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import type { PaymentInfo } from '@/features/payment/paymentApi';
+
+import { BuyCreditsView } from './BuyCreditsView';
+import type { PricedOption } from './checkoutLogic';
+
+const OPTIONS: PricedOption[] = [
+  { id: 'single', kind: 'single', quantity: 1, priceArs: 30000 },
+  { id: 'pack4', kind: 'pack', quantity: 4, priceArs: 110000 },
+  {
+    id: 'couple',
+    kind: 'pack',
+    quantity: 2,
+    priceArs: 50000,
+    name: 'Pack Pareja',
+    isSpecial: true,
+    peoplePerClass: 2,
+  },
+];
+const INFO: PaymentInfo = {
+  paymentKey: 'gumi.estudio',
+  holderName: 'Profe Gumi',
+  whatsapp: '5491155551234',
+  instructions: '',
+};
+
+async function renderBuy(paymentInfo: PaymentInfo | null = INFO) {
+  const onConfirm = jest.fn();
+  await render(
+    <BuyCreditsView
+      credits={3}
+      options={OPTIONS}
+      paymentInfo={paymentInfo}
+      busy={false}
+      onConfirm={onConfirm}
+      onBack={jest.fn()}
+    />,
+  );
+  return onConfirm;
+}
+
+describe('BuyCreditsView', () => {
+  it('shows current credits and the options, special packs apart', async () => {
+    await renderBuy();
+    expect(screen.getByText(/Ahora tenés 3 créditos/)).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /1 clase/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /pack de 4/ })).toBeTruthy();
+    expect(screen.getByText('Packs especiales')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Pack Pareja/ })).toBeTruthy();
+  });
+
+  it('cannot confirm until an option is picked, then confirms that option', async () => {
+    const onConfirm = await renderBuy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar y ver cómo pagar' }));
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('radio', { name: /pack de 4/ }));
+    expect(screen.getByLabelText('Total a pagar: $ 110.000')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar y ver cómo pagar' }));
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ id: 'pack4' }));
+  });
+
+  it('blocks the purchase when the teacher has not loaded payment data', async () => {
+    const onConfirm = await renderBuy(null);
+    await fireEvent.press(screen.getByRole('radio', { name: /pack de 4/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar y ver cómo pagar' }));
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.getByText(/no se puede confirmar la compra/)).toBeTruthy();
+  });
+});

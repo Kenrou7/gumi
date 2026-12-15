@@ -26,6 +26,7 @@ type Props = {
 export function PaymentRequestCard({ request, onResolved }: Props) {
   const showToast = useToast();
   const [busy, setBusy] = useState(false);
+  const purchaseOnly = request.classes.length === 0;
 
   async function run(action: () => Promise<void>, doneMessage: string) {
     setBusy(true);
@@ -57,7 +58,9 @@ export function PaymentRequestCard({ request, onResolved }: Props) {
         ))}
       </View>
       <Text className="font-body text-caption text-inkSoft">
-        Al confirmar se cargan los créditos comprados y se confirman las reservas.
+        {purchaseOnly
+          ? 'Es una compra de créditos, sin clases reservadas. Al confirmar se cargan los créditos.'
+          : 'Al confirmar se cargan los créditos comprados y se confirman las reservas.'}
       </Text>
       <View className="flex-row flex-wrap gap-2">
         <Button
@@ -78,7 +81,9 @@ export function PaymentRequestCard({ request, onResolved }: Props) {
           onPress={() =>
             void run(
               () => rejectPayment(getSupabase(), request.requestId),
-              `Rechazamos el pedido de ${request.fullName} y liberamos los lugares.`,
+              purchaseOnly
+                ? `Rechazamos la compra de ${request.fullName}.`
+                : `Rechazamos el pedido de ${request.fullName} y liberamos los lugares.`,
             )
           }
         />

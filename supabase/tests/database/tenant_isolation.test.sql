@@ -132,6 +132,7 @@ create function pg_temp.probe_arg(p_name text, p_type text) returns text languag
     when p_name = 'p_request_id' then quote_literal('00000000-0000-4000-8000-000000000071') || '::uuid'
     when p_name = 'p_ids' then format('array[%L]::uuid[]', '00000000-0000-4000-8000-000000000061')
     when p_name = 'p_user_id' then quote_literal('00000000-0000-4000-8000-0000000000b1') || '::uuid'
+    when p_name = 'p_option_id' then quote_literal('00000000-0000-4000-8000-0000000000c1') || '::uuid'
     when p_name = 'p_slug' then quote_literal('estudio-gumi')
     else 'null::' || p_type
   end
@@ -160,6 +161,7 @@ create function pg_temp.member_rpcs() returns text[] language sql as $$
     'book_session',            -- el alumno reserva (suma la membresía solo)
     'cancel_booking',          -- el alumno cancela lo suyo; la RPC valida que sea el dueño de la reserva
     'create_payment_request',  -- el alumno pide pagar sus reservas
+    'create_credit_purchase',  -- el alumno compra créditos (se suma como alumno; el staff es rechazado)
     'set_booking_seats',       -- el alumno suma acompañante a lo suyo; la RPC valida que sea el dueño de la reserva
     'ensure_class_sessions',   -- staff o alumno activo del comercio (solo genera la grilla)
     'get_payment_info',        -- devuelve filas solo a miembros activos/staff; si no, vacío (se prueba aparte)
@@ -296,7 +298,7 @@ select is(
   (select array_agg(distinct p.proname::text order by p.proname::text) from pg_proc p, unnest(p.proargnames, p.proargtypes::oid[]) a(n, t)
    where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
      and a.t in ('uuid'::regtype::oid, 'uuid[]'::regtype::oid)
-     and a.n <> all (array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_user_id'])),
+     and a.n <> all (array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_user_id', 'p_option_id'])),
   null::text[], 'toda RPC con ids usa parámetros que el test sabe probar (si no, sumarlos a probe_arg)');
 
 -- ===== 5. Funciones públicas: columnas que devuelven (snapshot; sumar un campo obliga a revisarlo)

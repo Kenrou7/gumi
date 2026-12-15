@@ -4,6 +4,8 @@ export type MyBusiness = {
   name: string;
   credits: number;
   upcomingBookings: number;
+  /** The shop has prices loaded, so the student can buy credits. */
+  hasPrices: boolean;
 };
 
 export type LedgerReason =

@@ -15,6 +15,7 @@ export async function loadMyBusinesses(client: TypedSupabaseClient): Promise<MyB
     name: row.name,
     credits: row.credits,
     upcomingBookings: row.upcoming_bookings,
+    hasPrices: row.has_prices,
   }));
 }
 

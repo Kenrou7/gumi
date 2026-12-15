@@ -10,10 +10,26 @@ function fakeClient(result: { data?: unknown; error?: { message: string } | null
 describe('myBusinessesApi', () => {
   it('maps my businesses', async () => {
     const { client } = fakeClient({
-      data: [{ business_id: 'b1', slug: 'sol', name: 'Sol', credits: 2, upcoming_bookings: 1 }],
+      data: [
+        {
+          business_id: 'b1',
+          slug: 'sol',
+          name: 'Sol',
+          credits: 2,
+          upcoming_bookings: 1,
+          has_prices: true,
+        },
+      ],
     });
     await expect(loadMyBusinesses(client)).resolves.toEqual([
-      { businessId: 'b1', slug: 'sol', name: 'Sol', credits: 2, upcomingBookings: 1 },
+      {
+        businessId: 'b1',
+        slug: 'sol',
+        name: 'Sol',
+        credits: 2,
+        upcomingBookings: 1,
+        hasPrices: true,
+      },
     ]);
   });
 

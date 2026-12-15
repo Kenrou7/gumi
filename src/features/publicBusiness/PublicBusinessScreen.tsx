@@ -8,12 +8,19 @@ import { ClassViewToggle } from '@/features/classView/ClassViewToggle';
 import { groupByDay } from '@/features/classView/dayGroups';
 import { useViewMode } from '@/features/classView/viewMode';
 import {
+  createCreditPurchase,
   createPaymentRequest,
   loadMyPaymentRequests,
   paymentErrorMessage,
   type OpenPaymentRequest,
 } from '@/features/checkout/checkoutApi';
-import type { PurchasePlan } from '@/features/checkout/checkoutLogic';
+import {
+  BUY_PARAM,
+  describePlanLines,
+  type PricedOption,
+  type PurchasePlan,
+} from '@/features/checkout/checkoutLogic';
+import { BuyCreditsView } from '@/features/checkout/BuyCreditsView';
 import { CheckoutView } from '@/features/checkout/CheckoutView';
 import { PaymentView } from '@/features/checkout/PaymentView';
 import { loadCheckoutPaymentInfo, type PaymentInfo } from '@/features/payment/paymentApi';
@@ -61,7 +68,8 @@ type Loaded =
     };
 
 /** What the page shows: the class list, the booking summary, or how to pay a request. */
-type View_ = { name: 'list' } | { name: 'checkout' } | { name: 'pay'; requestId: string };
+type View_ =
+  { name: 'list' } | { name: 'checkout' } | { name: 'buy' } | { name: 'pay'; requestId: string };
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -70,11 +78,16 @@ function firstParam(value: string | string[] | undefined): string | undefined {
 /** Public page behind a business link/QR: the shop and its classes, visible without signing in. */
 export function PublicBusinessScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ slug: string; [BOOK_PARAM]?: string }>();
+  const params = useLocalSearchParams<{
+    slug: string;
+    [BOOK_PARAM]?: string;
+    [BUY_PARAM]?: string;
+  }>();
   return (
     <BusinessSchedule
       slug={firstParam(params.slug) ?? ''}
       top={<PublicNavBar />}
+      openBuy={firstParam(params[BUY_PARAM]) === '1'}
       pendingSessionId={firstParam(params[BOOK_PARAM])}
       // Drop it from the URL so reloading the page doesn't try to book again.
       onPendingHandled={() => router.setParams({ [BOOK_PARAM]: undefined })}
@@ -88,6 +101,8 @@ type BusinessScheduleProps = {
   /** A class the person tried to book before signing in: book it as soon as the page loads. */
   pendingSessionId?: string;
   onPendingHandled?: () => void;
+  /** Start on the "Comprar créditos" view instead of the class list. */
+  openBuy?: boolean;
 };
 
 const PENDING_MESSAGES = {
@@ -101,6 +116,7 @@ export function BusinessSchedule({
   top,
   pendingSessionId,
   onPendingHandled,
+  openBuy = false,
 }: BusinessScheduleProps) {
   const router = useRouter();
   const showToast = useToast();
@@ -111,7 +127,7 @@ export function BusinessSchedule({
   const [attempt, setAttempt] = useState(0);
   // Shops with prices book several classes at once: ids picked so far, and the current view.
   const [basket, setBasket] = useState<string[]>([]);
-  const [view, setView] = useState<View_>({ name: 'list' });
+  const [view, setView] = useState<View_>(openBuy ? { name: 'buy' } : { name: 'list' });
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   // A ref, not state: two taps in the same frame must not both start a booking.
   const booking = useRef(false);
@@ -250,6 +266,25 @@ export function BusinessSchedule({
     }
   }
 
+  async function confirmPurchase(option: PricedOption) {
+    if (booking.current) return;
+    booking.current = true;
+    setCheckoutBusy(true);
+    try {
+      const requestId = await createCreditPurchase(getSupabase(), slug, option.id);
+      setView({ name: 'pay', requestId });
+    } catch (error) {
+      console.error('No se pudo armar la compra', error);
+      showToast(paymentErrorMessage(error, 'No pudimos armar la compra. Probá de nuevo.'), 'error');
+    } finally {
+      await fetchPage()
+        .then(setLoaded)
+        .catch((error: unknown) => console.error('No se pudo refrescar', error));
+      booking.current = false;
+      setCheckoutBusy(false);
+    }
+  }
+
   if (loaded.state === 'loading') {
     return (
       <Screen top={top}>
@@ -290,6 +325,9 @@ export function BusinessSchedule({
     .filter((s) => basket.includes(s.id) && canBook(sessionStatus(s, now)))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const selectedIds = new Set(selected.map((s) => s.id));
+  const hasPendingPurchase = loaded.payments.some((p) => p.classes.length === 0);
+  // Students (not the teacher previewing) buy when the shop has prices; one pending purchase at a time.
+  const canBuy = loaded.credits !== null && !preview && hasPrices && !hasPendingPurchase;
   const openPayment =
     view.name === 'pay' ? loaded.payments.find((p) => p.requestId === view.requestId) : undefined;
 
@@ -303,6 +341,20 @@ export function BusinessSchedule({
           paymentInfo={loaded.paymentInfo}
           busy={checkoutBusy}
           onConfirm={(plan) => void confirmCheckout(selected, plan)}
+          onBack={() => setView({ name: 'list' })}
+        />
+      </Screen>
+    );
+  }
+  if (view.name === 'buy' && canBuy) {
+    return (
+      <Screen top={top}>
+        <BuyCreditsView
+          credits={loaded.credits ?? 0}
+          options={loaded.prices}
+          paymentInfo={loaded.paymentInfo}
+          busy={checkoutBusy}
+          onConfirm={(option) => void confirmPurchase(option)}
           onBack={() => setView({ name: 'list' })}
         />
       </Screen>
@@ -366,16 +418,31 @@ export function BusinessSchedule({
                 ? 'Sin créditos, pagás por transferencia al reservar.'
                 : 'Sin créditos tu reserva queda pendiente hasta que tu profe te cargue un pack.'}
           </Text>
+          {canBuy ? <Button label="Comprar" onPress={() => setView({ name: 'buy' })} /> : null}
         </Card>
       ) : null}
       {(preview ? [] : loaded.payments).map((payment) => (
         <Card key={payment.requestId} tone="highlight">
-          <Text className="font-bodyBold text-lead text-ink">
-            Tenés un pago pendiente: {formatArs(payment.totalArs)}
-          </Text>
-          <Text className="font-body text-caption text-inkSoft">
-            Tus lugares están guardados hasta que tu profe confirme la transferencia.
-          </Text>
+          {payment.classes.length === 0 ? (
+            <>
+              <Text className="font-bodyBold text-lead text-ink">
+                Compra pendiente de confirmar: {describePlanLines(payment.lines)}
+              </Text>
+              <Text className="font-body text-caption text-inkSoft">
+                {formatArs(payment.totalArs)} · Los créditos se suman cuando tu profe confirme la
+                transferencia.
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text className="font-bodyBold text-lead text-ink">
+                Tenés un pago pendiente: {formatArs(payment.totalArs)}
+              </Text>
+              <Text className="font-body text-caption text-inkSoft">
+                Tus lugares están guardados hasta que tu profe confirme la transferencia.
+              </Text>
+            </>
+          )}
           <Button
             label="Ver cómo pagar"
             onPress={() => setView({ name: 'pay', requestId: payment.requestId })}

@@ -587,6 +587,7 @@ export type Database = {
           created_at: string;
           id: string;
           lines: NonNullable<Json>;
+          purchase_only: boolean;
           resolved_at: string | null;
           status: Database['public']['Enums']['payment_request_status'];
           total_ars: number;
@@ -598,6 +599,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           lines: NonNullable<Json>;
+          purchase_only?: boolean;
           resolved_at?: string | null;
           status?: Database['public']['Enums']['payment_request_status'];
           total_ars: number;
@@ -608,6 +610,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           lines?: NonNullable<Json>;
+          purchase_only?: boolean;
           resolved_at?: string | null;
           status?: Database['public']['Enums']['payment_request_status'];
           total_ars?: number;
@@ -898,6 +901,7 @@ export type Database = {
         };
         Returns: string;
       };
+      create_credit_purchase: { Args: { p_option_id: string; p_slug: string }; Returns: string };
       create_payment_request: {
         Args: { p_lines?: Json; p_session_ids: string[] };
         Returns: {
@@ -948,6 +952,7 @@ export type Database = {
         Returns: {
           business_id: string;
           credits: number;
+          has_prices: boolean;
           name: string;
           slug: string;
           upcoming_bookings: number;

@@ -29,6 +29,21 @@ export async function createPaymentRequest(
   return { requestId: row.request_id, confirmed: row.confirmed_count, pending: row.pending_count };
 }
 
+/** Buys one price option without booking anything; returns the request to pay. */
+export async function createCreditPurchase(
+  client: TypedSupabaseClient,
+  slug: string,
+  optionId: string,
+): Promise<string> {
+  const { data, error } = await client.rpc('create_credit_purchase', {
+    p_slug: slug,
+    p_option_id: optionId,
+  });
+  throwIfError(error);
+  if (!data) throw new Error('unexpected credit purchase result');
+  return data;
+}
+
 /** Purchase lines as saved in a request (a snapshot: later price changes don't touch them). */
 export type SavedLine = Pick<PlanLine, 'kind' | 'quantity' | 'count' | 'name'>;
 
@@ -139,6 +154,8 @@ const PAYMENT_ERRORS: Record<string, string> = {
   payment_not_needed: 'Tus créditos alcanzan: no hace falta pagar. Revisá el resumen.',
   payment_required: 'Elegí cómo pagar las clases que no cubren tus créditos.',
   invalid_sessions: 'Revisá las clases que elegiste y probá de nuevo.',
+  purchase_pending:
+    'Ya tenés una compra pendiente de confirmar. Esperá a que tu profe la confirme.',
   request_not_found: 'No encontramos ese pedido.',
   not_pending: 'Ese pedido ya estaba resuelto.',
   nothing_pending: 'Las clases de este pedido ya se liberaron: no hay nada para confirmar.',

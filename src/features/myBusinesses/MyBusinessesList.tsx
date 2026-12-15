@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { BUY_PARAM } from '@/features/checkout/checkoutLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
@@ -92,6 +93,9 @@ function BusinessRow({ business, onLeft }: BusinessRowProps) {
       <Text className="font-body text-small text-inkSoft">{creditsLabel(business.credits)}</Text>
       <View className="flex-row flex-wrap items-center gap-2">
         <TextLink standalone label="Ver comercio" href={`/${business.slug}`} />
+        {business.hasPrices ? (
+          <TextLink standalone label="Comprar" href={`/${business.slug}?${BUY_PARAM}=1`} />
+        ) : null}
         <Button
           label={showHistory ? 'Ocultar movimientos' : 'Ver movimientos'}
           variant="ghost"

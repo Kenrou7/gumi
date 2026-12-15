@@ -1,7 +1,9 @@
 import {
   buildReceiptMessage,
   computeCheckout,
+  describeOption,
   describePlanLines,
+  purchasableOptions,
   upgradeLabel,
   whatsappUrl,
   type PricedOption,
@@ -212,5 +214,40 @@ describe('texts', () => {
     expect(whatsappUrl('5491155551234', 'Hola & chau')).toBe(
       'https://wa.me/5491155551234?text=Hola%20%26%20chau',
     );
+  });
+});
+
+describe('buying without booking', () => {
+  const couple: PricedOption = {
+    id: 'c',
+    kind: 'pack',
+    quantity: 2,
+    priceArs: 50000,
+    name: 'Pack Pareja',
+    isSpecial: true,
+  };
+
+  it('names an option by its kind, or by its own name when special', () => {
+    expect(describeOption(single)).toBe('1 clase');
+    expect(describeOption(pack4)).toBe('pack de 4');
+    expect(describeOption(couple)).toBe('Pack Pareja');
+  });
+
+  it('splits common and special options and drops unpriced ones', () => {
+    const free: PricedOption = { id: 'f', kind: 'pack', quantity: 3, priceArs: 0 };
+    const { common, specials } = purchasableOptions([single, free, couple, pack4]);
+    expect(common).toEqual([single, pack4]);
+    expect(specials).toEqual([couple]);
+  });
+
+  it('writes the receipt message without a class list when there are no classes', () => {
+    const message = buildReceiptMessage({
+      studentName: 'Ana',
+      total: 110000,
+      lines: [{ kind: 'pack', quantity: 4, count: 1 }],
+      classes: [],
+    });
+    expect(message).toContain('soy Ana');
+    expect(message).not.toContain('Clases que reservé');
   });
 });

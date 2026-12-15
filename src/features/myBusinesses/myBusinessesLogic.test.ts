@@ -14,6 +14,7 @@ const business: MyBusiness = {
   name: 'Estudio Sol',
   credits: 0,
   upcomingBookings: 0,
+  hasPrices: false,
 };
 
 const entry: CreditEntry = {

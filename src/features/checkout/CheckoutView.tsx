@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { PaymentInfo } from '@/features/payment/paymentApi';
 import { formatArs } from '@/features/pricing/pricingLogic';
@@ -8,6 +8,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
+import { PaymentDataCard, PlanChoice } from './CheckoutParts';
 import {
   computeCheckout,
   describePlanLines,
@@ -28,67 +29,6 @@ type Props = {
   onConfirm: (plan: PurchasePlan | null) => void;
   onBack: () => void;
 };
-
-type ChoiceProps = { title: string; detail: string; selected: boolean; onPress: () => void };
-
-/** One purchase option, single-select: the state is text and a radio mark, never color alone. */
-function PlanChoice({ title, detail, selected, onPress }: ChoiceProps) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={`${title}. ${detail}`}
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      className={`min-h-touch flex-row items-center gap-3 rounded-card border-2 p-4 ${
-        selected ? 'border-raspberry bg-raspberrySoft' : 'border-hairline bg-surface'
-      }`}
-    >
-      <Text className="font-bodyBold text-lead text-raspberry">{selected ? '●' : '○'}</Text>
-      <View className="flex-1 gap-1">
-        <Text className="font-bodyBold text-body text-ink">{title}</Text>
-        <Text className="font-body text-caption text-inkSoft">{detail}</Text>
-      </View>
-    </Pressable>
-  );
-}
-
-/** Where to transfer, or a clear notice when the teacher has not loaded it. */
-function PaymentDataCard({ info }: { info: PaymentInfo | null }) {
-  return (
-    <Card>
-      <Text accessibilityRole="header" className="font-heading text-title text-ink">
-        Datos de pago
-      </Text>
-      {info ? (
-        <>
-          <View className="gap-1">
-            <Text className="font-body text-caption text-inkSoft">Alias / CBU</Text>
-            <Text selectable className="font-bodyBold text-lead text-ink">
-              {info.paymentKey}
-            </Text>
-          </View>
-          <View className="gap-1">
-            <Text className="font-body text-caption text-inkSoft">Titular</Text>
-            <Text selectable className="font-body text-body text-ink">
-              {info.holderName}
-            </Text>
-          </View>
-          {info.instructions !== '' ? (
-            <Text className="font-body text-body text-ink">{info.instructions}</Text>
-          ) : null}
-          <Text className="font-body text-caption text-inkSoft">
-            Transferís después de confirmar y mandás el comprobante a tu profe.
-          </Text>
-        </>
-      ) : (
-        <Text className="font-body text-body text-ink">
-          Tu profe todavía no cargó cómo cobrar. Escribile para coordinar el pago: por ahora no se
-          puede confirmar la reserva.
-        </Text>
-      )}
-    </Card>
-  );
-}
 
 /** The booking summary: classes picked, credits used, what to buy (cheapest first) and the total. */
 export function CheckoutView({
@@ -197,7 +137,7 @@ export function CheckoutView({
           ) : null}
         </Card>
       ) : null}
-      {needsPayment ? <PaymentDataCard info={paymentInfo} /> : null}
+      {needsPayment ? <PaymentDataCard info={paymentInfo} blocked="la reserva" /> : null}
       <Card tone="highlight">
         <Text
           accessibilityLabel={`Total a pagar: ${formatArs(plan?.total ?? 0)}`}
