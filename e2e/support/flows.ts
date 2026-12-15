@@ -27,8 +27,13 @@ export type BusinessSection = (typeof BUSINESS_SECTIONS)[number];
  */
 export async function openBusinessSection(page: Page, section: BusinessSection) {
   const group = page.getByRole('tab', { name: /^Mi comercio/ });
-  if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
-  await page.getByRole('tab', { name: section, exact: true }).click();
+  const item = page.getByRole('tab', { name: section, exact: true });
+  // Right after a load the app may still move to the home screen, folding the group between
+  // reading it and clicking: retry the pair until the item is really clicked.
+  await expect(async () => {
+    if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
+    await item.click({ timeout: 2_000 });
+  }).toPass();
 }
 
 export async function createBusiness(page: Page, business: { name: string; slug: string }) {
