@@ -33,3 +33,32 @@ test('la vista por defecto y el inicio de semana se eligen en Ajustes y se recue
   // The week now starts one day earlier, so the label changes.
   await expect(weekLabel).not.toHaveText(mondayWeek);
 });
+
+test('cambiar la vista o el inicio de semana en Ajustes se ve en la Agenda sin recargar', async ({
+  page,
+}) => {
+  await signInAsNewUser(page, uniqueEmail('calajustes2'), '/');
+  await onboard(page, 'Profe Ajustes Vivo');
+  await createBusiness(page, { name: `Estudio Vivo ${RUN_ID}`, slug: `vivo-${RUN_ID}` });
+  await addSlot(page, { title: 'Yoga', daysAhead: 2 });
+  await expect(page.getByRole('radio', { name: 'Calendario' })).toBeChecked();
+  const weekLabel = page.getByRole('heading', { name: /^Semana del / });
+  const mondayWeek = await weekLabel.innerText();
+
+  // Tabs only: no navigation that reloads the page.
+  await page.getByRole('tab', { name: 'Ajustes' }).click();
+  // The Agenda stays mounted behind Ajustes and has its own "Lista" radio: scope by group.
+  await page
+    .getByRole('radiogroup', { name: 'Vista por defecto de las clases' })
+    .getByRole('radio', { name: 'Lista' })
+    .click();
+  await page.getByRole('radio', { name: 'Domingo' }).click();
+  await page.getByRole('tab', { name: 'Agenda' }).click();
+
+  await expect(
+    page.getByRole('radiogroup', { name: 'Cómo ver las clases' }).getByRole('radio', {
+      name: 'Lista',
+    }),
+  ).toBeChecked();
+  await expect(weekLabel).not.toHaveText(mondayWeek);
+});

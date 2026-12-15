@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
+import { notifyPrefsChanged, usePrefsVersion } from '@/lib/prefsChanged';
+
 /** Day the calendar week starts on: 1 = Monday, 0 = Sunday (the `Date#getDay` numbers). */
 export type WeekStart = 0 | 1;
 
@@ -27,11 +29,13 @@ export async function loadWeekStart(): Promise<WeekStart> {
 
 export async function saveWeekStart(weekStart: WeekStart): Promise<void> {
   await AsyncStorage.setItem(WEEK_START_KEY, String(weekStart));
+  notifyPrefsChanged();
 }
 
 /** The remembered first day of the week (Monday until it loads) and a setter that remembers. */
 export function useWeekStart(): [WeekStart, (weekStart: WeekStart) => void] {
   const [weekStart, setWeekStart] = useState<WeekStart>(DEFAULT_WEEK_START);
+  const prefsVersion = usePrefsVersion();
 
   useEffect(() => {
     let stale = false;
@@ -43,7 +47,7 @@ export function useWeekStart(): [WeekStart, (weekStart: WeekStart) => void] {
     return () => {
       stale = true;
     };
-  }, []);
+  }, [prefsVersion]);
 
   const choose = useCallback((next: WeekStart) => {
     setWeekStart(next);

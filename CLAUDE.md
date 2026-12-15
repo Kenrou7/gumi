@@ -40,6 +40,7 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 - Cada flujo tiene que poder probarse de punta a punta con los datos de prueba (ej. el alumno de prueba ve clases del comercio); si no, la carta no está lista para testear.
 - Una cuenta puede estar en varios comercios como alumna: las pantallas de alumno parten de `get_my_businesses` (solo membresías propias, sin comercios donde es staff), nunca de "el último comercio" ni de una consulta a `membership` sin filtrar por `user_id` (7SYaZ8c0: Mis turnos mostraba un solo comercio).
 - Un ✅ solo vale si el cambio llegó a producción: tras el push, mirar que el Deploy publique la web y decirlo; un job opcional en rojo nunca debe frenar la web (7zRvHXuy: auth-config bloqueó la web y Ajustes no mostraba lo nuevo).
+- Un ajuste se aplica al instante en las pantallas ya abiertas, sin recargar: las pestañas siguen montadas, así que todo ajuste guardado en el dispositivo avisa con `notifyPrefsChanged` (`src/lib/prefsChanged.ts`) y su hook recarga (D7n6BOqB: había que refrescar la página).
 
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.

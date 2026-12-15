@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
+import { notifyPrefsChanged, usePrefsVersion } from '@/lib/prefsChanged';
+
 export type ViewMode = 'calendar' | 'list';
 export type ViewSide = 'teacher' | 'student';
 
@@ -56,6 +58,7 @@ export async function saveDefaultViewChoice(
       AsyncStorage.removeItem(viewModeKey(side, userId)),
     ),
   );
+  notifyPrefsChanged();
 }
 
 /** Remembered pick, else the chosen default, else the one for this side. */
@@ -102,6 +105,7 @@ export async function saveViewMode(
   mode: ViewMode,
 ): Promise<void> {
   await AsyncStorage.setItem(viewModeKey(side, userId), mode);
+  notifyPrefsChanged();
 }
 
 /** The remembered view (default until the stored choice loads) and a setter that remembers. */
@@ -110,6 +114,7 @@ export function useViewMode(
   userId: string | null,
 ): [ViewMode, (m: ViewMode) => void] {
   const [mode, setMode] = useState<ViewMode>(DEFAULT_VIEW[side]);
+  const prefsVersion = usePrefsVersion();
 
   useEffect(() => {
     let stale = false;
@@ -121,7 +126,7 @@ export function useViewMode(
     return () => {
       stale = true;
     };
-  }, [side, userId]);
+  }, [side, userId, prefsVersion]);
 
   const choose = useCallback(
     (next: ViewMode) => {
