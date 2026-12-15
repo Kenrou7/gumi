@@ -35,7 +35,7 @@ test('axe no encuentra problemas serios en ninguna pantalla', async ({ browser }
     const tabs = [
       ['Agenda', 'Agenda'],
       ['Mis turnos', 'Mis turnos'],
-      ['Explorar', 'Explorar'],
+      ['Comercios', 'Comercios'],
       ['Solicitudes', 'Solicitudes'],
       ['Alumnos', 'Alumnos'],
       ['Datos del comercio', 'Datos del comercio'],
@@ -55,7 +55,7 @@ test('axe no encuentra problemas serios en ninguna pantalla', async ({ browser }
     await expectNoSeriousViolations(student, 'alumno · página del comercio');
     for (const [tab, title] of [
       ['Mis turnos', 'Mis turnos'],
-      ['Explorar', 'Explorar'],
+      ['Comercios', 'Comercios'],
       ['Perfil', 'Perfil'],
     ] as const) {
       await openTab(student, tab, title);

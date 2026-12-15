@@ -126,7 +126,7 @@ function BusinessRow({ business, onLeft }: BusinessRowProps) {
 }
 
 /** Explorar's "Mis comercios" filter: shops the student attends, credits, movements and leaving. */
-export function MyBusinessesList({ query }: { query: string }) {
+export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?: () => void }) {
   const [businesses, setBusinesses] = useState<MyBusiness[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -160,8 +160,9 @@ export function MyBusinessesList({ query }: { query: string }) {
   if (shown.length === 0) {
     return query.trim() === '' ? (
       <EmptyState
-        title="Todavía no sos alumno de ningún comercio"
+        title="Todavía no tenés comercios"
         body="Cuando reserves tu primera clase, el comercio aparece acá con tus créditos."
+        action={onSeeAll ? { label: 'Ver todos', onPress: onSeeAll } : undefined}
       />
     ) : (
       <EmptyState title="No encontramos comercios" body="Probá con otra palabra." />

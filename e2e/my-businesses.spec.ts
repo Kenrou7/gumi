@@ -28,9 +28,9 @@ test('el alumno ve sus comercios en Perfil, mira sus movimientos y deja el comer
     await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
   });
 
-  await test.step('Explorar > Mis comercios lista el comercio con sus créditos y el link', async () => {
-    await student.getByRole('tab', { name: 'Explorar' }).click();
-    await student.getByRole('radio', { name: 'Mis comercios' }).click();
+  await test.step('Comercios abre en Mis comercios y lista el comercio con sus créditos y el link', async () => {
+    await student.getByRole('tab', { name: 'Comercios' }).click();
+    await expect(student.getByRole('radio', { name: 'Mis comercios' })).toBeChecked();
     await expect(student.getByText(NAME).first()).toBeVisible();
     // The search narrows this list too.
     await student.getByLabel('Buscar comercio').fill('zzz-no-existe');

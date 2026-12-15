@@ -56,7 +56,7 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await student.goto(`/${SLUG}`);
     await expect(student.getByText('Tus créditos: 1')).toBeVisible();
     await student.goto('/');
-    await student.getByRole('tab', { name: 'Explorar' }).click();
+    await student.getByRole('tab', { name: 'Comercios' }).click();
     await student.getByRole('radio', { name: 'Mis comercios' }).click();
     await student.getByLabel('Buscar comercio').fill(RUN_ID);
     await student.getByRole('link', { name: 'Comprar', exact: true }).click();

@@ -14,7 +14,8 @@ import { TextField } from '@/ui/TextField';
 
 import { BusinessRow } from './BusinessRow';
 import { EXPLORE_PAGE_SIZE, listPublicBusinesses } from './exploreApi';
-import { filterOptions, type ExploreFilter } from './exploreFilters';
+import { useExploreFilter } from './exploreFilterPrefs';
+import { filterOptions } from './exploreFilters';
 import { FilterChips } from './FilterChips';
 import { appendPage, type ExploreList } from './exploreLogic';
 
@@ -23,12 +24,12 @@ const SEARCH_DELAY_MS = 300;
 
 type Loaded = { state: 'loading' } | { state: 'failed' } | ({ state: 'ready' } & ExploreList);
 
-/** Explorar: every listed shop, searchable by name or neighborhood. Open with or without a session. */
+/** Comercios (route /explorar): every listed shop, searchable by name or neighborhood. Open with or without a session. */
 export function ExploreScreen({ top }: { top?: ReactNode }) {
   const router = useRouter();
   const userId = useUserId();
   const options = filterOptions(userId !== null);
-  const [filter, setFilter] = useState<ExploreFilter>('all');
+  const [filter, setFilter] = useExploreFilter(userId !== null);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
@@ -78,7 +79,7 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
 
   return (
     <Screen top={top}>
-      <ScreenHeader title="Explorar" subtitle="Encontrá comercios y reservá tu clase." />
+      <ScreenHeader title="Comercios" subtitle="Encontrá comercios y reservá tu clase." />
       <TextField
         label="Buscar comercio"
         hint="Por nombre, dirección o barrio."
@@ -89,11 +90,13 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
         returnKeyType="search"
         accessibilityRole="search"
       />
-      {options.length > 1 ? (
+      {options.length > 1 && filter !== null ? (
         <FilterChips options={options} value={filter} onChange={setFilter} />
       ) : null}
-      {filter === 'mine' ? (
-        <MyBusinessesList query={search} />
+      {filter === null ? (
+        <Text className="text-center font-body text-body text-inkSoft">Buscando…</Text>
+      ) : filter === 'mine' ? (
+        <MyBusinessesList query={search} onSeeAll={() => setFilter('all')} />
       ) : (
         <Results
           loaded={shown}

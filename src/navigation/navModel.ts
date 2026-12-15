@@ -25,7 +25,7 @@ export const SETTINGS_ROUTE = 'ajustes';
 export const STUDENT_HOME: NavItem = { route: 'alumno/index', title: 'Clases', icon: 'calendar' };
 export const TEACHER_HOME: NavItem = { route: 'profe/index', title: 'Agenda', icon: 'calendar' };
 const MY_BOOKINGS: NavItem = { route: 'alumno/turnos', title: 'Mis turnos', icon: 'ticket' };
-const EXPLORE: NavItem = { route: EXPLORE_ROUTE, title: 'Explorar', icon: 'search' };
+const EXPLORE: NavItem = { route: EXPLORE_ROUTE, title: 'Comercios', icon: 'business' };
 
 export const PROFILE: NavItem = { route: PROFILE_ROUTE, title: 'Perfil', icon: 'person-circle' };
 export const SETTINGS: NavItem = { route: SETTINGS_ROUTE, title: 'Ajustes', icon: 'settings' };

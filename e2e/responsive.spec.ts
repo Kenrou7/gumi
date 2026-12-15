@@ -25,7 +25,7 @@ test('las pantallas principales no desbordan en celular, tablet ni escritorio', 
     const teacherTabs = [
       ['Agenda', 'Agenda'],
       ['Mis turnos', 'Mis turnos'],
-      ['Explorar', 'Explorar'],
+      ['Comercios', 'Comercios'],
       ['Solicitudes', 'Solicitudes'],
       ['Alumnos', 'Alumnos'],
       ['Datos del comercio', 'Datos del comercio'],
@@ -46,7 +46,7 @@ test('las pantallas principales no desbordan en celular, tablet ni escritorio', 
     const studentTabs = [
       ['Clases', BUSINESS_NAME],
       ['Mis turnos', 'Mis turnos'],
-      ['Explorar', 'Explorar'],
+      ['Comercios', 'Comercios'],
       ['Perfil', 'Perfil'],
     ] as const;
     for (const [tab, title] of studentTabs) {
