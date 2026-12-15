@@ -1,6 +1,6 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { useUserId } from '@/features/auth/AuthProvider';
 import { useWeekStart } from '@/features/calendar/calendarPrefs';
@@ -24,6 +24,7 @@ import { getSupabase } from '@/lib/supabase/client';
 
 import { inRange } from './agendaLogic';
 import { ReserveClassButton } from './ReserveClassButton';
+import { TakenClassDetail } from './TakenClassDetail';
 import { loadTaken, type Taken } from './takenApi';
 
 type State = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; taken: Taken };
@@ -41,7 +42,6 @@ const WEEK_EMPTY = {
 /** Student's Agenda: the classes booked (confirmed and pending) in every shop they belong to. */
 export function StudentAgendaScreen() {
   const userId = useUserId();
-  const router = useRouter();
   const { width } = useWindowDimensions();
   const mode = modeForWidth(width);
   const [view, setView] = useViewMode('student', userId);
@@ -49,24 +49,28 @@ export function StudentAgendaScreen() {
   const navMode = view === 'list' ? 'week' : mode;
   const [date, setDate] = useState(today);
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const reload = useCallback(async (isStale: () => boolean = () => false) => {
+    try {
+      const taken = await loadTaken(getSupabase());
+      if (!isStale()) setState({ status: 'ready', taken });
+    } catch (error) {
+      console.error('No se pudo cargar la agenda del alumno', error);
+      if (!isStale())
+        setState((current) => (current.status === 'ready' ? current : { status: 'failed' }));
+    }
+  }, []);
 
   // The tabs stay mounted: reload every time the tab comes back into focus (a booking may be new).
   useFocusEffect(
     useCallback(() => {
       let stale = false;
-      loadTaken(getSupabase())
-        .then((taken) => {
-          if (!stale) setState({ status: 'ready', taken });
-        })
-        .catch((error: unknown) => {
-          console.error('No se pudo cargar la agenda del alumno', error);
-          if (!stale)
-            setState((current) => (current.status === 'ready' ? current : { status: 'failed' }));
-        });
+      void reload(() => stale);
       return () => {
         stale = true;
       };
-    }, []),
+    }, [reload]),
   );
 
   const weekKey = visibleRange(date, weekStart).from.getTime();
@@ -76,6 +80,10 @@ export function StudentAgendaScreen() {
       taken ? inRange(taken.sessions, new Date(weekKey), new Date(weekKey + 7 * 86_400_000)) : [],
     [taken, weekKey],
   );
+
+  // Once cancelled the booking drops out of the reload, which closes the detail.
+  const openSession = taken?.sessions.find((s) => s.id === openId);
+  const openBooking = taken?.bookings.find((b) => b.sessionId === openId);
 
   if (!taken) {
     const failed = state.status === 'failed';
@@ -126,20 +134,25 @@ export function StudentAgendaScreen() {
           date={date}
           mode={mode}
           weekStart={weekStart}
-          // The class detail is Mis turnos for now.
-          onPressSession={() => router.push('/alumno/turnos')}
+          onPressSession={(session) => setOpenId(session.id)}
         />
       ) : (
         <SessionList
           sessions={inWeek}
           now={new Date()}
           empty={WEEK_EMPTY}
-          onPressSession={() => router.push('/alumno/turnos')}
+          onPressSession={(session) => setOpenId(session.id)}
         />
       )}
-      <Text className="font-body text-caption text-inkSoft">
-        Tocá una clase para verla en Mis turnos.
-      </Text>
+      {openBooking && openSession?.taken ? (
+        <TakenClassDetail
+          key={openBooking.bookingId}
+          booking={openBooking}
+          businessSlug={openSession.taken.businessSlug}
+          onChanged={reload}
+          onClose={() => setOpenId(null)}
+        />
+      ) : null}
     </Screen>
   );
 }

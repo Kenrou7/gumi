@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { bookedClassToEvent } from '@/features/calendar/calendarEvent';
-import { AddToCalendar } from '@/features/calendar/AddToCalendar';
 import { loadMyBusinesses } from '@/features/myBusinesses/myBusinessesApi';
 import type { MyBusiness } from '@/features/myBusinesses/myBusinessesLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
@@ -12,20 +10,10 @@ import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
-import { StatusChip } from '@/ui/StatusChip';
-import { useToast } from '@/ui/toast/ToastProvider';
 
-import { cancelBooking, loadMyBookings } from './bookingsApi';
-import { CompanionEditor } from './CompanionEditor';
-import {
-  cancelBlockedReason,
-  cancelErrorMessage,
-  canCancel,
-  creditsText,
-  historyLabel,
-  splitBookings,
-  type MyBooking,
-} from './bookingsLogic';
+import { loadMyBookings } from './bookingsApi';
+import { BookingCard } from './BookingCard';
+import { creditsText, historyLabel, splitBookings, type MyBooking } from './bookingsLogic';
 
 type Loaded = { bookings: MyBooking[]; businesses: MyBusiness[] };
 type State =
@@ -41,99 +29,6 @@ async function loadAll(): Promise<Loaded | null> {
   if (businesses.length === 0) return null;
   const perShop = await Promise.all(businesses.map((b) => loadMyBookings(client, b.slug)));
   return { bookings: perShop.flat(), businesses };
-}
-
-type UpcomingCardProps = {
-  booking: MyBooking;
-  now: Date;
-  showBusiness: boolean;
-  onCancelled: () => Promise<void>;
-};
-
-function UpcomingCard({ booking, now, showBusiness, onCancelled }: UpcomingCardProps) {
-  const showToast = useToast();
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const blocked = cancelBlockedReason(booking, now);
-
-  async function cancel() {
-    setBusy(true);
-    try {
-      await cancelBooking(getSupabase(), booking.bookingId);
-      showToast(
-        booking.status === 'confirmed'
-          ? 'Cancelamos tu turno y te devolvimos el crédito.'
-          : 'Cancelamos tu solicitud.',
-        'success',
-      );
-      await onCancelled();
-    } catch (error) {
-      console.error('No se pudo cancelar el turno', error);
-      showToast(cancelErrorMessage(error), 'error');
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Card>
-      <View className="flex-row items-start justify-between gap-3 self-stretch">
-        <View className="flex-1 gap-1">
-          <Text className="font-bodyBold text-body text-ink">{booking.title}</Text>
-          <Text className="font-body text-small text-inkSoft">
-            {formatSessionStart(booking.startsAt)} · Con {booking.instructorName}
-          </Text>
-          {showBusiness ? (
-            <Text className="font-body text-caption text-inkSoft">{booking.businessName}</Text>
-          ) : null}
-        </View>
-        <StatusChip status={booking.status === 'pending' ? 'pending' : 'confirmed'} />
-      </View>
-      {booking.status === 'pending' ? (
-        <Text className="font-body text-caption text-inkSoft">
-          Tu profe tiene que cargarte créditos para confirmar el lugar.
-        </Text>
-      ) : (
-        <AddToCalendar
-          event={bookedClassToEvent({
-            bookingId: booking.bookingId,
-            className: booking.title,
-            businessName: booking.businessName,
-            businessAddress: booking.businessAddress,
-            start: new Date(booking.startsAt),
-            end: new Date(booking.endsAt),
-          })}
-        />
-      )}
-      {booking.status === 'confirmed' && booking.maxSeats > 1 ? (
-        <CompanionEditor booking={booking} onSaved={onCancelled} />
-      ) : null}
-      {blocked ? <Text className="font-body text-caption text-inkSoft">{blocked}</Text> : null}
-      {canCancel(booking, now) ? (
-        confirming ? (
-          <View className="gap-2">
-            <Text className="font-body text-caption text-inkSoft">
-              {booking.status === 'confirmed'
-                ? 'Se libera tu lugar y recuperás el crédito.'
-                : 'Se libera tu lugar.'}
-            </Text>
-            <View className="flex-row gap-2">
-              <Button label="Sí, cancelar" loading={busy} onPress={() => void cancel()} />
-              <Button
-                label="Volver"
-                variant="ghost"
-                disabled={busy}
-                onPress={() => setConfirming(false)}
-              />
-            </View>
-          </View>
-        ) : (
-          <View className="flex-row">
-            <Button label="Cancelar turno" variant="ghost" onPress={() => setConfirming(true)} />
-          </View>
-        )
-      ) : null}
-    </Card>
-  );
 }
 
 type HistoryProps = { history: MyBooking[]; showBusiness: boolean };
@@ -227,7 +122,7 @@ export function MyBookingsScreen() {
         />
       ) : null}
       {split?.upcoming.map((booking) => (
-        <UpcomingCard
+        <BookingCard
           key={booking.bookingId}
           booking={booking}
           now={now}

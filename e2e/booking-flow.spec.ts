@@ -134,14 +134,25 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
     await expect(studentPage.getByText('Tus créditos: 1')).toBeVisible();
   });
 
-  await test.step('alumno cancela y recupera el crédito', async () => {
+  await test.step('alumno abre la clase en la Agenda, ve Agregar al calendario y cancela', async () => {
     // The public business page has no tab bar: load the app home (the gate redirects there).
     await studentPage.goto('/');
-    await studentPage.getByRole('tab', { name: 'Mis turnos' }).click();
-    await expect(studentPage.getByText('1 crédito disponible')).toBeVisible();
-    // Upcoming bookings are sorted soonest-first: Yoga B (the confirmed one) is the last card.
-    await studentPage.getByRole('button', { name: 'Cancelar turno' }).last().click();
+    await studentPage.getByRole('tab', { name: 'Agenda' }).click();
+    // Yoga B (the confirmed one) is four days ahead: this week or the next one.
+    await expect(studentPage.getByRole('button', { name: 'Reservar clase' })).toBeVisible();
+    const row = studentPage.getByRole('button', { name: /^Ver detalle: Yoga B/ });
+    if (!(await row.isVisible())) {
+      await studentPage.getByRole('button', { name: 'Semana siguiente' }).click();
+    }
+    await row.click();
+    await expect(studentPage.getByRole('button', { name: 'Agregar al calendario' })).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Cancelar turno' }).click();
     await studentPage.getByRole('button', { name: 'Sí, cancelar' }).click();
+    await expect(
+      studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.'),
+    ).toBeVisible();
+    await expect(row).toBeHidden();
+    await studentPage.getByRole('tab', { name: 'Mis turnos' }).click();
     await expect(studentPage.getByText('2 créditos disponibles')).toBeVisible();
   });
 });
