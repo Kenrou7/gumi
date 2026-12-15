@@ -9,6 +9,7 @@ import {
 import {
   applyAgendaFilter,
   bookingToTakenSession,
+  creditsSummaryText,
   inRange,
   mergeAgenda,
   reserveTarget,
@@ -137,5 +138,14 @@ describe('reserveTarget', () => {
     expect(reserveTarget([BUSINESS])).toEqual({ kind: 'business', slug: 'yoga-sur' });
     const two = [BUSINESS, { slug: 'b', name: 'B' }];
     expect(reserveTarget(two)).toEqual({ kind: 'choose', businesses: two });
+  });
+});
+
+describe('creditsSummaryText', () => {
+  it('speaks plural, singular and none', () => {
+    const name = 'Estudio Gumi';
+    expect(creditsSummaryText({ name, credits: 3 })).toBe('Te quedan 3 créditos en Estudio Gumi');
+    expect(creditsSummaryText({ name, credits: 1 })).toBe('Te queda 1 crédito en Estudio Gumi');
+    expect(creditsSummaryText({ name, credits: 0 })).toBe('No te quedan créditos en Estudio Gumi');
   });
 });

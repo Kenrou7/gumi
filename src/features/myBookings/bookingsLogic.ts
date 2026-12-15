@@ -112,8 +112,3 @@ export function cancelErrorMessage(error: unknown): string {
   const code = Object.keys(CANCEL_ERRORS).find((key) => message.includes(key));
   return (code && CANCEL_ERRORS[code]) || 'No pudimos cancelar. Probá de nuevo.';
 }
-
-export function creditsText(credits: number): string {
-  if (credits === 0) return 'No te quedan créditos';
-  return credits === 1 ? '1 crédito disponible' : `${credits} créditos disponibles`;
-}

@@ -61,9 +61,15 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await expect(teacherPage.getByText('Confirmamos el pago de Ana Pareja.')).toBeVisible();
   });
 
-  await test.step('alumna suma a su acompañante en Mis turnos', async () => {
+  await test.step('alumna suma a su acompañante desde el detalle de la Agenda', async () => {
     await studentPage.goto('/');
-    await studentPage.getByRole('tab', { name: 'Mis turnos' }).click();
+    // The class is three days ahead: this week or the next one.
+    const row = studentPage.getByRole('button', { name: /^Ver detalle: Yoga pareja/ });
+    await expect(studentPage.getByRole('button', { name: 'Reservar clase' })).toBeVisible();
+    if (!(await row.isVisible())) {
+      await studentPage.getByRole('button', { name: 'Semana siguiente' }).click();
+    }
+    await row.click();
     await studentPage.getByRole('button', { name: 'Sumar acompañante' }).click();
     await studentPage.getByLabel('Nombre de tu acompañante (opcional)').fill('Juan');
     await studentPage.getByRole('button', { name: 'Guardar' }).click();

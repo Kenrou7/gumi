@@ -11,15 +11,15 @@ import {
 const routesOf = (items: { route: string }[]) => items.map((item) => item.route);
 
 describe('navFor', () => {
-  it('gives a student their classes, bookings and Explorar, without the business group', () => {
+  it('gives a student the Agenda and Comercios, without the business group', () => {
     const nav = navFor('alumno');
-    expect(routesOf(nav.main)).toEqual(['alumno/index', 'alumno/turnos', 'explorar']);
+    expect(routesOf(nav.main)).toEqual(['alumno/index', 'explorar']);
     expect(nav.business).toBeNull();
   });
 
-  it('keeps Mis turnos and Explorar for a teacher, plus the business group', () => {
+  it('keeps Comercios for a teacher, plus the business group', () => {
     const nav = navFor('profe');
-    expect(routesOf(nav.main)).toEqual(['profe/index', 'alumno/turnos', 'explorar']);
+    expect(routesOf(nav.main)).toEqual(['profe/index', 'explorar']);
     expect(routesOf(nav.business ?? [])).toEqual([
       'profe/solicitudes',
       'profe/alumnos',
@@ -47,7 +47,7 @@ describe('selectedRouteFor', () => {
   });
 
   it('marks the route itself everywhere else', () => {
-    expect(selectedRouteFor('alumno/turnos', 'bottom')).toBe('alumno/turnos');
+    expect(selectedRouteFor('alumno/index', 'bottom')).toBe('alumno/index');
   });
 });
 

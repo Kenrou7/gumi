@@ -67,15 +67,20 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await teacher.getByRole('radio', { name: 'Todas' }).click();
   });
 
-  await test.step('una sola barra: Mis turnos y Mi comercio sin cambiar de lado', async () => {
+  await test.step('una sola barra: Agenda y Mi comercio sin cambiar de lado', async () => {
     await teacher.goto('/');
     await expect(teacher.getByRole('tab', { name: 'Agenda' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
-    await teacher.getByRole('tab', { name: 'Mis turnos', exact: true }).click();
-    await expect(teacher).toHaveURL(/\/alumno\/turnos$/);
-    await expect(teacher.getByText('Pilates ajeno').first()).toBeVisible();
+    await expect(teacher.getByRole('tab', { name: 'Mis turnos' })).toHaveCount(0);
+    // Saved links to the old screen land on the Agenda.
+    await teacher.goto('/alumno/turnos');
+    await expect(teacher.getByRole('tab', { name: 'Agenda' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(teacher).not.toHaveURL(/\/alumno\/turnos$/);
     await openBusinessSection(teacher, 'Solicitudes');
     await expect(teacher).toHaveURL(/\/profe\/solicitudes$/);
     await teacher.getByRole('tab', { name: 'Perfil' }).click();

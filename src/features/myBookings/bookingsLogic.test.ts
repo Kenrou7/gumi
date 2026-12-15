@@ -3,7 +3,6 @@ import {
   cancelErrorMessage,
   canCancel,
   companionText,
-  creditsText,
   historyLabel,
   isUpcoming,
   seatsErrorMessage,
@@ -140,13 +139,5 @@ describe('cancelErrorMessage', () => {
     expect(cancelErrorMessage(new Error('cancellation_disabled'))).toMatch(/no permite/);
     expect(cancelErrorMessage(new Error('boom'))).toBe('No pudimos cancelar. Probá de nuevo.');
     expect(cancelErrorMessage('weird')).toBe('No pudimos cancelar. Probá de nuevo.');
-  });
-});
-
-describe('creditsText', () => {
-  it('handles zero, one and many', () => {
-    expect(creditsText(0)).toBe('No te quedan créditos');
-    expect(creditsText(1)).toBe('1 crédito disponible');
-    expect(creditsText(3)).toBe('3 créditos disponibles');
   });
 });

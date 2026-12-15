@@ -53,6 +53,8 @@ Términos y condiciones y política de privacidad (Ley 25.326) en la Fase 1, ace
 
 ## Fases (épicas para kanbot)
 0. Setup: repo, lint/CI, Supabase local, deploy web vacío, CLAUDE.md con reglas de kanbot.
+**Navegación (Agenda única):** barra del alumno **Agenda · Comercios · Perfil**; la del profe suma **Mi comercio**. No hay "Mis turnos": la Agenda (calendario o Lista) muestra lo que doy y lo que tomo, con "Anteriores" plegado en la Lista, un resumen de créditos por comercio y el detalle de cada clase tomada (cancelar, calendario, acompañante). El detalle de créditos y "Ver movimientos" siguen en Mis comercios. `/alumno/turnos` redirige a la Agenda.
+
 1. MVP: login, alta de comercio, horarios y cupos, link/QR, reserva con créditos, aprobación y packs, ajustes manuales, mis turnos/historial, cancelación, calendario (.ics/Google), T&C y privacidad.
 2. Notificaciones: recordatorio 30 min (email + web push), avisos al profe.
 3. Lista de espera con margen + reservas recurrentes.

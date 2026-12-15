@@ -24,7 +24,6 @@ test('las pantallas principales no desbordan en celular, tablet ni escritorio', 
     await addSlot(teacher, { title: 'Pilates', daysAhead: 2 });
     const teacherTabs = [
       ['Agenda', 'Agenda'],
-      ['Mis turnos', 'Mis turnos'],
       ['Comercios', 'Comercios'],
       ['Solicitudes', 'Solicitudes'],
       ['Alumnos', 'Alumnos'],
@@ -45,7 +44,6 @@ test('las pantallas principales no desbordan en celular, tablet ni escritorio', 
     await expectFitsAllWidths(student, 'alumno · página del comercio');
     const studentTabs = [
       ['Agenda', 'Agenda'],
-      ['Mis turnos', 'Mis turnos'],
       ['Comercios', 'Comercios'],
       ['Perfil', 'Perfil'],
     ] as const;

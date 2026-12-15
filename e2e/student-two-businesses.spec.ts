@@ -34,14 +34,6 @@ test('una alumna en dos comercios ve los turnos de ambos y elige cuál ver en Cl
     }
   });
 
-  await test.step('Mis turnos lista las reservas de los dos comercios', async () => {
-    await student.getByRole('tab', { name: 'Mis turnos' }).click();
-    for (const shop of SHOPS) {
-      await expect(student.getByText(shop.title).first()).toBeVisible();
-      await expect(student.getByText(shop.name).first()).toBeVisible();
-    }
-  });
-
   await test.step('Agenda junta las clases de los dos comercios, con "Pendiente"', async () => {
     await student.getByRole('tab', { name: 'Agenda' }).click();
     // Both classes are three days ahead: they can fall in this week or the next one.

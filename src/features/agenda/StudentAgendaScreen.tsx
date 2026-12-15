@@ -25,6 +25,7 @@ import { getSupabase } from '@/lib/supabase/client';
 import { inRange } from './agendaLogic';
 import { ReserveClassButton } from './ReserveClassButton';
 import { TakenClassDetail } from './TakenClassDetail';
+import { TakenExtras } from './TakenExtras';
 import { loadTaken, type Taken } from './takenApi';
 
 type State = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; taken: Taken };
@@ -111,6 +112,7 @@ export function StudentAgendaScreen() {
             <ReserveClassButton businesses={taken.businesses} />
           </View>
         </Card>
+        <TakenExtras taken={taken} showPrevious />
       </Screen>
     );
   }
@@ -144,6 +146,7 @@ export function StudentAgendaScreen() {
           onPressSession={(session) => setOpenId(session.id)}
         />
       )}
+      <TakenExtras taken={taken} showPrevious={view === 'list'} />
       {openBooking && openSession?.taken ? (
         <TakenClassDetail
           key={openBooking.bookingId}

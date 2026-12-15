@@ -76,3 +76,10 @@ export function reserveTarget(businesses: Pick<MyBusiness, 'slug' | 'name'>[]): 
   if (businesses.length === 1 && only) return { kind: 'business', slug: only.slug };
   return { kind: 'choose', businesses };
 }
+
+/** "Te quedan 3 créditos en Estudio Gumi"; says it plainly when there are none. */
+export function creditsSummaryText(business: Pick<MyBusiness, 'name' | 'credits'>): string {
+  if (business.credits <= 0) return `No te quedan créditos en ${business.name}`;
+  const one = business.credits === 1;
+  return `${one ? 'Te queda' : 'Te quedan'} ${business.credits} ${one ? 'crédito' : 'créditos'} en ${business.name}`;
+}

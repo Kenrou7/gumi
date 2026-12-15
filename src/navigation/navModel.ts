@@ -24,7 +24,6 @@ export const SETTINGS_ROUTE = 'ajustes';
 
 export const STUDENT_HOME: NavItem = { route: 'alumno/index', title: 'Agenda', icon: 'calendar' };
 export const TEACHER_HOME: NavItem = { route: 'profe/index', title: 'Agenda', icon: 'calendar' };
-const MY_BOOKINGS: NavItem = { route: 'alumno/turnos', title: 'Mis turnos', icon: 'ticket' };
 const EXPLORE: NavItem = { route: EXPLORE_ROUTE, title: 'Comercios', icon: 'business' };
 
 export const PROFILE: NavItem = { route: PROFILE_ROUTE, title: 'Perfil', icon: 'person-circle' };
@@ -51,21 +50,20 @@ export type NavLayout = {
 };
 
 /**
- * One bar per account, no switching sides: a teacher keeps the student's Mis turnos and
- * Explorar next to the Agenda, and gets the business group on top of it.
+ * One bar per account, no switching sides: a teacher keeps Comercios next to the Agenda
+ * (which already holds the classes they take) and gets the business group on top of it.
  */
 export function navFor(role: Role): NavLayout {
   if (role === 'profe') {
-    return { main: [TEACHER_HOME, MY_BOOKINGS, EXPLORE], business: BUSINESS_GROUP.items };
+    return { main: [TEACHER_HOME, EXPLORE], business: BUSINESS_GROUP.items };
   }
-  return { main: [STUDENT_HOME, MY_BOOKINGS, EXPLORE], business: null };
+  return { main: [STUDENT_HOME, EXPLORE], business: null };
 }
 
 /** Every route the bar can open, once, for declaring the navigator's screens. */
 export const ALL_NAV_ITEMS: NavItem[] = [
   STUDENT_HOME,
   TEACHER_HOME,
-  MY_BOOKINGS,
   EXPLORE,
   ...BUSINESS_GROUP.items,
   PROFILE,

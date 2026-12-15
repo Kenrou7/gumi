@@ -34,7 +34,6 @@ test('axe no encuentra problemas serios en ninguna pantalla', async ({ browser }
     await addSlot(teacher, { title: 'Yoga', daysAhead: 1 });
     const tabs = [
       ['Agenda', 'Agenda'],
-      ['Mis turnos', 'Mis turnos'],
       ['Comercios', 'Comercios'],
       ['Solicitudes', 'Solicitudes'],
       ['Alumnos', 'Alumnos'],
@@ -54,7 +53,6 @@ test('axe no encuentra problemas serios en ninguna pantalla', async ({ browser }
     await student.goto(`/${SLUG}`);
     await expectNoSeriousViolations(student, 'alumno · página del comercio');
     for (const [tab, title] of [
-      ['Mis turnos', 'Mis turnos'],
       ['Comercios', 'Comercios'],
       ['Perfil', 'Perfil'],
     ] as const) {

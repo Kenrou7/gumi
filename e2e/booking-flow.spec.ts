@@ -152,7 +152,6 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
       studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.'),
     ).toBeVisible();
     await expect(row).toBeHidden();
-    await studentPage.getByRole('tab', { name: 'Mis turnos' }).click();
-    await expect(studentPage.getByText('2 créditos disponibles')).toBeVisible();
+    await expect(studentPage.getByText(/Te quedan 2 créditos en /)).toBeVisible();
   });
 });

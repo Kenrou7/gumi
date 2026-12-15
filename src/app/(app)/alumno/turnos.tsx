@@ -1,5 +1,6 @@
-import { MyBookingsScreen } from '@/features/myBookings/MyBookingsScreen';
+import { Redirect } from 'expo-router';
 
-export default function StudentBookingsRoute() {
-  return <MyBookingsScreen />;
+/** Old "Mis turnos": saved links, .ics files and mails now land on the Agenda. */
+export default function StudentBookingsRedirect() {
+  return <Redirect href="/" />;
 }
