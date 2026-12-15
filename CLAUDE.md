@@ -28,6 +28,7 @@ El plan completo, las reglas de negocio y las fases están en `docs/PLAN.md`: le
 ## Criterios de Dani
 Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si una queda vieja, sacarla.
 - Nada de "cambiar de lado" profe/alumno: una sola barra por cuenta; si es profe, se le suman las opciones de su comercio y las ve también desde las pantallas de alumno (en bqkLdmhe se pidió que sea más sencillo que un selector).
+- La barra tiene 3 estados que dependen solo de la sesión y los roles, nunca de un "lado" elegido: sin sesión (mínima: ingresar y explorar), alumna (opciones de alumna), profe (las de alumna más las del comercio). Perfil y Ajustes son rutas únicas de la cuenta (CIlrjLOU: al elegir "Mis clases" la barra cambiaba).
 - Reutilizar la navegación y los componentes existentes antes de crear otros; con sesión, nunca sacar las pestañas (en la 36 se armó una barra nueva y el alumno quedaba sin cómo moverse).
 - Toda pantalla tiene salida: ninguna ruta deja al usuario sin forma de ir a otro lado.
 - Si una acción pide login, al volver del login se retoma esa acción (ej. reservar), no se pierde la intención.
