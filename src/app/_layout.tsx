@@ -10,6 +10,7 @@ import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { MotionProvider } from '@/design/MotionProvider';
 import { ThemeProvider, useTheme } from '@/design/ThemeProvider';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { AuthProvider } from '@/features/auth/AuthProvider';
@@ -41,11 +42,13 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <ThemedStatusBar />
-        <ToastProvider>
-          <AuthProvider>
-            <AuthGate />
-          </AuthProvider>
-        </ToastProvider>
+        <MotionProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <AuthGate />
+            </AuthProvider>
+          </ToastProvider>
+        </MotionProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

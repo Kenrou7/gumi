@@ -17,7 +17,9 @@ test('la apariencia se elige en Ajustes, cambia los colores y se recuerda al rec
   await onboard(page, 'Persona Apariencia');
   await page.goto('/ajustes');
 
-  const system = page.getByRole('radio', { name: 'Según el sistema' });
+  const system = page
+    .getByRole('radiogroup', { name: 'Apariencia' })
+    .getByRole('radio', { name: 'Según el sistema' });
   await expect(system).toBeChecked();
   const lightCanvas = await canvasOf(page);
 
@@ -41,7 +43,11 @@ test('"Según el sistema" sigue al navegador sin tocar nada', async ({ browser }
   await signInAsNewUser(page, uniqueEmail('sistema'), '/');
   await onboard(page, 'Persona Sistema');
   await page.goto('/ajustes');
-  await expect(page.getByRole('radio', { name: 'Según el sistema' })).toBeChecked();
+  await expect(
+    page
+      .getByRole('radiogroup', { name: 'Apariencia' })
+      .getByRole('radio', { name: 'Según el sistema' }),
+  ).toBeChecked();
   const darkCanvas = await canvasOf(page);
 
   await page.getByRole('radio', { name: 'Claro' }).click();

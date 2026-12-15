@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useMotion } from '@/design/MotionProvider';
 import { useTheme } from '@/design/ThemeProvider';
 import { layout } from '@/design/tokens';
 
@@ -32,10 +33,11 @@ function confirmDiscard(onDiscard: () => void) {
 export function PanelModal({ children, onClose, dirty = false }: Props) {
   const requestClose = () => (dirty ? confirmDiscard(onClose) : onClose());
   const { style: themeStyle } = useTheme();
+  const { reduced } = useMotion();
 
   return (
     // A Modal renders outside the root view, so it brings the color variables itself.
-    <Modal transparent animationType="fade" onRequestClose={requestClose}>
+    <Modal transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={requestClose}>
       <SafeAreaView className="flex-1" style={[themeStyle, { backgroundColor: BACKDROP }]}>
         <ScrollView
           contentContainerClassName="grow"

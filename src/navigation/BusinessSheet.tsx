@@ -1,6 +1,7 @@
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useMotion } from '@/design/MotionProvider';
 import { useTheme } from '@/design/ThemeProvider';
 import { spacing } from '@/design/tokens';
 import { IconButton } from '@/ui/IconButton';
@@ -21,10 +22,11 @@ type Props = {
 /** Phones: the screens of "Mi comercio" in a sheet over the bar. Always has a way out. */
 export function BusinessSheet({ items, selected, onSelect, onClose }: Props) {
   const { style: themeStyle } = useTheme();
+  const { reduced } = useMotion();
   const { bottom } = useSafeAreaInsets();
   return (
     // A Modal renders outside the root view, so it brings the color variables itself.
-    <Modal transparent animationType="slide" onRequestClose={onClose}>
+    <Modal transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={onClose}>
       <View className="flex-1 justify-end" style={[themeStyle, { backgroundColor: BACKDROP }]}>
         <Pressable
           accessibilityRole="button"

@@ -1,6 +1,8 @@
 import { Text } from 'react-native';
 
 import { APPEARANCE_OPTIONS } from '@/design/appearance';
+import { MOTION_OPTIONS } from '@/design/motion';
+import { useMotion } from '@/design/MotionProvider';
 import { useTheme } from '@/design/ThemeProvider';
 import { useUserId } from '@/features/auth/AuthProvider';
 import {
@@ -20,6 +22,7 @@ import { TextLink } from '@/ui/TextLink';
 /** App settings only (appearance, reminders…); personal data is in Perfil, the shop in Comercio. */
 export function SettingsScreen() {
   const { preference, setPreference } = useTheme();
+  const { preference: motion, setPreference: setMotion } = useMotion();
   const [reminder, setReminder] = useReminder();
   const [weekStart, setWeekStart] = useWeekStart();
   const [defaultView, setDefaultView] = useDefaultViewChoice(useUserId());
@@ -39,6 +42,21 @@ export function SettingsScreen() {
         <Text className="font-body text-caption text-inkSoft">
           Se guarda en este dispositivo. “Según el sistema” sigue el modo de tu teléfono o
           navegador.
+        </Text>
+      </Card>
+      <Card>
+        <Text accessibilityRole="header" className="font-heading text-lead text-ink">
+          Animaciones
+        </Text>
+        <SegmentedControl
+          label="Animaciones"
+          options={MOTION_OPTIONS}
+          value={motion}
+          onChange={setMotion}
+        />
+        <Text className="font-body text-caption text-inkSoft">
+          “Menos” saca los deslizamientos y desvanecidos de las ventanas. “Según el sistema” sigue
+          la opción de reducir movimiento de tu teléfono o navegador. Se guarda en este dispositivo.
         </Text>
       </Card>
       <Card>
