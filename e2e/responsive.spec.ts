@@ -44,7 +44,7 @@ test('las pantallas principales no desbordan en celular, tablet ni escritorio', 
     await student.getByRole('button', { name: 'Reservar' }).first().click();
     await expectFitsAllWidths(student, 'alumno · página del comercio');
     const studentTabs = [
-      ['Clases', BUSINESS_NAME],
+      ['Agenda', 'Agenda'],
       ['Mis turnos', 'Mis turnos'],
       ['Comercios', 'Comercios'],
       ['Perfil', 'Perfil'],

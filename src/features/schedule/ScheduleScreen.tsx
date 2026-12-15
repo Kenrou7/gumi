@@ -1,6 +1,16 @@
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
+import {
+  applyAgendaFilter,
+  inRange,
+  mergeAgenda,
+  showsFilter,
+  type AgendaFilter,
+} from '@/features/agenda/agendaLogic';
+import { AgendaFilterControl } from '@/features/agenda/AgendaFilterControl';
+import { loadTaken } from '@/features/agenda/takenApi';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { loadMyBusiness } from '@/features/business/businessApi';
 import { ClassViewToggle } from '@/features/classView/ClassViewToggle';
@@ -72,6 +82,7 @@ function today(): Date {
 /** Teacher's agenda: week/day calendar of the concrete classes, with the schedule editor on top. */
 export function ScheduleScreen() {
   const userId = useUserId();
+  const router = useRouter();
   const showToast = useToast();
   const { width } = useWindowDimensions();
   const mode = modeForWidth(width);
@@ -87,6 +98,8 @@ export function ScheduleScreen() {
   const [editor, setEditor] = useState<SlotEditor | null>(null);
   const [editorDirty, setEditorDirty] = useState(false);
   const [version, setVersion] = useState(0);
+  const [taken, setTaken] = useState<CalendarSession[]>([]);
+  const [filter, setFilter] = useState<AgendaFilter>('all');
 
   const weekKey = visibleRange(date, weekStart).from.getTime();
   const businessId = base?.businessId;
@@ -127,6 +140,31 @@ export function ScheduleScreen() {
     };
   }, [businessId, weekKey, version, showToast]);
 
+  // The classes this teacher takes as a student elsewhere; a failure just leaves them out.
+  useEffect(() => {
+    let stale = false;
+    loadTaken(getSupabase())
+      .then((loaded) => {
+        if (!stale) setTaken(loaded.sessions);
+      })
+      .catch((error: unknown) =>
+        console.error('No se pudieron cargar las clases que tomás', error),
+      );
+    return () => {
+      stale = true;
+    };
+  }, [version]);
+
+  const weekTaken = useMemo(
+    () => inRange(taken, new Date(weekKey), new Date(weekKey + 7 * 86_400_000)),
+    [taken, weekKey],
+  );
+  const filterShown = showsFilter(base !== null && base.slots.length > 0, taken.length > 0);
+  const shownSessions = useMemo(
+    () => applyAgendaFilter(mergeAgenda(sessions, weekTaken), filterShown ? filter : 'all'),
+    [sessions, weekTaken, filter, filterShown],
+  );
+
   async function afterChange(message: string) {
     setSelected(null);
     setEditor(null);
@@ -136,6 +174,12 @@ export function ScheduleScreen() {
   }
 
   const slotsById = useMemo(() => new Map(base?.slots.map((s) => [s.id, s])), [base?.slots]);
+
+  /** A class I give opens its panel; one I take has no teacher panel, so it goes to Mis turnos. */
+  function openSession(session: CalendarSession) {
+    if (session.taken) router.push('/alumno/turnos');
+    else setSelected(session);
+  }
 
   function editSchedule(templateId: string) {
     const slot = slotsById.get(templateId);
@@ -175,6 +219,7 @@ export function ScheduleScreen() {
             Calendario
           </Text>
           <ClassViewToggle value={view} onChange={setView} />
+          {filterShown ? <AgendaFilterControl value={filter} onChange={setFilter} /> : null}
           <CalendarNav
             date={date}
             mode={navMode}
@@ -185,17 +230,17 @@ export function ScheduleScreen() {
           />
           {view === 'calendar' ? (
             <AgendaCalendar
-              sessions={sessions}
+              sessions={shownSessions}
               date={date}
               mode={mode}
               weekStart={weekStart}
-              onPressSession={setSelected}
+              onPressSession={openSession}
               onPressEmptyCell={(wall) =>
                 setEditor({ slot: null, initial: cellToSlotDefaults(wall) })
               }
             />
           ) : (
-            <SessionList sessions={sessions} now={new Date()} onPressSession={setSelected} />
+            <SessionList sessions={shownSessions} now={new Date()} onPressSession={openSession} />
           )}
           {base.slots.length === 0 ? (
             <Text className="font-body text-body text-inkSoft">

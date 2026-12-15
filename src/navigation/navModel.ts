@@ -22,7 +22,7 @@ export const BUSINESS_ROUTE = '[slug]';
 export const PROFILE_ROUTE = 'perfil';
 export const SETTINGS_ROUTE = 'ajustes';
 
-export const STUDENT_HOME: NavItem = { route: 'alumno/index', title: 'Clases', icon: 'calendar' };
+export const STUDENT_HOME: NavItem = { route: 'alumno/index', title: 'Agenda', icon: 'calendar' };
 export const TEACHER_HOME: NavItem = { route: 'profe/index', title: 'Agenda', icon: 'calendar' };
 const MY_BOOKINGS: NavItem = { route: 'alumno/turnos', title: 'Mis turnos', icon: 'ticket' };
 const EXPLORE: NavItem = { route: EXPLORE_ROUTE, title: 'Comercios', icon: 'business' };

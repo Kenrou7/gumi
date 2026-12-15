@@ -1,5 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, Text, View } from 'react-native';
 
+import { useColors } from '@/design/ThemeProvider';
 import { groupByDay } from '@/features/classView/dayGroups';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
@@ -16,19 +18,21 @@ import { FillBar } from './FillBar';
 type Props = {
   sessions: CalendarSession[];
   now: Date;
+  /** Empty-state text; the default speaks to the teacher. */
+  empty?: { title: string; body: string };
   onPressSession: (session: CalendarSession) => void;
 };
 
-/** The teacher's classes as a list by day: same data and same detail panel as the calendar. */
-export function SessionList({ sessions, now, onPressSession }: Props) {
+const DEFAULT_EMPTY = {
+  title: 'No hay clases en esta semana',
+  body: 'Probá con otra semana o sumá un horario.',
+};
+
+/** The classes of the week as a list by day: same data and same detail panel as the calendar. */
+export function SessionList({ sessions, now, empty = DEFAULT_EMPTY, onPressSession }: Props) {
   const days = groupByDay(sessions, now);
   if (days.length === 0) {
-    return (
-      <EmptyState
-        title="No hay clases en esta semana"
-        body="Probá con otra semana o sumá un horario."
-      />
-    );
+    return <EmptyState title={empty.title} body={empty.body} />;
   }
   return (
     <View className="gap-3">
@@ -51,12 +55,18 @@ export function SessionList({ sessions, now, onPressSession }: Props) {
 }
 
 function SessionRow({ session, onPress }: { session: CalendarSession; onPress: () => void }) {
+  const colors = useColors();
   const event = toCalendarEvent(session);
+  const taken = session.taken !== undefined;
   const cancelled = session.status === 'cancelled';
-  const full = !cancelled && session.booked >= session.capacity;
+  const full = !taken && !cancelled && session.booked >= session.capacity;
   const time = formatClock(event.start);
   return (
-    <View className="gap-1 border-b border-hairline pb-3">
+    <View
+      className={`gap-1 border-b border-hairline pb-3 ${
+        taken ? 'rounded-input border-l-4 border-l-raspberry bg-raspberrySoft px-3 pt-3' : ''
+      }`}
+    >
       <View className="flex-row items-center justify-between gap-3">
         <View className="flex-1">
           <Text
@@ -65,7 +75,18 @@ function SessionRow({ session, onPress }: { session: CalendarSession; onPress: (
             {time} · {session.title}
           </Text>
           <Text className="font-body text-caption text-inkSoft">
+            {session.taken ? (
+              <Ionicons
+                name="ticket"
+                size={14}
+                color={colors.raspberry}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              />
+            ) : null}
+            {session.taken ? ' ' : ''}
             {occupancyLabel(session)}
+            {session.taken ? ` · ${session.taken.businessName}` : ''}
             {full ? ' · Completa' : ''}
             {session.rescheduled && !cancelled ? ' · ↻ Cambió de horario' : ''}
           </Text>
@@ -79,7 +100,7 @@ function SessionRow({ session, onPress }: { session: CalendarSession; onPress: (
           <Text className="font-bodyBold text-body text-raspberry">Ver detalle</Text>
         </Pressable>
       </View>
-      {cancelled ? null : <FillBar booked={session.booked} capacity={session.capacity} />}
+      {cancelled || taken ? null : <FillBar booked={session.booked} capacity={session.capacity} />}
     </View>
   );
 }

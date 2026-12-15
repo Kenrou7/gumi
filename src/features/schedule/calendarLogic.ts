@@ -18,6 +18,13 @@ export type Attendee = {
   companionName: string | null;
 };
 
+/** A class the account takes (books as a student) rather than gives. */
+export type TakenInfo = {
+  status: 'pending' | 'confirmed';
+  businessName: string;
+  businessSlug: string;
+};
+
 export type CalendarSession = {
   id: string;
   templateId: string | null;
@@ -31,6 +38,8 @@ export type CalendarSession = {
   status: 'scheduled' | 'cancelled';
   /** Moved or changed on its own: no longer matches the recurring schedule. */
   rescheduled: boolean;
+  /** Set only on classes the account takes; those never carry attendees or counts. */
+  taken?: TakenInfo;
 };
 
 export type CalendarEvent = {
@@ -182,8 +191,14 @@ export function nextSessionToday(
   return sessions.find((s) => s.status === 'scheduled' && new Date(s.endsAt) > now);
 }
 
+/** "Vas" / "Pendiente": the text that tells a class you take apart from one you give. */
+export function takenStatusLabel(taken: Pick<TakenInfo, 'status'>): string {
+  return taken.status === 'confirmed' ? 'Vas' : 'Pendiente';
+}
+
 /** Text shown on each class; occupancy never relies on colour alone. */
 export function occupancyLabel(session: CalendarSession): string {
+  if (session.taken) return takenStatusLabel(session.taken);
   if (session.status === 'cancelled') return 'Cancelada';
   return `${session.booked}/${session.capacity}`;
 }
@@ -215,6 +230,11 @@ export function eventAccessibilityLabel(event: CalendarEvent): string {
   const day = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric' }).format(
     event.start,
   );
+  if (session.taken) {
+    const verb =
+      session.taken.status === 'confirmed' ? 'Vas a esta clase' : 'Tu lugar está pendiente';
+    return `${session.title} ${time} · ${takenStatusLabel(session.taken)}. ${verb}, ${day} a las ${time}, en ${session.taken.businessName}`;
+  }
   const state =
     session.status === 'cancelled'
       ? 'cancelada'

@@ -23,6 +23,7 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await signInAsNewUser(teacher, uniqueEmail('dual'), '/');
     await onboard(teacher, 'Profe Dual');
     await createBusiness(teacher, { name: `Dual ${RUN_ID}`, slug: `e2e-dual-${RUN_ID}` });
+    await addSlot(teacher, { title: 'Mi clase', daysAhead: 3 });
     await teacher.goto(`/${OTHER_SLUG}`);
     await expect(teacher.getByText('Pilates ajeno').first()).toBeVisible();
     await teacher.getByRole('button', { name: 'Reservar' }).first().click();
@@ -44,6 +45,26 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
   await test.step('el otro profe ve la reserva pendiente en el globito de Mi comercio', async () => {
     await otherTeacher.goto('/profe');
     await expect(otherTeacher.getByRole('tab', { name: 'Mi comercio, 1 pendiente' })).toBeVisible();
+  });
+
+  await test.step('la Agenda junta lo que doy y lo que tomo, y se filtra', async () => {
+    await teacher.goto('/');
+    // Both classes are three days ahead: they can fall in this week or the next one.
+    await expect(teacher.getByRole('button', { name: 'Hoy' })).toBeVisible();
+    const mine = teacher.getByRole('button', { name: /^Mi clase/ });
+    if (!(await mine.isVisible())) {
+      await teacher.getByRole('button', { name: 'Semana siguiente' }).click();
+    }
+    const taken = teacher.getByRole('button', { name: /^Pilates ajeno.*Pendiente/ });
+    await expect(mine).toBeVisible();
+    await expect(taken).toBeVisible();
+    await teacher.getByRole('radio', { name: 'Tomo' }).click();
+    await expect(mine).toHaveCount(0);
+    await expect(taken).toBeVisible();
+    await teacher.getByRole('radio', { name: 'Doy' }).click();
+    await expect(taken).toHaveCount(0);
+    await expect(mine).toBeVisible();
+    await teacher.getByRole('radio', { name: 'Todas' }).click();
   });
 
   await test.step('una sola barra: Mis turnos y Mi comercio sin cambiar de lado', async () => {

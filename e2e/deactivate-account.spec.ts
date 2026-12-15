@@ -56,7 +56,9 @@ test('desactivar la cuenta cancela reservas, cierra la sesión y se puede reacti
     await expect(again.getByText('Tu cuenta está desactivada')).toBeVisible();
     await again.getByRole('button', { name: 'Reactivar mi cuenta' }).click();
     await again.getByRole('tab', { name: 'Perfil' }).click();
-    await expect(again.getByText(NAME)).toBeVisible();
+    // Perfil shows the reactivated account (it used to check the shop name, which only matched
+    // because the old Clases tab still sat under it).
+    await expect(again.getByRole('button', { name: 'Editar nombre y apellido' })).toBeVisible();
     await expect(again.getByRole('button', { name: 'Desactivar mi cuenta' })).toBeVisible();
   });
 });
