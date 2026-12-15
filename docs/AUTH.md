@@ -28,7 +28,7 @@ Retest (cuenta con ingreso por código):
 
 ## Configuración de Auth en producción
 
-El workflow Deploy (job "Configuración de Auth de Supabase", después de las migraciones y antes de publicar la web) corre `supabase config diff` (se ve en el log) y `supabase config push --remote=production`.
+El workflow Deploy (job "Configuración de Auth de Supabase", después de las migraciones y antes de publicar la web) corre `supabase config diff` (se ve en el log) y `supabase config push --remote=<ref del proyecto de prod>`.
 
 - **Se sincroniza solo:** todo lo que `supabase/config.jsonc` declara en `auth`: plantillas de mail con código, avisos de cambio de mail y contraseña, confirmación del cambio de mail (solo al mail nuevo + aviso al viejo), largo y vencimiento del código, Google.
 - **Distinto en prod:** el bloque `remotes.production` pisa `site_url` y `additional_redirect_urls` con `EXPO_PUBLIC_APP_URL` (variable del repo); nunca se sube localhost. El Deploy falla si falta esa variable o no es https.

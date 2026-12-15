@@ -508,7 +508,7 @@
     "backend": "postgres",
   },
 
-  // Producción: el Deploy corre `supabase config push --remote=production`. Todo lo que declara el
+  // Producción: el Deploy corre `supabase config push --remote=<ref de prod>`. Todo lo que declara el
   // archivo se sube, así que lo que difiere de local (URLs, Google) se pisa acá con variables del
   // entorno del workflow; nunca sube localhost. Ver docs/AUTH.md.
   "remotes": {
