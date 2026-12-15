@@ -37,6 +37,7 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 - La identidad de quien asiste la ve solo el profe de esa clase; los demás solo ven cuántos. Toda función o policy nueva que devuelve datos de personas lleva su test de privacidad: `supabase/tests/database/person_privacy.test.sql` falla el CI (`npm run db:test`) si una función `security definer` o una tabla con datos de personas no está en sus listas de "revisadas".
 - Preferir íconos con descripción (tooltip + accessibilityLabel, `IconButton`) antes que palabras en las acciones de editar, borrar o cancelar; el texto queda para confirmaciones y acciones principales.
 - Cada flujo tiene que poder probarse de punta a punta con los datos de prueba (ej. el alumno de prueba ve clases del comercio); si no, la carta no está lista para testear.
+- Una cuenta puede estar en varios comercios como alumna: las pantallas de alumno parten de `get_my_businesses` (solo membresías propias, sin comercios donde es staff), nunca de "el último comercio" ni de una consulta a `membership` sin filtrar por `user_id` (7SYaZ8c0: Mis turnos mostraba un solo comercio).
 
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.

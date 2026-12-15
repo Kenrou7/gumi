@@ -98,15 +98,3 @@ export function bookingErrorMessage(error: unknown): string {
   const code = Object.keys(BOOKING_ERRORS).find((key) => message.includes(key));
   return (code && BOOKING_ERRORS[code]) || 'No pudimos reservar. Probá de nuevo.';
 }
-
-/** Slug of the shop the signed-in student joined most recently, or null if none yet. */
-export async function loadMyBusinessSlug(client: TypedSupabaseClient): Promise<string | null> {
-  const { data, error } = await client
-    .from('membership')
-    .select('business:business_id(slug)')
-    .eq('status', 'active')
-    .order('created_at', { ascending: false })
-    .limit(1);
-  throwIfError(error);
-  return data?.[0]?.business?.slug ?? null;
-}

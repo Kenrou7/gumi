@@ -3,7 +3,8 @@ import { Text, View } from 'react-native';
 
 import { bookedClassToEvent } from '@/features/calendar/calendarEvent';
 import { AddToCalendar } from '@/features/calendar/AddToCalendar';
-import { loadMyBusinessSlug, loadMyCredits } from '@/features/publicBusiness/publicApi';
+import { loadMyBusinesses } from '@/features/myBusinesses/myBusinessesApi';
+import type { MyBusiness } from '@/features/myBusinesses/myBusinessesLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
@@ -26,27 +27,30 @@ import {
   type MyBooking,
 } from './bookingsLogic';
 
-type Loaded = { bookings: MyBooking[]; credits: number };
+type Loaded = { bookings: MyBooking[]; businesses: MyBusiness[] };
 type State =
   | { status: 'loading' }
   | { status: 'failed' }
   | { status: 'no-business' }
   | { status: 'ready'; data: Loaded };
 
+/** Bookings of every shop where the account is a student (never one it teaches at). */
 async function loadAll(): Promise<Loaded | null> {
   const client = getSupabase();
-  const slug = await loadMyBusinessSlug(client);
-  if (!slug) return null;
-  const [bookings, credits] = await Promise.all([
-    loadMyBookings(client, slug),
-    loadMyCredits(client, slug),
-  ]);
-  return { bookings, credits };
+  const businesses = await loadMyBusinesses(client);
+  if (businesses.length === 0) return null;
+  const perShop = await Promise.all(businesses.map((b) => loadMyBookings(client, b.slug)));
+  return { bookings: perShop.flat(), businesses };
 }
 
-type UpcomingCardProps = { booking: MyBooking; now: Date; onCancelled: () => Promise<void> };
+type UpcomingCardProps = {
+  booking: MyBooking;
+  now: Date;
+  showBusiness: boolean;
+  onCancelled: () => Promise<void>;
+};
 
-function UpcomingCard({ booking, now, onCancelled }: UpcomingCardProps) {
+function UpcomingCard({ booking, now, showBusiness, onCancelled }: UpcomingCardProps) {
   const showToast = useToast();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,6 +82,9 @@ function UpcomingCard({ booking, now, onCancelled }: UpcomingCardProps) {
           <Text className="font-body text-small text-inkSoft">
             {formatSessionStart(booking.startsAt)} · Con {booking.instructorName}
           </Text>
+          {showBusiness ? (
+            <Text className="font-body text-caption text-inkSoft">{booking.businessName}</Text>
+          ) : null}
         </View>
         <StatusChip status={booking.status === 'pending' ? 'pending' : 'confirmed'} />
       </View>
@@ -129,7 +136,9 @@ function UpcomingCard({ booking, now, onCancelled }: UpcomingCardProps) {
   );
 }
 
-function HistorySection({ history }: { history: MyBooking[] }) {
+type HistoryProps = { history: MyBooking[]; showBusiness: boolean };
+
+function HistorySection({ history, showBusiness }: HistoryProps) {
   const [open, setOpen] = useState(false);
   if (history.length === 0) return null;
   return (
@@ -147,6 +156,7 @@ function HistorySection({ history }: { history: MyBooking[] }) {
               <Text className="font-body text-caption text-inkSoft">
                 {formatSessionStart(booking.startsAt)} · Con {booking.instructorName} ·{' '}
                 {historyLabel(booking)}
+                {showBusiness ? ` · ${booking.businessName}` : ''}
               </Text>
             </View>
           ))}
@@ -178,13 +188,15 @@ export function MyBookingsScreen() {
     void reload();
   }, [reload]);
 
+  const showBusiness = state.status === 'ready' && state.data.businesses.length > 1;
+  const onlyBusiness = state.status === 'ready' && !showBusiness ? state.data.businesses[0] : null;
   const split = state.status === 'ready' ? splitBookings(state.data.bookings, now) : null;
 
   return (
     <Screen>
       <ScreenHeader
         title="Mis turnos"
-        subtitle={state.status === 'ready' ? creditsText(state.data.credits) : 'Tus reservas.'}
+        subtitle={onlyBusiness ? creditsText(onlyBusiness.credits) : 'Tus reservas.'}
       />
       {state.status === 'failed' ? (
         <Card>
@@ -198,6 +210,15 @@ export function MyBookingsScreen() {
           body="Escaneá el QR o abrí el link que te pasó tu profe para sumarte."
         />
       ) : null}
+      {showBusiness && state.status === 'ready' ? (
+        <Card>
+          {state.data.businesses.map((business) => (
+            <Text key={business.businessId} className="font-body text-body text-ink">
+              {business.name}: {creditsText(business.credits)}
+            </Text>
+          ))}
+        </Card>
+      ) : null}
       {split && split.upcoming.length === 0 ? (
         <EmptyState
           title="No tenés turnos reservados"
@@ -206,9 +227,15 @@ export function MyBookingsScreen() {
         />
       ) : null}
       {split?.upcoming.map((booking) => (
-        <UpcomingCard key={booking.bookingId} booking={booking} now={now} onCancelled={reload} />
+        <UpcomingCard
+          key={booking.bookingId}
+          booking={booking}
+          now={now}
+          showBusiness={showBusiness}
+          onCancelled={reload}
+        />
       ))}
-      {split ? <HistorySection history={split.history} /> : null}
+      {split ? <HistorySection history={split.history} showBusiness={showBusiness} /> : null}
     </Screen>
   );
 }
