@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Switch, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
@@ -30,7 +31,12 @@ export function NameField({ value, onChange, errors }: FieldsProps) {
 }
 
 /** Address, WhatsApp and short description (all optional). */
-export function ContactFields({ value, onChange, errors }: FieldsProps) {
+export function ContactFields({
+  value,
+  onChange,
+  errors,
+  belowAddress,
+}: FieldsProps & { belowAddress?: ReactNode }) {
   return (
     <>
       <TextField
@@ -41,6 +47,7 @@ export function ContactFields({ value, onChange, errors }: FieldsProps) {
         error={errors.address}
         autoComplete="street-address"
       />
+      {belowAddress}
       <TextField
         label="Teléfono / WhatsApp de contacto"
         hint="Opcional. Lo van a ver tus alumnos."

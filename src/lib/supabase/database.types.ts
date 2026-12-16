@@ -82,8 +82,10 @@ export type Database = {
           default_capacity: number;
           description: string | null;
           id: string;
+          latitude: number | null;
           listed_in_explore: boolean;
           logo_path: string | null;
+          longitude: number | null;
           name: string;
           owner_id: string;
           paused_at: string | null;
@@ -100,8 +102,10 @@ export type Database = {
           default_capacity?: number;
           description?: string | null;
           id?: string;
+          latitude?: number | null;
           listed_in_explore?: boolean;
           logo_path?: string | null;
+          longitude?: number | null;
           name: string;
           owner_id: string;
           paused_at?: string | null;
@@ -117,8 +121,10 @@ export type Database = {
           default_capacity?: number;
           description?: string | null;
           id?: string;
+          latitude?: number | null;
           listed_in_explore?: boolean;
           logo_path?: string | null;
+          longitude?: number | null;
           name?: string;
           owner_id?: string;
           paused_at?: string | null;

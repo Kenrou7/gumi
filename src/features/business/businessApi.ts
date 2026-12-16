@@ -1,10 +1,15 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
+import { readLocation, type Coordinates } from './locationLogic';
 import type { BusinessProfileInput } from './validation';
 
 export type BusinessSettings = BusinessProfileInput & { cancellationEnabled: boolean };
 /** What the owner edits in Mi comercio (new shops are listed in Explorar by default). */
-export type EditableBusiness = BusinessSettings & { listedInExplore: boolean };
+export type EditableBusiness = BusinessSettings & {
+  listedInExplore: boolean;
+  /** Confirmed point for `address`, or null (no address, or not confirmed yet). */
+  location: Coordinates | null;
+};
 export type Business = EditableBusiness & {
   id: string;
   slug: string;
@@ -51,7 +56,7 @@ export async function loadMyBusiness(
   const { data, error } = await client
     .from('business')
     .select(
-      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours, listed_in_explore, logo_path, paused_at',
+      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours, listed_in_explore, logo_path, paused_at, latitude, longitude',
     )
     .eq('owner_id', userId)
     .maybeSingle();
@@ -69,6 +74,7 @@ export async function loadMyBusiness(
     logoPath: data.logo_path,
     listedInExplore: data.listed_in_explore,
     pausedAt: data.paused_at,
+    location: readLocation(data.latitude, data.longitude),
   };
 }
 
@@ -86,6 +92,8 @@ export async function updateBusiness(
       description: input.description.trim() || null,
       cancellation_enabled: input.cancellationEnabled,
       listed_in_explore: input.listedInExplore,
+      latitude: input.location?.latitude ?? null,
+      longitude: input.location?.longitude ?? null,
     })
     .eq('id', id);
   throwIfError(error);

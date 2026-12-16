@@ -87,6 +87,8 @@ describe('loadMyBusiness', () => {
         listed_in_explore: false,
         logo_path: null,
         paused_at: null,
+        latitude: null,
+        longitude: null,
       },
     });
     await expect(loadMyBusiness(client, 'u1')).resolves.toEqual({
@@ -101,6 +103,7 @@ describe('loadMyBusiness', () => {
       listedInExplore: false,
       logoPath: null,
       pausedAt: null,
+      location: null,
     });
   });
 });
@@ -129,6 +132,7 @@ describe('updateBusiness', () => {
       name: '  Nuevo ',
       description: '  ',
       listedInExplore: false,
+      location: { latitude: -34.60376, longitude: -58.38162 },
     });
     const update = calls.find((call) => call.fn === 'update');
     expect(update?.args[0]).toEqual({
@@ -138,6 +142,8 @@ describe('updateBusiness', () => {
       description: null,
       cancellation_enabled: true,
       listed_in_explore: false,
+      latitude: -34.60376,
+      longitude: -58.38162,
     });
   });
 });
