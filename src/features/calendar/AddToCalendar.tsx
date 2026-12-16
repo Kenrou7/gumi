@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Platform, View } from 'react-native';
+import { Linking, Platform, Text, View } from 'react-native';
 
 import { Button } from '@/ui/Button';
 import { useToast } from '@/ui/toast/ToastProvider';
@@ -7,7 +7,7 @@ import { useToast } from '@/ui/toast/ToastProvider';
 import { googleCalendarUrl, type CalendarEvent } from './calendarEvent';
 import { canDownloadFiles, downloadIcs } from './downloadIcs';
 import { buildIcs, icsFileName } from './ics';
-import { reminderMinutes, useReminder } from './reminder';
+import { googleReminderHint, reminderMinutes, useReminder } from './reminder';
 
 type AddToCalendarProps = {
   event: CalendarEvent;
@@ -21,6 +21,7 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [reminder] = useReminder();
+  const hint = googleReminderHint(reminder);
   const offersIcs = Platform.OS === 'web' && canDownloadFiles();
 
   async function openGoogle() {
@@ -58,6 +59,7 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
           ) : null}
         </View>
       ) : null}
+      {open && hint ? <Text className="font-body text-caption text-inkSoft">{hint}</Text> : null}
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Linking, Platform } from 'react-native';
 
@@ -6,6 +7,7 @@ import { ToastProvider } from '@/ui/toast/ToastProvider';
 import { AddToCalendar } from './AddToCalendar';
 import { bookedClassToEvent, googleCalendarUrl } from './calendarEvent';
 import { canDownloadFiles, downloadIcs } from './downloadIcs';
+import { REMINDER_KEY } from './reminder';
 
 jest.mock('./downloadIcs', () => ({
   canDownloadFiles: jest.fn(() => true),
@@ -57,6 +59,23 @@ describe('AddToCalendar', () => {
     await renderAndOpen();
 
     expect(screen.queryByRole('button', { name: 'Apple u Outlook (.ics)' })).toBeNull();
+  });
+
+  describe('reminder hint', () => {
+    afterEach(() => AsyncStorage.removeItem(REMINDER_KEY));
+
+    it('tells which reminder to set on the Google event', async () => {
+      await AsyncStorage.setItem(REMINDER_KEY, '1440');
+      await renderAndOpen();
+
+      expect(await screen.findByText(/cambialo a 1 día antes/)).toBeTruthy();
+    });
+
+    it('shows nothing without an alarm', async () => {
+      await renderAndOpen();
+
+      expect(screen.queryByText(/Google usa tu aviso por defecto/)).toBeNull();
+    });
   });
 
   describe('on web', () => {
