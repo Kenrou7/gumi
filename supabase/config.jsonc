@@ -190,7 +190,8 @@
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
     "additional_redirect_urls": ["http://localhost:8081", "http://localhost:8081/**"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
-    "jwt_expiry": 3600,
+    // Set to 15 min: the app also checks the session on the server (useSessionWatch).
+    "jwt_expiry": 900,
     // JWT issuer URL. If not set, defaults to auth.external_url.
     // "jwt_issuer": "",
     // Path to JWT signing key. DO NOT commit your signing keys file to git.

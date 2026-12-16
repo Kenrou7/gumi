@@ -13,6 +13,7 @@ import { getSupabase } from '@/lib/supabase/client';
 
 import type { AccessState } from './accessState';
 import { loadAccessState, signOut as signOutApi } from './authApi';
+import { useSessionWatch } from './useSessionWatch';
 import { nameFromMetadata } from './validation';
 
 type AuthContextValue = {
@@ -68,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionState, setSessionState] = useState<SessionState>({ loaded: false, session: null });
   const [account, setAccount] = useState<LoadedAccount | null>(null);
   const userId = sessionState.session?.user.id ?? null;
+  useSessionWatch(client, userId !== null);
 
   useEffect(() => {
     // The persisted session (localStorage / AsyncStorage) restores asynchronously.

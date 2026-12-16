@@ -15,6 +15,7 @@ import {
   signInWithPassword,
   verifyLoginCode,
 } from './authApi';
+import { useSessionNotice } from './sessionNotice';
 import { isCompleteCode, isValidEmail, normalizeCode } from './validation';
 
 type Step = 'email' | 'code' | 'password';
@@ -43,6 +44,7 @@ export function LoginScreen() {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const googleEnabled = isGoogleSignInAvailable();
+  const notice = useSessionNotice();
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -100,6 +102,11 @@ export function LoginScreen() {
               : 'Te mandamos un código por mail. La contraseña es opcional.'
         }
       />
+      {notice ? (
+        <Text accessibilityRole="alert" className="font-body text-body text-ink">
+          {notice}
+        </Text>
+      ) : null}
       <Card>
         {step === 'email' ? (
           <>
