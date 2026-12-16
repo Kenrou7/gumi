@@ -228,9 +228,11 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
   }
   return (
     <View className="gap-4">
-      <View className="flex-row flex-wrap items-center gap-2">
+      <View className="flex-row items-center gap-2">
         <Ionicons aria-hidden name="swap-vertical" size={22} color={colors.inkSoft} />
-        <FilterChips label="Ordenar por" options={SORT_OPTIONS} value={sort} onChange={setSort} />
+        <View className="shrink grow">
+          <FilterChips label="Ordenar por" options={SORT_OPTIONS} value={sort} onChange={setSort} />
+        </View>
       </View>
       {shown.map((business) => (
         <BusinessCard key={business.businessId} business={business} onLeft={reload} />
