@@ -14,17 +14,13 @@ import {
   paymentErrorMessage,
   type OpenPaymentRequest,
 } from '@/features/checkout/checkoutApi';
-import {
-  BUY_PARAM,
-  describePlanLines,
-  type PricedOption,
-  type PurchasePlan,
-} from '@/features/checkout/checkoutLogic';
+import { BUY_PARAM, type PricedOption, type PurchasePlan } from '@/features/checkout/checkoutLogic';
 import { BuyCreditsView } from '@/features/checkout/BuyCreditsView';
 import { CheckoutView } from '@/features/checkout/CheckoutView';
 import { PaymentView } from '@/features/checkout/PaymentView';
+import { PendingPaymentNotice } from '@/features/checkout/PendingPaymentNotice';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { loadCheckoutPaymentInfo, type PaymentInfo } from '@/features/payment/paymentApi';
-import { formatArs } from '@/features/pricing/pricingLogic';
 import { loadPublicPrices, type PriceOption } from '@/features/pricing/pricingApi';
 import { PricesSheet } from '@/features/pricing/PricesSheet';
 import { PublicNavBar } from '@/features/shell/PublicNavBar';
@@ -132,6 +128,8 @@ export function BusinessSchedule({
   const [view, setView] = useState<View_>(openBuy ? { name: 'buy' } : { name: 'list' });
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [pricesOpen, setPricesOpen] = useState(false);
+  // The pending payment whose detail modal is open.
+  const [detailId, setDetailId] = useState<string | null>(null);
   // A ref, not state: two taps in the same frame must not both start a booking.
   const booking = useRef(false);
   const pendingHandled = useRef(false);
@@ -326,6 +324,7 @@ export function BusinessSchedule({
   const hasPendingPurchase = loaded.payments.some((p) => p.classes.length === 0);
   // Students (not the teacher previewing) buy when the shop has prices; one pending purchase at a time.
   const canBuy = loaded.credits !== null && !preview && hasPrices && !hasPendingPurchase;
+  const detailPayment = loaded.payments.find((p) => p.requestId === detailId);
   const openPayment =
     view.name === 'pay' ? loaded.payments.find((p) => p.requestId === view.requestId) : undefined;
 
@@ -430,33 +429,17 @@ export function BusinessSchedule({
         <PricesSheet prices={loaded.prices} onClose={() => setPricesOpen(false)} />
       ) : null}
       {(preview ? [] : loaded.payments).map((payment) => (
-        <Card key={payment.requestId} tone="highlight">
-          {payment.classes.length === 0 ? (
-            <>
-              <Text className="font-bodyBold text-lead text-ink">
-                Compra pendiente de confirmar: {describePlanLines(payment.lines)}
-              </Text>
-              <Text className="font-body text-caption text-inkSoft">
-                {formatArs(payment.totalArs)} · Los créditos se suman cuando tu profe confirme la
-                transferencia.
-              </Text>
-            </>
-          ) : (
-            <>
-              <Text className="font-bodyBold text-lead text-ink">
-                Tenés un pago pendiente: {formatArs(payment.totalArs)}
-              </Text>
-              <Text className="font-body text-caption text-inkSoft">
-                Tus lugares están guardados hasta que tu profe confirme la transferencia.
-              </Text>
-            </>
-          )}
-          <Button
-            label="Ver cómo pagar"
-            onPress={() => setView({ name: 'pay', requestId: payment.requestId })}
-          />
-        </Card>
+        <PendingPaymentNotice
+          key={payment.requestId}
+          request={payment}
+          onShowDetail={() => setDetailId(payment.requestId)}
+        />
       ))}
+      {detailPayment ? (
+        <PanelModal onClose={() => setDetailId(null)}>
+          <PaymentView request={detailPayment} inModal onBack={() => setDetailId(null)} />
+        </PanelModal>
+      ) : null}
       <Text accessibilityRole="header" className="font-heading text-title text-ink">
         Próximos horarios
       </Text>

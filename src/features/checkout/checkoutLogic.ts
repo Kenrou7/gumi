@@ -251,6 +251,25 @@ export function buildReceiptMessage(input: {
   return [intro, 'Clases que reservé:', classes].join('\n');
 }
 
+/** Headline of the compact pending-payment notice: a class booking or a credit purchase. */
+export function pendingPaymentTitle(request: {
+  classes: unknown[];
+  totalArs: number;
+  lines: Pick<PlanLine, 'kind' | 'quantity' | 'count' | 'name'>[];
+}): string {
+  const total = formatArs(request.totalArs);
+  return request.classes.length === 0
+    ? `Compra pendiente: ${total} · ${describePlanLines(request.lines)}`
+    : `Pago pendiente: ${total}`;
+}
+
+/** The one line under the headline: what happens once the teacher confirms. */
+export function pendingPaymentHint(request: { classes: unknown[] }): string {
+  return request.classes.length === 0
+    ? 'Los créditos se suman cuando tu profe confirme.'
+    : 'Tu lugar está guardado hasta que tu profe confirme.';
+}
+
 /** Opens a chat with `phone` ("549" + 10 digits) with the message already written. */
 export function whatsappUrl(phone: string, message: string): string {
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;

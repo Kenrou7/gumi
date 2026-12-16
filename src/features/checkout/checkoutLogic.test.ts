@@ -3,6 +3,8 @@ import {
   computeCheckout,
   describeOption,
   describePlanLines,
+  pendingPaymentHint,
+  pendingPaymentTitle,
   purchasableOptions,
   upgradeLabel,
   whatsappUrl,
@@ -208,6 +210,16 @@ describe('texts', () => {
     expect(message).toContain('$ 89.000 (pack de 2 + 1 clase)');
     // Some ICU versions put a comma after the weekday.
     expect(message).toMatch(/• Yoga, lun,? 14 dic 18:00/);
+  });
+
+  it('writes the pending-payment notice for a booking and for a credit purchase', () => {
+    const lines = [{ kind: 'pack' as const, quantity: 4, count: 1 }];
+    const booking = { classes: [{}], totalArs: 110000, lines };
+    expect(pendingPaymentTitle(booking)).toBe('Pago pendiente: $ 110.000');
+    expect(pendingPaymentHint(booking)).toBe('Tu lugar está guardado hasta que tu profe confirme.');
+    const purchase = { classes: [], totalArs: 110000, lines };
+    expect(pendingPaymentTitle(purchase)).toBe('Compra pendiente: $ 110.000 · pack de 4');
+    expect(pendingPaymentHint(purchase)).toBe('Los créditos se suman cuando tu profe confirme.');
   });
 
   it('builds a wa.me link with the text encoded', () => {

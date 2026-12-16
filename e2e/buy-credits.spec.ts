@@ -40,7 +40,7 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await expect(student.getByText('gumi.comprar')).toBeVisible();
     await student.getByRole('button', { name: 'Volver', exact: true }).click();
     // While pending she sees it and can't buy twice.
-    await expect(student.getByText(/Compra pendiente de confirmar: 1 clase/)).toBeVisible();
+    await expect(student.getByText(/Compra pendiente: .* · 1 clase/)).toBeVisible();
     await expect(student.getByRole('button', { name: 'Comprar', exact: true })).toHaveCount(0);
   });
 

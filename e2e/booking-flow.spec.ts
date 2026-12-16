@@ -94,7 +94,14 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
     ).toBeVisible();
     await studentPage.getByRole('button', { name: 'Volver a las clases' }).click();
     await expect(studentPage.getByText('Tus créditos: 0')).toBeVisible();
-    await expect(studentPage.getByText(/Tenés un pago pendiente: \$ 110\.000/)).toBeVisible();
+    await expect(studentPage.getByText('Pago pendiente: $ 110.000')).toBeVisible();
+    // The notice is a strip; the how-to-pay detail opens in a modal.
+    await expect(studentPage.getByText('gumi.estudio')).toHaveCount(0);
+    await studentPage.getByRole('button', { name: 'Ver detalle' }).click();
+    await expect(studentPage.getByLabel('Total a transferir: $ 110.000')).toBeVisible();
+    await expect(studentPage.getByText('gumi.estudio')).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
+    await expect(studentPage.getByText('gumi.estudio')).toHaveCount(0);
     await expect(studentPage.getByText(/Pendiente: tu profe/).first()).toBeVisible();
   });
 

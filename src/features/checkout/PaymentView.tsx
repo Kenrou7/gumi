@@ -11,10 +11,15 @@ import type { OpenPaymentRequest } from './checkoutApi';
 import { buildReceiptMessage, describePlanLines, whatsappUrl } from './checkoutLogic';
 import { copyText } from './copyText';
 
-type Props = { request: OpenPaymentRequest; onBack: () => void };
+type Props = {
+  request: OpenPaymentRequest;
+  onBack: () => void;
+  /** Inside the detail modal: a plain heading and a "Cerrar" button instead of the page header. */
+  inModal?: boolean;
+};
 
 /** How to pay: total, alias (copy button), holder, and a WhatsApp message to send the receipt. */
-export function PaymentView({ request, onBack }: Props) {
+export function PaymentView({ request, onBack, inModal = false }: Props) {
   const showToast = useToast();
 
   async function copyAlias() {
@@ -51,16 +56,22 @@ export function PaymentView({ request, onBack }: Props) {
   // A request with no classes is a credit purchase: nothing is saved, the credits arrive on confirmation.
   const purchaseOnly = request.classes.length === 0;
 
+  const subtitle = purchaseOnly
+    ? 'Tus créditos se suman cuando tu profe confirme el pago.'
+    : 'Tus lugares están guardados hasta que tu profe confirme el pago.';
+
   return (
     <>
-      <ScreenHeader
-        title="Pagá por transferencia"
-        subtitle={
-          purchaseOnly
-            ? 'Tus créditos se suman cuando tu profe confirme el pago.'
-            : 'Tus lugares están guardados hasta que tu profe confirme el pago.'
-        }
-      />
+      {inModal ? (
+        <>
+          <Text accessibilityRole="header" className="font-heading text-title text-ink">
+            Pagá por transferencia
+          </Text>
+          <Text className="font-body text-caption text-inkSoft">{subtitle}</Text>
+        </>
+      ) : (
+        <ScreenHeader title="Pagá por transferencia" subtitle={subtitle} />
+      )}
       <Card tone="highlight">
         <Text className="font-body text-caption text-inkSoft">Total a transferir</Text>
         <Text
@@ -105,7 +116,7 @@ export function PaymentView({ request, onBack }: Props) {
       )}
       <Button label="Mandar comprobante por WhatsApp" onPress={() => void sendReceipt()} />
       <Button
-        label={purchaseOnly ? 'Volver' : 'Volver a las clases'}
+        label={inModal ? 'Cerrar' : purchaseOnly ? 'Volver' : 'Volver a las clases'}
         variant="ghost"
         onPress={onBack}
       />
