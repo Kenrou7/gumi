@@ -29,6 +29,8 @@ const EXPLORE: NavItem = { route: EXPLORE_ROUTE, title: 'Comercios', icon: 'busi
 export const PROFILE: NavItem = { route: PROFILE_ROUTE, title: 'Perfil', icon: 'person-circle' };
 export const SETTINGS: NavItem = { route: SETTINGS_ROUTE, title: 'Ajustes', icon: 'settings' };
 
+export const REQUESTS_ROUTE = 'profe/solicitudes';
+
 /** What a teacher runs: grouped under "Mi comercio" so the bar stays short. */
 export const BUSINESS_GROUP = {
   title: 'Mi comercio',
@@ -36,7 +38,7 @@ export const BUSINESS_GROUP = {
   shortTitle: 'Comercio',
   icon: 'storefront' as IconName,
   items: [
-    { route: 'profe/solicitudes', title: 'Solicitudes', icon: 'mail' },
+    { route: REQUESTS_ROUTE, title: 'Solicitudes', icon: 'mail' },
     { route: 'profe/alumnos', title: 'Alumnos', icon: 'people' },
     { route: 'profe/comercio', title: 'Datos del comercio', icon: 'information-circle' },
   ] satisfies NavItem[],
@@ -90,9 +92,25 @@ export function pendingBadgeText(count: number): string | null {
   return count > 99 ? '99+' : String(count);
 }
 
-/** Accessible name of the group: the bubble is not only color, it is also said out loud. */
-export function businessGroupLabel(pending: number): string {
-  if (pending <= 0) return BUSINESS_GROUP.title;
+/** Pending things per business item, by route. Only Solicitudes has any today. */
+export type PendingByRoute = Record<string, number>;
+
+export function pendingByRoute(requests: number): PendingByRoute {
+  return { [REQUESTS_ROUTE]: requests };
+}
+
+/** The group's bubble is the sum of its items'. */
+export function totalPending(byRoute: PendingByRoute): number {
+  return Object.values(byRoute).reduce((sum, count) => sum + count, 0);
+}
+
+/** Accessible name with the count: the bubble is not only color, it is also said out loud. */
+export function pendingLabel(title: string, pending: number): string {
+  if (pending <= 0) return title;
   const noun = pending === 1 ? 'pendiente' : 'pendientes';
-  return `${BUSINESS_GROUP.title}, ${pending} ${noun}`;
+  return `${title}, ${pending} ${noun}`;
+}
+
+export function businessGroupLabel(pending: number): string {
+  return pendingLabel(BUSINESS_GROUP.title, pending);
 }

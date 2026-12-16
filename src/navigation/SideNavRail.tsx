@@ -13,6 +13,7 @@ import {
   businessGroupLabel,
   isBusinessRoute,
   pendingBadgeText,
+  pendingLabel,
 } from './navModel';
 import { ProfileGlyph } from './ProfileGlyph';
 
@@ -73,7 +74,7 @@ export function SideNavRail({ model, insets }: Props) {
 
 /** Stays open while one of its screens is in view, so the current item never hides. */
 function BusinessGroup({ model }: { model: NavBarModel }) {
-  const { nav, current, selected, pending, go } = model;
+  const { nav, current, selected, pending, pendingByRoute, go } = model;
   const [open, setOpen] = useState(false);
   const inside = isBusinessRoute(current);
   const expanded = open || inside;
@@ -96,7 +97,9 @@ function BusinessGroup({ model }: { model: NavBarModel }) {
               layout="row"
               nested
               title={item.title}
+              label={pendingLabel(item.title, pendingByRoute[item.route] ?? 0)}
               icon={item.icon}
+              badge={pendingBadgeText(pendingByRoute[item.route] ?? 0)}
               selected={selected === item.route}
               onPress={() => go(item.route)}
             />

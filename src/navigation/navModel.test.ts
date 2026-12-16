@@ -5,6 +5,9 @@ import {
   isBusinessRoute,
   navFor,
   pendingBadgeText,
+  pendingByRoute,
+  pendingLabel,
+  totalPending,
   selectedRouteFor,
 } from './navModel';
 
@@ -71,6 +74,20 @@ describe('pending bubble', () => {
     expect(businessGroupLabel(0)).toBe(BUSINESS_GROUP.title);
     expect(businessGroupLabel(1)).toBe('Mi comercio, 1 pendiente');
     expect(businessGroupLabel(4)).toBe('Mi comercio, 4 pendientes');
+  });
+
+  it('counts per item and the group bubble is the sum', () => {
+    const byRoute = pendingByRoute(2);
+    expect(byRoute['profe/solicitudes']).toBe(2);
+    expect(totalPending(byRoute)).toBe(2);
+    expect(totalPending({ ...byRoute, 'profe/alumnos': 3 })).toBe(5);
+    expect(totalPending(pendingByRoute(0))).toBe(0);
+  });
+
+  it('names an item with its count, nothing extra at zero', () => {
+    expect(pendingLabel('Solicitudes', 0)).toBe('Solicitudes');
+    expect(pendingLabel('Solicitudes', 1)).toBe('Solicitudes, 1 pendiente');
+    expect(pendingLabel('Solicitudes', 2)).toBe('Solicitudes, 2 pendientes');
   });
 
   it('keeps the short phone title inside the accessible name (speech users say what they see)', () => {

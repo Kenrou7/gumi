@@ -18,7 +18,7 @@ type Props = { model: NavBarModel; insets: EdgeInsets };
 
 /** Phones: at most five items; "Mi comercio" opens a sheet with its screens. */
 export function BottomNavBar({ model, insets }: Props) {
-  const { nav, current, selected, pending, profile, go } = model;
+  const { nav, current, selected, pending, pendingByRoute, profile, go } = model;
   const [sheetOpen, setSheetOpen] = useState(false);
   if (useKeyboardShownOnAndroid()) return null;
 
@@ -62,6 +62,7 @@ export function BottomNavBar({ model, insets }: Props) {
         <BusinessSheet
           items={nav.business}
           selected={selected}
+          pendingByRoute={pendingByRoute}
           onSelect={(route) => {
             setSheetOpen(false);
             go(route);

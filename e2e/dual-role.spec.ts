@@ -45,6 +45,9 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
   await test.step('el otro profe ve la reserva pendiente en el globito de Mi comercio', async () => {
     await otherTeacher.goto('/profe');
     await expect(otherTeacher.getByRole('tab', { name: 'Mi comercio, 1 pendiente' })).toBeVisible();
+    // Al abrir el grupo, el ítem Solicitudes dice dónde está lo pendiente.
+    await otherTeacher.getByRole('tab', { name: 'Mi comercio, 1 pendiente' }).click();
+    await expect(otherTeacher.getByRole('tab', { name: 'Solicitudes, 1 pendiente' })).toBeVisible();
   });
 
   await test.step('la Agenda junta lo que doy y lo que tomo, y se filtra', async () => {

@@ -7,20 +7,27 @@ import { spacing } from '@/design/tokens';
 import { IconButton } from '@/ui/IconButton';
 
 import { NavButton } from './NavButton';
-import { BUSINESS_GROUP, type NavItem } from './navModel';
+import {
+  BUSINESS_GROUP,
+  pendingBadgeText,
+  pendingLabel,
+  type NavItem,
+  type PendingByRoute,
+} from './navModel';
 
 const BACKDROP = 'rgba(36, 26, 77, 0.45)'; // `ink` at 45%, like the other modals
 
 type Props = {
   items: NavItem[];
   selected: string;
+  pendingByRoute: PendingByRoute;
   onSelect: (route: string) => void;
   /** Backdrop tap, the close button, Android back or Escape. */
   onClose: () => void;
 };
 
 /** Phones: the screens of "Mi comercio" in a sheet over the bar. Always has a way out. */
-export function BusinessSheet({ items, selected, onSelect, onClose }: Props) {
+export function BusinessSheet({ items, selected, pendingByRoute, onSelect, onClose }: Props) {
   const { style: themeStyle } = useTheme();
   const { reduced } = useMotion();
   const { bottom } = useSafeAreaInsets();
@@ -51,7 +58,9 @@ export function BusinessSheet({ items, selected, onSelect, onClose }: Props) {
               key={item.route}
               layout="row"
               title={item.title}
+              label={pendingLabel(item.title, pendingByRoute[item.route] ?? 0)}
               icon={item.icon}
+              badge={pendingBadgeText(pendingByRoute[item.route] ?? 0)}
               selected={selected === item.route}
               onPress={() => onSelect(item.route)}
             />

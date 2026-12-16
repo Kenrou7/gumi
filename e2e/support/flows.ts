@@ -27,7 +27,8 @@ export type BusinessSection = (typeof BUSINESS_SECTIONS)[number];
  */
 export async function openBusinessSection(page: Page, section: BusinessSection) {
   const group = page.getByRole('tab', { name: /^Mi comercio/ });
-  const item = page.getByRole('tab', { name: section, exact: true });
+  // The name may carry the pending count ("Solicitudes, 2 pendientes").
+  const item = page.getByRole('tab', { name: new RegExp(`^${section}(,|$)`) });
   // Right after a load the app may still move to the home screen, folding the group between
   // reading it and clicking: retry the pair until the item is really clicked.
   await expect(async () => {

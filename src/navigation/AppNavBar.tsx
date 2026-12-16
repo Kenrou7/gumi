@@ -5,7 +5,15 @@ import type { AccessState } from '@/features/auth/accessState';
 import { usePendingCount } from '@/features/teacher/usePendingCount';
 
 import { BottomNavBar } from './BottomNavBar';
-import { PROFILE_ROUTE, navFor, selectedRouteFor, type NavLayout } from './navModel';
+import {
+  PROFILE_ROUTE,
+  navFor,
+  pendingByRoute,
+  selectedRouteFor,
+  totalPending,
+  type NavLayout,
+  type PendingByRoute,
+} from './navModel';
 import { SideNavRail } from './SideNavRail';
 import type { TabBarPosition } from './tabBarPlacement';
 import { useProfileBadge } from './useProfileBadge';
@@ -17,6 +25,8 @@ export type NavBarModel = {
   current: string;
   /** Route of the item to mark (a business page marks Explorar, and so on). */
   selected: string;
+  /** Pending things per business item; the group's bubble is their sum. */
+  pendingByRoute: PendingByRoute;
   pending: number;
   profile: ProfileBadge;
   go: (route: string) => void;
@@ -36,7 +46,7 @@ export function AppNavBar({ state, navigateToTab, insets, access, position }: Pr
   const current = state.routes[state.index]?.name ?? '';
   const ready = access.status === 'ready';
   const teacher = ready && access.role === 'profe';
-  const pending = usePendingCount(teacher);
+  const byRoute = pendingByRoute(usePendingCount(teacher));
   const profile = useProfileBadge(current === PROFILE_ROUTE);
   if (!ready) return null;
 
@@ -44,7 +54,8 @@ export function AppNavBar({ state, navigateToTab, insets, access, position }: Pr
     nav: navFor(access.role),
     current,
     selected: selectedRouteFor(current, position),
-    pending,
+    pendingByRoute: byRoute,
+    pending: totalPending(byRoute),
     profile,
     go: (route) => {
       // Only screens the account may open are in the state (the rest are guarded out).
