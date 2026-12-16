@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { copyGoogleAvatar } from '@/features/account/avatarApi';
 import { LegalConsent } from '@/features/legal/LegalConsent';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
@@ -29,6 +30,16 @@ export function OnboardingScreen() {
   const [busy, setBusy] = useState(false);
   const fullName = providerName || typedName;
 
+  /** Best effort: a failed copy must never block the sign-up, the person just has no photo yet. */
+  async function copyProviderPhoto() {
+    if (!providerName) return;
+    try {
+      await copyGoogleAvatar(getSupabase(), false);
+    } catch (error) {
+      console.error('No se pudo copiar la foto de Google', error);
+    }
+  }
+
   async function submit() {
     const found = validateProfile({ fullName });
     setErrors(found);
@@ -38,6 +49,7 @@ export function OnboardingScreen() {
     setBusy(true);
     try {
       await completeOnboarding(getSupabase(), userId, { fullName });
+      await copyProviderPhoto();
       await refresh();
     } catch (error) {
       console.error('No se pudo guardar el perfil', error);

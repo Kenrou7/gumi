@@ -32,6 +32,24 @@ export async function uploadAvatar(
   return path;
 }
 
+export type GoogleCopyResult = { copied: true; path: string } | { copied: false };
+
+/**
+ * Asks the server to copy the Google photo into our storage (it reads the URL from the account's
+ * Google identity, never from us). Without `replace` an own photo is never overwritten.
+ */
+export async function copyGoogleAvatar(
+  client: TypedSupabaseClient,
+  replace: boolean,
+): Promise<GoogleCopyResult> {
+  const { data, error } = await client.functions.invoke<{ copied: boolean; path?: string }>(
+    'copy-google-avatar',
+    { body: { replace } },
+  );
+  if (error) throw new Error(error.message);
+  return data?.copied && data.path ? { copied: true, path: data.path } : { copied: false };
+}
+
 export async function removeAvatar(
   client: TypedSupabaseClient,
   userId: string,
