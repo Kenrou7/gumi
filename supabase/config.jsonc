@@ -56,10 +56,8 @@
       // Specifies when a server connection can be reused by other clients.
       // Configure one of the supported pooler modes: `transaction`, `session`.
       "pool_mode": "transaction",
-      // How many server connections to allow per user/database pair.
-      "default_pool_size": 20,
-      // Maximum number of client connections allowed.
-      "max_client_conn": 100,
+      // default_pool_size y max_client_conn sin declarar a propósito: en prod son valores de la
+      // instancia y `config push` solo sube lo que el archivo declara (local usa los defaults).
     },
 
     // "vault": {
@@ -517,7 +515,16 @@
       "auth": {
         "site_url": "env(PROD_SITE_URL)",
         "additional_redirect_urls": ["env(PROD_SITE_URL)", "env(PROD_SITE_URL_WILDCARD)"],
+        "email": {
+          // Local las apaga para probar rápido; en prod quedan como estaban. Sin confirmación,
+          // cualquiera abre una cuenta con contraseña y un mail ajeno (y después se le vincula Google).
+          "enable_confirmations": true,
+          "max_frequency": "1m",
+        },
+        "sms": { "enable_confirmations": true },
+        "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } },
       },
+      "storage": { "vector": { "enabled": false } },
     },
   },
 
