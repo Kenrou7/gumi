@@ -1,0 +1,43 @@
+import type { PriceOption } from './pricingApi';
+import { pricePerClass, savingsPercent } from './pricingLogic';
+
+/** One row of the "Ver precios" comparison: the single class or a pack. */
+export type ComparisonRow = {
+  id: string;
+  title: string;
+  totalArs: number;
+  perClassArs: number;
+  /** Whole % saved per class versus the single class; null when none or no single price. */
+  savingsPercent: number | null;
+  /** Days it stays valid; null for the single class (it never expires). */
+  validityDays: number | null;
+  /** Classes included (1 for the single class). */
+  quantity: number;
+  peoplePerClass: number;
+  conditions: string | null;
+};
+
+export type PriceComparison = { regular: ComparisonRow[]; specials: ComparisonRow[] };
+
+/** The shop's prices as comparison rows: single class first, then common packs; special packs apart. */
+export function buildPriceComparison(prices: PriceOption[]): PriceComparison {
+  const single = prices.find((p) => p.kind === 'single') ?? null;
+  const singlePrice = single?.priceArs ?? null;
+  const toRow = (p: PriceOption): ComparisonRow => ({
+    id: p.id,
+    title: p.kind === 'single' ? 'Clase suelta' : p.name,
+    totalArs: p.priceArs,
+    perClassArs: pricePerClass(p.priceArs, p.quantity),
+    savingsPercent:
+      p.kind === 'single' ? null : savingsPercent(singlePrice, p.priceArs, p.quantity),
+    validityDays: p.kind === 'single' ? null : p.validityDays,
+    quantity: p.quantity,
+    peoplePerClass: p.peoplePerClass,
+    conditions: p.conditions,
+  });
+  const packs = prices.filter((p) => p.kind === 'pack');
+  return {
+    regular: [...(single ? [single] : []), ...packs.filter((p) => !p.isSpecial)].map(toRow),
+    specials: packs.filter((p) => p.isSpecial).map(toRow),
+  };
+}

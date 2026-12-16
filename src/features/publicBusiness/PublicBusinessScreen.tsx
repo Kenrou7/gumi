@@ -26,7 +26,7 @@ import { PaymentView } from '@/features/checkout/PaymentView';
 import { loadCheckoutPaymentInfo, type PaymentInfo } from '@/features/payment/paymentApi';
 import { formatArs } from '@/features/pricing/pricingLogic';
 import { loadPublicPrices, type PriceOption } from '@/features/pricing/pricingApi';
-import { PublicPrices } from '@/features/pricing/PublicPrices';
+import { PricesSheet } from '@/features/pricing/PricesSheet';
 import { PublicNavBar } from '@/features/shell/PublicNavBar';
 import { queryKeys } from '@/lib/query/keys';
 import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
@@ -131,6 +131,7 @@ export function BusinessSchedule({
   const [basket, setBasket] = useState<string[]>([]);
   const [view, setView] = useState<View_>(openBuy ? { name: 'buy' } : { name: 'list' });
   const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [pricesOpen, setPricesOpen] = useState(false);
   // A ref, not state: two taps in the same frame must not both start a booking.
   const booking = useRef(false);
   const pendingHandled = useRef(false);
@@ -339,7 +340,11 @@ export function BusinessSchedule({
           busy={checkoutBusy}
           onConfirm={(plan) => void confirmCheckout(selected, plan)}
           onBack={() => setView({ name: 'list' })}
+          onShowPrices={() => setPricesOpen(true)}
         />
+        {pricesOpen ? (
+          <PricesSheet prices={loaded.prices} onClose={() => setPricesOpen(false)} />
+        ) : null}
       </Screen>
     );
   }
@@ -403,23 +408,26 @@ export function BusinessSchedule({
           </Text>
         </Card>
       ) : null}
-      {loaded.credits !== null && !preview ? (
-        <Card>
-          <Text
-            accessibilityLabel={`Tus créditos: ${loaded.credits}`}
-            className="font-bodyBold text-lead text-ink"
-          >
-            Tus créditos: {loaded.credits}
-          </Text>
-          <Text className="font-body text-caption text-inkSoft">
-            {loaded.credits > 0
-              ? 'Cada reserva descuenta 1.'
-              : hasPrices
-                ? 'Sin créditos, pagás por transferencia al reservar.'
-                : 'Sin créditos tu reserva queda pendiente hasta que tu profe te cargue un pack.'}
-          </Text>
-          {canBuy ? <Button label="Comprar" onPress={() => setView({ name: 'buy' })} /> : null}
-        </Card>
+      {hasPrices || (loaded.credits !== null && !preview) ? (
+        <View className="flex-row flex-wrap items-center gap-3">
+          {hasPrices ? (
+            <Button label="Ver precios" variant="secondary" onPress={() => setPricesOpen(true)} />
+          ) : null}
+          {loaded.credits !== null && !preview ? (
+            <Text
+              accessibilityLabel={`Tus créditos: ${loaded.credits}`}
+              className="font-bodyBold text-body text-ink"
+            >
+              Tus créditos: {loaded.credits}
+            </Text>
+          ) : null}
+          {canBuy ? (
+            <Button label="Comprar" variant="secondary" onPress={() => setView({ name: 'buy' })} />
+          ) : null}
+        </View>
+      ) : null}
+      {pricesOpen && hasPrices ? (
+        <PricesSheet prices={loaded.prices} onClose={() => setPricesOpen(false)} />
       ) : null}
       {(preview ? [] : loaded.payments).map((payment) => (
         <Card key={payment.requestId} tone="highlight">
@@ -449,7 +457,6 @@ export function BusinessSchedule({
           />
         </Card>
       ))}
-      <PublicPrices prices={loaded.prices} />
       <Text accessibilityRole="header" className="font-heading text-title text-ink">
         Próximos horarios
       </Text>

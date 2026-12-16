@@ -62,10 +62,14 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
     await signInAsNewUser(studentPage, uniqueEmail('alumno'), '/');
     await onboard(studentPage, 'Alumno E2E');
     await studentPage.goto(`/${SLUG}`);
+    // Prices live in the "Ver precios" sheet; the classes come first on the page.
+    await expect(studentPage.getByLabel(/^Clase suelta: \$ 30\.000/)).toHaveCount(0);
+    await studentPage.getByRole('button', { name: 'Ver precios' }).click();
     await expect(studentPage.getByLabel(/^Clase suelta: \$ 30\.000/)).toBeVisible();
     await expect(studentPage.getByText(/\$ 27\.500 por clase · ahorrás 8 %/)).toBeVisible();
-    await expect(studentPage.getByRole('heading', { name: 'Packs especiales' })).toBeVisible();
     await expect(studentPage.getByText('Condiciones: Válido de lunes a viernes')).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
+    await expect(studentPage.getByLabel(/^Clase suelta: \$ 30\.000/)).toHaveCount(0);
     // The slot repeats weekly, so each class shows up more than once. Picked classes switch
     // their button to "Quitar", so the first "Reservar" is always the next free one.
     await expect(studentPage.getByText('Yoga A').first()).toBeVisible();

@@ -28,6 +28,8 @@ type Props = {
   busy: boolean;
   onConfirm: (plan: PurchasePlan | null) => void;
   onBack: () => void;
+  /** Opens the shop's price comparison, to understand the suggested pack. */
+  onShowPrices?: () => void;
 };
 
 /** The booking summary: classes picked, credits used, what to buy (cheapest first) and the total. */
@@ -39,6 +41,7 @@ export function CheckoutView({
   busy,
   onConfirm,
   onBack,
+  onShowPrices,
 }: Props) {
   const checkout = computeCheckout({ classCount: classes.length, credits, options });
   const { recommended, upgrade, specials } = checkout;
@@ -87,6 +90,9 @@ export function CheckoutView({
           <Text accessibilityRole="header" className="font-heading text-title text-ink">
             Cómo pagar
           </Text>
+          {onShowPrices ? (
+            <Button label="Ver precios" variant="secondary" onPress={onShowPrices} />
+          ) : null}
           {recommended ? (
             <View accessibilityRole="radiogroup" className="gap-3">
               <PlanChoice
