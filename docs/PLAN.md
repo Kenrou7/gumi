@@ -25,7 +25,7 @@ Reserva, cancelación y promoción de lista de espera = funciones RPC transaccio
 - **Config "requiere validación del profe"** para cada reserva (prioridad baja, para lugares con secretaría).
 - **Ajustes manuales**: el profe puede sumar/restar créditos y anotar a alguien por encima del cupo; todo queda en el ledger.
 - **Lista de espera con margen**: al liberarse un lugar se ofrece al primero con ventana para confirmar (default 15 min, configurable); si no confirma pasa al siguiente. Si faltan menos de 30 min para la clase, se avisa a todos y el primero que confirma se lo queda. El crédito se descuenta recién al confirmar.
-- **Cancelación**: gratis = on/off con 24h; pago = ventana configurable. Cancelación tardía pierde el crédito.
+- **Cancelación**: gratis = on/off con 24h; pago = ventana configurable. Cancelación tardía pierde el crédito. **Deshacer**: durante 15 minutos después de reservar (`app_setting.booking_undo_minutes`, en la base) el alumno cancela gratis y recupera el crédito aunque esté fuera de la ventana o el comercio no permita cancelar; solo exige que la clase no haya empezado. Va por `cancel_booking`, sin aprobación; el profe lo ve como cualquier cancelación.
 
 ## Planes
 | | Gratis | Básico $30.000 | Deluxe $50.000 |

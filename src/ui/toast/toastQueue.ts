@@ -1,10 +1,17 @@
 export type ToastTone = 'success' | 'error' | 'info';
 
+/** A button inside a toast (e.g. "Deshacer"). */
+export type ToastActionButton = { label: string; onPress: () => void };
+
 export type Toast = {
   id: number;
   message: string;
   tone: ToastTone;
+  action?: ToastActionButton;
 };
+
+/** A toast with an action stays longer: there is something to decide before it goes. */
+export const TOAST_ACTION_DURATION_MS = 8000;
 
 export type ToastAction = { type: 'show'; toast: Toast } | { type: 'dismiss'; id: number };
 

@@ -43,6 +43,9 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 - Un ✅ solo vale si el cambio llegó a producción: tras el push, mirar que el Deploy publique la web y decirlo; un job opcional en rojo nunca debe frenar la web (7zRvHXuy: auth-config bloqueó la web y Ajustes no mostraba lo nuevo).
 - Un ajuste se aplica al instante en las pantallas ya abiertas, sin recargar: las pestañas siguen montadas, así que todo ajuste guardado en el dispositivo avisa con `notifyPrefsChanged` (`src/lib/prefsChanged.ts`) y su hook recarga (D7n6BOqB: había que refrescar la página).
 
+- Un diálogo cuyo aviso habla de cancelar algo (ej. una reserva) no usa "Cancelar" para descartar: usa textos que dicen la acción ("Sí, dejar" / "No, quedarme"), porque "Cancelar" se leía como cancelar la reserva (M6ABe8oc).
+- Un selector de orden separa el criterio (créditos, nombre…) de la dirección (ascendente/descendente, un botón de ícono aparte); nunca una opción por cada combinación ("Más créditos"/"Menos créditos") (R857ce7p).
+
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
 

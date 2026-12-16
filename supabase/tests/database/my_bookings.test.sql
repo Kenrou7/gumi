@@ -25,6 +25,10 @@ select pg_temp.login(:ana);
 select * from public.book_session('00000000-0000-4000-8000-0000000000f1');
 select * from public.book_session('00000000-0000-4000-8000-0000000000f2');
 select * from public.book_session('00000000-0000-4000-8000-0000000000f3');
+-- Pasada la gracia para deshacer (ver undo_booking.test.sql) rige la ventana del comercio.
+reset role;
+update public.booking set created_at = now() - interval '1 hour' where user_id = :ana;
+select pg_temp.login(:ana);
 
 -- ===== dentro de la ventana
 select lives_ok($$select public.cancel_booking((select id from public.booking

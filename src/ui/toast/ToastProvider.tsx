@@ -12,9 +12,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { layout } from '@/design/tokens';
 
-import { TOAST_DURATION_MS, toastQueue, type Toast, type ToastTone } from './toastQueue';
+import {
+  TOAST_ACTION_DURATION_MS,
+  TOAST_DURATION_MS,
+  toastQueue,
+  type Toast,
+  type ToastActionButton,
+  type ToastTone,
+} from './toastQueue';
 
-type ShowToast = (message: string, tone?: ToastTone) => void;
+type ShowToast = (message: string, tone?: ToastTone, action?: ToastActionButton) => void;
 
 const ToastContext = createContext<ShowToast | null>(null);
 
@@ -30,8 +37,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, dispatch] = useReducer(toastQueue, []);
   const nextId = useRef(1);
 
-  const show = useCallback<ShowToast>((message, tone = 'info') => {
-    dispatch({ type: 'show', toast: { id: nextId.current++, message, tone } });
+  const show = useCallback<ShowToast>((message, tone = 'info', action) => {
+    dispatch({ type: 'show', toast: { id: nextId.current++, message, tone, action } });
   }, []);
   const dismiss = useCallback((id: number) => dispatch({ type: 'dismiss', id }), []);
 
@@ -74,9 +81,10 @@ const TONE_CLASSES: Record<ToastTone, { box: string; text: string }> = {
 
 function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number) => void }) {
   useEffect(() => {
-    const timer = setTimeout(() => onDismiss(toast.id), TOAST_DURATION_MS[toast.tone]);
+    const duration = toast.action ? TOAST_ACTION_DURATION_MS : TOAST_DURATION_MS[toast.tone];
+    const timer = setTimeout(() => onDismiss(toast.id), duration);
     return () => clearTimeout(timer);
-  }, [toast.id, toast.tone, onDismiss]);
+  }, [toast.id, toast.tone, toast.action, onDismiss]);
 
   const tone = TONE_CLASSES[toast.tone];
 
@@ -90,6 +98,22 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
       style={{ maxWidth: layout.maxContentWidth / 1.5, minHeight: layout.minTouch }}
     >
       <Text className={`shrink font-bodyStrong text-small ${tone.text}`}>{toast.message}</Text>
+      {toast.action ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={toast.action.label}
+          onPress={() => {
+            onDismiss(toast.id);
+            toast.action?.onPress();
+          }}
+          className="ml-3 items-center justify-center px-2"
+          style={{ minHeight: layout.minTouch }}
+        >
+          <Text className={`font-bodyBold text-small underline ${tone.text}`}>
+            {toast.action.label}
+          </Text>
+        </Pressable>
+      ) : null}
     </Pressable>
   );
 }

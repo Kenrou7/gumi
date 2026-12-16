@@ -26,6 +26,7 @@ describe('bookingsApi', () => {
           seats: 2,
           companion_name: 'Juan',
           max_seats: 2,
+          undo_deadline: '2026-12-10T12:15:00Z',
         },
       ],
     });
@@ -47,6 +48,7 @@ describe('bookingsApi', () => {
         seats: 2,
         companionName: 'Juan',
         maxSeats: 2,
+        undoDeadline: '2026-12-10T12:15:00Z',
       },
     ]);
   });

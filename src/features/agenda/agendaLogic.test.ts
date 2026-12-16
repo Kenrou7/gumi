@@ -35,6 +35,7 @@ function booking(overrides: Partial<MyBooking> = {}): MyBooking {
     seats: 1,
     companionName: null,
     maxSeats: 1,
+    undoDeadline: null,
     ...overrides,
   };
 }

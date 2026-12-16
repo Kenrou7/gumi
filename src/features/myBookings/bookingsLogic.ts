@@ -18,6 +18,8 @@ export type MyBooking = {
   companionName: string | null;
   /** Most people the pack that paid this booking lets in (1 for an ordinary pack). */
   maxSeats: number;
+  /** Until when a confirmed booking can be undone for free; null when it can't. */
+  undoDeadline: string | null;
 };
 
 /** "Vas con Juan (2 lugares)" / "Vas con 1 persona más (2 lugares)"; null when going alone. */
@@ -54,13 +56,30 @@ export function isUpcoming(booking: MyBooking, now: Date): boolean {
   );
 }
 
+/** Whole minutes left to undo a booking for free (rounded up); null when the grace is over. */
+export function undoMinutesLeft(booking: MyBooking, now: Date): number | null {
+  if (booking.undoDeadline === null || !isUpcoming(booking, now)) return null;
+  const left = new Date(booking.undoDeadline).getTime() - now.getTime();
+  return left > 0 ? Math.ceil(left / 60_000) : null;
+}
+
+/** Ids of the confirmed, still undoable bookings for these sessions (the ones just made). */
+export function confirmedBookingIds(bookings: MyBooking[], sessionIds: string[]): string[] {
+  return bookings
+    .filter(
+      (b) =>
+        b.status === 'confirmed' && b.undoDeadline !== null && sessionIds.includes(b.sessionId),
+    )
+    .map((b) => b.bookingId);
+}
+
 /**
  * Pending bookings hold no credit, so they can always be released; confirmed ones follow the
  * shop's rule (deadline, or never when cancelling is off). The RPC enforces it again.
  */
 export function canCancel(booking: MyBooking, now: Date): boolean {
   if (!isUpcoming(booking, now)) return false;
-  if (booking.status === 'pending') return true;
+  if (booking.status === 'pending' || undoMinutesLeft(booking, now) !== null) return true;
   return (
     booking.cancelDeadline !== null && now.getTime() <= new Date(booking.cancelDeadline).getTime()
   );

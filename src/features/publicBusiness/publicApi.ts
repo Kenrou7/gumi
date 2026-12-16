@@ -59,7 +59,7 @@ export async function loadPublicSchedule(
   }));
 }
 
-export type BookingResult = { status: 'pending' | 'confirmed' };
+export type BookingResult = { bookingId: string; status: 'pending' | 'confirmed' };
 
 /** Books a spot. Confirmed when the student had a credit, pending otherwise. */
 export async function bookSession(
@@ -68,9 +68,12 @@ export async function bookSession(
 ): Promise<BookingResult> {
   const { data, error } = await client.rpc('book_session', { p_session_id: sessionId });
   throwIfError(error);
-  const status = data?.[0]?.status;
-  if (status !== 'pending' && status !== 'confirmed') throw new Error('unexpected booking status');
-  return { status };
+  const row = data?.[0];
+  const status = row?.status;
+  if (!row || (status !== 'pending' && status !== 'confirmed')) {
+    throw new Error('unexpected booking status');
+  }
+  return { bookingId: row.booking_id, status };
 }
 
 /** Credits still valid for the signed-in student in this business. */

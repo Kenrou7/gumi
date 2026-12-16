@@ -28,6 +28,7 @@ export async function loadMyBookings(
     seats: row.seats,
     companionName: row.companion_name,
     maxSeats: row.max_seats,
+    undoDeadline: row.undo_deadline,
   }));
 }
 

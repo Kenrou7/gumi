@@ -3,6 +3,22 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      app_setting: {
+        Row: {
+          int_value: number;
+          key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          int_value: number;
+          key: string;
+        };
+        Update: {
+          int_value?: number;
+          key?: string;
+        };
+        Relationships: [];
+      };
       booking: {
         Row: {
           business_id: string;
@@ -895,6 +911,7 @@ export type Database = {
           status: Database['public']['Enums']['booking_status'];
         }[];
       };
+      booking_undo_minutes: { Args: Record<PropertyKey, never>; Returns: number };
       cancel_booking: { Args: { p_booking_id: string }; Returns: undefined };
       cancel_class_session: { Args: { p_session_id: string }; Returns: number };
       cancel_future_bookings: {
@@ -957,6 +974,7 @@ export type Database = {
           starts_at: string;
           status: Database['public']['Enums']['booking_status'];
           title: string;
+          undo_deadline: string;
         }[];
       };
       get_my_businesses: {

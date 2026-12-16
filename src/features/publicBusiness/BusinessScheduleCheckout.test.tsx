@@ -73,6 +73,26 @@ function answerRpc(credits: number) {
           ],
           error: null,
         });
+      case 'get_my_bookings':
+        return Promise.resolve({
+          data: [
+            {
+              booking_id: 'bk1',
+              session_id: 'A',
+              title: 'Yoga',
+              starts_at: '2099-01-01T10:00:00Z',
+              ends_at: '2099-01-01T11:00:00Z',
+              status: 'confirmed',
+              session_cancelled: false,
+              business_name: 'Estudio',
+              business_address: '',
+              seats: 1,
+              max_seats: 1,
+              undo_deadline: '2099-01-01T09:00:00Z',
+            },
+          ],
+          error: null,
+        });
       case 'create_payment_request':
         return Promise.resolve({
           data: [{ request_id: null, confirmed_count: 1, pending_count: 0 }],
@@ -122,6 +142,12 @@ describe('BusinessSchedule: reservar con precios', () => {
       p_session_ids: ['A'],
       p_lines: [],
     });
-    expect(mockToast).toHaveBeenCalledWith('¡Reservado! Te descontamos 1 crédito.', 'success');
+    expect(mockToast).toHaveBeenCalledWith(
+      '¡Reservado! Te descontamos 1 crédito.',
+      'success',
+      expect.objectContaining({ label: 'Deshacer' }),
+    );
+    await mockToast.mock.calls[0][2].onPress();
+    expect(mockRpc).toHaveBeenCalledWith('cancel_booking', { p_booking_id: 'bk1' });
   });
 });

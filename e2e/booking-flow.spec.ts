@@ -157,12 +157,24 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
     }
     await row.click();
     await expect(studentPage.getByRole('button', { name: 'Agregar al calendario' })).toBeVisible();
-    await studentPage.getByRole('button', { name: 'Cancelar turno' }).click();
-    await studentPage.getByRole('button', { name: 'Sí, cancelar' }).click();
+    // Reserved minutes ago: still inside the free-undo grace.
+    await studentPage.getByRole('button', { name: 'Deshacer reserva' }).click();
+    await studentPage.getByRole('button', { name: 'Sí, deshacer' }).click();
     await expect(
       studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.'),
     ).toBeVisible();
     await expect(row).toBeHidden();
     await expect(studentPage.getByText(/Te quedan 2 créditos en /)).toBeVisible();
+  });
+
+  await test.step('alumno reserva y toca "Deshacer" en el aviso: el crédito vuelve', async () => {
+    await studentPage.goto(`/${SLUG}`);
+    await expect(studentPage.getByText('Tus créditos: 2')).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
+    await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
+    await studentPage.getByRole('button', { name: 'Confirmar reserva' }).click();
+    await expect(studentPage.getByText('Tus créditos: 1')).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Deshacer' }).click();
+    await expect(studentPage.getByText('Tus créditos: 2')).toBeVisible();
   });
 });

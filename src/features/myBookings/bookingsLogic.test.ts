@@ -3,10 +3,12 @@ import {
   cancelErrorMessage,
   canCancel,
   companionText,
+  confirmedBookingIds,
   historyLabel,
   isUpcoming,
   seatsErrorMessage,
   splitBookings,
+  undoMinutesLeft,
   type MyBooking,
 } from './bookingsLogic';
 
@@ -29,6 +31,7 @@ function booking(overrides: Partial<MyBooking> = {}): MyBooking {
     seats: 1,
     companionName: null,
     maxSeats: 1,
+    undoDeadline: null,
     ...overrides,
   };
 }
@@ -91,6 +94,50 @@ describe('canCancel', () => {
 
   it('refuses anything that is not upcoming', () => {
     expect(canCancel(booking({ status: 'cancelled' }), NOW)).toBe(false);
+  });
+
+  it('lets a fresh booking be undone even past the deadline or with cancelling off', () => {
+    const fresh = { undoDeadline: '2026-12-10T12:10:00Z' };
+    expect(canCancel(booking({ ...fresh, cancelDeadline: '2026-12-10T11:00:00Z' }), NOW)).toBe(
+      true,
+    );
+    expect(canCancel(booking({ ...fresh, cancelDeadline: null }), NOW)).toBe(true);
+  });
+
+  it('stops the undo once the grace is over', () => {
+    expect(
+      canCancel(booking({ undoDeadline: '2026-12-10T11:59:00Z', cancelDeadline: null }), NOW),
+    ).toBe(false);
+  });
+});
+
+describe('undoMinutesLeft', () => {
+  it('rounds the minutes left up', () => {
+    expect(undoMinutesLeft(booking({ undoDeadline: '2026-12-10T12:04:10Z' }), NOW)).toBe(5);
+  });
+
+  it('is null when there is no grace, it is over, or the class already started', () => {
+    expect(undoMinutesLeft(booking(), NOW)).toBeNull();
+    expect(undoMinutesLeft(booking({ undoDeadline: '2026-12-10T12:00:00Z' }), NOW)).toBeNull();
+    expect(
+      undoMinutesLeft(
+        booking({ undoDeadline: '2026-12-10T12:10:00Z', startsAt: '2026-12-10T11:00:00Z' }),
+        NOW,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('confirmedBookingIds', () => {
+  it('keeps only confirmed, undoable bookings of the given sessions', () => {
+    const undoDeadline = '2026-12-10T12:10:00Z';
+    const bookings = [
+      booking({ bookingId: 'a', sessionId: 's1', status: 'confirmed', undoDeadline }),
+      booking({ bookingId: 'b', sessionId: 's2', status: 'confirmed', undoDeadline }),
+      booking({ bookingId: 'c', sessionId: 's1', status: 'pending', undoDeadline }),
+      booking({ bookingId: 'd', sessionId: 's1', status: 'confirmed', undoDeadline: null }),
+    ];
+    expect(confirmedBookingIds(bookings, ['s1'])).toEqual(['a']);
   });
 });
 

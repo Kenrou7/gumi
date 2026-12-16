@@ -7,6 +7,7 @@ import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { IconButton } from '@/ui/IconButton';
 import { StatusChip } from '@/ui/StatusChip';
 import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
@@ -17,6 +18,7 @@ import {
   cancelBlockedReason,
   cancelErrorMessage,
   canCancel,
+  undoMinutesLeft,
   type MyBooking,
 } from './bookingsLogic';
 
@@ -44,6 +46,7 @@ export function BookingCard({
   const [busy, setBusy] = useState(false);
   const blocked = cancelBlockedReason(booking, now);
   const pending = booking.status === 'pending';
+  const undoLeft = undoMinutesLeft(booking, now);
 
   async function cancel() {
     setBusy(true);
@@ -108,14 +111,29 @@ export function BookingCard({
                 : 'Se libera tu lugar.'}
             </Text>
             <View className="flex-row gap-2">
-              <Button label="Sí, cancelar" loading={busy} onPress={() => void cancel()} />
               <Button
-                label="Volver"
+                label={undoLeft !== null ? 'Sí, deshacer' : 'Sí, cancelar'}
+                loading={busy}
+                onPress={() => void cancel()}
+              />
+              <Button
+                label={undoLeft !== null ? 'No, quedarme' : 'Volver'}
                 variant="ghost"
                 disabled={busy}
                 onPress={() => setConfirming(false)}
               />
             </View>
+          </View>
+        ) : undoLeft !== null ? (
+          <View className="flex-row items-center gap-2">
+            <IconButton
+              icon="calendar-clear-outline"
+              label="Deshacer reserva"
+              onPress={() => setConfirming(true)}
+            />
+            <Text className="flex-1 font-body text-caption text-inkSoft">
+              {`Quedan ${undoLeft} min para deshacer`}
+            </Text>
           </View>
         ) : (
           <View className="flex-row">

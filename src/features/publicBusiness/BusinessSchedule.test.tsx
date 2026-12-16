@@ -84,7 +84,23 @@ describe('BusinessSchedule: reservar', () => {
 
     expect(mockRpc).toHaveBeenCalledWith('book_session', { p_session_id: 's1' });
     expect(mockRpc).not.toHaveBeenCalledWith('join_business', expect.anything());
-    expect(mockToast).toHaveBeenCalledWith(expect.stringMatching(/^Lugar guardado/), 'success');
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.stringMatching(/^Lugar guardado/),
+      'success',
+      undefined,
+    );
+  });
+
+  it('offers "Deshacer" after a confirmed booking, which cancels it', async () => {
+    answerRpc({ data: [{ booking_id: 'b1', status: 'confirmed' }] });
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reservar' }));
+
+    const action = mockToast.mock.calls[0][2];
+    expect(action.label).toBe('Deshacer');
+    await action.onPress();
+    expect(mockRpc).toHaveBeenCalledWith('cancel_booking', { p_booking_id: 'b1' });
   });
 
   it('explains when the business blocked the student', async () => {

@@ -36,6 +36,9 @@ import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
 
+import { cancelBooking, loadMyBookings } from '@/features/myBookings/bookingsApi';
+import { cancelErrorMessage, confirmedBookingIds } from '@/features/myBookings/bookingsLogic';
+
 import { bookActionFor, pendingBookingOutcome } from './bookAction';
 import { rememberPendingBooking } from './pendingBusiness';
 import {
@@ -217,19 +220,49 @@ export function BusinessSchedule({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingReady]);
 
+  async function undo(bookingIds: string[]) {
+    try {
+      for (const bookingId of bookingIds) await cancelBooking(getSupabase(), bookingId);
+      showToast('Deshicimos tu reserva y te devolvimos el crédito.', 'success');
+    } catch (error) {
+      console.error('No se pudo deshacer la reserva', error);
+      showToast(cancelErrorMessage(error), 'error');
+    }
+    await refreshPage();
+  }
+
   async function reserve(session: PublicSession) {
     try {
       // Booking makes the student a member of the business too (see book_session).
-      const { status } = await bookSession(getSupabase(), session.id);
+      const { bookingId, status } = await bookSession(getSupabase(), session.id);
       showToast(
         status === 'confirmed'
           ? '¡Reservado! Te descontamos 1 crédito.'
           : 'Lugar guardado. Tu profe tiene que cargarte un pack para confirmarlo.',
         'success',
+        // A tap by mistake shouldn't cost a credit: it can be undone right away.
+        status === 'confirmed'
+          ? { label: 'Deshacer', onPress: () => void undo([bookingId]) }
+          : undefined,
       );
     } catch (error) {
       console.error('No se pudo reservar', error);
       showToast(bookingErrorMessage(error), 'error');
+    }
+  }
+
+  /** The just-confirmed bookings for these classes; empty if they can't be looked up. */
+  async function undoableBookingIds(selected: PublicSession[]): Promise<string[]> {
+    try {
+      const mine = await loadMyBookings(getSupabase(), slug);
+      return confirmedBookingIds(
+        mine,
+        selected.map((s) => s.id),
+      );
+    } catch (error) {
+      // Undo is a convenience: booking already went through, so just skip the button.
+      console.error('No se pudo preparar "Deshacer"', error);
+      return [];
     }
   }
 
@@ -248,9 +281,11 @@ export function BusinessSchedule({
         setView({ name: 'pay', requestId: result.requestId });
       } else {
         setView({ name: 'list' });
+        const undoIds = await undoableBookingIds(selected);
         showToast(
           `¡Reservado! Te descontamos ${result.confirmed} ${result.confirmed === 1 ? 'crédito' : 'créditos'}.`,
           'success',
+          undoIds.length > 0 ? { label: 'Deshacer', onPress: () => void undo(undoIds) } : undefined,
         );
       }
     } catch (error) {

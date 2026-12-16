@@ -91,7 +91,10 @@ describe('loadPublicSchedule', () => {
 describe('bookSession', () => {
   it('returns the resulting status', async () => {
     const { client, rpc } = clientWith({ data: [{ booking_id: 'b1', status: 'confirmed' }] });
-    await expect(bookSession(client, 's1')).resolves.toEqual({ status: 'confirmed' });
+    await expect(bookSession(client, 's1')).resolves.toEqual({
+      bookingId: 'b1',
+      status: 'confirmed',
+    });
     expect(rpc).toHaveBeenCalledWith('book_session', { p_session_id: 's1' });
   });
 
