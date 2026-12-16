@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { useUserId } from '@/features/auth/AuthProvider';
+import { queryKeys } from '@/lib/query/keys';
+import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -19,8 +21,6 @@ const NAMES_SHOWN = 6;
 
 type Props = {
   businessId: string;
-  /** Bumps when something changed, to reload. */
-  version: number;
   onOpen: (session: CalendarSession) => void;
 };
 
@@ -30,27 +30,23 @@ function endOfToday(now: Date): Date {
   return fromWallClock(new Date(wall.getFullYear(), wall.getMonth(), wall.getDate() + 1));
 }
 
-/** The next class of the day with who is coming, so the teacher doesn't have to tap anything. */
-export function NextClassCard({ businessId, version, onOpen }: Props) {
-  const [next, setNext] = useState<CalendarSession | null | undefined>(undefined);
+async function loadNextClass(businessId: string): Promise<CalendarSession | null> {
+  const now = new Date();
+  // The window starts a day back so a class still in progress is found.
+  const from = new Date(now.getTime() - 86_400_000);
+  const sessions = await loadSessionsInRange(getSupabase(), businessId, from, endOfToday(now));
+  return nextSessionToday(sessions, now) ?? null;
+}
 
-  useEffect(() => {
-    let stale = false;
-    const now = new Date();
-    // The window starts a day back so a class still in progress is found.
-    const from = new Date(now.getTime() - 86_400_000);
-    loadSessionsInRange(getSupabase(), businessId, from, endOfToday(now))
-      .then((sessions) => {
-        if (!stale) setNext(nextSessionToday(sessions, now) ?? null);
-      })
-      .catch((error) => {
-        console.error('No se pudo cargar la próxima clase', error);
-        if (!stale) setNext(null);
-      });
-    return () => {
-      stale = true;
-    };
-  }, [businessId, version]);
+/** The next class of the day with who is coming, so the teacher doesn't have to tap anything. */
+export function NextClassCard({ businessId, onOpen }: Props) {
+  const userId = useUserId() ?? '';
+  // A failure just hides the card; the week's calendar shows the error itself.
+  const { data: next } = useLiveQuery({
+    queryKey: queryKeys.nextClass(userId),
+    enabled: userId !== '',
+    queryFn: () => loadNextClass(businessId),
+  });
 
   if (!next) return null;
   const names = next.attendees.slice(0, NAMES_SHOWN).map((a) => a.fullName);

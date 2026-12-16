@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-
 import { useUserId } from '@/features/auth/AuthProvider';
 import { loadMyBusiness } from '@/features/business/businessApi';
+import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
 
 type State<T> =
@@ -10,30 +9,38 @@ type State<T> =
   | { status: 'no-business' }
   | { status: 'ready'; businessId: string; data: T };
 
-/** Loads something that belongs to the signed-in teacher's business; `reload` refetches it. */
-export function useBusinessData<T>(load: (businessId: string) => Promise<T>): {
+type Loaded<T> = { businessId: string; data: T } | null;
+
+/**
+ * Loads something that belongs to the signed-in teacher's business and keeps it fresh (on
+ * coming back to the screen and every few seconds while in view). `reload` refetches it now.
+ * `scope` is the cache key of that data (see `queryKeys`).
+ */
+export function useBusinessData<T>(
+  scope: (userId: string) => readonly unknown[],
+  load: (businessId: string) => Promise<T>,
+): {
   state: State<T>;
   reload: () => Promise<void>;
 } {
-  const userId = useUserId();
-  const [state, setState] = useState<State<T>>({ status: 'loading' });
-
-  const reload = useCallback(async () => {
-    if (!userId) return;
-    try {
+  const userId = useUserId() ?? '';
+  const query = useLiveQuery<Loaded<T>, readonly unknown[]>({
+    queryKey: scope(userId),
+    enabled: userId !== '',
+    queryFn: async () => {
       const business = await loadMyBusiness(getSupabase(), userId);
-      if (!business) return setState({ status: 'no-business' });
-      setState({ status: 'ready', businessId: business.id, data: await load(business.id) });
-    } catch (error) {
-      console.error('No se pudo cargar el panel', error);
-      setState({ status: 'failed' });
-    }
-  }, [userId, load]);
+      return business ? { businessId: business.id, data: await load(business.id) } : null;
+    },
+  });
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
-    void reload();
-  }, [reload]);
+  async function reload() {
+    await query.refetch();
+  }
 
-  return { state, reload };
+  // A failed refresh keeps showing what was already loaded.
+  if (query.data === undefined) {
+    return { state: query.isError ? { status: 'failed' } : { status: 'loading' }, reload };
+  }
+  if (query.data === null) return { state: { status: 'no-business' }, reload };
+  return { state: { status: 'ready', ...query.data }, reload };
 }

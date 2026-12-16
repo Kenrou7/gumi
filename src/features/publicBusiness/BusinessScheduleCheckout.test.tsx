@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { withQueries } from '@/lib/query/testing';
+
 import { BusinessSchedule } from './PublicBusinessScreen';
 
 const mockRpc = jest.fn();
@@ -8,6 +10,7 @@ const mockToast = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
   useLocalSearchParams: () => ({}),
+  useIsFocused: () => true,
 }));
 jest.mock('@/lib/supabase/client', () => ({ getSupabase: () => ({ rpc: mockRpc }) }));
 jest.mock('@/features/auth/AuthProvider', () => ({
@@ -90,7 +93,7 @@ describe('BusinessSchedule: reservar con precios', () => {
 
   it('adds classes to the summary and shows the cheapest total with the pack offer', async () => {
     answerRpc(0);
-    await render(<BusinessSchedule slug="estudio" />);
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
 
     const reservar = await screen.findAllByRole('button', { name: 'Reservar' });
     await fireEvent.press(reservar[0]!);
@@ -107,7 +110,7 @@ describe('BusinessSchedule: reservar con precios', () => {
 
   it('books with credits only: nothing to pay, no purchase sent', async () => {
     answerRpc(2);
-    await render(<BusinessSchedule slug="estudio" />);
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
 
     await fireEvent.press((await screen.findAllByRole('button', { name: 'Reservar' }))[0]!);
     await fireEvent.press(screen.getByRole('button', { name: 'Revisar mi reserva' }));

@@ -36,7 +36,7 @@ export function AppNavBar({ state, navigateToTab, insets, access, position }: Pr
   const current = state.routes[state.index]?.name ?? '';
   const ready = access.status === 'ready';
   const teacher = ready && access.role === 'profe';
-  const pending = usePendingCount(teacher, current);
+  const pending = usePendingCount(teacher);
   const profile = useProfileBadge(current === PROFILE_ROUTE);
   if (!ready) return null;
 

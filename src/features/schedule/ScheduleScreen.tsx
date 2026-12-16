@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
 import {
@@ -11,12 +12,15 @@ import {
 import { AgendaFilterControl } from '@/features/agenda/AgendaFilterControl';
 import { TakenClassDetail } from '@/features/agenda/TakenClassDetail';
 import { TakenExtras } from '@/features/agenda/TakenExtras';
-import { loadTaken, type Taken } from '@/features/agenda/takenApi';
+import { loadTaken } from '@/features/agenda/takenApi';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { loadMyBusiness } from '@/features/business/businessApi';
 import { ClassViewToggle } from '@/features/classView/ClassViewToggle';
 import { useViewMode } from '@/features/classView/viewMode';
 import { SessionHistory } from '@/features/teacher/SessionHistory';
+import { queryKeys } from '@/lib/query/keys';
+import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
+import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -90,71 +94,52 @@ export function ScheduleScreen() {
   const [weekStart] = useWeekStart();
   // The list always covers the loaded week, so its arrows move by weeks.
   const navMode = view === 'list' ? 'week' : mode;
-  const [base, setBase] = useState<Base | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'no-business' | 'failed'>('loading');
   const [date, setDate] = useState(today);
-  const [sessions, setSessions] = useState<CalendarSession[]>([]);
   const [selected, setSelected] = useState<CalendarSession | null>(null);
   const [editor, setEditor] = useState<SlotEditor | null>(null);
   const [editorDirty, setEditorDirty] = useState(false);
-  const [version, setVersion] = useState(0);
-  const [taken, setTaken] = useState<Taken | null>(null);
   const [openTakenId, setOpenTakenId] = useState<string | null>(null);
   const [filter, setFilter] = useState<AgendaFilter>('all');
+  const queryClient = useQueryClient();
+  const invalidateBookings = useInvalidateBookings();
 
   const weekKey = visibleRange(date, weekStart).from.getTime();
+
+  // The shop and its schedule change only by the teacher's own edits: no polling.
+  const baseQuery = useQuery({
+    queryKey: queryKeys.scheduleBase(userId ?? ''),
+    enabled: userId !== null,
+    queryFn: () => loadBase(userId ?? ''),
+  });
+  const base = baseQuery.data ?? null;
+  const state = baseQuery.isError && !baseQuery.data ? 'failed' : null;
+  const noBusiness = baseQuery.data === null;
   const businessId = base?.businessId;
 
-  const reloadBase = useCallback(async () => {
-    if (!userId) return;
-    try {
-      const loaded = await loadBase(userId);
-      setBase(loaded);
-      setState(loaded ? 'ready' : 'no-business');
-    } catch (error) {
-      console.error('No se pudo cargar la agenda', error);
-      setState('failed');
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
-    void reloadBase();
-  }, [reloadBase]);
-
-  useEffect(() => {
-    if (!businessId) return;
-    let stale = false;
+  const sessionsQuery = useLiveQuery({
+    queryKey: queryKeys.weekSessions(userId ?? '', businessId ?? '', weekKey),
+    enabled: userId !== null && businessId !== undefined,
     // Argentina has no DST, so a week is exactly seven 24h days.
-    const from = new Date(weekKey);
-    const to = new Date(weekKey + 7 * 86_400_000);
-    loadSessionsInRange(getSupabase(), businessId, from, to)
-      .then((loaded) => {
-        if (!stale) setSessions(loaded);
-      })
-      .catch((error) => {
-        console.error('No se pudieron cargar las clases', error);
-        if (!stale) showToast('No pudimos cargar las clases de esta semana.', 'error');
-      });
-    return () => {
-      stale = true;
-    };
-  }, [businessId, weekKey, version, showToast]);
+    queryFn: () =>
+      loadSessionsInRange(
+        getSupabase(),
+        businessId ?? '',
+        new Date(weekKey),
+        new Date(weekKey + 7 * 86_400_000),
+      ),
+  });
+  const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
+  const sessionsError = sessionsQuery.isError ? sessionsQuery.errorUpdatedAt : 0;
+  useEffect(() => {
+    if (sessionsError) showToast('No pudimos cargar las clases de esta semana.', 'error');
+  }, [sessionsError, showToast]);
 
   // The classes this teacher takes as a student elsewhere; a failure just leaves them out.
-  useEffect(() => {
-    let stale = false;
-    loadTaken(getSupabase())
-      .then((loaded) => {
-        if (!stale) setTaken(loaded);
-      })
-      .catch((error: unknown) =>
-        console.error('No se pudieron cargar las clases que tomás', error),
-      );
-    return () => {
-      stale = true;
-    };
-  }, [version]);
+  const taken = useLiveQuery({
+    queryKey: queryKeys.taken(userId ?? ''),
+    enabled: userId !== null,
+    queryFn: () => loadTaken(getSupabase()),
+  }).data;
 
   const weekTaken = useMemo(
     () => inRange(taken?.sessions ?? [], new Date(weekKey), new Date(weekKey + 7 * 86_400_000)),
@@ -175,8 +160,10 @@ export function ScheduleScreen() {
     setSelected(null);
     setEditor(null);
     showToast(message, 'success');
-    await reloadBase();
-    setVersion((v) => v + 1);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.scheduleBase(userId ?? '') }),
+      invalidateBookings(),
+    ]);
   }
 
   const slotsById = useMemo(() => new Map(base?.slots.map((s) => [s.id, s])), [base?.slots]);
@@ -203,7 +190,7 @@ export function ScheduleScreen() {
         <ScreenHeader title="Agenda" subtitle="Tus horarios y clases." />
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar tu agenda.</Text>
-          <Button label="Reintentar" variant="secondary" onPress={() => void reloadBase()} />
+          <Button label="Reintentar" variant="secondary" onPress={() => void baseQuery.refetch()} />
         </Card>
       </Screen>
     );
@@ -212,7 +199,7 @@ export function ScheduleScreen() {
   return (
     <Screen>
       <ScreenHeader title="Agenda" subtitle="Tus horarios y clases." />
-      {state === 'no-business' ? (
+      {noBusiness ? (
         <EmptyState
           title="Todavía no tenés comercio"
           body="Creá tu comercio para cargar horarios."
@@ -220,7 +207,7 @@ export function ScheduleScreen() {
       ) : null}
       {base ? (
         <>
-          <NextClassCard businessId={base.businessId} version={version} onOpen={setSelected} />
+          <NextClassCard businessId={base.businessId} onOpen={setSelected} />
           <Text accessibilityRole="header" className="font-heading text-title text-ink">
             Calendario
           </Text>
@@ -278,7 +265,7 @@ export function ScheduleScreen() {
               key={openTakenBooking.bookingId}
               booking={openTakenBooking}
               businessSlug={openTakenSession.taken.businessSlug}
-              onChanged={async () => setVersion((v) => v + 1)}
+              onChanged={invalidateBookings}
               onClose={() => setOpenTakenId(null)}
             />
           ) : null}
@@ -288,7 +275,7 @@ export function ScheduleScreen() {
               key={selected.id}
               // The fresh copy from the week's load keeps the counts right after a roster change.
               session={sessions.find((s) => s.id === selected.id) ?? selected}
-              onRosterChanged={() => setVersion((v) => v + 1)}
+              onRosterChanged={() => void invalidateBookings()}
               businessId={base.businessId}
               slot={selected.templateId ? slotsById.get(selected.templateId) : undefined}
               onClose={() => setSelected(null)}

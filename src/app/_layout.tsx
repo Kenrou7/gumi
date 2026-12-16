@@ -14,6 +14,7 @@ import { MotionProvider } from '@/design/MotionProvider';
 import { ThemeProvider, useTheme } from '@/design/ThemeProvider';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { QueryProvider } from '@/lib/query/QueryProvider';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 import { useWebPageIdentity } from '@/ui/useWebPageIdentity';
 
@@ -45,7 +46,9 @@ export default function RootLayout() {
         <MotionProvider>
           <ToastProvider>
             <AuthProvider>
-              <AuthGate />
+              <QueryProvider>
+                <AuthGate />
+              </QueryProvider>
             </AuthProvider>
           </ToastProvider>
         </MotionProvider>

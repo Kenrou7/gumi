@@ -1,5 +1,4 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { useUserId } from '@/features/auth/AuthProvider';
@@ -20,15 +19,16 @@ import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { queryKeys } from '@/lib/query/keys';
+import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
+import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
 
 import { inRange } from './agendaLogic';
 import { ReserveClassButton } from './ReserveClassButton';
 import { TakenClassDetail } from './TakenClassDetail';
 import { TakenExtras } from './TakenExtras';
-import { loadTaken, type Taken } from './takenApi';
-
-type State = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; taken: Taken };
+import { loadTaken } from './takenApi';
 
 function today(): Date {
   const wall = toWallClock(new Date());
@@ -49,33 +49,19 @@ export function StudentAgendaScreen() {
   const [weekStart] = useWeekStart();
   const navMode = view === 'list' ? 'week' : mode;
   const [date, setDate] = useState(today);
-  const [state, setState] = useState<State>({ status: 'loading' });
   const [openId, setOpenId] = useState<string | null>(null);
+  const invalidateBookings = useInvalidateBookings();
 
-  const reload = useCallback(async (isStale: () => boolean = () => false) => {
-    try {
-      const taken = await loadTaken(getSupabase());
-      if (!isStale()) setState({ status: 'ready', taken });
-    } catch (error) {
-      console.error('No se pudo cargar la agenda del alumno', error);
-      if (!isStale())
-        setState((current) => (current.status === 'ready' ? current : { status: 'failed' }));
-    }
-  }, []);
-
-  // The tabs stay mounted: reload every time the tab comes back into focus (a booking may be new).
-  useFocusEffect(
-    useCallback(() => {
-      let stale = false;
-      void reload(() => stale);
-      return () => {
-        stale = true;
-      };
-    }, [reload]),
-  );
+  // The tabs stay mounted: the query re-reads when the tab comes back into view and every few
+  // seconds while it is (a booking or an approval may be new). A failed refresh keeps the data.
+  const query = useLiveQuery({
+    queryKey: queryKeys.taken(userId ?? ''),
+    enabled: userId !== null,
+    queryFn: () => loadTaken(getSupabase()),
+  });
 
   const weekKey = visibleRange(date, weekStart).from.getTime();
-  const taken = state.status === 'ready' ? state.taken : null;
+  const taken = query.data ?? null;
   const inWeek = useMemo(
     () =>
       taken ? inRange(taken.sessions, new Date(weekKey), new Date(weekKey + 7 * 86_400_000)) : [],
@@ -87,7 +73,7 @@ export function StudentAgendaScreen() {
   const openBooking = taken?.bookings.find((b) => b.sessionId === openId);
 
   if (!taken) {
-    const failed = state.status === 'failed';
+    const failed = query.isError;
     return (
       <SectionPlaceholder
         title="Agenda"
@@ -152,7 +138,7 @@ export function StudentAgendaScreen() {
           key={openBooking.bookingId}
           booking={openBooking}
           businessSlug={openSession.taken.businessSlug}
-          onChanged={reload}
+          onChanged={invalidateBookings}
           onClose={() => setOpenId(null)}
         />
       ) : null}

@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
+import { LIVE_REFETCH_INTERVAL_MS } from '@/lib/query/config';
+import { queryKeys } from '@/lib/query/keys';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { loadMyBusiness } from '@/features/business/businessApi';
 import { loadPendingPayments } from '@/features/checkout/checkoutApi';
@@ -22,26 +24,17 @@ export async function loadPendingCount(
 }
 
 /**
- * Pending count for the "Mi comercio" bubble. Refetched whenever `refreshKey` changes (the
- * screen in view), so resolving a request clears it on the next move. 0 when disabled.
+ * Pending count for the "Mi comercio" bubble. The bar is always in view, so it re-reads every
+ * few seconds and whenever a booking action invalidates it. 0 when disabled or unknown yet
+ * (the bubble is a hint: Solicitudes itself shows the error if loading keeps failing).
  */
-export function usePendingCount(enabled: boolean, refreshKey: string): number {
+export function usePendingCount(enabled: boolean): number {
   const userId = useUserId();
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    if (!enabled || !userId) return;
-    let cancelled = false;
-    loadPendingCount(getSupabase(), userId)
-      .then((value) => {
-        if (!cancelled) setCount(value);
-      })
-      // The bubble is a hint: Solicitudes itself shows the error if loading keeps failing.
-      .catch((error: unknown) => console.error('No se pudieron contar las solicitudes', error));
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled, userId, refreshKey]);
-
-  return enabled ? count : 0;
+  const { data } = useQuery({
+    queryKey: queryKeys.pendingCount(userId ?? ''),
+    enabled: enabled && userId !== null,
+    refetchInterval: LIVE_REFETCH_INTERVAL_MS,
+    queryFn: () => loadPendingCount(getSupabase(), userId ?? ''),
+  });
+  return enabled ? (data ?? 0) : 0;
 }

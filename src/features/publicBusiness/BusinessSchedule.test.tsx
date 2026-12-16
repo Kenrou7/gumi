@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { withQueries } from '@/lib/query/testing';
+
 import { BusinessSchedule } from './PublicBusinessScreen';
 
 const mockRpc = jest.fn();
@@ -8,6 +10,7 @@ const mockToast = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
   useLocalSearchParams: () => ({}),
+  useIsFocused: () => true,
 }));
 jest.mock('@/lib/supabase/client', () => ({ getSupabase: () => ({ rpc: mockRpc }) }));
 jest.mock('@/features/auth/AuthProvider', () => ({
@@ -75,7 +78,7 @@ describe('BusinessSchedule: reservar', () => {
 
   it('books straight away, without a separate "join the business" step', async () => {
     answerRpc({ data: [{ booking_id: 'b1', status: 'pending' }] });
-    await render(<BusinessSchedule slug="estudio" />);
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Reservar' }));
 
@@ -86,7 +89,7 @@ describe('BusinessSchedule: reservar', () => {
 
   it('explains when the business blocked the student', async () => {
     answerRpc({ error: { message: 'membership_blocked' } });
-    await render(<BusinessSchedule slug="estudio" />);
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Reservar' }));
 
@@ -105,7 +108,7 @@ describe('BusinessSchedule: el profe mirando su propio comercio', () => {
 
   it('shows the "Así te ven tus alumnos" preview and no book button', async () => {
     answerRpc({}, true);
-    await render(<BusinessSchedule slug="estudio" />);
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
 
     expect(await screen.findByText('Así te ven tus alumnos')).toBeTruthy();
     expect(screen.getByText(/Yoga/)).toBeTruthy();

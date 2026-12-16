@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { queryKeys } from '@/lib/query/keys';
+import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
 import { getSupabase } from '@/lib/supabase/client';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
@@ -32,7 +34,8 @@ export function StudentsScreen() {
   const [adjusting, setAdjusting] = useState<{ userId: string; mode: CreditsMode } | null>(null);
   const [options, setOptions] = useState<PriceOption[]>([]);
   const load = useCallback((businessId: string) => loadStudents(getSupabase(), businessId), []);
-  const { state, reload } = useBusinessData(load);
+  const { state, reload } = useBusinessData(queryKeys.students, load);
+  const invalidateBookings = useInvalidateBookings();
   const businessId = state.status === 'ready' ? state.businessId : null;
 
   // The shop's packs are only shortcuts: without them the teacher still sets the quantity.
@@ -98,7 +101,7 @@ export function StudentsScreen() {
                   onCancel={() => setAdjusting(null)}
                   onDone={async () => {
                     setAdjusting(null);
-                    await reload();
+                    await invalidateBookings();
                   }}
                 />
               ) : null}

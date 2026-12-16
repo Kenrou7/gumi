@@ -2,6 +2,8 @@ import { useCallback } from 'react';
 import { Text, View } from 'react-native';
 
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
+import { queryKeys } from '@/lib/query/keys';
+import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
 import { getSupabase } from '@/lib/supabase/client';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
@@ -65,11 +67,12 @@ export function RequestsScreen() {
     const balances = new Map(students.map((student) => [student.userId, student.credits]));
     return { requests, payments, options: approvalOptions(prices, formatArs), balances };
   }, []);
-  const { state, reload } = useBusinessData(load);
+  const { state, reload } = useBusinessData(queryKeys.requests, load);
+  const invalidateBookings = useInvalidateBookings();
 
   async function resolved(message: string) {
     showToast(message, 'success');
-    await reload();
+    await invalidateBookings();
   }
 
   return (

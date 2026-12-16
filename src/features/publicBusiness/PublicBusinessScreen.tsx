@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { BOOK_PARAM } from '@/features/auth/accessState';
@@ -28,6 +28,9 @@ import { formatArs } from '@/features/pricing/pricingLogic';
 import { loadPublicPrices, type PriceOption } from '@/features/pricing/pricingApi';
 import { PublicPrices } from '@/features/pricing/PublicPrices';
 import { PublicNavBar } from '@/features/shell/PublicNavBar';
+import { queryKeys } from '@/lib/query/keys';
+import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
+import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
 import { BusinessLogo } from '@/ui/BusinessLogo';
 import { Button } from '@/ui/Button';
@@ -123,9 +126,7 @@ export function BusinessSchedule({
   const showToast = useToast();
   const { access } = useAuth();
   const [classView, setClassView] = useViewMode('student', useUserId());
-  const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
   const [bookingId, setBookingId] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
   // Shops with prices book several classes at once: ids picked so far, and the current view.
   const [basket, setBasket] = useState<string[]>([]);
   const [view, setView] = useState<View_>(openBuy ? { name: 'buy' } : { name: 'list' });
@@ -136,7 +137,10 @@ export function BusinessSchedule({
   // A person signing in or out changes what "booked by me" means: reload with the new session.
   const identity = access.status;
 
-  const fetchPage = useCallback(async (): Promise<Loaded> => {
+  const userId = useUserId();
+  const invalidateBookings = useInvalidateBookings();
+
+  async function fetchPage(): Promise<Loaded> {
     const client = getSupabase();
     const [business, sessions, prices, credits, payments, paymentInfo] = await Promise.all([
       loadPublicBusiness(client, slug),
@@ -149,23 +153,21 @@ export function BusinessSchedule({
     return business
       ? { state: 'ready', business, sessions, prices, credits, payments, paymentInfo }
       : { state: 'missing' };
-  }, [slug, identity]);
+  }
 
-  useEffect(() => {
-    if (identity === 'loading') return;
-    let cancelled = false;
-    fetchPage()
-      .then((page) => {
-        if (!cancelled) setLoaded(page);
-      })
-      .catch((error: unknown) => {
-        console.error('No se pudo leer el comercio', error);
-        if (!cancelled) setLoaded({ state: 'failed' });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchPage, identity, attempt]);
+  // Free spots and booking status move with what students and the teacher do: re-read on
+  // coming back and every few seconds while the page is in view.
+  const pageQuery = useLiveQuery({
+    queryKey: queryKeys.publicPage(userId, slug),
+    enabled: identity !== 'loading',
+    queryFn: fetchPage,
+  });
+  const loaded: Loaded =
+    pageQuery.data ?? (pageQuery.isError ? { state: 'failed' } : { state: 'loading' });
+  /** After a booking action: this page and every other screen showing bookings re-read. */
+  const refreshPage = async () => {
+    await Promise.all([invalidateBookings(), pageQuery.refetch()]);
+  };
 
   async function book(session: PublicSession) {
     const action = bookActionFor(access);
@@ -192,9 +194,7 @@ export function BusinessSchedule({
       await reserve(session);
     } finally {
       // The list may be stale after an error (e.g. the class just filled up): refresh quietly.
-      await fetchPage()
-        .then(setLoaded)
-        .catch((error: unknown) => console.error('No se pudo refrescar', error));
+      await refreshPage();
       booking.current = false;
       setBookingId(null);
     }
@@ -259,9 +259,7 @@ export function BusinessSchedule({
       showToast(paymentErrorMessage(error, bookingErrorMessage(error)), 'error');
     } finally {
       // Credits, free spots and open payments changed (or the class just filled up): refresh.
-      await fetchPage()
-        .then(setLoaded)
-        .catch((error: unknown) => console.error('No se pudo refrescar', error));
+      await refreshPage();
       booking.current = false;
       setCheckoutBusy(false);
     }
@@ -278,9 +276,7 @@ export function BusinessSchedule({
       console.error('No se pudo armar la compra', error);
       showToast(paymentErrorMessage(error, 'No pudimos armar la compra. Probá de nuevo.'), 'error');
     } finally {
-      await fetchPage()
-        .then(setLoaded)
-        .catch((error: unknown) => console.error('No se pudo refrescar', error));
+      await refreshPage();
       booking.current = false;
       setCheckoutBusy(false);
     }
@@ -298,7 +294,7 @@ export function BusinessSchedule({
       <Screen top={top}>
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar este comercio.</Text>
-          <Button label="Reintentar" variant="secondary" onPress={() => setAttempt(attempt + 1)} />
+          <Button label="Reintentar" variant="secondary" onPress={() => void pageQuery.refetch()} />
         </Card>
       </Screen>
     );
