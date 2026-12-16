@@ -33,6 +33,7 @@ Solo funciona si la cuenta que lo genera es Owner o Admin: un token nunca tiene 
 | Connection pooling | Read only | `config diff` |
 | SSL enforcement | Read only | `config diff` |
 | Realtime config | Read only | `config diff` |
+| Add-ons | Read only | `config push` (lista los add-ons antes de escribir: `infra_add_ons_read`) |
 
 Lo que no hace falta (no darlo): Migrations, API keys, Edge function secrets, permisos de organización o facturación.
 Database (Read only) permite consultas de solo lectura sobre los datos: no suma exposición, porque `SUPABASE_DB_PASSWORD` (también en GitHub) ya da acceso completo a la base.
