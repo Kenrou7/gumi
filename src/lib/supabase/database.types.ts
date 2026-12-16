@@ -570,6 +570,65 @@ export type Database = {
           },
         ];
       };
+      notification: {
+        Row: {
+          booking_id: string | null;
+          business_id: string;
+          created_at: string;
+          data: NonNullable<Json>;
+          id: string;
+          kind: Database['public']['Enums']['notification_kind'];
+          read_at: string | null;
+          session_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          booking_id?: string | null;
+          business_id: string;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          kind: Database['public']['Enums']['notification_kind'];
+          read_at?: string | null;
+          session_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          booking_id?: string | null;
+          business_id?: string;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          kind?: Database['public']['Enums']['notification_kind'];
+          read_at?: string | null;
+          session_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notification_booking_id_fkey';
+            columns: ['booking_id'];
+            isOneToOne: false;
+            referencedRelation: 'booking';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notification_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notification_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'class_session';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       payment_info: {
         Row: {
           business_id: string;
@@ -931,6 +990,17 @@ export type Database = {
         Returns: string;
       };
       create_credit_purchase: { Args: { p_option_id: string; p_slug: string }; Returns: string };
+      create_notification: {
+        Args: {
+          p_booking_id: string;
+          p_business_id: string;
+          p_data?: Json;
+          p_kind: Database['public']['Enums']['notification_kind'];
+          p_session_id: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
       create_payment_request: {
         Args: { p_lines?: Json; p_session_ids: string[] };
         Returns: {
@@ -1004,6 +1074,23 @@ export type Database = {
         }[];
       };
       get_my_credits: { Args: { p_slug: string }; Returns: number };
+      get_my_notifications: {
+        Args: { p_limit?: number };
+        Returns: {
+          actor_name: string;
+          booking_id: string;
+          business_id: string;
+          business_name: string;
+          created_at: string;
+          data: Json;
+          id: string;
+          kind: Database['public']['Enums']['notification_kind'];
+          read_at: string;
+          session_id: string;
+          session_starts_at: string;
+          session_title: string;
+        }[];
+      };
       get_my_payment_requests: {
         Args: { p_slug: string };
         Returns: {
@@ -1149,6 +1236,7 @@ export type Database = {
           user_id: string;
         }[];
       };
+      get_unread_notification_count: { Args: Record<PropertyKey, never>; Returns: number };
       grant_pack: {
         Args: {
           p_business_id: string;
@@ -1182,12 +1270,15 @@ export type Database = {
           upcoming_classes: number;
         }[];
       };
+      mark_all_notifications_read: { Args: Record<PropertyKey, never>; Returns: undefined };
       mark_attendance: { Args: { p_attended: boolean; p_booking_id: string }; Returns: undefined };
+      mark_notification_read: { Args: { p_notification_id: string }; Returns: undefined };
       my_role: { Args: Record<PropertyKey, never>; Returns: string };
       next_usable_pack: {
         Args: { p_business_id: string; p_people?: number; p_user_id: string };
         Returns: string;
       };
+      purge_old_notifications: { Args: Record<PropertyKey, never>; Returns: number };
       reactivate_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       reject_payment_request: { Args: { p_request_id: string }; Returns: undefined };
       reject_pending_booking: { Args: { p_booking_id: string }; Returns: undefined };
@@ -1222,6 +1313,15 @@ export type Database = {
         | 'manual_adjustment'
         | 'expiration';
       membership_status: 'active' | 'blocked';
+      notification_kind:
+        | 'booking_confirmed'
+        | 'payment_rejected'
+        | 'booking_released'
+        | 'booking_cancelled'
+        | 'class_cancelled'
+        | 'class_rescheduled'
+        | 'new_request'
+        | 'student_cancelled';
       payment_request_status: 'pending' | 'confirmed' | 'rejected';
       price_kind: 'single' | 'pack';
       session_status: 'scheduled' | 'cancelled';
@@ -1348,6 +1448,16 @@ export const Constants = {
         'expiration',
       ],
       membership_status: ['active', 'blocked'],
+      notification_kind: [
+        'booking_confirmed',
+        'payment_rejected',
+        'booking_released',
+        'booking_cancelled',
+        'class_cancelled',
+        'class_rescheduled',
+        'new_request',
+        'student_cancelled',
+      ],
       payment_request_status: ['pending', 'confirmed', 'rejected'],
       price_kind: ['single', 'pack'],
       session_status: ['scheduled', 'cancelled'],

@@ -8,6 +8,9 @@ export const queryKeys = {
   requests: (userId: string) => ['account', userId, 'requests'] as const,
   students: (userId: string) => ['account', userId, 'students'] as const,
   pendingCount: (userId: string) => ['account', userId, 'pending-count'] as const,
+  /** The bell's list of notices and its unread count (both under one prefix). */
+  notifications: (userId: string) => ['account', userId, 'notifications'] as const,
+  unreadCount: (userId: string) => ['account', userId, 'notifications', 'unread'] as const,
   /** The classes the account takes as a student, across shops. */
   taken: (userId: string) => ['account', userId, 'taken'] as const,
   scheduleBase: (userId: string) => ['account', userId, 'schedule-base'] as const,

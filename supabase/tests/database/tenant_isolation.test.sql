@@ -299,7 +299,7 @@ select is(
   (select array_agg(distinct p.proname::text order by p.proname::text) from pg_proc p, unnest(p.proargnames, p.proargtypes::oid[]) a(n, t)
    where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
      and a.t in ('uuid'::regtype::oid, 'uuid[]'::regtype::oid)
-     and a.n <> all (array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_user_id', 'p_option_id'])),
+     and a.n <> all (array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_user_id', 'p_option_id', 'p_notification_id'])),
   null::text[], 'toda RPC con ids usa parámetros que el test sabe probar (si no, sumarlos a probe_arg)');
 
 -- ===== 5. Funciones públicas: columnas que devuelven (snapshot; sumar un campo obliga a revisarlo)

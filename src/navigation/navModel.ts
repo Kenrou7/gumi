@@ -18,6 +18,9 @@ export type NavItem = {
 export const EXPLORE_ROUTE = 'explorar';
 export const BUSINESS_ROUTE = '[slug]';
 
+/** The bell's list opens from the bell at the top, so it has no item on the bar. */
+export const NOTIFICATIONS_ROUTE = 'avisos';
+
 /** Perfil and Ajustes belong to the account, not to a role. */
 export const PROFILE_ROUTE = 'perfil';
 export const SETTINGS_ROUTE = 'ajustes';

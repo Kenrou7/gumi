@@ -36,7 +36,10 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'add_over_capacity', 'adjust_credits', 'anonymize_user', 'approve_pending_booking', 'assert_staff', 'book_session',
     'cancel_booking', 'cancel_class_session', 'class_template_resync', 'confirm_payment_request',
     'booking_guard_deactivated', 'booking_undo_minutes', 'cancel_future_bookings', 'create_business', 'create_credit_purchase', 'create_payment_request', 'deactivate_my_account',
-    'ensure_class_sessions', 'ensure_student_membership', 'export_my_data', 'feedback_enforce_daily_limit',
+    'create_notification', 'get_my_notifications', 'get_unread_notification_count', 'mark_all_notifications_read',
+    'mark_notification_read', 'notify_booking_inserted', 'notify_booking_status_changed', 'notify_session_changed',
+    'purge_old_notifications',
+    'ensure_class_sessions','ensure_student_membership', 'export_my_data', 'feedback_enforce_daily_limit',
     'generate_class_sessions', 'get_my_bookings', 'get_my_businesses', 'get_my_credit_history', 'get_my_credits', 'get_my_payment_requests',
     'get_checkout_payment_info', 'get_payment_info', 'get_public_business', 'get_public_prices', 'get_public_schedule',
     'get_session_history',
@@ -55,6 +58,7 @@ create function pg_temp.reviewed_person_functions() returns text[] language sql 
   select array[
     'get_my_bookings',              -- las reservas de quien llama
     'get_my_credit_history',        -- los movimientos de quien llama
+    'get_my_notifications',         -- los avisos de quien llama (nombre de alumno solo en los del profe de la clase)
     'get_my_payment_requests',      -- los pedidos de quien llama
     'get_pending_payment_requests', -- staff del comercio
     'get_pending_requests',         -- profe de la clase
@@ -78,6 +82,7 @@ create function pg_temp.reviewed_person_tables() returns text[] language sql as 
     'membership',         -- la propia alumna o el staff del comercio
     'payment_request',    -- el propio alumno o el staff
     'profile',            -- la propia persona o el staff de un comercio donde es miembro
+    'notification',       -- solo su destinatario (el nombre del alumno, solo el profe de esa clase)
     'staff_notification'  -- el profe de la clase
   ]
 $$;
