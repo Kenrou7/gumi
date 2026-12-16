@@ -950,11 +950,13 @@ export type Database = {
       get_my_businesses: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          address: string;
           business_id: string;
           credits: number;
           has_prices: boolean;
           logo_path: string;
           name: string;
+          next_expiry: string;
           slug: string;
           upcoming_bookings: number;
         }[];

@@ -1,6 +1,6 @@
 -- Perfil del alumno: mis comercios con créditos, historial de créditos y "Dejar este comercio".
 begin;
-select plan(16);
+select plan(19);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -31,7 +31,11 @@ select is((select count(*)::int from public.get_my_businesses()), 1, 've un come
 select is((select credits from public.get_my_businesses()), 2, 'créditos vigentes: 4 menos 2 reservas');
 select is((select upcoming_bookings from public.get_my_businesses()), 2, 'cuenta sus reservas futuras');
 
+select ok((select next_expiry from public.get_my_businesses()) > now(), 'Ana ve cuándo vence su pack');
+select ok((select address from public.get_my_businesses()) is not distinct from (select address from public.business where id = :biz), 'trae la dirección del comercio');
+
 select pg_temp.login(:beto);
+select is((select next_expiry from public.get_my_businesses()), null, 'sin pack no hay vencimiento');
 select is((select credits from public.get_my_businesses()), 0, 'sin pack, 0 créditos');
 select is((select upcoming_bookings from public.get_my_businesses()), 1,
   'sin créditos su reserva queda pendiente y cuenta igual');

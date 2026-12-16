@@ -19,6 +19,8 @@ describe('myBusinessesApi', () => {
           upcoming_bookings: 1,
           has_prices: true,
           logo_path: 's/1.jpg',
+          address: 'Salta 123',
+          next_expiry: '2027-01-12T12:00:00Z',
         },
       ],
     });
@@ -31,6 +33,8 @@ describe('myBusinessesApi', () => {
         upcomingBookings: 1,
         hasPrices: true,
         logoPath: 's/1.jpg',
+        address: 'Salta 123',
+        nextExpiry: '2027-01-12T12:00:00Z',
       },
     ]);
   });

@@ -1,6 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { useColors } from '@/design/ThemeProvider';
 import { BUY_PARAM } from '@/features/checkout/checkoutLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
@@ -8,14 +11,15 @@ import { BusinessLogo } from '@/ui/BusinessLogo';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
+import { IconButton } from '@/ui/IconButton';
 import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { leaveBusiness, loadCreditHistory, loadMyBusinesses } from './myBusinessesApi';
 import {
-  creditsLabel,
   deltaText,
   entryLabel,
+  expiryLabel,
   filterMyBusinesses,
   leaveWarning,
   type CreditEntry,
@@ -67,9 +71,36 @@ function HistoryList({ slug }: { slug: string }) {
   );
 }
 
-type BusinessRowProps = { business: MyBusiness; onLeft: () => Promise<void> };
+/** Big credits number + expiry, so the balance reads at a glance (the word never relies on color). */
+function CreditsBlock({ business }: { business: MyBusiness }) {
+  const colors = useColors();
+  const expiry = expiryLabel(business.nextExpiry, business.credits);
+  if (business.credits === 0) {
+    return (
+      <View className="flex-row items-center gap-2">
+        <Ionicons aria-hidden name="alert-circle-outline" size={22} color={colors.inkSoft} />
+        <Text className="font-bodyBold text-lead text-ink">Sin créditos</Text>
+      </View>
+    );
+  }
+  return (
+    <View className="shrink gap-1">
+      <View className="flex-row items-baseline gap-2">
+        <Text className="font-heading text-headline text-ink">{business.credits}</Text>
+        <Text className="font-bodyBold text-body text-ink">
+          {business.credits === 1 ? 'crédito' : 'créditos'}
+        </Text>
+      </View>
+      {expiry ? <Text className="font-body text-small text-inkSoft">{expiry}</Text> : null}
+    </View>
+  );
+}
 
-function BusinessRow({ business, onLeft }: BusinessRowProps) {
+type BusinessCardProps = { business: MyBusiness; onLeft: () => Promise<void> };
+
+function BusinessCard({ business, onLeft }: BusinessCardProps) {
+  const router = useRouter();
+  const colors = useColors();
   const showToast = useToast();
   const [showHistory, setShowHistory] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -89,25 +120,44 @@ function BusinessRow({ business, onLeft }: BusinessRowProps) {
   }
 
   return (
-    <View className="gap-2 border-b border-hairline pb-4">
-      <View className="flex-row items-center gap-3">
+    <Card>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityHint="Abre la página del comercio"
+        onPress={() => router.push(`/${business.slug}`)}
+        className="min-h-touch flex-row items-center gap-3 rounded-card active:bg-sunken"
+      >
         <BusinessLogo name={business.name} slug={business.slug} path={business.logoPath} />
         <View className="shrink grow gap-1">
-          <Text className="font-bodyBold text-body text-ink">{business.name}</Text>
-          <Text className="font-body text-small text-inkSoft">
-            {creditsLabel(business.credits)}
-          </Text>
+          <Text className="font-heading text-lead text-ink">{business.name}</Text>
+          {business.address ? (
+            <View className="flex-row items-center gap-1">
+              <Ionicons aria-hidden name="location-outline" size={16} color={colors.inkSoft} />
+              <Text className="shrink font-body text-small text-inkSoft">{business.address}</Text>
+            </View>
+          ) : null}
         </View>
-      </View>
-      <View className="flex-row flex-wrap items-center gap-2">
-        <TextLink standalone label="Ver comercio" href={`/${business.slug}`} />
+        <Ionicons aria-hidden name="chevron-forward" size={20} color={colors.outline} />
+      </Pressable>
+
+      <View className="flex-row flex-wrap items-center justify-between gap-3 rounded-card bg-sunken p-4">
+        <CreditsBlock business={business} />
         {business.hasPrices ? (
           <TextLink standalone label="Comprar" href={`/${business.slug}?${BUY_PARAM}=1`} />
         ) : null}
-        <Button
+      </View>
+
+      <View className="flex-row items-center justify-end gap-1">
+        <IconButton
+          icon="receipt-outline"
           label={showHistory ? 'Ocultar movimientos' : 'Ver movimientos'}
-          variant="ghost"
           onPress={() => setShowHistory(!showHistory)}
+        />
+        <IconButton
+          icon="exit-outline"
+          label="Dejar este comercio"
+          onPress={() => setConfirming(true)}
+          disabled={confirming}
         />
       </View>
       {showHistory ? <HistoryList slug={business.slug} /> : null}
@@ -115,21 +165,17 @@ function BusinessRow({ business, onLeft }: BusinessRowProps) {
         <View className="gap-2">
           <Text className="font-body text-caption text-ink">{leaveWarning(business)}</Text>
           <View className="flex-row flex-wrap gap-2">
-            <Button label="Sí, dejar" loading={busy} onPress={() => void leave()} />
+            <Button label="Aceptar" loading={busy} onPress={() => void leave()} />
             <Button
-              label="No, quedarme"
+              label="Cancelar"
               variant="ghost"
               disabled={busy}
               onPress={() => setConfirming(false)}
             />
           </View>
         </View>
-      ) : (
-        <View className="flex-row">
-          <Button label="Dejar este comercio" variant="ghost" onPress={() => setConfirming(true)} />
-        </View>
-      )}
-    </View>
+      ) : null}
+    </Card>
   );
 }
 
@@ -177,10 +223,10 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
     );
   }
   return (
-    <Card>
+    <View className="gap-4">
       {shown.map((business) => (
-        <BusinessRow key={business.businessId} business={business} onLeft={reload} />
+        <BusinessCard key={business.businessId} business={business} onLeft={reload} />
       ))}
-    </Card>
+    </View>
   );
 }

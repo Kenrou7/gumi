@@ -1,3 +1,5 @@
+import { APP_TIME_ZONE } from '@/config/locale';
+
 export type MyBusiness = {
   businessId: string;
   slug: string;
@@ -7,6 +9,9 @@ export type MyBusiness = {
   /** The shop has prices loaded, so the student can buy credits. */
   hasPrices: boolean;
   logoPath: string | null;
+  address: string | null;
+  /** When the soonest-expiring pack that still has credits runs out (ISO), if any. */
+  nextExpiry: string | null;
 };
 
 export type LedgerReason =
@@ -44,6 +49,17 @@ export function deltaText(delta: number): string {
 export function creditsLabel(credits: number): string {
   if (credits === 0) return 'Sin créditos';
   return credits === 1 ? '1 crédito' : `${credits} créditos`;
+}
+
+/** "Vencen el 12/1" (Buenos Aires day); null when nothing is about to expire. */
+export function expiryLabel(nextExpiry: string | null, credits: number): string | null {
+  if (!nextExpiry || credits === 0) return null;
+  const day = new Intl.DateTimeFormat('es-AR', {
+    timeZone: APP_TIME_ZONE,
+    day: 'numeric',
+    month: 'numeric',
+  }).format(new Date(nextExpiry));
+  return `${credits === 1 ? 'Vence' : 'Vencen'} el ${day}`;
 }
 
 /** What the person loses by leaving, spelled out before they confirm. Never empty. */

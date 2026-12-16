@@ -2,6 +2,7 @@ import {
   creditsLabel,
   deltaText,
   entryLabel,
+  expiryLabel,
   filterMyBusinesses,
   leaveWarning,
   type CreditEntry,
@@ -16,6 +17,8 @@ const business: MyBusiness = {
   upcomingBookings: 0,
   hasPrices: false,
   logoPath: null,
+  address: null,
+  nextExpiry: null,
 };
 
 const entry: CreditEntry = {
@@ -44,6 +47,18 @@ describe('myBusinessesLogic', () => {
     expect(creditsLabel(0)).toBe('Sin créditos');
     expect(creditsLabel(1)).toBe('1 crédito');
     expect(creditsLabel(3)).toBe('3 créditos');
+  });
+
+  it('says when the credits expire, in Buenos Aires days', () => {
+    expect(expiryLabel('2027-01-12T12:00:00Z', 3)).toBe('Vencen el 12/1');
+    expect(expiryLabel('2027-01-12T12:00:00Z', 1)).toBe('Vence el 12/1');
+    // 01:00 UTC is still the previous evening in Buenos Aires.
+    expect(expiryLabel('2027-01-13T01:00:00Z', 2)).toBe('Vencen el 12/1');
+  });
+
+  it('says nothing about expiry without credits or a date', () => {
+    expect(expiryLabel(null, 3)).toBeNull();
+    expect(expiryLabel('2027-01-12T12:00:00Z', 0)).toBeNull();
   });
 
   it('warns only about history when there is nothing at stake', () => {

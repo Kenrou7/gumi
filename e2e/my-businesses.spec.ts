@@ -38,7 +38,14 @@ test('el alumno ve sus comercios en Perfil, mira sus movimientos y deja el comer
     await student.getByLabel('Buscar comercio').fill(RUN_ID);
     await expect(student.getByText(NAME).first()).toBeVisible();
     await expect(student.getByText('Sin créditos')).toBeVisible();
-    await expect(student.getByRole('link', { name: 'Ver comercio' })).toBeVisible();
+    await expect(student.getByRole('link', { name: new RegExp(NAME) })).toBeVisible();
+  });
+
+  await test.step('tocar el nombre abre la página del comercio', async () => {
+    await student.getByRole('link', { name: new RegExp(NAME) }).click();
+    await expect(student).toHaveURL(new RegExp(`/${SLUG}$`));
+    await student.goBack();
+    await expect(student.getByRole('link', { name: new RegExp(NAME) })).toBeVisible();
   });
 
   await test.step('los movimientos se abren y se ocultan (sin movimientos todavía)', async () => {
@@ -51,11 +58,11 @@ test('el alumno ve sus comercios en Perfil, mira sus movimientos y deja el comer
   await test.step('dejar el comercio: Volver descarta; confirmar lo borra de la lista', async () => {
     await student.getByRole('button', { name: 'Dejar este comercio' }).click();
     await expect(student.getByText(/Se cancela tu reserva futura/)).toBeVisible();
-    await student.getByRole('button', { name: 'No, quedarme' }).click();
+    await student.getByRole('button', { name: 'Cancelar' }).click();
     await expect(student.getByRole('button', { name: 'Dejar este comercio' })).toBeVisible();
 
     await student.getByRole('button', { name: 'Dejar este comercio' }).click();
-    await student.getByRole('button', { name: 'Sí, dejar' }).click();
+    await student.getByRole('button', { name: 'Aceptar' }).click();
     await expect(student.getByText(`Dejaste ${NAME}.`).first()).toBeVisible();
     await expect(student.getByRole('button', { name: 'Dejar este comercio' })).toHaveCount(0);
   });
