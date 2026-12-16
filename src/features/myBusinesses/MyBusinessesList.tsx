@@ -165,9 +165,9 @@ function BusinessCard({ business, onLeft }: BusinessCardProps) {
         <View className="gap-2">
           <Text className="font-body text-caption text-ink">{leaveWarning(business)}</Text>
           <View className="flex-row flex-wrap gap-2">
-            <Button label="Aceptar" loading={busy} onPress={() => void leave()} />
+            <Button label="Sí, dejar" loading={busy} onPress={() => void leave()} />
             <Button
-              label="Cancelar"
+              label="No, quedarme"
               variant="ghost"
               disabled={busy}
               onPress={() => setConfirming(false)}

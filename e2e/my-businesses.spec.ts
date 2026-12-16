@@ -58,11 +58,11 @@ test('el alumno ve sus comercios en Perfil, mira sus movimientos y deja el comer
   await test.step('dejar el comercio: Volver descarta; confirmar lo borra de la lista', async () => {
     await student.getByRole('button', { name: 'Dejar este comercio' }).click();
     await expect(student.getByText(/Se cancela tu reserva futura/)).toBeVisible();
-    await student.getByRole('button', { name: 'Cancelar' }).click();
+    await student.getByRole('button', { name: 'No, quedarme' }).click();
     await expect(student.getByRole('button', { name: 'Dejar este comercio' })).toBeVisible();
 
     await student.getByRole('button', { name: 'Dejar este comercio' }).click();
-    await student.getByRole('button', { name: 'Aceptar' }).click();
+    await student.getByRole('button', { name: 'Sí, dejar' }).click();
     await expect(student.getByText(`Dejaste ${NAME}.`).first()).toBeVisible();
     await expect(student.getByRole('button', { name: 'Dejar este comercio' })).toHaveCount(0);
   });
