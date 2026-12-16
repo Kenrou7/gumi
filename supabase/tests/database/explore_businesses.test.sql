@@ -65,7 +65,7 @@ select is(
    join information_schema.routines r on r.specific_name = p.specific_name
    where r.routine_schema = 'public' and r.routine_name = 'list_public_businesses'
      and p.parameter_mode = 'OUT'),
-  array['slug', 'name', 'description', 'address', 'upcoming_classes'],
+  array['slug', 'name', 'description', 'address', 'upcoming_classes', 'logo_path'],
   'solo columnas públicas (sin teléfono ni dueño)');
 reset role;
 

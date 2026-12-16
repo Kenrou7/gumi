@@ -35,5 +35,10 @@ export function newAvatarPath(userId: string, now: Date): string {
 
 /** Where the public bucket serves a stored photo from. */
 export function avatarUrl(supabaseUrl: string, path: string): string {
-  return `${supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/${AVATAR_BUCKET}/${path}`;
+  return publicStorageUrl(supabaseUrl, AVATAR_BUCKET, path);
+}
+
+/** Public URL of a file in any public bucket (profile photos, shop logos). */
+export function publicStorageUrl(supabaseUrl: string, bucket: string, path: string): string {
+  return `${supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/${bucket}/${path}`;
 }

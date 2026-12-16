@@ -23,6 +23,7 @@ describe('loadPublicBusiness', () => {
           contact_phone: '+54 11 5555',
           description: null,
           is_staff: true,
+          logo_path: 'b/1.jpg',
         },
       ],
     });
@@ -32,6 +33,7 @@ describe('loadPublicBusiness', () => {
       contactPhone: '+54 11 5555',
       description: '',
       isStaff: true,
+      logoPath: 'b/1.jpg',
     });
     expect(rpc).toHaveBeenCalledWith('get_public_business', { p_slug: 'estudio' });
   });

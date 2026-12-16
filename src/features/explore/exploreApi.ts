@@ -8,6 +8,8 @@ export type ExploreBusiness = {
   address: string;
   /** Classes in the next 7 days. */
   upcomingClasses: number;
+  /** Storage path of the shop logo; null shows initials. */
+  logoPath: string | null;
 };
 
 export const EXPLORE_PAGE_SIZE = 20;
@@ -30,5 +32,6 @@ export async function listPublicBusinesses(
     description: row.description ?? '',
     address: row.address ?? '',
     upcomingClasses: row.upcoming_classes,
+    logoPath: row.logo_path,
   }));
 }

@@ -10,10 +10,26 @@ function clientWith(result: { data?: unknown; error?: { message: string } | null
 describe('listPublicBusinesses', () => {
   it('asks for a page with the trimmed query and maps nulls to empty strings', async () => {
     const { client, rpc } = clientWith({
-      data: [{ slug: 'box', name: 'Box', description: null, address: null, upcoming_classes: 3 }],
+      data: [
+        {
+          slug: 'box',
+          name: 'Box',
+          description: null,
+          address: null,
+          upcoming_classes: 3,
+          logo_path: 'b/1.jpg',
+        },
+      ],
     });
     await expect(listPublicBusinesses(client, '  palermo ', 40)).resolves.toEqual([
-      { slug: 'box', name: 'Box', description: '', address: '', upcomingClasses: 3 },
+      {
+        slug: 'box',
+        name: 'Box',
+        description: '',
+        address: '',
+        upcomingClasses: 3,
+        logoPath: 'b/1.jpg',
+      },
     ]);
     expect(rpc).toHaveBeenCalledWith('list_public_businesses', {
       p_query: 'palermo',

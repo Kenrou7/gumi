@@ -19,6 +19,7 @@ import {
   ExploreVisibilityField,
   NameField,
 } from './BusinessFields';
+import { LogoSection } from './LogoSection';
 import { validateBusinessProfile, type BusinessProfileErrors } from './validation';
 
 /** "Mi comercio": edit the profile and the cancellation rule. The public link stays fixed. */
@@ -78,6 +79,13 @@ export function MyBusinessScreen() {
       ) : null}
       {business ? (
         <Card>
+          <LogoSection
+            businessId={business.id}
+            name={business.name}
+            slug={business.slug}
+            path={business.logoPath}
+            onChange={(logoPath) => setBusiness({ ...business, logoPath })}
+          />
           <NameField
             value={business}
             onChange={(next) => setBusiness({ ...business, ...next })}

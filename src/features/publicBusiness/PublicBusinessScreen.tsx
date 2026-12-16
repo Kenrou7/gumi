@@ -29,6 +29,7 @@ import { loadPublicPrices, type PriceOption } from '@/features/pricing/pricingAp
 import { PublicPrices } from '@/features/pricing/PublicPrices';
 import { PublicNavBar } from '@/features/shell/PublicNavBar';
 import { getSupabase } from '@/lib/supabase/client';
+import { BusinessLogo } from '@/ui/BusinessLogo';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
@@ -382,6 +383,9 @@ export function BusinessSchedule({
         ) : undefined
       }
     >
+      <View className="self-start">
+        <BusinessLogo name={business.name} slug={slug} path={business.logoPath} size={64} />
+      </View>
       <ScreenHeader title={business.name} subtitle={business.description || undefined} />
       {details.length > 0 ? (
         <Card>

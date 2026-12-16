@@ -79,6 +79,7 @@ describe('loadMyBusiness', () => {
         cancellation_enabled: false,
         cancellation_hours: 24,
         listed_in_explore: false,
+        logo_path: null,
       },
     });
     await expect(loadMyBusiness(client, 'u1')).resolves.toEqual({
@@ -91,6 +92,7 @@ describe('loadMyBusiness', () => {
       cancellationEnabled: false,
       cancellationHours: 24,
       listedInExplore: false,
+      logoPath: null,
     });
   });
 });

@@ -953,6 +953,7 @@ export type Database = {
           business_id: string;
           credits: number;
           has_prices: boolean;
+          logo_path: string;
           name: string;
           slug: string;
           upcoming_bookings: number;
@@ -1131,6 +1132,7 @@ export type Database = {
       };
       is_business_member: { Args: { p_business_id: string }; Returns: boolean };
       is_business_staff: { Args: { p_business_id: string }; Returns: boolean };
+      is_logo_folder_staff: { Args: { p_object_name: string }; Returns: boolean };
       is_reserved_slug: { Args: { p_slug: string }; Returns: boolean };
       is_session_instructor: { Args: { p_session_id: string }; Returns: boolean };
       is_slug_available: { Args: { p_slug: string }; Returns: boolean };
@@ -1141,6 +1143,7 @@ export type Database = {
         Returns: {
           address: string;
           description: string;
+          logo_path: string;
           name: string;
           slug: string;
           upcoming_classes: number;

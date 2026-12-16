@@ -6,6 +6,7 @@ export type MyBusiness = {
   upcomingBookings: number;
   /** The shop has prices loaded, so the student can buy credits. */
   hasPrices: boolean;
+  logoPath: string | null;
 };
 
 export type LedgerReason =

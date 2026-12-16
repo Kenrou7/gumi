@@ -15,6 +15,7 @@ const business: MyBusiness = {
   credits: 0,
   upcomingBookings: 0,
   hasPrices: false,
+  logoPath: null,
 };
 
 const entry: CreditEntry = {

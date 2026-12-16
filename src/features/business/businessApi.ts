@@ -9,6 +9,7 @@ export type Business = EditableBusiness & {
   id: string;
   slug: string;
   cancellationHours: number;
+  logoPath: string | null;
 };
 export type NewBusiness = BusinessSettings & { slug: string };
 
@@ -48,7 +49,7 @@ export async function loadMyBusiness(
   const { data, error } = await client
     .from('business')
     .select(
-      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours, listed_in_explore',
+      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours, listed_in_explore, logo_path',
     )
     .eq('owner_id', userId)
     .maybeSingle();
@@ -63,6 +64,7 @@ export async function loadMyBusiness(
     description: data.description ?? '',
     cancellationEnabled: data.cancellation_enabled,
     cancellationHours: data.cancellation_hours,
+    logoPath: data.logo_path,
     listedInExplore: data.listed_in_explore,
   };
 }

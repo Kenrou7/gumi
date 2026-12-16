@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { BUY_PARAM } from '@/features/checkout/checkoutLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
+import { BusinessLogo } from '@/ui/BusinessLogo';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
@@ -89,8 +90,15 @@ function BusinessRow({ business, onLeft }: BusinessRowProps) {
 
   return (
     <View className="gap-2 border-b border-hairline pb-4">
-      <Text className="font-bodyBold text-body text-ink">{business.name}</Text>
-      <Text className="font-body text-small text-inkSoft">{creditsLabel(business.credits)}</Text>
+      <View className="flex-row items-center gap-3">
+        <BusinessLogo name={business.name} slug={business.slug} path={business.logoPath} />
+        <View className="shrink grow gap-1">
+          <Text className="font-bodyBold text-body text-ink">{business.name}</Text>
+          <Text className="font-body text-small text-inkSoft">
+            {creditsLabel(business.credits)}
+          </Text>
+        </View>
+      </View>
       <View className="flex-row flex-wrap items-center gap-2">
         <TextLink standalone label="Ver comercio" href={`/${business.slug}`} />
         {business.hasPrices ? (

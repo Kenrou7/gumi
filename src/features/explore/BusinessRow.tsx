@@ -3,16 +3,10 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
 
-import type { ExploreBusiness } from './exploreApi';
-import { flavorFor, upcomingClassesLabel, type ShopFlavor } from './exploreLogic';
+import { BusinessLogo } from '@/ui/BusinessLogo';
 
-// Full class names (not built from strings) so NativeWind can see them at build time.
-const FLAVOR_BG: Record<ShopFlavor, string> = {
-  raspberrySoft: 'bg-raspberrySoft',
-  mintSoft: 'bg-mintSoft',
-  lemonSoft: 'bg-lemonSoft',
-  sunken: 'bg-sunken',
-};
+import type { ExploreBusiness } from './exploreApi';
+import { upcomingClassesLabel } from './exploreLogic';
 
 type BusinessRowProps = { business: ExploreBusiness; onOpen: () => void };
 
@@ -30,15 +24,7 @@ export function BusinessRow({ business, onOpen }: BusinessRowProps) {
       onPress={onOpen}
       className="min-h-touch flex-row items-start gap-4 rounded-card px-3 py-4 active:bg-sunken"
     >
-      <View
-        aria-hidden
-        importantForAccessibility="no-hide-descendants"
-        className={`h-12 w-12 items-center justify-center rounded-card ${FLAVOR_BG[flavorFor(business.slug)]}`}
-      >
-        <Text className="font-display text-title text-ink">
-          {business.name.trim().charAt(0).toUpperCase()}
-        </Text>
-      </View>
+      <BusinessLogo name={business.name} slug={business.slug} path={business.logoPath} />
       <View className="shrink grow gap-1">
         <Text className="font-heading text-lead text-ink">{business.name}</Text>
         {business.address ? (

@@ -18,6 +18,7 @@ describe('myBusinessesApi', () => {
           credits: 2,
           upcoming_bookings: 1,
           has_prices: true,
+          logo_path: 's/1.jpg',
         },
       ],
     });
@@ -29,6 +30,7 @@ describe('myBusinessesApi', () => {
         credits: 2,
         upcomingBookings: 1,
         hasPrices: true,
+        logoPath: 's/1.jpg',
       },
     ]);
   });
