@@ -20,6 +20,7 @@ import {
   NameField,
 } from './BusinessFields';
 import { LogoSection } from './LogoSection';
+import { PauseSection } from './PauseSection';
 import { validateBusinessProfile, type BusinessProfileErrors } from './validation';
 
 /** "Mi comercio": edit the profile and the cancellation rule. The public link stays fixed. */
@@ -110,6 +111,15 @@ export function MyBusinessScreen() {
       {business ? <PricingSection businessId={business.id} /> : null}
       {business ? <PaymentInfoSection businessId={business.id} /> : null}
       {business ? <BusinessQrCard slug={business.slug} /> : null}
+      {business ? (
+        <PauseSection
+          businessId={business.id}
+          paused={business.pausedAt !== null}
+          onChange={(paused) =>
+            setBusiness({ ...business, pausedAt: paused ? new Date().toISOString() : null })
+          }
+        />
+      ) : null}
     </Screen>
   );
 }

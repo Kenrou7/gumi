@@ -146,9 +146,24 @@ export function deletionWarning(upcomingBookings: number): string {
 /** Friendly text for a failed deletion. */
 export function deleteAccountErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
-  if (message === 'teacher_has_business')
-    return 'Para eliminar tu cuenta primero tenés que cerrar o pausar tu comercio.';
+  if (message === 'teacher_has_business') return teacherBlockedMessage('eliminar');
   return 'No pudimos eliminar tu cuenta. Probá de nuevo.';
+}
+
+/** Where a teacher pauses the business (Datos del comercio): the way out of the account blocks. */
+export const TEACHER_BUSINESS_HREF = '/profe/comercio';
+
+/** Why a teacher with an active business can't deactivate or delete the account yet. */
+export function teacherBlockedMessage(action: 'desactivar' | 'eliminar'): string {
+  return `Para ${action} tu cuenta primero tenés que pausar tu comercio.`;
+}
+
+/** A teacher is only blocked while the business is active (still loading counts as active). */
+export function isBlockedByBusiness(
+  isTeacher: boolean,
+  business: { pausedAt: string | null } | null,
+): boolean {
+  return isTeacher && !business?.pausedAt;
 }
 
 export function googleLinkErrorMessage(error: unknown): string {

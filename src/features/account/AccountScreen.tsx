@@ -23,6 +23,7 @@ import { ContactSection } from './ContactSection';
 import { DeactivateAccount } from './DeactivateAccount';
 import { DeleteAccount } from './DeleteAccount';
 import { DownloadMyData } from './DownloadMyData';
+import { useTeacherBlocked } from './useTeacherBlocked';
 import { EmailSection } from './EmailSection';
 import { GoogleSection } from './GoogleSection';
 import { PasswordSection } from './PasswordSection';
@@ -122,6 +123,7 @@ export function AccountScreen() {
   const router = useRouter();
   const { access } = useAuth();
   const isTeacher = access.status === 'ready' && access.role === 'profe';
+  const blocked = useTeacherBlocked(isTeacher);
   const { width } = useWindowDimensions();
   // On wide windows the side rail already has Ajustes; on phones this is the only way in.
   const showSettings = tabBarPositionFor(width) === 'bottom';
@@ -171,8 +173,8 @@ export function AccountScreen() {
         <SignOutButton />
         <SignOutEverywhere />
         <DownloadMyData />
-        <DeactivateAccount isTeacher={isTeacher} />
-        <DeleteAccount isTeacher={isTeacher} />
+        <DeactivateAccount blocked={blocked} />
+        <DeleteAccount blocked={blocked} />
       </Section>
     </Screen>
   );

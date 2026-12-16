@@ -23,7 +23,9 @@ test('eliminar la cuenta pide escribir ELIMINAR, borra al usuario y el profe ya 
 
   await test.step('la profe no puede eliminar su cuenta mientras tenga comercio', async () => {
     await teacher.getByRole('tab', { name: 'Perfil' }).click();
-    const blocked = teacher.getByText(/primero tenés que cerrar o pausar tu comercio/);
+    const blocked = teacher.getByText(
+      /Para eliminar tu cuenta primero tenés que pausar tu comercio/,
+    );
     await expect(blocked.filter({ visible: true })).toBeVisible();
     await expect(teacher.getByRole('button', { name: 'Eliminar mi cuenta' })).toHaveCount(0);
   });

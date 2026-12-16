@@ -10,6 +10,8 @@ export type Business = EditableBusiness & {
   slug: string;
   cancellationHours: number;
   logoPath: string | null;
+  /** When the owner paused the business (no new bookings, hidden from Explorar), or null. */
+  pausedAt: string | null;
 };
 export type NewBusiness = BusinessSettings & { slug: string };
 
@@ -49,7 +51,7 @@ export async function loadMyBusiness(
   const { data, error } = await client
     .from('business')
     .select(
-      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours, listed_in_explore, logo_path',
+      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours, listed_in_explore, logo_path, paused_at',
     )
     .eq('owner_id', userId)
     .maybeSingle();
@@ -66,6 +68,7 @@ export async function loadMyBusiness(
     cancellationHours: data.cancellation_hours,
     logoPath: data.logo_path,
     listedInExplore: data.listed_in_explore,
+    pausedAt: data.paused_at,
   };
 }
 
@@ -86,4 +89,18 @@ export async function updateBusiness(
     })
     .eq('id', id);
   throwIfError(error);
+}
+
+/** Pauses or reactivates the business. Returns how many future bookings the pause cancelled. */
+export async function setBusinessPaused(
+  client: TypedSupabaseClient,
+  id: string,
+  paused: boolean,
+): Promise<number> {
+  const { data, error } = await client.rpc('set_business_paused', {
+    p_business_id: id,
+    p_paused: paused,
+  });
+  throwIfError(error);
+  return data ?? 0;
 }

@@ -5,23 +5,11 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { loadMyBusinesses } from '@/features/myBusinesses/myBusinessesApi';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
-import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { deactivateAccount, signOutEverywhere } from './accountApi';
 import { deactivationWarning } from './accountLogic';
-
-/** A teacher can't pause the account while they run a business (pausing it comes first). */
-function TeacherBlocked() {
-  return (
-    <View className="gap-1">
-      <Text className="font-body text-body text-inkSoft">
-        Para desactivar tu cuenta primero tenés que pausar o cerrar tu comercio.
-      </Text>
-      <TextLink standalone label="Ir a Ajustes" href="/ajustes" />
-    </View>
-  );
-}
+import { TeacherBlocked } from './TeacherBlocked';
 
 /** Pauses the account after spelling out what happens (future bookings are cancelled). */
 function DeactivateForm() {
@@ -73,6 +61,7 @@ function DeactivateForm() {
   );
 }
 
-export function DeactivateAccount({ isTeacher }: { isTeacher: boolean }) {
-  return isTeacher ? <TeacherBlocked /> : <DeactivateForm />;
+/** `blocked`: a teacher whose business is still active has to pause it first. */
+export function DeactivateAccount({ blocked }: { blocked: boolean }) {
+  return blocked ? <TeacherBlocked action="desactivar" /> : <DeactivateForm />;
 }

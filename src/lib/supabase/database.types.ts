@@ -86,6 +86,7 @@ export type Database = {
           logo_path: string | null;
           name: string;
           owner_id: string;
+          paused_at: string | null;
           slug: string;
           timezone: string;
         };
@@ -103,6 +104,7 @@ export type Database = {
           logo_path?: string | null;
           name: string;
           owner_id: string;
+          paused_at?: string | null;
           slug: string;
           timezone?: string;
         };
@@ -119,6 +121,7 @@ export type Database = {
           logo_path?: string | null;
           name?: string;
           owner_id?: string;
+          paused_at?: string | null;
           slug?: string;
           timezone?: string;
         };
@@ -888,7 +891,10 @@ export type Database = {
       };
       cancel_booking: { Args: { p_booking_id: string }; Returns: undefined };
       cancel_class_session: { Args: { p_session_id: string }; Returns: number };
-      cancel_future_bookings: { Args: { p_note: string; p_user_id: string }; Returns: number };
+      cancel_future_bookings: {
+        Args: { p_business_id?: string; p_note: string; p_user_id: string };
+        Returns: number;
+      };
       confirm_payment_request: { Args: { p_request_id: string }; Returns: undefined };
       create_business: {
         Args: {
@@ -1132,6 +1138,7 @@ export type Database = {
         };
         Returns: string;
       };
+      has_active_business: { Args: { p_user_id: string }; Returns: boolean };
       is_business_member: { Args: { p_business_id: string }; Returns: boolean };
       is_business_staff: { Args: { p_business_id: string }; Returns: boolean };
       is_logo_folder_staff: { Args: { p_object_name: string }; Returns: boolean };
@@ -1179,6 +1186,7 @@ export type Database = {
         Args: { p_booking_id: string; p_companion?: string; p_seats: number };
         Returns: undefined;
       };
+      set_business_paused: { Args: { p_business_id: string; p_paused: boolean }; Returns: number };
     };
     Enums: {
       booking_status: 'pending' | 'confirmed' | 'cancelled' | 'attended' | 'no_show';

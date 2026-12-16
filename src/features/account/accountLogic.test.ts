@@ -8,7 +8,10 @@ import {
   formatArgentinePhone,
   googleLinkErrorMessage,
   googleLinkState,
+  isBlockedByBusiness,
   isDeleteConfirmed,
+  TEACHER_BUSINESS_HREF,
+  teacherBlockedMessage,
   passwordChangeErrorMessage,
   signInMethodLabel,
   validateContact,
@@ -167,7 +170,9 @@ describe('deletionWarning', () => {
 
 describe('deleteAccountErrorMessage', () => {
   it('explains the teacher block and falls back to a generic text', () => {
-    expect(deleteAccountErrorMessage(new Error('teacher_has_business'))).toMatch(/cerrar o pausar/);
+    expect(deleteAccountErrorMessage(new Error('teacher_has_business'))).toMatch(
+      /pausar tu comercio/,
+    );
     expect(deleteAccountErrorMessage(new Error('boom'))).toMatch(/No pudimos eliminar/);
     expect(deleteAccountErrorMessage('x')).toMatch(/No pudimos eliminar/);
   });
@@ -189,5 +194,21 @@ describe('googleLinkErrorMessage', () => {
       /única forma/,
     );
     expect(googleLinkErrorMessage(new Error('boom'))).toMatch(/Probá de nuevo/);
+  });
+});
+
+describe('teacher block', () => {
+  it('sends the teacher to Datos del comercio, not to the app settings', () => {
+    expect(TEACHER_BUSINESS_HREF).toBe('/profe/comercio');
+    expect(teacherBlockedMessage('desactivar')).toBe(
+      'Para desactivar tu cuenta primero tenés que pausar tu comercio.',
+    );
+  });
+
+  it('blocks only teachers whose business is active (or still loading)', () => {
+    expect(isBlockedByBusiness(false, null)).toBe(false);
+    expect(isBlockedByBusiness(true, null)).toBe(true);
+    expect(isBlockedByBusiness(true, { pausedAt: null })).toBe(true);
+    expect(isBlockedByBusiness(true, { pausedAt: '2027-01-01T00:00:00Z' })).toBe(false);
   });
 });

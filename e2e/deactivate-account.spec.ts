@@ -21,11 +21,15 @@ test('desactivar la cuenta cancela reservas, cierra la sesión y se puede reacti
     await addSlot(teacher, { title: 'Yoga pausa', daysAhead: 3 });
   });
 
-  await test.step('la profe no puede desactivarse: se le explica y tiene link a Ajustes', async () => {
+  await test.step('la profe no puede desactivarse: se le explica y el link lleva a pausar el comercio', async () => {
     await teacher.getByRole('tab', { name: 'Perfil' }).click();
-    const blocked = teacher.getByText(/primero tenés que pausar o cerrar tu comercio/);
+    const blocked = teacher.getByText(
+      /Para desactivar tu cuenta primero tenés que pausar tu comercio/,
+    );
     await expect(blocked.filter({ visible: true })).toBeVisible();
     await expect(teacher.getByRole('button', { name: 'Desactivar mi cuenta' })).toHaveCount(0);
+    await teacher.getByRole('link', { name: 'Ir a Datos del comercio' }).first().click();
+    await expect(teacher.getByRole('button', { name: 'Pausar comercio' })).toBeVisible();
   });
 
   await test.step('la alumna reserva', async () => {
@@ -60,5 +64,14 @@ test('desactivar la cuenta cancela reservas, cierra la sesión y se puede reacti
     // because the old Clases tab still sat under it).
     await expect(again.getByRole('button', { name: 'Editar nombre y apellido' })).toBeVisible();
     await expect(again.getByRole('button', { name: 'Desactivar mi cuenta' })).toBeVisible();
+  });
+
+  await test.step('pausado el comercio, la profe ya puede desactivar su cuenta; reactivarlo la vuelve a trabar', async () => {
+    await teacher.getByRole('button', { name: 'Pausar comercio' }).click();
+    await teacher.getByRole('button', { name: 'Sí, pausar' }).click();
+    await expect(teacher.getByRole('button', { name: 'Reactivar comercio' })).toBeVisible();
+    await teacher.getByRole('tab', { name: 'Perfil' }).click();
+    await expect(teacher.getByRole('button', { name: 'Desactivar mi cuenta' })).toBeVisible();
+    await expect(teacher.getByRole('button', { name: 'Eliminar mi cuenta' })).toBeVisible();
   });
 });

@@ -1,6 +1,12 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
-import { createBusiness, isSlugAvailable, loadMyBusiness, updateBusiness } from './businessApi';
+import {
+  createBusiness,
+  isSlugAvailable,
+  loadMyBusiness,
+  setBusinessPaused,
+  updateBusiness,
+} from './businessApi';
 
 type Result = { data?: unknown; error?: { message: string } | null };
 
@@ -80,6 +86,7 @@ describe('loadMyBusiness', () => {
         cancellation_hours: 24,
         listed_in_explore: false,
         logo_path: null,
+        paused_at: null,
       },
     });
     await expect(loadMyBusiness(client, 'u1')).resolves.toEqual({
@@ -93,7 +100,24 @@ describe('loadMyBusiness', () => {
       cancellationHours: 24,
       listedInExplore: false,
       logoPath: null,
+      pausedAt: null,
     });
+  });
+});
+
+describe('setBusinessPaused', () => {
+  it('calls the RPC and returns the cancelled bookings', async () => {
+    const { client, rpc } = fakeClient({ data: 3 });
+    await expect(setBusinessPaused(client, 'b1', true)).resolves.toBe(3);
+    expect(rpc).toHaveBeenCalledWith('set_business_paused', {
+      p_business_id: 'b1',
+      p_paused: true,
+    });
+  });
+
+  it('surfaces the error', async () => {
+    const { client } = fakeClient({ error: { message: 'forbidden' } });
+    await expect(setBusinessPaused(client, 'b1', false)).rejects.toThrow('forbidden');
   });
 });
 

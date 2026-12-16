@@ -7,7 +7,6 @@ import { PanelModal } from '@/features/schedule/PanelModal';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
-import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { deleteAccount } from './accountApi';
@@ -17,18 +16,7 @@ import {
   deletionWarning,
   isDeleteConfirmed,
 } from './accountLogic';
-
-/** A teacher can't delete the account while they run a business (closing or pausing it comes first). */
-function TeacherBlocked() {
-  return (
-    <View className="gap-1">
-      <Text className="font-body text-body text-inkSoft">
-        Para eliminar tu cuenta primero tenés que cerrar o pausar tu comercio.
-      </Text>
-      <TextLink standalone label="Ir a Ajustes" href="/ajustes" />
-    </View>
-  );
-}
+import { TeacherBlocked } from './TeacherBlocked';
 
 /** Deletes the account after spelling out what goes, what stays and asking to type ELIMINAR. */
 function DeleteForm() {
@@ -101,6 +89,7 @@ function DeleteForm() {
   );
 }
 
-export function DeleteAccount({ isTeacher }: { isTeacher: boolean }) {
-  return isTeacher ? <TeacherBlocked /> : <DeleteForm />;
+/** `blocked`: a teacher whose business is still active has to pause it first. */
+export function DeleteAccount({ blocked }: { blocked: boolean }) {
+  return blocked ? <TeacherBlocked action="eliminar" /> : <DeleteForm />;
 }
