@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { useUserId } from '@/features/auth/AuthProvider';
+import { queryKeys } from '@/lib/query/keys';
+import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
+import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
@@ -61,29 +65,34 @@ export function RosterPanel({
   useEffect(() => {
     onLoadedRef.current = onLoaded;
   });
-  const [roster, setRoster] = useState<RosterEntry[] | null>(null);
+  const userId = useUserId() ?? '';
+  const rosterQuery = useLiveQuery({
+    queryKey: queryKeys.roster(userId, sessionId),
+    enabled: userId !== '',
+    queryFn: () => loadRoster(getSupabase(), sessionId),
+  });
+  const roster: RosterEntry[] | null = rosterQuery.data ?? null;
   const [students, setStudents] = useState<StudentOverview[] | null>(null);
   const [options, setOptions] = useState<ApprovalOption[]>([]);
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const invalidateBookings = useInvalidateBookings();
   const reload = useCallback(async () => {
-    try {
-      const loaded = await loadRoster(getSupabase(), sessionId);
-      setRoster(loaded);
-      // The agenda counts places, not bookings: a couple takes two.
-      onLoadedRef.current?.(loaded.reduce((places, entry) => places + entry.seats, 0));
-    } catch (error) {
-      console.error('No se pudo cargar la lista de la clase', error);
-      showToast('No pudimos cargar quién viene.', 'error');
-    }
-  }, [sessionId, showToast]);
+    await invalidateBookings();
+  }, [invalidateBookings]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
-    void reload();
-  }, [reload]);
+    if (!rosterQuery.isError || roster !== null) return;
+    console.error('No se pudo cargar la lista de la clase', rosterQuery.error);
+    showToast('No pudimos cargar quién viene.', 'error');
+  }, [rosterQuery.isError, rosterQuery.error, roster, showToast]);
+
+  useEffect(() => {
+    // The agenda counts places, not bookings: a couple takes two.
+    if (roster) onLoadedRef.current?.(roster.reduce((places, entry) => places + entry.seats, 0));
+  }, [roster]);
 
   useEffect(() => {
     loadPriceOptions(getSupabase(), businessId)

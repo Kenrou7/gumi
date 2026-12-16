@@ -17,6 +17,14 @@ export const queryKeys = {
   weekSessionsAll: (userId: string) => ['account', userId, 'week-sessions'] as const,
   /** Next-class card of the teacher's agenda. */
   nextClass: (userId: string) => ['account', userId, 'next-class'] as const,
+  profileBadge: (userId: string) => ['account', userId, 'profile-badge'] as const,
+  /** The shops this account attends as a student, with credits (Explorar → Mis comercios). */
+  myBusinesses: (userId: string) => ['account', userId, 'my-businesses'] as const,
+  creditHistory: (userId: string, slug: string) =>
+    ['account', userId, 'my-businesses', 'credit-history', slug] as const,
+  /** Who is signed up to one class (the teacher's class detail). */
+  roster: (userId: string, sessionId: string) => ['account', userId, 'roster', sessionId] as const,
+  rosterAll: (userId: string) => ['account', userId, 'roster'] as const,
   /** A shop's public page, as seen by this account (or by nobody, with `userId` null). */
   publicPage: (userId: string | null, slug: string) =>
     ['account', userId ?? 'anonymous', 'public-page', slug] as const,
@@ -33,5 +41,7 @@ export function bookingKeys(userId: string): readonly (readonly unknown[])[] {
     queryKeys.weekSessionsAll(userId),
     queryKeys.nextClass(userId),
     queryKeys.publicPagesAll(userId),
+    queryKeys.myBusinesses(userId),
+    queryKeys.rosterAll(userId),
   ];
 }

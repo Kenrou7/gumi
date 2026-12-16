@@ -1,12 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
 import { FilterChips } from '@/features/explore/FilterChips';
 import { BUY_PARAM } from '@/features/checkout/checkoutLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
+import { useUserId } from '@/features/auth/AuthProvider';
+import { queryKeys } from '@/lib/query/keys';
+import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
+import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
 import { BusinessLogo } from '@/ui/BusinessLogo';
 import { Button } from '@/ui/Button';
@@ -29,17 +33,14 @@ import {
 import { SORT_OPTIONS, sortMyBusinesses, useMyBusinessesSort } from './myBusinessesSort';
 
 function HistoryList({ slug }: { slug: string }) {
-  const [entries, setEntries] = useState<CreditEntry[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    loadCreditHistory(getSupabase(), slug)
-      .then(setEntries)
-      .catch((cause: unknown) => {
-        console.error('No se pudo leer el historial de créditos', cause);
-        setFailed(true);
-      });
-  }, [slug]);
+  const userId = useUserId() ?? '';
+  const history = useLiveQuery({
+    queryKey: queryKeys.creditHistory(userId, slug),
+    enabled: userId !== '',
+    queryFn: () => loadCreditHistory(getSupabase(), slug),
+  });
+  const entries: CreditEntry[] | null = history.data ?? null;
+  const failed = history.isError && entries === null;
 
   if (failed) {
     return <Text className="font-body text-caption text-ink">No pudimos cargar el historial.</Text>;
@@ -183,31 +184,24 @@ function BusinessCard({ business, onLeft }: BusinessCardProps) {
 
 /** Explorar's "Mis comercios" filter: shops the student attends, credits, movements and leaving. */
 export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?: () => void }) {
-  const [businesses, setBusinesses] = useState<MyBusiness[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const userId = useUserId() ?? '';
   const [sort, setSort] = useMyBusinessesSort();
   const colors = useColors();
-
-  const reload = useCallback(async () => {
-    try {
-      setBusinesses(await loadMyBusinesses(getSupabase()));
-      setFailed(false);
-    } catch (cause) {
-      console.error('No se pudieron leer tus comercios', cause);
-      setFailed(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
-    void reload();
-  }, [reload]);
+  const list = useLiveQuery({
+    queryKey: queryKeys.myBusinesses(userId),
+    enabled: userId !== '',
+    queryFn: () => loadMyBusinesses(getSupabase()),
+  });
+  const invalidateBookings = useInvalidateBookings();
+  const businesses: MyBusiness[] | null = list.data ?? null;
+  // A failed refresh keeps showing what was already loaded.
+  const failed = list.isError && businesses === null;
 
   if (failed) {
     return (
       <Card>
         <Text className="font-body text-body text-ink">No pudimos cargar tus comercios.</Text>
-        <Button label="Reintentar" variant="secondary" onPress={() => void reload()} />
+        <Button label="Reintentar" variant="secondary" onPress={() => void list.refetch()} />
       </Card>
     );
   }
@@ -235,7 +229,7 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
         </View>
       </View>
       {shown.map((business) => (
-        <BusinessCard key={business.businessId} business={business} onLeft={reload} />
+        <BusinessCard key={business.businessId} business={business} onLeft={invalidateBookings} />
       ))}
     </View>
   );
