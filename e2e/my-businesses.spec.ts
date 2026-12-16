@@ -41,6 +41,14 @@ test('el alumno ve sus comercios en Perfil, mira sus movimientos y deja el comer
     await expect(student.getByRole('link', { name: new RegExp(NAME) })).toBeVisible();
   });
 
+  await test.step('el orden por defecto es "Más créditos" y se puede cambiar', async () => {
+    await expect(student.getByRole('radio', { name: 'Más créditos' })).toBeChecked();
+    await student.getByRole('radio', { name: 'Nombre' }).click();
+    await expect(student.getByRole('radio', { name: 'Nombre' })).toBeChecked();
+    await expect(student.getByRole('link', { name: new RegExp(NAME) })).toBeVisible();
+    await student.getByRole('radio', { name: 'Más créditos' }).click();
+  });
+
   await test.step('tocar el nombre abre la página del comercio', async () => {
     await student.getByRole('link', { name: new RegExp(NAME) }).click();
     await expect(student).toHaveURL(new RegExp(`/${SLUG}$`));

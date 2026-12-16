@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
+import { FilterChips } from '@/features/explore/FilterChips';
 import { BUY_PARAM } from '@/features/checkout/checkoutLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
@@ -25,6 +26,7 @@ import {
   type CreditEntry,
   type MyBusiness,
 } from './myBusinessesLogic';
+import { SORT_OPTIONS, sortMyBusinesses, useMyBusinessesSort } from './myBusinessesSort';
 
 function HistoryList({ slug }: { slug: string }) {
   const [entries, setEntries] = useState<CreditEntry[] | null>(null);
@@ -183,6 +185,8 @@ function BusinessCard({ business, onLeft }: BusinessCardProps) {
 export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?: () => void }) {
   const [businesses, setBusinesses] = useState<MyBusiness[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [sort, setSort] = useMyBusinessesSort();
+  const colors = useColors();
 
   const reload = useCallback(async () => {
     try {
@@ -210,7 +214,7 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
   if (!businesses) {
     return <Text className="text-center font-body text-body text-inkSoft">Buscando…</Text>;
   }
-  const shown = filterMyBusinesses(businesses, query);
+  const shown = sortMyBusinesses(filterMyBusinesses(businesses, query), sort);
   if (shown.length === 0) {
     return query.trim() === '' ? (
       <EmptyState
@@ -224,6 +228,10 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
   }
   return (
     <View className="gap-4">
+      <View className="flex-row flex-wrap items-center gap-2">
+        <Ionicons aria-hidden name="swap-vertical" size={22} color={colors.inkSoft} />
+        <FilterChips label="Ordenar por" options={SORT_OPTIONS} value={sort} onChange={setSort} />
+      </View>
       {shown.map((business) => (
         <BusinessCard key={business.businessId} business={business} onLeft={reload} />
       ))}

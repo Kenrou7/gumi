@@ -1,17 +1,23 @@
 import { Pressable, Text, View } from 'react-native';
 
-import type { ExploreFilter, FilterOption } from './exploreFilters';
+type Option<T extends string> = { id: T; label: string };
 
-type Props = {
-  options: FilterOption[];
-  value: ExploreFilter;
-  onChange: (filter: ExploreFilter) => void;
+type Props<T extends string> = {
+  options: Option<T>[];
+  value: T;
+  onChange: (id: T) => void;
+  /** Names the group for screen readers (e.g. "Ordenar por"). */
+  label?: string;
 };
 
-/** Single-choice filter chips; the selected one shows in color and is announced as selected. */
-export function FilterChips({ options, value, onChange }: Props) {
+/** Single-choice chips; the selected one shows in color and is announced as selected. */
+export function FilterChips<T extends string>({ options, value, onChange, label }: Props<T>) {
   return (
-    <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      className="flex-row flex-wrap gap-2"
+    >
       {options.map((option) => {
         const selected = option.id === value;
         return (
