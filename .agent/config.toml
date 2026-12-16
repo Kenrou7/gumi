@@ -11,8 +11,10 @@ test = "npm run check"       # lint + typecheck + tests
 build = "npm run build:web"
 
 [review.limits]
-# Un solo grupo con todos los tipos: como mucho `max` cartas en revisión, sea del tipo que sea.
-all = { types = ["bug", "task", "test", "security"], max = 10 }
+# 8 cartas de trabajo (bug + task), 1 de tests y 1 de seguridad en revisión a la vez.
+work = { types = ["bug", "task"], max = 8 }
+test = { types = ["test"], max = 1 }
+security = { types = ["security"], max = 1 }
 
 [agent]
 max_run_minutes = 120
