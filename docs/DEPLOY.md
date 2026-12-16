@@ -1,6 +1,7 @@
 # Deploy: qué usa cada paso y qué permisos necesita
 
-El workflow [Deploy](../.github/workflows/deploy.yml) corre después del CI en verde sobre `main`.
+El workflow [Deploy](../.github/workflows/deploy.yml) corre después del CI en verde de un **push** a `main` de este repo, o a mano (`workflow_dispatch`) desde `main`.
+Cada job lo vuelve a chequear: el CI de un PR (aunque la rama se llame `main`) o de un fork nunca dispara el Deploy, porque correría su código con estos secrets.
 Esta tabla es la fuente de verdad de los secrets y variables de GitHub y de los permisos de cada token.
 Si una carta suma, cambia o deja de usar un secret, variable o comando que necesita permisos, se actualiza acá en la misma carta (ver la regla en `CLAUDE.md`).
 
