@@ -30,7 +30,14 @@ import {
   type CreditEntry,
   type MyBusiness,
 } from './myBusinessesLogic';
-import { SORT_OPTIONS, sortMyBusinesses, useMyBusinessesSort } from './myBusinessesSort';
+import {
+  SORT_FIELDS,
+  defaultDirection,
+  directionLabel,
+  sortMyBusinesses,
+  toggleDirection,
+  useMyBusinessesSort,
+} from './myBusinessesSort';
 
 function HistoryList({ slug }: { slug: string }) {
   const userId = useUserId() ?? '';
@@ -186,7 +193,6 @@ function BusinessCard({ business, onLeft }: BusinessCardProps) {
 export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?: () => void }) {
   const userId = useUserId() ?? '';
   const [sort, setSort] = useMyBusinessesSort();
-  const colors = useColors();
   const list = useLiveQuery({
     queryKey: queryKeys.myBusinesses(userId),
     enabled: userId !== '',
@@ -223,10 +229,19 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
   return (
     <View className="gap-4">
       <View className="flex-row items-center gap-2">
-        <Ionicons aria-hidden name="swap-vertical" size={22} color={colors.inkSoft} />
         <View className="shrink grow">
-          <FilterChips label="Ordenar por" options={SORT_OPTIONS} value={sort} onChange={setSort} />
+          <FilterChips
+            label="Ordenar por"
+            options={SORT_FIELDS}
+            value={sort.field}
+            onChange={(field) => setSort({ field, direction: defaultDirection(field) })}
+          />
         </View>
+        <IconButton
+          icon={sort.direction === 'asc' ? 'arrow-up' : 'arrow-down'}
+          label={directionLabel(sort)}
+          onPress={() => setSort({ ...sort, direction: toggleDirection(sort.direction) })}
+        />
       </View>
       {shown.map((business) => (
         <BusinessCard key={business.businessId} business={business} onLeft={invalidateBookings} />
