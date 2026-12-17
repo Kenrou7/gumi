@@ -1146,6 +1146,7 @@ export type Database = {
           address: string;
           contact_phone: string;
           description: string;
+          is_paused: boolean;
           is_staff: boolean;
           logo_path: string;
           name: string;

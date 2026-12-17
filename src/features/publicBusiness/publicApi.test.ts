@@ -6,6 +6,7 @@ import {
   loadMyCredits,
   loadPublicBusiness,
   loadPublicSchedule,
+  PAUSED_BUSINESS,
 } from './publicApi';
 
 function clientWith(result: { data?: unknown; error?: { message: string } | null }) {
@@ -23,6 +24,7 @@ describe('loadPublicBusiness', () => {
           contact_phone: '+54 11 5555',
           description: null,
           is_staff: true,
+          is_paused: false,
           logo_path: 'b/1.jpg',
         },
       ],
@@ -36,6 +38,23 @@ describe('loadPublicBusiness', () => {
       logoPath: 'b/1.jpg',
     });
     expect(rpc).toHaveBeenCalledWith('get_public_business', { p_slug: 'estudio' });
+  });
+
+  it('says paused, with no data, for a paused shop', async () => {
+    const { client } = clientWith({
+      data: [
+        {
+          name: null,
+          address: null,
+          contact_phone: null,
+          description: null,
+          is_staff: false,
+          is_paused: true,
+          logo_path: null,
+        },
+      ],
+    });
+    await expect(loadPublicBusiness(client, 'estudio')).resolves.toBe(PAUSED_BUSINESS);
   });
 
   it('returns null for an unknown slug', async () => {

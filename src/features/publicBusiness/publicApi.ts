@@ -16,15 +16,22 @@ function throwIfError(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
 }
 
-/** The shop behind a link, or null when the slug doesn't exist. Works without a session. */
+/** A paused shop is not found: the link only says so, with none of its data. */
+export const PAUSED_BUSINESS = 'paused';
+
+/**
+ * The shop behind a link, PAUSED_BUSINESS when it is paused (and the person is not its staff),
+ * or null when the slug doesn't exist. Works without a session.
+ */
 export async function loadPublicBusiness(
   client: TypedSupabaseClient,
   slug: string,
-): Promise<PublicBusiness | null> {
+): Promise<PublicBusiness | typeof PAUSED_BUSINESS | null> {
   const { data, error } = await client.rpc('get_public_business', { p_slug: slug });
   throwIfError(error);
   const row = data?.[0];
   if (!row) return null;
+  if (row.is_paused) return PAUSED_BUSINESS;
   return {
     name: row.name,
     address: row.address ?? '',

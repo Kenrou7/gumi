@@ -47,6 +47,7 @@ import {
   loadMyCredits,
   loadPublicBusiness,
   loadPublicSchedule,
+  PAUSED_BUSINESS,
   type PublicBusiness,
 } from './publicApi';
 import { SessionCard } from './SessionCard';
@@ -57,6 +58,7 @@ type Loaded =
   | { state: 'loading' }
   | { state: 'failed' }
   | { state: 'missing' }
+  | { state: 'paused' }
   | {
       state: 'ready';
       business: PublicBusiness;
@@ -152,6 +154,7 @@ export function BusinessSchedule({
       identity === 'ready' ? loadMyPaymentRequests(client, slug) : Promise.resolve([]),
       identity === 'ready' ? loadCheckoutPaymentInfo(client, slug) : Promise.resolve(null),
     ]);
+    if (business === PAUSED_BUSINESS) return { state: 'paused' };
     return business
       ? { state: 'ready', business, sessions, prices, credits, payments, paymentInfo }
       : { state: 'missing' };
@@ -330,6 +333,17 @@ export function BusinessSchedule({
           <Text className="font-body text-body text-ink">No pudimos cargar este comercio.</Text>
           <Button label="Reintentar" variant="secondary" onPress={() => void pageQuery.refetch()} />
         </Card>
+      </Screen>
+    );
+  }
+  if (loaded.state === 'paused') {
+    return (
+      <Screen top={top}>
+        <EmptyState
+          title="Este comercio está pausado por ahora"
+          body="Por el momento no se pueden ver ni reservar clases acá. Mientras tanto, mirá otros comercios."
+          action={{ label: 'Explorar comercios', onPress: () => router.replace('/explorar') }}
+        />
       </Screen>
     );
   }

@@ -2,7 +2,7 @@
 -- bloquea reservas nuevas, lo saca de Explorar y de la página pública, y libera al profe para
 -- desactivar o eliminar su cuenta. Reactivar lo deja como estaba.
 begin;
-select plan(19);
+select plan(26);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -42,13 +42,28 @@ select is((select count(*)::int from public.list_public_businesses() where slug 
 select is((select count(*)::int from public.get_public_business('estudio-gumi')), 1,
   'el staff sigue viendo su página');
 select pg_temp.login(:beto);
-select is((select count(*)::int from public.get_public_business('estudio-gumi')), 0,
-  'los demás ya no ven la página pública');
+select is((select is_paused from public.get_public_business('estudio-gumi')), true,
+  'los demás ven que está pausado');
+select is((select name is null and address is null and contact_phone is null
+    and description is null and logo_path is null and not is_staff
+  from public.get_public_business('estudio-gumi')), true,
+  'y no ven ningún otro dato del comercio');
 select pg_temp.login(:ana);
-select is((select credits from public.get_my_businesses()), 4, 'los créditos vuelven completos');
-select is((select upcoming_bookings from public.get_my_businesses()), 0, 'sin reservas futuras');
+select is((select count(*)::int from public.get_my_businesses()), 0, 'Mis comercios no lo lista');
+select is((select count(*)::int from public.get_my_notifications()), 0, 'ni sus avisos');
+select is(public.get_unread_notification_count(), 0, 'ni los cuenta como sin leer');
 select throws_ok($$select * from public.book_session('00000000-0000-4000-8000-0000000000f1')$$,
   'P0001', 'business_paused', 'no se reserva en un comercio pausado');
+
+-- ===== reactivar: vuelve con los mismos créditos
+select pg_temp.login(:teacher);
+select is(public.set_business_paused(:biz, false), 0, 'el profe reactiva');
+select pg_temp.login(:ana);
+select is((select credits from public.get_my_businesses()), 4, 'vuelve a Mis comercios con los créditos completos');
+select is((select upcoming_bookings from public.get_my_businesses()), 0, 'sin reservas futuras');
+select ok((select count(*) from public.get_my_notifications()) > 0, 'y vuelven sus avisos');
+select pg_temp.login(:teacher);
+select is(public.set_business_paused(:biz, true), 0, 'se pausa de nuevo');
 
 -- ===== el profe ya puede irse
 select pg_temp.login(:teacher);
