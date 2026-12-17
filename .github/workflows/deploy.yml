@@ -117,6 +117,8 @@ jobs:
       GOOGLE_AUTH_ENABLED: ${{ vars.EXPO_PUBLIC_GOOGLE_AUTH_ENABLED }}
       SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID }}
       SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET }}
+      # SMTP password (Resend API key) read by remotes.production.auth.email.smtp.
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -126,7 +128,8 @@ jobs:
           version: 3.5.0
       - name: Revisar configuración
         run: |
-          required="SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF PROD_SITE_URL"
+          # Without RESEND_API_KEY the push would blank the SMTP password and Auth mails would stop.
+          required="SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF PROD_SITE_URL RESEND_API_KEY"
           # config.jsonc declares Google, so pushing without its credentials would blank them in prod.
           if [ "$GOOGLE_AUTH_ENABLED" = "true" ]; then
             required="$required SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET"

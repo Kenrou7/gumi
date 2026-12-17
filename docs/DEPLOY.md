@@ -11,7 +11,7 @@ Si una carta suma, cambia o deja de usar un secret, variable o comando que neces
 |---|---|---|
 | Migraciones de Supabase | `supabase db push --db-url …` | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST` |
 | Edge Functions de Supabase | `supabase functions deploy --use-api` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` |
-| Configuración de Auth de Supabase | `supabase config diff` y `supabase config push` (sube lo que declara `supabase/config.jsonc`: api, db, storage, auth) | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, var `EXPO_PUBLIC_APP_URL` |
+| Configuración de Auth de Supabase | `supabase config diff` y `supabase config push` (sube lo que declara `supabase/config.jsonc`: api, db, storage, auth) | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, `RESEND_API_KEY` (contraseña del SMTP de Resend), var `EXPO_PUBLIC_APP_URL` |
 | Web en Cloudflare Pages | build + `wrangler pages deploy` | `CLOUDFLARE_API_TOKEN`, vars `CLOUDFLARE_ACCOUNT_ID`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL`, `EXPO_PUBLIC_GOOGLE_AUTH_ENABLED` |
 
 `db push` usa la contraseña de la base: no depende de los permisos del token.
@@ -42,6 +42,10 @@ Si se suma `supabase secrets set` al Deploy, hace falta Edge function secrets (R
 
 Esta lista se armó cruzando la tabla de permisos de la documentación de Supabase con los endpoints que usa cada comando.
 Si un paso falla con "Access denied" o "Missing required permission(s)", el mensaje dice qué falta: sumarlo acá y al token.
+
+## `RESEND_API_KEY`
+
+API key de Resend (con permiso de envío, dominio `gumi.ar` verificado). El job de Auth la pasa como contraseña del SMTP propio (`smtp.resend.com:465`, usuario `resend`, remitente `no-responder@gumi.ar`); sin ella el Deploy falla en vez de dejar Auth sin poder mandar mails.
 
 ## `CLOUDFLARE_API_TOKEN`
 

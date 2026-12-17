@@ -515,12 +515,30 @@
       "project_id": "opgxdekskpyxpzfolshj",
       "auth": {
         "site_url": "env(PROD_SITE_URL)",
-        "additional_redirect_urls": ["env(PROD_SITE_URL)", "env(PROD_SITE_URL_WILDCARD)"],
+        // pages.dev queda mientras dure el pase a gumi.ar (links viejos y vistas previas).
+        "additional_redirect_urls": [
+          "env(PROD_SITE_URL)",
+          "env(PROD_SITE_URL_WILDCARD)",
+          "https://gumi-3na.pages.dev/**",
+        ],
+        // Con SMTP propio este límite vale: 2/h (el de local) trabaría registros reales.
+        "rate_limit": { "email_sent": 30 },
         "email": {
           // Local las apaga para probar rápido; en prod quedan como estaban. Sin confirmación,
           // cualquiera abre una cuenta con contraseña y un mail ajeno (y después se le vincula Google).
           "enable_confirmations": true,
           "max_frequency": "1m",
+          // Resend: sin SMTP propio, Supabase (plan gratis) no deja cambiar las plantillas.
+          // Local sigue con Mailpit.
+          "smtp": {
+            "enabled": true,
+            "host": "smtp.resend.com",
+            "port": 465,
+            "user": "resend",
+            "pass": "env(RESEND_API_KEY)",
+            "admin_email": "no-responder@gumi.ar",
+            "sender_name": "Gumi",
+          },
         },
         "sms": { "enable_confirmations": true },
         "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } },
