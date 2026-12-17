@@ -22,6 +22,31 @@ export function locationStatus(address: string, location: Coordinates | null): L
   return location ? 'confirmed' : 'pending';
 }
 
+/** Shortest text worth a lookup: fewer letters match half the country. */
+export const MIN_SEARCH_LENGTH = 4;
+
+export function canSuggest(address: string): boolean {
+  return address.trim().length >= MIN_SEARCH_LENGTH;
+}
+
+/** A suggestion as the Edge Function returns it (pieces of the address, not yet a sentence). */
+export type RawSuggestion = Coordinates & {
+  name?: string | null;
+  street?: string | null;
+  housenumber?: string | null;
+  city?: string | null;
+  state?: string | null;
+};
+
+/** "Avenida Corrientes 1234, Buenos Aires, CABA": what the teacher reads and what gets saved. */
+export function toLocationCandidate(raw: RawSuggestion): LocationCandidate {
+  const street = [raw.street ?? raw.name, raw.street ? raw.housenumber : null]
+    .filter(Boolean)
+    .join(' ');
+  const label = [street, raw.city, raw.state].filter(Boolean).join(', ');
+  return { latitude: raw.latitude, longitude: raw.longitude, label };
+}
+
 /** Reads the columns as a pair; the database guarantees both or none. */
 export function readLocation(
   latitude: number | null,
