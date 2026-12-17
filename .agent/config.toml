@@ -1,6 +1,6 @@
 # Configuración del proyecto para kanbot.
 name = "gumi"
-mode = "dev"                 # directo a main
+mode = "prod"                # cartas en card/NN-slug con PR a dev; dev → main por PR de release
 hosting = "cloudflare"
 
 [trello]
@@ -11,10 +11,17 @@ test = "npm run check"       # lint + typecheck + tests
 build = "npm run build:web"
 
 [review.limits]
-# 8 cartas de trabajo (bug + task), 1 de tests y 1 de seguridad en revisión a la vez.
-work = { types = ["bug", "task"], max = 8 }
+# 2 cartas de trabajo (bug + task), 1 de tests y 1 de seguridad en revisión a la vez.
+work = { types = ["bug", "task"], max = 2 }
 test = { types = ["test"], max = 1 }
 security = { types = ["security"], max = 1 }
+
+[release]
+# El dueño aprueba cada carta en To deploy (se mergea a dev → dev.gumi.ar) y después el PR de
+# release dev → main en GitHub (producción).
+approval = "manual"
+integration_branch = "dev"
+production_branch = "main"
 
 [agent]
 max_run_minutes = 120
