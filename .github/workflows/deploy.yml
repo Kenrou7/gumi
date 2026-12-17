@@ -1,49 +1,64 @@
 name: Deploy
 
-# Runs after CI passes on a push to main (or by hand from main in the Actions tab). Never on pull
-# requests or forks: `branches` only filters the branch name, so every job also checks the event
-# and the repository that triggered CI.
+# Runs after CI passes on a push to main (production) or dev (https://dev.gumi.ar, its own Supabase
+# project), or by hand from one of those branches in the Actions tab. Never on pull requests or
+# forks: `branches` only filters the branch name, so every job also checks the event and the
+# repository that triggered CI. The branch picks the GitHub Environment: main → production,
+# dev → development (see docs/DEPLOY.md). Any other branch does not deploy.
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
+    inputs:
+      seed_dev_data:
+        description: 'Cargar los datos de prueba (supabase/seed.sql) en dev. Solo desde la rama dev: en producción el job falla.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-# One deploy at a time; a newer push waits for the running one instead of racing it.
+# One deploy per environment at a time; a newer push waits for the running one instead of racing it.
 concurrency:
-  group: deploy-production
+  group: deploy-${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
   cancel-in-progress: false
+
+env:
+  # Which GitHub Environment (and so which secrets and variables) every job below uses.
+  DEPLOY_ENV: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
 
 jobs:
   migrate:
     name: Migraciones de Supabase
-    # Solo un push a main de este mismo repo con el CI en verde, o a mano desde main. Nunca el CI
-    # de un PR (aunque su rama se llame main) ni de un fork: correría su código con los secrets de
-    # producción (carta 8D3TM8Rl). Los otros jobs repiten el filtro para no depender de que se
-    # salteen por `needs`.
+    # Solo un push a main o dev de este mismo repo con el CI en verde, o a mano desde esas ramas.
+    # Nunca el CI de un PR (aunque su rama se llame main) ni de un fork: correría su código con
+    # los secrets de producción (carta 8D3TM8Rl). Los otros jobs repiten el filtro para no
+    # depender de que se salteen por `needs`.
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'main' &&
+       (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
     env:
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       # Session pooler host (Supabase → Connect → Session pooler), e.g. aws-1-sa-east-1.pooler.supabase.com.
       # The direct database host is IPv6-only and GitHub runners have no IPv6, so we go through the pooler.
       SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
+      APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
     steps:
       - uses: actions/checkout@v4
         with:
-          # The commit CI approved, not whatever main points to now.
+          # The commit CI approved, not whatever the branch points to now.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Revisar a qué entorno apunta
+        run: bash scripts/check-deploy-target.sh
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
@@ -56,7 +71,7 @@ jobs:
             fi
           done
       - name: Aplicar migraciones
-        # Seeds are local-only test data: never loaded in the cloud.
+        # Seeds are test data: `db push` never loads them (dev gets them from the `seed` job).
         run: |
           password="$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')"
           echo "::add-mask::$password"
@@ -64,25 +79,63 @@ jobs:
           echo "::add-mask::$db_url"
           supabase db push --db-url "$db_url" --yes
 
+  seed:
+    name: Datos de prueba (solo dev)
+    # Only by hand with the `seed_dev_data` box checked. The guard step fails the job if the
+    # branch is main, so the seed (fixed test users and passwords) can never reach production.
+    needs: migrate
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.seed_dev_data &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ github.ref_name == 'dev' && 'development' || 'production' }}
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
+      APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Solo en dev
+        run: |
+          if [ "$DEPLOY_ENV" != "development" ]; then
+            echo "::error::Los datos de prueba solo se cargan en dev (rama dev). Nunca en producción."
+            exit 1
+          fi
+          bash scripts/check-deploy-target.sh
+      - name: Cargar supabase/seed.sql
+        # Not idempotent: a second run fails on the duplicate users. To reload, clear dev's data first.
+        run: |
+          password="$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')"
+          echo "::add-mask::$password"
+          db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${password}@${SUPABASE_POOLER_HOST}:5432/postgres"
+          echo "::add-mask::$db_url"
+          psql "$db_url" --set ON_ERROR_STOP=1 --single-transaction --file supabase/seed.sql
+
   functions:
     name: Edge Functions de Supabase
     # Separado de las migraciones y de la web: si el token no alcanza, la web igual se
     # publica (este job queda en rojo y avisa, pero no la frena).
     needs: migrate
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'main' &&
+       (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
     env:
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Revisar a qué entorno apunta
+        run: bash scripts/check-deploy-target.sh
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
@@ -102,35 +155,40 @@ jobs:
     name: Configuración de Auth de Supabase
     needs: migrate
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'main' &&
+       (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-      # Public site URL: config.jsonc (remotes.production) reads these instead of localhost.
-      PROD_SITE_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
+      # Public site URL: config.jsonc (remotes.production / remotes.development) reads these
+      # instead of localhost.
+      SITE_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
+      APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
       GOOGLE_AUTH_ENABLED: ${{ vars.EXPO_PUBLIC_GOOGLE_AUTH_ENABLED }}
       SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID }}
       SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET }}
-      # SMTP password (Resend API key) read by remotes.production.auth.email.smtp.
+      # SMTP password (Resend API key) read by remotes.<env>.auth.email.smtp.
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Revisar a qué entorno apunta
+        run: bash scripts/check-deploy-target.sh
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
       - name: Revisar configuración
         run: |
           # Without RESEND_API_KEY the push would blank the SMTP password and Auth mails would stop.
-          required="SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF PROD_SITE_URL RESEND_API_KEY"
-          # config.jsonc declares Google, so pushing without its credentials would blank them in prod.
+          required="SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF SITE_URL RESEND_API_KEY"
+          # config.jsonc declares Google, so pushing without its credentials would blank them.
           if [ "$GOOGLE_AUTH_ENABLED" = "true" ]; then
             required="$required SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET"
           fi
@@ -140,14 +198,14 @@ jobs:
               exit 1
             fi
           done
-          case "$PROD_SITE_URL" in
+          case "$SITE_URL" in
             https://*) ;;
             *) echo "::error::EXPO_PUBLIC_APP_URL tiene que ser https (es la URL pública, nunca localhost)."; exit 1 ;;
           esac
-          site="${PROD_SITE_URL%/}"
-          echo "PROD_SITE_URL=$site" >> "$GITHUB_ENV"
-          echo "PROD_SITE_URL_WILDCARD=$site/**" >> "$GITHUB_ENV"
-      - name: Qué cambia en producción
+          site="${SITE_URL%/}"
+          echo "SITE_URL=$site" >> "$GITHUB_ENV"
+          echo "SITE_URL_WILDCARD=$site/**" >> "$GITHUB_ENV"
+      - name: Qué cambia en el proyecto
         run: supabase config diff --remote="$SUPABASE_PROJECT_REF"
       - name: Sincronizar Auth con el repo
         run: supabase config push --remote="$SUPABASE_PROJECT_REF" --yes
@@ -159,28 +217,45 @@ jobs:
     # (cuando auth-config la frenaba, ningún cambio llegaba a producción: carta 7zRvHXuy).
     needs: migrate
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'main' &&
+       (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       PAGES_PROJECT: gumi
-      # Public by design: they end up in the browser bundle. Set as repository variables.
+      # main is Pages' production branch; dev is published as the `dev` preview branch, which
+      # dev.gumi.ar points to (Pages → Custom domains).
+      PAGES_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+      # The Supabase project the built web talks to: checked against the dev/prod pin below.
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
+      # Public by design: they end up in the browser bundle. Set as repository or Environment variables.
       EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
       EXPO_PUBLIC_GOOGLE_AUTH_ENABLED: ${{ vars.EXPO_PUBLIC_GOOGLE_AUTH_ENABLED }}
+      # Shows the "Entorno de prueba" strip and the noindex rules in dev only.
+      EXPO_PUBLIC_ENV: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
       # The deployed commit: sent along with feedback reports so a bug maps to a version.
       EXPO_PUBLIC_APP_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Revisar a qué entorno apunta
+        run: |
+          bash scripts/check-deploy-target.sh
+          # The web must talk to the same project the migrations went to.
+          case "$EXPO_PUBLIC_SUPABASE_URL" in
+            "https://${SUPABASE_PROJECT_REF}.supabase.co") ;;
+            *) echo "::error::EXPO_PUBLIC_SUPABASE_URL no es el proyecto de Supabase de este entorno."; exit 1 ;;
+          esac
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -199,7 +274,7 @@ jobs:
         run: node scripts/pages-vendor-assets.mjs dist
       - name: Rutas de Pages (links de cada comercio)
         run: node scripts/pages-redirects.mjs dist
-      - name: Cabeceras de seguridad (CSP, anti-iframe)
+      - name: Cabeceras de seguridad (CSP, anti-iframe) y robots.txt
         run: node scripts/pages-headers.mjs dist
       - name: Crear el proyecto de Pages si no existe
         run: |
@@ -207,4 +282,4 @@ jobs:
             npx --yes wrangler@4 pages project create "$PAGES_PROJECT" --production-branch main
           fi
       - name: Publicar
-        run: npx --yes wrangler@4 pages deploy dist --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true
+        run: npx --yes wrangler@4 pages deploy dist --project-name "$PAGES_PROJECT" --branch "$PAGES_BRANCH" --commit-dirty=true

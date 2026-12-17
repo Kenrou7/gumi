@@ -14,5 +14,12 @@ export function useWebPageIdentity() {
     if (Platform.OS !== 'web') return;
     document.documentElement.lang = PAGE_LANGUAGE;
     if (!document.title.trim()) document.title = DEFAULT_TITLE;
+    if (process.env.EXPO_PUBLIC_ENV === 'development') {
+      // Backs up robots.txt and the X-Robots-Tag header: the dev copy must not be indexed.
+      const meta = document.createElement('meta');
+      meta.name = 'robots';
+      meta.content = 'noindex, nofollow';
+      document.head.appendChild(meta);
+    }
   }, []);
 }

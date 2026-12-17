@@ -25,6 +25,20 @@ npm run format     # aplica Prettier
 npm test           # solo los tests (Jest + Testing Library)
 ```
 
+## Entornos: dev y producción
+
+`main` es siempre lo que está en producción (https://gumi.ar). La rama `dev` se publica en https://dev.gumi.ar, con su propia base de Supabase, para probar antes de mergear. Detalle en [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+Pasar algo de `dev` a `main`:
+
+```sh
+git checkout main && git pull
+git merge dev          # merge normal, sin force
+git push origin main   # publica producción
+```
+
+Para llevar solo algunos cambios, `git cherry-pick <commit>` sobre `main`. Después, que `dev` alcance a `main` (`git checkout dev && git merge main && git push`).
+
 ## Build web
 
 ```sh

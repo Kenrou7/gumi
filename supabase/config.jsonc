@@ -514,11 +514,11 @@
     "production": {
       "project_id": "opgxdekskpyxpzfolshj",
       "auth": {
-        "site_url": "env(PROD_SITE_URL)",
+        "site_url": "env(SITE_URL)",
         // pages.dev queda mientras dure el pase a gumi.ar (links viejos y vistas previas).
         "additional_redirect_urls": [
-          "env(PROD_SITE_URL)",
-          "env(PROD_SITE_URL_WILDCARD)",
+          "env(SITE_URL)",
+          "env(SITE_URL_WILDCARD)",
           "https://gumi-3na.pages.dev/**",
         ],
         // Con SMTP propio este límite vale: 2/h (el de local) trabaría registros reales.
@@ -538,6 +538,63 @@
             "pass": "env(RESEND_API_KEY)",
             "admin_email": "no-responder@gumi.ar",
             "sender_name": "Gumi",
+          },
+        },
+        "sms": { "enable_confirmations": true },
+        "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } },
+      },
+      "storage": { "vector": { "enabled": false } },
+    },
+    // dev.gumi.ar: copia de producción con su propia base. Mismos cuidados que producción
+    // (confirmación de mail, límites); cambian el proyecto, la URL y el "[dev]" en los asuntos.
+    // El Deploy frena si SUPABASE_PROJECT_REF no es este project_id (ver deploy.yml).
+    "development": {
+      "project_id": "mnbzykabnqwaulhlhbdf",
+      "auth": {
+        "site_url": "env(SITE_URL)",
+        "additional_redirect_urls": ["env(SITE_URL)", "env(SITE_URL_WILDCARD)"],
+        "rate_limit": { "email_sent": 30 },
+        "email": {
+          "enable_confirmations": true,
+          "max_frequency": "1m",
+          "smtp": {
+            "enabled": true,
+            "host": "smtp.resend.com",
+            "port": 465,
+            "user": "resend",
+            "pass": "env(RESEND_API_KEY)",
+            "admin_email": "no-responder@gumi.ar",
+            "sender_name": "Gumi (dev)",
+          },
+          "template": {
+            "confirmation": {
+              "subject": "[dev] Tu código para entrar a Gumi",
+              "content_path": "./supabase/templates/otp.html",
+            },
+            "magic_link": {
+              "subject": "[dev] Tu código para entrar a Gumi",
+              "content_path": "./supabase/templates/otp.html",
+            },
+            "email_change": {
+              "subject": "[dev] Tu código para cambiar el mail de Gumi",
+              "content_path": "./supabase/templates/email_change.html",
+            },
+            "reauthentication": {
+              "subject": "[dev] Tu código para cambiar la contraseña de Gumi",
+              "content_path": "./supabase/templates/reauthentication.html",
+            },
+          },
+          "notification": {
+            "email_changed": {
+              "enabled": true,
+              "subject": "[dev] Cambiaron el mail de tu cuenta de Gumi",
+              "content_path": "./supabase/templates/email_changed_notification.html",
+            },
+            "password_changed": {
+              "enabled": true,
+              "subject": "[dev] Cambiaron la contraseña de tu cuenta de Gumi",
+              "content_path": "./supabase/templates/password_changed_notification.html",
+            },
           },
         },
         "sms": { "enable_confirmations": true },

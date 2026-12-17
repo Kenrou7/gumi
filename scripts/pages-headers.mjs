@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import lib from './pages-headers-lib.cjs';
 
-const { inlineScriptHashes, buildCsp, buildHeadersFile } = lib;
+const { inlineScriptHashes, buildCsp, buildHeadersFile, buildRobotsTxt } = lib;
 
 function htmlFiles(dir) {
   return readdirSync(dir).flatMap((entry) => {
@@ -22,8 +22,12 @@ function main(dist) {
   const hashes = new Set(
     htmlFiles(dist).flatMap((file) => inlineScriptHashes(readFileSync(file, 'utf8'))),
   );
-  const content = buildHeadersFile(buildCsp({ supabaseUrl, scriptHashes: [...hashes] }));
+  const noindex = process.env.EXPO_PUBLIC_ENV === 'development';
+  const content = buildHeadersFile(buildCsp({ supabaseUrl, scriptHashes: [...hashes] }), {
+    noindex,
+  });
   writeFileSync(join(dist, '_headers'), content);
+  writeFileSync(join(dist, 'robots.txt'), buildRobotsTxt({ noindex }));
   console.log(`_headers:\n${content}`);
 }
 

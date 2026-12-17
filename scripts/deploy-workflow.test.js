@@ -18,7 +18,54 @@ function needsOf(name) {
   return line ? line.replace(/^ {4}needs:\s*/, '').trim() : null;
 }
 
+const { spawnSync } = require('child_process');
+
+const PROD_REF = 'opgxdekskpyxpzfolshj';
+const DEV_REF = 'mnbzykabnqwaulhlhbdf';
+
+function checkTarget(env) {
+  const result = spawnSync('bash', [path.join(__dirname, 'check-deploy-target.sh')], {
+    env: { PATH: process.env.PATH, ...env },
+    encoding: 'utf8',
+  });
+  return result.status;
+}
+
+describe('check-deploy-target.sh', () => {
+  it('lets dev deploy only to the dev project and the dev URL', () => {
+    const dev = { DEPLOY_ENV: 'development', SUPABASE_PROJECT_REF: DEV_REF };
+    expect(checkTarget({ ...dev, APP_URL: 'https://dev.gumi.ar' })).toBe(0);
+    expect(checkTarget({ ...dev, APP_URL: 'https://gumi.ar' })).not.toBe(0);
+  });
+
+  it('stops dev when its secret fell back to the production project', () => {
+    const env = {
+      DEPLOY_ENV: 'development',
+      SUPABASE_PROJECT_REF: PROD_REF,
+      APP_URL: 'https://dev.gumi.ar',
+    };
+    expect(checkTarget(env)).not.toBe(0);
+  });
+
+  it('stops production when it points to another project, and unknown environments', () => {
+    expect(checkTarget({ DEPLOY_ENV: 'production', SUPABASE_PROJECT_REF: PROD_REF })).toBe(0);
+    expect(checkTarget({ DEPLOY_ENV: 'production', SUPABASE_PROJECT_REF: DEV_REF })).not.toBe(0);
+    expect(checkTarget({ DEPLOY_ENV: 'staging', SUPABASE_PROJECT_REF: DEV_REF })).not.toBe(0);
+  });
+});
+
 describe('deploy workflow', () => {
+  it('picks the Environment from the branch and only deploys main and dev', () => {
+    expect(workflow).toContain("== 'dev' && 'development' || 'production'");
+    expect(workflow).toContain('branches: [main, dev]');
+  });
+
+  it('never seeds production: the seed job checks the environment before touching the database', () => {
+    const lines = jobLines('seed').join('\n');
+    expect(lines.indexOf('"$DEPLOY_ENV" != "development"')).toBeGreaterThan(-1);
+    expect(lines.indexOf('"$DEPLOY_ENV" != "development"')).toBeLessThan(lines.indexOf('psql'));
+  });
+
   it('publishes the web depending only on the migrations', () => {
     // A failing optional job (auth-config, functions) once blocked the web: nothing reached
     // production for a day (7zRvHXuy). Those jobs turn red, they never gate the site.

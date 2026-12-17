@@ -1,4 +1,18 @@
-const { buildCsp, buildHeadersFile, inlineScriptHashes } = require('./pages-headers-lib.cjs');
+const {
+  buildCsp,
+  buildHeadersFile,
+  buildRobotsTxt,
+  inlineScriptHashes,
+} = require('./pages-headers-lib.cjs');
+
+describe('dev site is not indexed', () => {
+  it('adds X-Robots-Tag and a closed robots.txt only when noindex is on', () => {
+    expect(buildHeadersFile('x', { noindex: true })).toContain('X-Robots-Tag: noindex');
+    expect(buildHeadersFile('x')).not.toContain('X-Robots-Tag');
+    expect(buildRobotsTxt({ noindex: true })).toContain('Disallow: /');
+    expect(buildRobotsTxt({ noindex: false })).not.toContain('Disallow: /');
+  });
+});
 
 describe('inlineScriptHashes', () => {
   it('hashes inline scripts and ignores external ones', () => {

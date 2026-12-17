@@ -15,6 +15,7 @@ import { ThemeProvider, useTheme } from '@/design/ThemeProvider';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { QueryProvider } from '@/lib/query/QueryProvider';
+import { EnvironmentBanner } from '@/ui/EnvironmentBanner';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 import { useWebPageIdentity } from '@/ui/useWebPageIdentity';
 
@@ -43,6 +44,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <ThemedStatusBar />
+        <EnvironmentBanner />
         <MotionProvider>
           <ToastProvider>
             <AuthProvider>

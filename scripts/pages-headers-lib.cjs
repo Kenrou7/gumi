@@ -31,10 +31,12 @@ function buildCsp({ supabaseUrl, scriptHashes }) {
     .join('; ');
 }
 
-function buildHeadersFile(csp) {
+// `noindex` is for the dev site: search engines must not list a copy of the product.
+function buildHeadersFile(csp, { noindex = false } = {}) {
   return [
     '/*',
     `  Content-Security-Policy: ${csp}`,
+    ...(noindex ? ['  X-Robots-Tag: noindex, nofollow'] : []),
     '  X-Frame-Options: DENY',
     '  X-Content-Type-Options: nosniff',
     '  Referrer-Policy: strict-origin-when-cross-origin',
@@ -44,4 +46,8 @@ function buildHeadersFile(csp) {
   ].join('\n');
 }
 
-module.exports = { inlineScriptHashes, buildCsp, buildHeadersFile };
+function buildRobotsTxt({ noindex }) {
+  return noindex ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n';
+}
+
+module.exports = { inlineScriptHashes, buildCsp, buildHeadersFile, buildRobotsTxt };
