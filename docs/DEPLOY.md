@@ -46,3 +46,9 @@ Si un paso falla con "Access denied" o "Missing required permission(s)", el mens
 ## `CLOUDFLARE_API_TOKEN`
 
 Token de Cloudflare con permiso de edición de Cloudflare Pages en la cuenta de `CLOUDFLARE_ACCOUNT_ID`.
+
+## Dominio
+
+La web se publica en `https://gumi.ar` (registrado en nic.ar). El DNS está en la misma cuenta de Cloudflare que el proyecto de Pages (`CLOUDFLARE_ACCOUNT_ID`): Pages solo conecta el dominio raíz si la zona está en esa cuenta.
+En Pages → Custom domains están `gumi.ar` y `www.gumi.ar`; `gumi-3na.pages.dev` sigue respondiendo.
+La URL pública sale de la variable `EXPO_PUBLIC_APP_URL` (`https://gumi.ar`): la usan la app (links y QR) y el job de Auth (Site URL y URLs de redirección de Supabase). Para cambiar de dominio: conectarlo en Pages, esperar a que abra, cambiar la variable y correr el Deploy.
