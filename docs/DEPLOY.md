@@ -27,6 +27,7 @@ El seed es el mismo de local (`supabase/seed.sql`: comercio Estudio Gumi, `profe
 3. Traer el arreglo a dev: `git checkout dev && git merge main && git push`.
 
 Pasar cambios de `dev` a `main`: ver el README.
+**Siempre se publica la punta de la rama:** el job `tip` consulta con el `GITHUB_TOKEN` (permiso `contents: read`, sin secrets nuevos) cuál es la punta de la rama y, si el commit de ese Deploy ya no lo es, el resto no corre (aviso "ya no es la punta") porque el Deploy de la punta lo reemplaza. A mano siempre publica.
 Cada job lo vuelve a chequear: el CI de un PR (aunque la rama se llame `main`) o de un fork nunca dispara el Deploy, porque correría su código con estos secrets.
 Esta tabla es la fuente de verdad de los secrets y variables de GitHub y de los permisos de cada token.
 Si una carta suma, cambia o deja de usar un secret, variable o comando que necesita permisos, se actualiza acá en la misma carta (ver la regla en `CLAUDE.md`).
