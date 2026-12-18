@@ -23,7 +23,7 @@ export function LegalDocumentScreen({ kind }: { kind: LegalDocumentKind }) {
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
-    <Screen>
+    <Screen pullToRefresh={false}>
       <Button label="Volver" variant="ghost" onPress={goBack} />
       <ScreenHeader
         title={document.title}
