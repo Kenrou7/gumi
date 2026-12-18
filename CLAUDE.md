@@ -40,7 +40,7 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 - Preferir íconos con descripción (tooltip + accessibilityLabel, `IconButton`) antes que palabras en las acciones de editar, borrar o cancelar; el texto queda para confirmaciones y acciones principales.
 - Cada flujo tiene que poder probarse de punta a punta con los datos de prueba (ej. el alumno de prueba ve clases del comercio); si no, la carta no está lista para testear.
 - Una cuenta puede estar en varios comercios como alumna: las pantallas de alumno parten de `get_my_businesses` (solo membresías propias, sin comercios donde es staff), nunca de "el último comercio" ni de una consulta a `membership` sin filtrar por `user_id` (7SYaZ8c0: Mis turnos mostraba un solo comercio).
-- Un ✅ solo vale con el CI del PR en verde. Las ramas `card/*` no tienen preview publicado (el Deploy solo publica `dev` y `main`): en el ✅ no pongas el link de `kanbot preview`; decí cómo probarlo en local y que se ve en dev.gumi.ar cuando pasa a To deploy. Un job opcional en rojo nunca debe frenar la web (7zRvHXuy: auth-config bloqueó la web y Ajustes no mostraba lo nuevo).
+- Un ✅ solo vale con el CI del PR en verde y, si la carta entró a `dev`, con el Deploy de `dev` publicado: decí que ya se ve en dev.gumi.ar. Las ramas `card/*` y `next` no tienen preview (el Deploy solo publica `dev` y `main`): nunca pongas el link de `kanbot preview`. Un job opcional en rojo nunca debe frenar la web (7zRvHXuy: auth-config bloqueó la web y Ajustes no mostraba lo nuevo).
 - Un ajuste se aplica al instante en las pantallas ya abiertas, sin recargar: las pestañas siguen montadas, así que todo ajuste guardado en el dispositivo avisa con `notifyPrefsChanged` (`src/lib/prefsChanged.ts`) y su hook recarga (D7n6BOqB: había que refrescar la página).
 
 - Un diálogo cuyo aviso habla de cancelar algo (ej. una reserva) no usa "Cancelar" para descartar: usa textos que dicen la acción ("Sí, dejar" / "No, quedarme"), porque "Cancelar" se leía como cancelar la reserva (M6ABe8oc).
@@ -49,4 +49,4 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
 
-@~/.claude/skills/kanbot/rules/prod.md
+@~/.claude/skills/kanbot/rules/train.md
