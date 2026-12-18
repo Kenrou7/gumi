@@ -30,18 +30,53 @@ env:
   DEPLOY_ENV: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
 
 jobs:
+  tip:
+    name: Revisar que sea la punta de la rama
+    # Two pushes close together fire two Deploys, and the older one can finish last and overwrite
+    # the newer one (carta 2l7jWYRG). Each Deploy checks out the commit its CI approved, so an
+    # older one must not publish: the Deploy of the tip is already on its way (or its CI failed,
+    # and then nothing is published, which is the safe outcome). By hand it always publishes.
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      stale: ${{ steps.tip.outputs.stale }}
+    steps:
+      - id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          DEPLOYING: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tip="$(gh api "repos/${GITHUB_REPOSITORY}/branches/${BRANCH}" --jq .commit.sha)"
+          if [ "$tip" = "$DEPLOYING" ]; then
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$DEPLOYING ya no es la punta de $BRANCH ($tip): no se publica, lo hace el Deploy de la punta."
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+
   migrate:
     name: Migraciones de Supabase
     # Solo un push a main o dev de este mismo repo con el CI en verde, o a mano desde esas ramas.
     # Nunca el CI de un PR (aunque su rama se llame main) ni de un fork: correría su código con
     # los secrets de producción (carta 8D3TM8Rl). Los otros jobs repiten el filtro para no
     # depender de que se salteen por `needs`.
+    # always(): `tip` is skipped on manual runs, and a skipped need would skip this job too.
+    needs: tip
     if: >-
+      always() && contains(fromJSON('["success","skipped"]'), needs.tip.result) &&
+      needs.tip.outputs.stale != 'true' && (
       (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
