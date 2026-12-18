@@ -6,15 +6,15 @@ import {
 } from './googleAvatar';
 
 describe('googlePhotoUrl', () => {
-  it('accepts a Google photo host and asks for 256 px square', () => {
+  it('accepts a Google photo host and asks for a 256 px square JPEG', () => {
     expect(googlePhotoUrl('https://lh3.googleusercontent.com/a/abc123=s96-c')).toBe(
-      'https://lh3.googleusercontent.com/a/abc123=s256-c',
+      'https://lh3.googleusercontent.com/a/abc123=s256-c-rj',
     );
   });
 
   it('adds the size when the URL has none', () => {
     expect(googlePhotoUrl('https://lh3.googleusercontent.com/a/abc123')).toBe(
-      'https://lh3.googleusercontent.com/a/abc123=s256-c',
+      'https://lh3.googleusercontent.com/a/abc123=s256-c-rj',
     );
   });
 
@@ -45,7 +45,7 @@ describe('googlePhotoFromIdentities', () => {
         { provider: 'email', identity_data: { avatar_url: 'https://evil.com/a' } },
         { provider: 'google', identity_data: { picture: photo } },
       ]),
-    ).toBe('https://lh3.googleusercontent.com/a/x=s256-c');
+    ).toBe('https://lh3.googleusercontent.com/a/x=s256-c-rj');
   });
 
   it('is null without a google identity or with a foreign host', () => {
