@@ -1,8 +1,9 @@
 import { useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router/js-tabs';
 
 import { useColors } from '@/design/ThemeProvider';
+import { spacing } from '@/design/tokens';
 import { canEnterArea } from '@/features/auth/accessState';
 import { useAuth } from '@/features/auth/AuthProvider';
 
@@ -25,7 +26,7 @@ export function AppTabs() {
 
   return (
     <View className="flex-1 bg-canvas">
-      {ready ? <BellStrip /> : null}
+      {ready ? <BellOverlay /> : null}
       <Tabs
         backBehavior="history"
         tabBar={(props) => <AppNavBar {...props} access={access} position={position} />}
@@ -51,14 +52,20 @@ export function AppTabs() {
   );
 }
 
-/** Thin strip above every screen with the bar, with the bell at its end. */
-function BellStrip() {
+/**
+ * The bell floats over the top-right corner so it takes no height: a strip above the screens
+ * pushed every page (and the side rail) down. Inset from the edges so it doesn't hug the corner.
+ */
+function BellOverlay() {
+  const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView edges={['top']} className="bg-canvas">
-      <View className="min-h-touch flex-row items-center justify-end px-3">
-        <NotificationBell />
-      </View>
-    </SafeAreaView>
+    <View
+      pointerEvents="box-none"
+      className="absolute z-10"
+      style={{ top: insets.top + spacing[2], right: spacing[4] }}
+    >
+      <NotificationBell />
+    </View>
   );
 }
 
