@@ -35,3 +35,9 @@ stuck_days = 4
 
 [agent]
 max_run_minutes = 120
+
+# Tope de minutos de GitHub Actions (kanbot): solo cuenta mientras el repo es privado.
+# La cuenta Kenrou7 tiene 2000 por mes en el plan Free y se renuevan el 28.
+[ci]
+minutes_month = 1800
+reset_day = 28
