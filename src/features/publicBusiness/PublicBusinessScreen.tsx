@@ -23,6 +23,7 @@ import { PanelModal } from '@/features/schedule/PanelModal';
 import { loadCheckoutPaymentInfo, type PaymentInfo } from '@/features/payment/paymentApi';
 import { loadPublicPrices, type PriceOption } from '@/features/pricing/pricingApi';
 import { PricesSheet } from '@/features/pricing/PricesSheet';
+import { SetupNotice } from '@/features/readiness/SetupNotice';
 import { PublicNavBar } from '@/features/shell/PublicNavBar';
 import { queryKeys } from '@/lib/query/keys';
 import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
@@ -453,6 +454,7 @@ export function BusinessSchedule({
           ))}
         </Card>
       ) : null}
+      {preview ? <SetupNotice /> : null}
       {preview ? (
         <Card tone="highlight">
           <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
