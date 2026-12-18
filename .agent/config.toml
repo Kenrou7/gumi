@@ -12,7 +12,7 @@ build = "npm run build:web"
 
 [review.limits]
 # 2 cartas de trabajo (bug + task), 1 de tests y 1 de seguridad en revisión a la vez.
-work = { types = ["bug", "task"], max = 2 }
+work = { types = ["bug", "task"], max = 10 }
 test = { types = ["test"], max = 1 }
 security = { types = ["security"], max = 1 }
 
