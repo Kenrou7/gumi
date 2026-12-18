@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
+import {
+  addSlot,
+  createBusiness,
+  onboard,
+  openBookings,
+  openBusinessSection,
+  reserveAndPay,
+} from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -17,6 +24,7 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await onboard(otherTeacher, 'Otro Profe');
     await createBusiness(otherTeacher, { name: `Otro ${RUN_ID}`, slug: OTHER_SLUG });
     await addSlot(otherTeacher, { title: 'Pilates ajeno', daysAhead: 3 });
+    await openBookings(otherTeacher);
   });
 
   await test.step('nuestro profe tiene su comercio y abre el link ajeno como alumno', async () => {
@@ -26,8 +34,8 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await addSlot(teacher, { title: 'Mi clase', daysAhead: 3 });
     await teacher.goto(`/${OTHER_SLUG}`);
     await expect(teacher.getByText('Pilates ajeno').first()).toBeVisible();
-    await teacher.getByRole('button', { name: 'Reservar' }).first().click();
-    // Without prices the class is booked right away (pending the other teacher's confirmation).
+    await reserveAndPay(teacher);
+    // The class is booked right away (pending the other teacher's confirmation of the payment).
     await expect(teacher.getByText(/Pendiente: tu profe/).first()).toBeVisible();
   });
 

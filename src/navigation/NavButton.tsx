@@ -65,13 +65,17 @@ export function NavButton(props: Props) {
         }`}
       >
         {title}
+        {props.badge ? ' ' : ''}
       </Text>
+      {/* After the title in the DOM, so the visible text reads "Mi comercio 2", which matches the
+          accessible name "Mi comercio, 2 pendientes" (axe label-content-name-mismatch). */}
+      {props.badge ? <Bubble text={props.badge} row={row} /> : null}
       {row && expanded !== undefined ? <Chevron expanded={expanded} /> : null}
     </Pressable>
   );
 }
 
-function NavGlyph({ icon, leading, selected, badge }: Props) {
+function NavGlyph({ icon, leading, selected }: Props) {
   const colors = useColors();
   return (
     // Pure drawing: icon fonts and initials are text on web and would leak into the name.
@@ -83,19 +87,24 @@ function NavGlyph({ icon, leading, selected, badge }: Props) {
           size={NAV_ICON_SIZE}
         />
       )}
-      {badge ? <Bubble text={badge} /> : null}
     </View>
   );
 }
 
-/** Raspberry pill on the icon's corner. Decorative: the count is in the accessible name. */
-function Bubble({ text }: { text: string }) {
+/**
+ * Raspberry pill on the icon's top-right corner (the icon is centered over the label in a
+ * column, and 12 px from the start in a row). Decorative: the count is in the accessible name.
+ */
+function Bubble({ text, row }: { text: string; row: boolean }) {
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      className="absolute -right-3 -top-2 items-center rounded-pill border-2 border-surface bg-raspberry px-1"
-      style={{ minWidth: spacing[5] }}
+      className="absolute items-center rounded-pill border-2 border-surface bg-raspberry px-1"
+      style={[
+        { minWidth: spacing[5], top: 4 },
+        row ? { left: 12 + NAV_ICON_SIZE - 6 } : { left: '50%', marginLeft: NAV_ICON_SIZE / 2 - 6 },
+      ]}
     >
       <Text className="font-bodyBold text-caption text-white" maxFontSizeMultiplier={1.2}>
         {text}

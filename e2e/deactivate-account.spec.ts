@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard } from './support/flows';
+import { addSlot, createBusiness, onboard, openBookings, reserveAndPay } from './support/flows';
 import { signInAgain, signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -19,6 +19,7 @@ test('desactivar la cuenta cancela reservas, cierra la sesión y se puede reacti
     await onboard(teacher, 'Profe Pausa');
     await createBusiness(teacher, { name: NAME, slug: SLUG });
     await addSlot(teacher, { title: 'Yoga pausa', daysAhead: 3 });
+    await openBookings(teacher);
   });
 
   await test.step('la profe no puede desactivarse: se le explica y el link lleva a pausar el comercio', async () => {
@@ -36,7 +37,7 @@ test('desactivar la cuenta cancela reservas, cierra la sesión y se puede reacti
     await signInAsNewUser(student, studentEmail, '/');
     await onboard(student, 'Alumna Pausa');
     await student.goto(`/${SLUG}`);
-    await student.getByRole('button', { name: 'Reservar' }).first().click();
+    await reserveAndPay(student);
     await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
   });
 

@@ -19,11 +19,15 @@ import {
   type PackValues,
   type PriceOption,
 } from './pricingApi';
+import { lastMissingIs } from '@/features/readiness/readinessLogic';
+import { useReadiness, useRefreshReadiness } from '@/features/readiness/useReadiness';
 import { moveItem, parseWholeNumber, validatePrice } from './pricingLogic';
 
 /** "Precios" in Comercio: the single-class price and the list of packs. */
 export function PricingSection({ businessId }: { businessId: string }) {
   const showToast = useToast();
+  const readiness = useReadiness(true);
+  const refreshReadiness = useRefreshReadiness();
   const [options, setOptions] = useState<PriceOption[] | null>(null);
   const [failed, setFailed] = useState(false);
   // 'new' = adding a pack; an id = editing that pack; null = just the list.
@@ -75,6 +79,7 @@ export function PricingSection({ businessId }: { businessId: string }) {
       return false;
     }
     await refresh();
+    void refreshReadiness();
     showToast(success, 'success');
     return true;
   }
@@ -129,6 +134,11 @@ export function PricingSection({ businessId }: { businessId: string }) {
       <Text className="font-body text-caption text-inkSoft">
         Lo que ven tus alumnos en la página de tu comercio. Los montos son en pesos argentinos.
       </Text>
+      {lastMissingIs(readiness, 'price') ? (
+        <Text className="font-bodyBold text-caption text-ink">
+          Sin al menos un precio activo, tus alumnos no ven tus clases.
+        </Text>
+      ) : null}
       <TextField
         label="Precio por clase suelta (en pesos)"
         hint="Lo que cuesta una clase sola."

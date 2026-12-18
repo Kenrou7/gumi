@@ -150,6 +150,7 @@ export async function rejectPayment(client: TypedSupabaseClient, requestId: stri
 
 const PAYMENT_ERRORS: Record<string, string> = {
   payment_info_missing: 'Tu profe todavía no cargó cómo cobrar. Escribile para coordinar el pago.',
+  business_not_ready: 'Este comercio todavía no abrió las reservas.',
   invalid_lines: 'Los precios cambiaron. Revisá el resumen y probá de nuevo.',
   payment_not_needed: 'Tus créditos alcanzan: no hace falta pagar. Revisá el resumen.',
   payment_required: 'Elegí cómo pagar las clases que no cubren tus créditos.',

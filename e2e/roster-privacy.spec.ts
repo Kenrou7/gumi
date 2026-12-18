@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
-import { addSlot, createBusiness, onboard } from './support/flows';
+import { addSlot, createBusiness, onboard, openBookings } from './support/flows';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_URL } from './support/env';
 import { createSession, signInAsNewUser, uniqueEmail } from './support/users';
 
@@ -48,6 +48,7 @@ test('la página pública del comercio muestra solo lugares: sin sesión y como 
     await onboard(teacherPage, 'Profe Privacidad');
     await createBusiness(teacherPage, { name: `Estudio privado ${RUN_ID}`, slug: SLUG });
     await addSlot(teacherPage, { title: 'Yoga privada', daysAhead: 3 });
+    await openBookings(teacherPage);
     await bookAsOtherStudent();
   });
 

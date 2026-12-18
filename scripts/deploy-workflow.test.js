@@ -54,6 +54,44 @@ describe('check-deploy-target.sh', () => {
   });
 });
 
+function setTestPasswords(env, dbUrl = 'postgresql://nowhere') {
+  return spawnSync('bash', [path.join(__dirname, 'set-test-passwords.sh'), dbUrl], {
+    env: { PATH: process.env.PATH, ...env },
+    encoding: 'utf8',
+  });
+}
+
+describe('test accounts password', () => {
+  it('is not in the seed: the repo is public', () => {
+    const seed = fs.readFileSync(path.join(__dirname, '../supabase/seed.sql'), 'utf8');
+    const crypts = seed.match(/extensions\.crypt\(([^,]+),/g) ?? [];
+    expect(crypts.length).toBeGreaterThan(0);
+    for (const call of crypts) expect(call).toContain('gen_random_uuid()');
+  });
+
+  it('is never set in production', () => {
+    const result = setTestPasswords({ DEPLOY_ENV: 'production', SEED_TEST_PASSWORD: 'x' });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('nunca se tocan en producción');
+  });
+
+  it('fails when the secret is missing instead of leaving the accounts as they were', () => {
+    const result = setTestPasswords({ DEPLOY_ENV: 'development' });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('Falta SEED_TEST_PASSWORD');
+  });
+
+  it('is set again on every dev deploy, only there, and never holds back the web', () => {
+    const job = jobLines('test-accounts').join('\n');
+    expect(job).toContain('environment: development');
+    expect(job).not.toContain("refs/heads/main'");
+    expect(job).toContain('scripts/set-test-passwords.sh');
+    expect(needsOf('test-accounts')).toBe('migrate');
+    expect(needsOf('web')).toBe('migrate');
+    expect(jobLines('seed').join('\n')).toContain('scripts/set-test-passwords.sh');
+  });
+});
+
 describe('deploy workflow', () => {
   it('picks the Environment from the branch and only deploys main and dev', () => {
     expect(workflow).toContain("== 'dev' && 'development' || 'production'");

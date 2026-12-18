@@ -30,18 +30,53 @@ env:
   DEPLOY_ENV: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
 
 jobs:
+  tip:
+    name: Revisar que sea la punta de la rama
+    # Two pushes close together fire two Deploys, and the older one can finish last and overwrite
+    # the newer one (carta 2l7jWYRG). Each Deploy checks out the commit its CI approved, so an
+    # older one must not publish: the Deploy of the tip is already on its way (or its CI failed,
+    # and then nothing is published, which is the safe outcome). By hand it always publishes.
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      stale: ${{ steps.tip.outputs.stale }}
+    steps:
+      - id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          DEPLOYING: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tip="$(gh api "repos/${GITHUB_REPOSITORY}/branches/${BRANCH}" --jq .commit.sha)"
+          if [ "$tip" = "$DEPLOYING" ]; then
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$DEPLOYING ya no es la punta de $BRANCH ($tip): no se publica, lo hace el Deploy de la punta."
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+
   migrate:
     name: Migraciones de Supabase
     # Solo un push a main o dev de este mismo repo con el CI en verde, o a mano desde esas ramas.
     # Nunca el CI de un PR (aunque su rama se llame main) ni de un fork: correría su código con
     # los secrets de producción (carta 8D3TM8Rl). Los otros jobs repiten el filtro para no
     # depender de que se salteen por `needs`.
+    # always(): `tip` is skipped on manual runs, and a skipped need would skip this job too.
+    needs: tip
     if: >-
+      always() && contains(fromJSON('["success","skipped"]'), needs.tip.result) &&
+      needs.tip.outputs.stale != 'true' && (
       (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
@@ -83,8 +118,11 @@ jobs:
     name: Datos de prueba (solo dev)
     # Only by hand with the `seed_dev_data` box checked. The guard step fails the job if the
     # branch is main, so the seed (fixed test users and passwords) can never reach production.
+    # always() in the jobs below: `tip` is skipped on manual runs, and a skipped ancestor would
+    # skip them too (the web was not published by hand).
     needs: migrate
     if: >-
+      always() && needs.migrate.result == 'success' &&
       github.event_name == 'workflow_dispatch' && inputs.seed_dev_data &&
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     runs-on: ubuntu-latest
@@ -105,6 +143,8 @@ jobs:
           fi
           bash scripts/check-deploy-target.sh
       - name: Cargar supabase/seed.sql
+        env:
+          SEED_TEST_PASSWORD: ${{ secrets.SEED_TEST_PASSWORD }}
         # Not idempotent: a second run fails on the duplicate users. To reload, clear dev's data first.
         run: |
           password="$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')"
@@ -112,6 +152,44 @@ jobs:
           db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${password}@${SUPABASE_POOLER_HOST}:5432/postgres"
           echo "::add-mask::$db_url"
           psql "$db_url" --set ON_ERROR_STOP=1 --single-transaction --file supabase/seed.sql
+          bash scripts/set-test-passwords.sh "$db_url"
+
+  test-accounts:
+    name: Contraseña de las cuentas de prueba (solo dev)
+    # The repo is public: the test accounts' password lives in the SEED_TEST_PASSWORD secret of the
+    # development Environment, and every dev deploy sets it again (rotating the secret rotates it).
+    # Its own job, so a missing secret turns it red without holding back the web. Without the seed
+    # loaded it touches no row.
+    needs: migrate
+    if: >-
+      always() && needs.migrate.result == 'success' && (
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'dev' &&
+       github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: development
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
+      APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
+      SEED_TEST_PASSWORD: ${{ secrets.SEED_TEST_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Revisar a qué entorno apunta
+        run: bash scripts/check-deploy-target.sh
+      - name: Poner la contraseña
+        run: |
+          password="$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')"
+          echo "::add-mask::$password"
+          db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${password}@${SUPABASE_POOLER_HOST}:5432/postgres"
+          echo "::add-mask::$db_url"
+          bash scripts/set-test-passwords.sh "$db_url"
 
   functions:
     name: Edge Functions de Supabase
@@ -119,11 +197,12 @@ jobs:
     # publica (este job queda en rojo y avisa, pero no la frena).
     needs: migrate
     if: >-
+      always() && needs.migrate.result == 'success' && (
       (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
@@ -155,11 +234,12 @@ jobs:
     name: Configuración de Auth de Supabase
     needs: migrate
     if: >-
+      always() && needs.migrate.result == 'success' && (
       (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
@@ -217,11 +297,12 @@ jobs:
     # (cuando auth-config la frenaba, ningún cambio llegaba a producción: carta 7zRvHXuy).
     needs: migrate
     if: >-
+      always() && needs.migrate.result == 'success' && (
       (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}

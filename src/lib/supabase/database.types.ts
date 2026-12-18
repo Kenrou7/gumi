@@ -971,6 +971,7 @@ export type Database = {
         }[];
       };
       booking_undo_minutes: { Args: Record<PropertyKey, never>; Returns: number };
+      business_booking_ready: { Args: { p_business_id: string }; Returns: boolean };
       cancel_booking: { Args: { p_booking_id: string }; Returns: undefined };
       cancel_class_session: { Args: { p_session_id: string }; Returns: number };
       cancel_future_bookings: {
@@ -1144,6 +1145,7 @@ export type Database = {
         Args: { p_slug: string };
         Returns: {
           address: string;
+          bookings_open: boolean;
           contact_phone: string;
           description: string;
           is_paused: boolean;
@@ -1304,6 +1306,7 @@ export type Database = {
         Returns: undefined;
       };
       set_business_paused: { Args: { p_business_id: string; p_paused: boolean }; Returns: number };
+      student_can_book: { Args: { p_business_id: string; p_user_id: string }; Returns: boolean };
     };
     Enums: {
       booking_status: 'pending' | 'confirmed' | 'cancelled' | 'attended' | 'no_show';

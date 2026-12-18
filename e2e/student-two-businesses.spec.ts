@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard } from './support/flows';
+import { addSlot, createBusiness, onboard, openBookings, reserveAndPay } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -19,6 +19,7 @@ test('una alumna en dos comercios ve los turnos de ambos y elige cuál ver en Cl
       await onboard(teacher, `Profe ${shop.name}`);
       await createBusiness(teacher, { name: shop.name, slug: shop.slug });
       await addSlot(teacher, { title: shop.title, daysAhead: 3 });
+      await openBookings(teacher);
     }
   });
 
@@ -29,7 +30,7 @@ test('una alumna en dos comercios ve los turnos de ambos y elige cuál ver en Cl
   await test.step('reserva una clase en cada comercio', async () => {
     for (const shop of SHOPS) {
       await student.goto(`/${shop.slug}`);
-      await student.getByRole('button', { name: 'Reservar' }).first().click();
+      await reserveAndPay(student);
       await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
     }
   });

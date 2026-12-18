@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
+import {
+  addSlot,
+  createBusiness,
+  onboard,
+  openBookings,
+  openBusinessSection,
+  reserveAndPay,
+} from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -18,11 +25,12 @@ test('un comercio pausado no aparece en Mis comercios, el link dice "pausado" y 
     await onboard(teacher, 'Profe Pausado');
     await createBusiness(teacher, { name: NAME, slug: SLUG });
     await addSlot(teacher, { title: 'Yoga pausado', daysAhead: 3 });
+    await openBookings(teacher);
 
     await signInAsNewUser(student, uniqueEmail('alu'), '/');
     await onboard(student, 'Alumna Pausada');
     await student.goto(`/${SLUG}`);
-    await student.getByRole('button', { name: 'Reservar' }).first().click();
+    await reserveAndPay(student);
     await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
     await student.getByRole('tab', { name: 'Comercios' }).click();
     await expect(student.getByText(NAME).first()).toBeVisible();

@@ -1,6 +1,9 @@
 -- Packs para varias personas (pareja): el cupo cuenta lugares, no reservas; un crédito alcanza
 -- para todos los lugares de la reserva; cancelar libera todos los lugares y devuelve 1 crédito.
 begin;
+-- El seed deja el comercio listo para reservar; este test parte sin precios ni datos de cobro.
+delete from public.price_option;
+delete from public.payment_info;
 select plan(38);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$

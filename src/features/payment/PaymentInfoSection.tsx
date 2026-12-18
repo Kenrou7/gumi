@@ -7,6 +7,9 @@ import { Card } from '@/ui/Card';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
+import { lastMissingIs } from '@/features/readiness/readinessLogic';
+import { useReadiness, useRefreshReadiness } from '@/features/readiness/useReadiness';
+
 import { loadPaymentInfo, savePaymentInfo } from './paymentApi';
 import {
   formatWhatsapp,
@@ -22,6 +25,8 @@ const EMPTY: PaymentDraft = { paymentKey: '', holderName: '', whatsapp: '', inst
 /** "Cómo te pagan" in Comercio: where the student sends the transfer and the receipt. */
 export function PaymentInfoSection({ businessId }: { businessId: string }) {
   const showToast = useToast();
+  const readiness = useReadiness(true);
+  const refreshReadiness = useRefreshReadiness();
   const [draft, setDraft] = useState<PaymentDraft | null>(null);
   const [errors, setErrors] = useState<PaymentErrors>({});
   const [failed, setFailed] = useState(false);
@@ -53,6 +58,7 @@ export function PaymentInfoSection({ businessId }: { businessId: string }) {
     setBusy(true);
     try {
       await savePaymentInfo(getSupabase(), businessId, draft);
+      void refreshReadiness();
       showToast('Guardamos cómo te pagan.', 'success');
     } catch (error) {
       console.error('No se pudieron guardar los datos de cobro', error);
@@ -83,6 +89,11 @@ export function PaymentInfoSection({ businessId }: { businessId: string }) {
         Solo lo ven tus alumnos cuando van a pagar, no aparece en la página pública. Sin estos datos
         no podés ofrecer pago por transferencia.
       </Text>
+      {lastMissingIs(readiness, 'payment') ? (
+        <Text className="font-bodyBold text-caption text-ink">
+          Sin los datos de cobro, tus alumnos no ven tus clases.
+        </Text>
+      ) : null}
       <TextField
         label="Alias o CBU/CVU"
         hint="Alias de 6 a 20 caracteres, o CBU/CVU de 22 dígitos."

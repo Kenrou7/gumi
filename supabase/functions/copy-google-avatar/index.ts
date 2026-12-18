@@ -27,17 +27,20 @@ function reply(status: number, body: Record<string, unknown>): Response {
   });
 }
 
-async function download(url: string): Promise<Uint8Array | null> {
+type Download = { bytes: Uint8Array } | { failure: string };
+
+async function download(url: string): Promise<Download> {
   // redirect "error": un redirect podría sacar la descarga del host de Google.
   const response = await fetch(url, {
     redirect: 'error',
     signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
   });
-  if (!response.ok) return null;
+  if (!response.ok) return { failure: `status_${response.status}` };
   const declared = Number(response.headers.get('content-length') ?? 0);
-  if (declared > MAX_AVATAR_BYTES) return null;
+  if (declared > MAX_AVATAR_BYTES) return { failure: 'too_big' };
   const bytes = new Uint8Array(await response.arrayBuffer());
-  return isAcceptableJpeg(bytes) ? bytes : null;
+  if (isAcceptableJpeg(bytes)) return { bytes };
+  return { failure: `not_jpeg_${response.headers.get('content-type') ?? 'unknown'}` };
 }
 
 Deno.serve(async (req) => {
@@ -68,22 +71,27 @@ Deno.serve(async (req) => {
     .eq('user_id', userId)
     .maybeSingle();
   if (profileError || !profile) {
-    console.error('profile read failed', profileError?.message);
-    return reply(500, { error: 'profile_failed' });
+    const detail = profileError?.message ?? 'no_profile_row';
+    console.error('profile read failed', detail);
+    return reply(500, { error: 'profile_failed', detail: detail.slice(0, 120) });
   }
   const previousPath: string | null = profile.avatar_path;
   if (!shouldCopyGoogleAvatar(previousPath !== null, replace)) {
     return reply(200, { copied: false, reason: 'has_own_photo' });
   }
 
-  let bytes: Uint8Array | null;
+  let downloaded: Download;
   try {
-    bytes = await download(photoUrl);
+    downloaded = await download(photoUrl);
   } catch (cause) {
     console.error('google photo download failed', String(cause));
-    return reply(502, { error: 'download_failed' });
+    return reply(502, { error: 'download_failed', detail: String(cause).slice(0, 120) });
   }
-  if (!bytes) return reply(502, { error: 'download_failed' });
+  if ('failure' in downloaded) {
+    console.error('google photo rejected', downloaded.failure);
+    return reply(502, { error: 'download_failed', detail: downloaded.failure });
+  }
+  const { bytes } = downloaded;
 
   const path = `${userId}/${Date.now()}.jpg`;
   const upload = await admin.storage.from('avatars').upload(path, bytes, {
@@ -102,7 +110,7 @@ Deno.serve(async (req) => {
     await admin.storage.from('avatars').remove([path]);
     if (updateError) {
       console.error('profile update failed', updateError.message);
-      return reply(500, { error: 'profile_failed' });
+      return reply(500, { error: 'profile_failed', detail: updateError.message.slice(0, 120) });
     }
     return reply(200, { copied: false, reason: 'has_own_photo' });
   }

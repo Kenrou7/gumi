@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard } from './support/flows';
+import { addSlot, createBusiness, onboard, openBookings, reserveAndPay } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -18,13 +18,14 @@ test('el alumno ve sus comercios en Perfil, mira sus movimientos y deja el comer
     await onboard(teacher, 'Profe Comercios');
     await createBusiness(teacher, { name: NAME, slug: SLUG });
     await addSlot(teacher, { title: 'Yoga mis comercios', daysAhead: 3 });
+    await openBookings(teacher);
   });
 
   await test.step('la alumna reserva (queda pendiente y se suma al comercio)', async () => {
     await signInAsNewUser(student, uniqueEmail('alu'), '/');
     await onboard(student, 'Alumna Comercios');
     await student.goto(`/${SLUG}`);
-    await student.getByRole('button', { name: 'Reservar' }).first().click();
+    await reserveAndPay(student);
     await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
   });
 
