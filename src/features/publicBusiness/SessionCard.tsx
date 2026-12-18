@@ -44,6 +44,7 @@ export function SessionCard({
               fullName={session.instructorName}
               path={session.instructorAvatarPath}
               size={24}
+              enlargeable
             />
             {/* "Profe:" so nobody reads the teacher's face as a list of attendees. */}
             <Text className="font-body text-caption text-inkSoft">

@@ -94,7 +94,7 @@ export function AvatarSection() {
   return (
     <View className="gap-3">
       <View className="flex-row items-center gap-4">
-        <Avatar fullName={name} path={path} size={72} />
+        <Avatar fullName={name} path={path} size={72} enlargeable />
         <View className="flex-1 gap-1">
           <Text className="font-bodyStrong text-body text-ink">Foto de perfil</Text>
           <Text className="font-body text-small text-inkSoft">
