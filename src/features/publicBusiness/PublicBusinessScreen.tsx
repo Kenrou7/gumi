@@ -433,7 +433,13 @@ export function BusinessSchedule({
       }
     >
       <View className="self-start">
-        <BusinessLogo name={business.name} slug={slug} path={business.logoPath} size={64} />
+        <BusinessLogo
+          name={business.name}
+          slug={slug}
+          path={business.logoPath}
+          size={64}
+          enlargeable
+        />
       </View>
       <ScreenHeader title={business.name} subtitle={business.description || undefined} />
       {details.length > 0 ? (

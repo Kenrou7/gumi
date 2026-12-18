@@ -69,7 +69,7 @@ export function StudentsScreen() {
         ? state.data.map((student) => (
             <Card key={student.userId}>
               <View className="flex-row items-center justify-between gap-3 self-stretch">
-                <Avatar fullName={student.fullName} path={student.avatarPath} />
+                <Avatar fullName={student.fullName} path={student.avatarPath} enlargeable />
                 <View className="flex-1 gap-1">
                   <Text className="font-bodyBold text-body text-ink">{student.fullName}</Text>
                   <Text className="font-body text-small text-inkSoft">{expiryText(student)}</Text>

@@ -43,6 +43,20 @@ test('el profe sube, cambia y quita el logo del comercio y se ve en su página',
     await expect(page.locator(LOGO_IMG).first()).toBeVisible();
   });
 
+  await test.step('tocar el logo lo abre en grande y se cierra', async () => {
+    // react-native-web has no ARIA role for "imagebutton": it is found by its accessible name.
+    await page.getByLabel(`Ver logo de ${NAME} en grande`).click();
+    await expect(page.getByRole('dialog').locator(LOGO_IMG)).toBeVisible();
+    // The backdrop is also a "Cerrar" button: the icon inside the card is the last one.
+    await page.getByRole('button', { name: 'Cerrar' }).last().click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.getByLabel(`Ver logo de ${NAME} en grande`).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
   await test.step('quitarlo vuelve a las iniciales', async () => {
     await openBusinessSection(page, 'Datos del comercio');
     await page.getByRole('button', { name: 'Quitar logo' }).click();
