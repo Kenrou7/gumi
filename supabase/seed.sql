@@ -59,3 +59,6 @@ insert into public.credit_ledger (business_id, user_id, pack_id, delta, reason, 
 select '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000b1',
        pack.id, 4, 'pack_load', '00000000-0000-4000-8000-0000000000a1'
 from pack;
+
+-- Los datos de prueba no deben arrancar con avisos (los triggers los generan al sembrar).
+delete from public.notification;

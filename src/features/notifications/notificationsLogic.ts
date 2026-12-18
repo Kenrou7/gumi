@@ -18,6 +18,10 @@ const ICONS: Record<NotificationKind, IconName> = {
   class_rescheduled: 'swap-horizontal',
   new_request: 'mail',
   student_cancelled: 'person-remove',
+  credits_expiring: 'hourglass',
+  credits_granted: 'add-circle',
+  new_student: 'person-add',
+  class_full: 'people',
 };
 
 export function iconFor(kind: NotificationKind): IconName {
@@ -28,6 +32,16 @@ export function iconFor(kind: NotificationKind): IconName {
 function classLabel(n: AppNotification): string {
   const title = n.sessionTitle ?? 'la clase';
   return n.sessionStartsAt ? `${title} (${formatSessionStart(n.sessionStartsAt)})` : title;
+}
+
+function creditsLabel(quantity: number | null): string {
+  if (quantity === null) return 'créditos';
+  return quantity === 1 ? '1 crédito' : `${quantity} créditos`;
+}
+
+/** "mar 20 ene": the date part of a formatted session start. */
+function dayLabel(iso: string): string {
+  return formatSessionStart(iso).split(' ').slice(0, 3).join(' ');
 }
 
 /** One sentence per notice, written for whoever receives it. */
@@ -49,6 +63,16 @@ export function notificationText(n: AppNotification): string {
       return `Cambió el horario de ${where}.`;
     case 'new_request':
       return `${who} pidió lugar en ${where}: hay un pago para confirmar.`;
+    case 'credits_expiring':
+      return n.expiresAt
+        ? `Tus créditos de ${n.businessName} vencen el ${dayLabel(n.expiresAt)}. Reservá antes para no perderlos.`
+        : `Tus créditos de ${n.businessName} están por vencer.`;
+    case 'credits_granted':
+      return `${n.businessName} te cargó ${creditsLabel(n.quantity)}${n.note ? `: ${n.note}` : '.'}`;
+    case 'new_student':
+      return `${n.actorName ?? 'Un alumno'} se sumó a ${n.businessName}.`;
+    case 'class_full':
+      return `Se llenó ${where}.`;
     case 'student_cancelled':
       return n.undone
         ? `${who} deshizo su reserva de ${where}.`
@@ -59,6 +83,7 @@ export function notificationText(n: AppNotification): string {
 /** Screen a notice opens: the teacher's requests, or the agenda of the account's side. */
 export function notificationHref(kind: NotificationKind, access: AccessState): Href | null {
   if (kind === 'new_request') return '/profe/solicitudes';
+  if (kind === 'new_student') return '/profe/alumnos';
   return homePathFor(access);
 }
 

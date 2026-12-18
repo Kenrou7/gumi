@@ -9,6 +9,9 @@ const base: AppNotification = {
   sessionStartsAt: '2027-01-18T21:00:00Z',
   actorName: null,
   undone: false,
+  quantity: null,
+  note: null,
+  expiresAt: null,
   readAt: null,
   createdAt: '2027-01-17T12:00:00Z',
 };
@@ -40,6 +43,45 @@ describe('notificationText', () => {
   it('still reads well when the class is gone', () => {
     const text = notificationText({ ...base, sessionTitle: null, sessionStartsAt: null });
     expect(text).toBe('Tu reserva se confirmó: la clase.');
+  });
+});
+
+describe('notificationText · credits and students', () => {
+  it('says how many credits were added and why', () => {
+    const text = notificationText({
+      ...base,
+      kind: 'credits_granted',
+      quantity: 5,
+      note: 'Regalo',
+    });
+    expect(text).toBe('Estudio Gumi te cargó 5 créditos: Regalo');
+  });
+
+  it('uses the singular and skips a missing reason', () => {
+    const text = notificationText({ ...base, kind: 'credits_granted', quantity: 1 });
+    expect(text).toBe('Estudio Gumi te cargó 1 crédito.');
+  });
+
+  it('warns about expiring credits with the date', () => {
+    const text = notificationText({
+      ...base,
+      kind: 'credits_expiring',
+      expiresAt: '2027-01-20T15:00:00Z',
+    });
+    expect(text).toMatch(/^Tus créditos de Estudio Gumi vencen el /);
+  });
+
+  it('names the new student for the staff, and says a class filled up without names', () => {
+    expect(notificationText({ ...base, kind: 'new_student', actorName: 'Gina' })).toBe(
+      'Gina se sumó a Estudio Gumi.',
+    );
+    expect(notificationText({ ...base, kind: 'class_full' })).toMatch(/^Se llenó Pilates/);
+  });
+
+  it('opens Alumnos for a new student', () => {
+    expect(notificationHref('new_student', { status: 'ready', role: 'profe' })).toBe(
+      '/profe/alumnos',
+    );
   });
 });
 
