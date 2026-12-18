@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
+import {
+  addSlot,
+  createBusiness,
+  onboard,
+  openBookings,
+  openBusinessSection,
+  reserveAndPay,
+} from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -18,6 +25,7 @@ test('la campana avisa a cada lado: el profe ve la solicitud con el nombre y la 
     await onboard(teacherPage, 'Profe Avisos');
     await createBusiness(teacherPage, { name: `Estudio avisos ${RUN_ID}`, slug: SLUG });
     await addSlot(teacherPage, { title: 'Yoga avisada', daysAhead: 3 });
+    await openBookings(teacherPage);
     await signInAsNewUser(studentPage, uniqueEmail('alumno'), '/');
     await onboard(studentPage, 'Alumno Aviso');
     await studentPage.goto(`/${SLUG}`);
@@ -25,7 +33,7 @@ test('la campana avisa a cada lado: el profe ve la solicitud con el nombre y la 
   });
 
   await test.step('el alumno reserva sin créditos y al profe le llega el aviso con el nombre', async () => {
-    await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
+    await reserveAndPay(studentPage);
     await expect(studentPage.getByText(/Pendiente: tu profe/).first()).toBeVisible();
     await teacherPage.reload();
     await expect(teacherPage.getByRole('button', { name: 'Avisos, 1 sin leer' })).toBeVisible();
@@ -33,10 +41,9 @@ test('la campana avisa a cada lado: el profe ve la solicitud con el nombre y la 
     await expect(teacherPage.getByText(/Alumno Aviso pidió lugar/)).toBeVisible();
   });
 
-  await test.step('el profe suma un crédito: la reserva se confirma', async () => {
-    await openBusinessSection(teacherPage, 'Alumnos');
-    await teacherPage.getByRole('button', { name: 'Sumar créditos' }).click();
-    await teacherPage.getByRole('button', { name: 'Sumar créditos' }).click();
+  await test.step('el profe confirma el pago: la reserva se confirma', async () => {
+    await openBusinessSection(teacherPage, 'Solicitudes');
+    await teacherPage.getByRole('button', { name: 'Confirmar pago' }).click();
   });
 
   await test.step('la alumna ve el globito, abre el aviso y el globito baja', async () => {

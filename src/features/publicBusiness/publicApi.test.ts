@@ -25,6 +25,7 @@ describe('loadPublicBusiness', () => {
           description: null,
           is_staff: true,
           is_paused: false,
+          bookings_open: true,
           logo_path: 'b/1.jpg',
         },
       ],
@@ -36,6 +37,7 @@ describe('loadPublicBusiness', () => {
       description: '',
       isStaff: true,
       logoPath: 'b/1.jpg',
+      bookingsOpen: true,
     });
     expect(rpc).toHaveBeenCalledWith('get_public_business', { p_slug: 'estudio' });
   });

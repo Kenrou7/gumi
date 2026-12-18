@@ -28,6 +28,10 @@ values ('00000000-0000-4000-8000-000000000051', '00000000-0000-4000-8000-0000000
 insert into public.credit_ledger (business_id, user_id, pack_id, delta, reason, created_by)
 values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000b2',
         '00000000-0000-4000-8000-000000000051', 4, 'pack_load', '00000000-0000-4000-8000-0000000000a1');
+-- Con la reserva pendiente ya creada (el seed está listo), se reemplazan precio y datos de cobro
+-- del seed por los de este test.
+delete from public.price_option;
+delete from public.payment_info;
 insert into public.price_option (id, business_id, kind, quantity, price_ars)
 values ('00000000-0000-4000-8000-000000000061', '00000000-0000-4000-8000-000000000001', 'single', 1, 5000);
 insert into public.payment_info (business_id, payment_key, holder_name, whatsapp)
@@ -307,7 +311,7 @@ select is(
   (select jsonb_object_agg(p.proname, pg_get_function_result(p.oid)) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname in
      ('get_public_business', 'get_public_prices', 'get_public_schedule', 'list_public_businesses')),
-  '{"get_public_prices": "TABLE(id uuid, kind price_kind, quantity integer, price_ars integer, validity_days integer, name text, conditions text, is_special boolean, people_per_class integer)", "get_public_business": "TABLE(name text, address text, contact_phone text, description text, logo_path text, is_staff boolean, is_paused boolean)", "get_public_schedule": "TABLE(session_id uuid, title text, starts_at timestamp with time zone, ends_at timestamp with time zone, capacity integer, spots_left integer, cancelled boolean, booked_by_me boolean, my_booking_status booking_status, instructor_name text, instructor_avatar_path text)", "list_public_businesses": "TABLE(slug text, name text, description text, address text, upcoming_classes integer, logo_path text)"}'::jsonb,
+  '{"get_public_prices": "TABLE(id uuid, kind price_kind, quantity integer, price_ars integer, validity_days integer, name text, conditions text, is_special boolean, people_per_class integer)", "get_public_business": "TABLE(name text, address text, contact_phone text, description text, logo_path text, is_staff boolean, is_paused boolean, bookings_open boolean)", "get_public_schedule": "TABLE(session_id uuid, title text, starts_at timestamp with time zone, ends_at timestamp with time zone, capacity integer, spots_left integer, cancelled boolean, booked_by_me boolean, my_booking_status booking_status, instructor_name text, instructor_avatar_path text)", "list_public_businesses": "TABLE(slug text, name text, description text, address text, upcoming_classes integer, logo_path text)"}'::jsonb,
   'columnas de las funciones públicas (sumar un campo sensible, ej. mail o user_id, rompe esto)');
 
 -- ===== 6. SQL injection

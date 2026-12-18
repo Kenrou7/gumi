@@ -1,6 +1,6 @@
 import { test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard } from './support/flows';
+import { addSlot, createBusiness, onboard, openBookings } from './support/flows';
 import { expectFitsAllWidths, openTab } from './support/overflow';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
@@ -22,6 +22,7 @@ test('las pantallas principales no desbordan en celular, tablet ni escritorio', 
     await createBusiness(teacher, { name: BUSINESS_NAME, slug: SLUG });
     await addSlot(teacher, { title: CLASS_TITLE, daysAhead: 1 });
     await addSlot(teacher, { title: 'Pilates', daysAhead: 2 });
+    await openBookings(teacher);
     const teacherTabs = [
       ['Agenda', 'Agenda'],
       ['Comercios', 'Comercios'],

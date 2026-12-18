@@ -1,6 +1,9 @@
 -- Precios del comercio: RLS (solo el profe escribe), validaciones y reorden de packs.
 -- Usa el seed (comercio 1, slug estudio-gumi; el profe a1 y la alumna b1).
 begin;
+-- El seed deja el comercio listo para reservar; este test parte sin precios ni datos de cobro.
+delete from public.price_option;
+delete from public.payment_info;
 select plan(23);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
