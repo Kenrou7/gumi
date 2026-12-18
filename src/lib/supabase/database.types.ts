@@ -1281,6 +1281,7 @@ export type Database = {
         Args: { p_business_id: string; p_people?: number; p_user_id: string };
         Returns: string;
       };
+      notify_expiring_credit_packs: { Args: Record<PropertyKey, never>; Returns: number };
       purge_old_notifications: { Args: Record<PropertyKey, never>; Returns: number };
       reactivate_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       reject_payment_request: { Args: { p_request_id: string }; Returns: undefined };
@@ -1325,7 +1326,11 @@ export type Database = {
         | 'class_cancelled'
         | 'class_rescheduled'
         | 'new_request'
-        | 'student_cancelled';
+        | 'student_cancelled'
+        | 'credits_expiring'
+        | 'credits_granted'
+        | 'new_student'
+        | 'class_full';
       payment_request_status: 'pending' | 'confirmed' | 'rejected';
       price_kind: 'single' | 'pack';
       session_status: 'scheduled' | 'cancelled';
@@ -1461,6 +1466,10 @@ export const Constants = {
         'class_rescheduled',
         'new_request',
         'student_cancelled',
+        'credits_expiring',
+        'credits_granted',
+        'new_student',
+        'class_full',
       ],
       payment_request_status: ['pending', 'confirmed', 'rejected'],
       price_kind: ['single', 'pack'],

@@ -1,7 +1,7 @@
 -- Avisos (campana): se crean en la misma transacción que la acción, llegan solo a quien
 -- corresponde (el nombre del alumno, solo al profe de esa clase) y cada uno lee y marca solo los suyos.
 begin;
-select plan(22);
+select plan(38);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -136,6 +136,84 @@ select is(public.get_unread_notification_count(), 0, 'marcar todo deja el contad
 select throws_ok($$update public.notification set read_at = null$$, '42501', null,
   'el cliente no escribe la tabla directamente');
 select pg_temp.logout();
+
+-- ===== Alumno nuevo: al staff del comercio (con el nombre), nunca a alumnas
+\set gina '''00000000-0000-4000-8000-0000000000b9'''
+\set s_full '''00000000-0000-4000-8000-0000000000f6'''
+\set pack_ok '''00000000-0000-4000-8000-000000000061'''
+insert into auth.users (instance_id, id, aud, role, email) values
+  ('00000000-0000-0000-0000-000000000000', :gina, 'authenticated', 'authenticated', 'gina@gumi.test');
+insert into public.membership (business_id, user_id, full_name) values (:biz, :gina, 'Gina Nueva');
+select is((select count(*)::int from public.notification where kind::text = 'new_student' and data ->> 'member_user_id' = :gina::text), 2,
+  'el dueño/profe y la otra profe reciben "alumno nuevo" (una vez cada uno)');
+select is(pg_temp.kinds_of(:beto) @> array['new_student'], false, 'las alumnas no reciben avisos de alumnos nuevos');
+select pg_temp.login(:eva);
+select is((select actor_name from public.get_my_notifications(50) where kind::text = 'new_student'), 'Gina Nueva',
+  'el staff ve el nombre de la alumna nueva');
+select pg_temp.logout();
+insert into auth.users (instance_id, id, aud, role, email) values
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000b8', 'authenticated', 'authenticated', 'b8@gumi.test');
+insert into public.membership (business_id, user_id, full_name, status)
+values (:biz, '00000000-0000-4000-8000-0000000000b8', 'Alumno eliminado', 'blocked');
+select is((select count(*)::int from public.notification where kind::text = 'new_student'), 2,
+  'una membresía bloqueada (cuenta eliminada) no avisa');
+
+-- ===== Créditos cargados: solo el ajuste manual del profe, a la alumna
+select pg_temp.login(:teacher);
+select public.adjust_credits(:biz, :gina, 5, 'Regalo de bienvenida', 30);
+select pg_temp.logout();
+select is((select data ->> 'note' from public.notification where user_id = :gina and kind::text = 'credits_granted'),
+  'Regalo de bienvenida', 'la alumna recibe el aviso de créditos cargados con el motivo');
+select is((select (data ->> 'quantity')::int from public.notification where user_id = :gina and kind::text = 'credits_granted'),
+  5, 'el aviso lleva la cantidad');
+select pg_temp.login(:teacher);
+select public.adjust_credits(:biz, :gina, -2, 'Corrección', 30);
+select pg_temp.logout();
+select is((select count(*)::int from public.notification where user_id = :gina and kind::text = 'credits_granted'), 1,
+  'restar créditos no avisa');
+insert into public.credit_pack (business_id, user_id, quantity, expires_at, created_by)
+values (:biz, :gina, 3, now() + interval '60 days', :teacher);
+insert into public.credit_ledger (business_id, user_id, pack_id, delta, reason, created_by)
+select :biz, :gina, id, 3, 'pack_load', :teacher from public.credit_pack where quantity = 3 and user_id = :gina;
+select is((select count(*)::int from public.notification where user_id = :gina and kind::text = 'credits_granted'), 1,
+  'una compra (pack_load) no avisa como carga manual');
+
+-- ===== Clase llena: una vez, al llegar al cupo, al profe y sin nombres
+insert into public.class_session (id, business_id, instructor_id, title, starts_at, ends_at, capacity)
+values (:s_full, :biz, :instr, 'Cupo chico', now() + interval '7 days', now() + interval '7 days 1 hour', 2);
+insert into public.booking (business_id, session_id, user_id, status) values (:biz, :s_full, :gina, 'pending');
+select is((select count(*)::int from public.notification where kind::text = 'class_full'), 0, 'con lugar libre no avisa');
+insert into public.booking (business_id, session_id, user_id, status) values (:biz, :s_full, :ana, 'pending');
+select is((select count(*)::int from public.notification where session_id = :s_full and kind::text = 'class_full' and user_id = :teacher), 1,
+  'al llenarse la clase el profe recibe el aviso');
+insert into public.booking (business_id, session_id, user_id, status) values (:biz, :s_full, :beto, 'pending');
+select is((select count(*)::int from public.notification where session_id = :s_full and kind::text = 'class_full'), 1,
+  'sobrecupo no repite el aviso, y no llega a otra profe');
+select pg_temp.login(:teacher);
+select is((select actor_name from public.get_my_notifications(50) where kind::text = 'class_full'), null,
+  'el aviso de clase llena no lleva nombres');
+select pg_temp.logout();
+
+-- ===== Créditos por vencer: un aviso por pack, con días en fechas de Argentina
+select set_config('test.today', ((now() at time zone 'America/Argentina/Buenos_Aires')::date)::text, true);
+insert into public.credit_pack (id, business_id, user_id, quantity, expires_at, created_by) values
+  (:pack_ok, :biz, :gina, 4,
+   ((current_setting('test.today')::date + 3) + time '23:59') at time zone 'America/Argentina/Buenos_Aires', :teacher),
+  ('00000000-0000-4000-8000-000000000062', :biz, :gina, 4,
+   ((current_setting('test.today')::date + 4) + time '00:01') at time zone 'America/Argentina/Buenos_Aires', :teacher),
+  ('00000000-0000-4000-8000-000000000063', :biz, :gina, 4, now() + interval '2 days', :teacher),
+  ('00000000-0000-4000-8000-000000000064', :biz, :gina, 4, now() - interval '1 day', :teacher);
+insert into public.credit_ledger (business_id, user_id, pack_id, delta, reason, created_by) values
+  (:biz, :gina, :pack_ok, 4, 'pack_load', :teacher),
+  (:biz, :gina, '00000000-0000-4000-8000-000000000062', 4, 'pack_load', :teacher),
+  (:biz, :gina, '00000000-0000-4000-8000-000000000064', 4, 'pack_load', :teacher);
+-- El 63 vence pronto pero ya no tiene créditos (no hay ledger = saldo 0).
+select is(public.notify_expiring_credit_packs(), 1, 'el job avisa solo el pack con saldo que vence dentro de los días configurados (fecha AR)');
+select is((select data ->> 'pack_id' from public.notification where user_id = :gina and kind::text = 'credits_expiring'),
+  :pack_ok::text, 'y es el que vence el día límite aunque sea a las 23:59');
+select is(public.notify_expiring_credit_packs(), 0, 'correrlo de nuevo no duplica el aviso');
+update public.app_setting set int_value = 4 where key = 'credit_expiry_notice_days';
+select is(public.notify_expiring_credit_packs(), 1, 'el número de días sale de la base');
 
 -- ===== Retención
 update public.notification set created_at = now() - interval '91 days' where user_id = :ana;

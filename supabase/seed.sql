@@ -68,3 +68,6 @@ values ('00000000-0000-4000-8000-000000000001', 'single', 1, 5000);
 
 insert into public.payment_info (business_id, payment_key, holder_name, whatsapp)
 values ('00000000-0000-4000-8000-000000000001', 'gumi.estudio', 'Profe Gumi', '5491155551234');
+
+-- Los datos de prueba no deben arrancar con avisos (los triggers los generan al sembrar).
+delete from public.notification;
