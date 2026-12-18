@@ -61,7 +61,11 @@ export function AvatarSection() {
       setConfirmingGoogle(false);
     } catch (cause) {
       console.error('No se pudo usar la foto de Google', cause);
-      showToast('No pudimos traer tu foto de Google. Probá de nuevo.', 'error');
+      const detail = cause instanceof Error ? cause.message.trim().slice(0, 120) : '';
+      showToast(
+        `No pudimos traer tu foto de Google. Probá de nuevo.${detail ? ` (Detalle: ${detail})` : ''}`,
+        'error',
+      );
     } finally {
       setBusy(false);
     }

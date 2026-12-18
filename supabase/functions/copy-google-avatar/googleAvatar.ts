@@ -21,7 +21,8 @@ export function googlePhotoUrl(raw: unknown): string | null {
   if (!GOOGLE_PHOTO_HOST.test(url.hostname)) return null;
   // El tamaño va como sufijo "=s96-c" en la ruta; se reemplaza por el nuestro (recorte cuadrado).
   const base = url.pathname.replace(/=[^/=]*$/, '');
-  return `https://${url.hostname}${base}=s${GOOGLE_AVATAR_SIZE_PX}-c`;
+  // "-rj" fuerza JPEG: sin eso Google puede devolver PNG o WebP y la copia se rechazaba.
+  return `https://${url.hostname}${base}=s${GOOGLE_AVATAR_SIZE_PX}-c-rj`;
 }
 
 /**
