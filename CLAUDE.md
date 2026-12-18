@@ -48,6 +48,8 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 
 - Un campo que busca algo externo (direcciones, lugares) sugiere mientras se escribe, sin botón de buscar, y se elige un servicio que permita ese uso; antes de proponerlo, leer su política (Nominatim prohíbe el autocompletado, Kr1GbRRd).
 
+- Ningún grupo de opciones se sale de la pantalla en 360 px con letra grande; si no entra, pasa a lista (`SegmentedControl` lo hace solo; en Ajustes, Recordatorio de clases se salía en un Moto Edge 50 Pro, XAyKov6N).
+
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
 
