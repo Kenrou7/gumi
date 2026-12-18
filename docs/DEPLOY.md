@@ -10,7 +10,7 @@ El workflow [Deploy](../.github/workflows/deploy.yml) corre después del CI en v
 | `dev` | https://dev.gumi.ar | `mnbzykabnqwaulhlhbdf` (`gumi-dev`) | `development` | preview de la rama `dev` (dominio `dev.gumi.ar` en Pages → Custom domains) |
 
 - **Producción** usa los secrets y variables del nivel repo (el Environment `production` está vacío y cae a ellos).
-- **dev** usa el Environment `development`, que los pisa: secrets `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, `RESEND_API_KEY`; variables `EXPO_PUBLIC_APP_URL` (`https://dev.gumi.ar`), `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_GOOGLE_AUTH_ENABLED`, `SUPABASE_POOLER_HOST`. `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` son los del nivel repo (mismo proyecto de Pages).
+- **dev** usa el Environment `development`, que los pisa: secrets `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, `RESEND_API_KEY`, `SEED_TEST_PASSWORD` (solo dev: contraseña de las cuentas de prueba); variables `EXPO_PUBLIC_APP_URL` (`https://dev.gumi.ar`), `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_GOOGLE_AUTH_ENABLED`, `SUPABASE_POOLER_HOST`. `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` son los del nivel repo (mismo proyecto de Pages).
 - **Guarda contra mezclar entornos:** un secret que falta en `development` toma el del repo, que es el de producción. Por eso `scripts/check-deploy-target.sh` corre al principio de cada job y frena el Deploy de dev si `SUPABASE_PROJECT_REF` no es el proyecto de dev (en particular si es el de producción) o si `EXPO_PUBLIC_APP_URL` no es `https://dev.gumi.ar`; en producción frena si el ref no es el de producción. El job de la web además exige que `EXPO_PUBLIC_SUPABASE_URL` sea el proyecto del ref.
 - **Config de Auth:** `supabase/config.jsonc` tiene `remotes.production` y `remotes.development` (mismos cuidados: confirmación de mail, SMTP de Resend, 30 mails/h; dev suma "[dev]" a los asuntos). El job de Auth usa el remote cuyo `project_id` es el `SUPABASE_PROJECT_REF` del entorno.
 - **Qué marca a dev:** la web se compila con `EXPO_PUBLIC_ENV=development` (lo pone el workflow según la rama): muestra la franja "Entorno de prueba", y publica `robots.txt` con `Disallow: /`, la cabecera `X-Robots-Tag: noindex` y un `<meta name="robots">`.
@@ -18,7 +18,7 @@ El workflow [Deploy](../.github/workflows/deploy.yml) corre después del CI en v
 
 ### Datos de prueba en dev
 
-El seed es el mismo de local (`supabase/seed.sql`: comercio Estudio Gumi, `profe@gumi.test`, `ana@gumi.test`, `beto@gumi.test`, contraseña `gumi-local-1234`, clases de Yoga y Pilates). Se carga a mano: Actions → Deploy → Run workflow → rama `dev` → tildar "Cargar los datos de prueba". El job `seed` falla si la rama es `main` (nunca toca producción) y no es idempotente: una segunda vez falla por los usuarios duplicados (para recargar, vaciar antes los datos de dev).
+El seed es el mismo de local (`supabase/seed.sql`: comercio Estudio Gumi, `profe@gumi.test`, `ana@gumi.test`, `beto@gumi.test`, clases de Yoga y Pilates). La contraseña de esas cuentas no está en el repo (es público): es el secret `SEED_TEST_PASSWORD` del Environment `development`, y cada Deploy de dev la vuelve a poner (`scripts/set-test-passwords.sh`), así que cambiar el secret la cambia en el próximo Deploy. En local sale de `.env.test` (ver `.env.test.example`) con `npm run db:reset`. Se carga a mano: Actions → Deploy → Run workflow → rama `dev` → tildar "Cargar los datos de prueba". El job `seed` falla si la rama es `main` (nunca toca producción) y no es idempotente: una segunda vez falla por los usuarios duplicados (para recargar, vaciar antes los datos de dev).
 
 ### Hotfix de producción
 
@@ -36,7 +36,8 @@ Si una carta suma, cambia o deja de usar un secret, variable o comando que neces
 | Paso (job) | Comando | Secrets / variables |
 |---|---|---|
 | Migraciones de Supabase | `supabase db push --db-url …` | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST` |
-| Datos de prueba (solo dev, a mano) | `psql … -f supabase/seed.sql` | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST` |
+| Contraseña de las cuentas de prueba (solo dev, en cada Deploy) | `psql` vía `scripts/set-test-passwords.sh` | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST`, `SEED_TEST_PASSWORD` |
+| Datos de prueba (solo dev, a mano) | `psql … -f supabase/seed.sql` y `scripts/set-test-passwords.sh` | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST`, `SEED_TEST_PASSWORD` |
 | Edge Functions de Supabase | `supabase functions deploy --use-api` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` |
 | Configuración de Auth de Supabase | `supabase config diff` y `supabase config push` (sube lo que declara `supabase/config.jsonc`: api, db, storage, auth) | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, `RESEND_API_KEY` (contraseña del SMTP de Resend), var `EXPO_PUBLIC_APP_URL` |
 | Web en Cloudflare Pages | build + `wrangler pages deploy` | `CLOUDFLARE_API_TOKEN`, vars `CLOUDFLARE_ACCOUNT_ID`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL`, `EXPO_PUBLIC_GOOGLE_AUTH_ENABLED` |
