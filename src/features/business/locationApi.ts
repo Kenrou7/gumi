@@ -5,7 +5,7 @@ import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import { toLocationCandidate, type LocationCandidate, type RawSuggestion } from './locationLogic';
 
 /**
- * Asks the Edge Function (Photon runs server side) for address suggestions. Returns an empty list
+ * Asks the Edge Function (the geocoder runs server side) for address suggestions. Returns an empty list
  * when nothing matches; throws when the lookup itself fails so the screen can say "probá de nuevo".
  */
 export async function suggestAddresses(

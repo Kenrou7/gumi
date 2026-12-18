@@ -27,7 +27,7 @@ const NOT_FOUND = 'No encontramos esa dirección. Probá sumando la ciudad.';
 const LOOKUP_FAILED = 'No pudimos buscar sugerencias. Probá de nuevo en un rato.';
 
 /**
- * Under the address: suggests matching addresses while typing (Photon) and saves the point of the
+ * Under the address: suggests matching addresses while typing (Geoapify) and saves the point of the
  * one picked. An address typed by hand without picking has no location (no distance for students).
  */
 export function LocationField({ address, location, onPick }: Props) {
