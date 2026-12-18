@@ -71,8 +71,9 @@ Deno.serve(async (req) => {
     .eq('user_id', userId)
     .maybeSingle();
   if (profileError || !profile) {
-    console.error('profile read failed', profileError?.message);
-    return reply(500, { error: 'profile_failed' });
+    const detail = profileError?.message ?? 'no_profile_row';
+    console.error('profile read failed', detail);
+    return reply(500, { error: 'profile_failed', detail: detail.slice(0, 120) });
   }
   const previousPath: string | null = profile.avatar_path;
   if (!shouldCopyGoogleAvatar(previousPath !== null, replace)) {
@@ -109,7 +110,7 @@ Deno.serve(async (req) => {
     await admin.storage.from('avatars').remove([path]);
     if (updateError) {
       console.error('profile update failed', updateError.message);
-      return reply(500, { error: 'profile_failed' });
+      return reply(500, { error: 'profile_failed', detail: updateError.message.slice(0, 120) });
     }
     return reply(200, { copied: false, reason: 'has_own_photo' });
   }
