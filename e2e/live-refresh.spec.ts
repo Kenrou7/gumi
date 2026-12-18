@@ -23,7 +23,7 @@ test('lo que hace un lado lo ve el otro sin recargar: la reserva del alumno lleg
     await signInAsNewUser(studentPage, uniqueEmail('alumno'), '/');
     await onboard(studentPage, 'Alumno Vivo');
     await studentPage.goto(`/${SLUG}`);
-    await expect(studentPage.getByText('Tus créditos: 0')).toBeVisible();
+    await expect(studentPage.getByText('Sin créditos')).toBeVisible();
   });
 
   await test.step('el profe abre Solicitudes vacía; el alumno reserva y aparece sola', async () => {
