@@ -118,8 +118,11 @@ jobs:
     name: Datos de prueba (solo dev)
     # Only by hand with the `seed_dev_data` box checked. The guard step fails the job if the
     # branch is main, so the seed (fixed test users and passwords) can never reach production.
+    # always() in the jobs below: `tip` is skipped on manual runs, and a skipped ancestor would
+    # skip them too (the web was not published by hand).
     needs: migrate
     if: >-
+      always() && needs.migrate.result == 'success' &&
       github.event_name == 'workflow_dispatch' && inputs.seed_dev_data &&
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     runs-on: ubuntu-latest
@@ -159,11 +162,12 @@ jobs:
     # loaded it touches no row.
     needs: migrate
     if: >-
+      always() && needs.migrate.result == 'success' && (
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev') ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'dev' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: development
@@ -193,11 +197,12 @@ jobs:
     # publica (este job queda en rojo y avisa, pero no la frena).
     needs: migrate
     if: >-
+      always() && needs.migrate.result == 'success' && (
       (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
@@ -229,11 +234,12 @@ jobs:
     name: Configuración de Auth de Supabase
     needs: migrate
     if: >-
+      always() && needs.migrate.result == 'success' && (
       (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
@@ -291,11 +297,12 @@ jobs:
     # (cuando auth-config la frenaba, ningún cambio llegaba a producción: carta 7zRvHXuy).
     needs: migrate
     if: >-
+      always() && needs.migrate.result == 'success' && (
       (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'dev') &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'dev' && 'development' || 'production' }}
