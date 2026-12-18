@@ -95,11 +95,13 @@ export function pendingBadgeText(count: number): string | null {
   return count > 99 ? '99+' : String(count);
 }
 
-/** Pending things per business item, by route. Only Solicitudes has any today. */
+/** Pending things per business item, by route: requests, and setup steps still missing. */
 export type PendingByRoute = Record<string, number>;
 
-export function pendingByRoute(requests: number): PendingByRoute {
-  return { [REQUESTS_ROUTE]: requests };
+export const SETUP_ROUTE = 'profe/comercio';
+
+export function pendingByRoute(requests: number, setupMissing = 0): PendingByRoute {
+  return { [REQUESTS_ROUTE]: requests, [SETUP_ROUTE]: setupMissing };
 }
 
 /** The group's bubble is the sum of its items'. */
