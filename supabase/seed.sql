@@ -1,6 +1,8 @@
--- Datos de prueba SOLO para la base local (`supabase db reset`).
--- Usuarios de prueba (contraseña local: gumi-local-1234):
---   profe@gumi.test, ana@gumi.test, beto@gumi.test
+-- Datos de prueba para la base local (`npm run db:reset`) y para dev (job `seed` del Deploy).
+-- Usuarios de prueba: profe@gumi.test, ana@gumi.test, beto@gumi.test.
+-- El repo es público: la contraseña no vive acá. Se crean con una al azar y
+-- scripts/set-test-passwords.sh les pone la de SEED_TEST_PASSWORD (.env.test en local,
+-- secret del Environment development en dev). Sin ella, entran con el código por mail.
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -8,13 +10,13 @@ insert into auth.users (
   confirmation_token, recovery_token, email_change_token_new, email_change
 ) values
   ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000a1',
-   'authenticated', 'authenticated', 'profe@gumi.test', extensions.crypt('gumi-local-1234', extensions.gen_salt('bf')),
+   'authenticated', 'authenticated', 'profe@gumi.test', extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')),
    now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000b1',
-   'authenticated', 'authenticated', 'ana@gumi.test', extensions.crypt('gumi-local-1234', extensions.gen_salt('bf')),
+   'authenticated', 'authenticated', 'ana@gumi.test', extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')),
    now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000b2',
-   'authenticated', 'authenticated', 'beto@gumi.test', extensions.crypt('gumi-local-1234', extensions.gen_salt('bf')),
+   'authenticated', 'authenticated', 'beto@gumi.test', extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')),
    now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
