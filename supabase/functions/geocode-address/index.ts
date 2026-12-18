@@ -1,11 +1,15 @@
-// Busca las coordenadas de una dirección en Nominatim (OpenStreetMap). Solo para quien tiene sesión:
-// la política de uso de Nominatim pide un User-Agent propio y no permite uso masivo, así que la
-// consulta sale del servidor. El profe confirma el resultado; lo guardado queda en `business`.
+// Sugiere direcciones (con coordenadas) mientras el profe escribe. Usa Photon (komoot), un buscador
+// con autocompletado sobre datos de OpenStreetMap, gratis y sin clave: Nominatim prohíbe el
+// autocompletado en su política de uso. Solo para quien tiene sesión; la consulta sale del
+// servidor. El profe elige una sugerencia y lo guardado queda en `business`.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ADDRESS_MAX = 200;
-const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
-const USER_AGENT = 'Gumi-turnos/1.0 (geocodificacion de direcciones de comercios)';
+const PHOTON_URL = 'https://photon.komoot.io/api/';
+const USER_AGENT = 'Gumi-turnos/1.0 (autocompletado de direcciones de comercios)';
+const MAX_SUGGESTIONS = 5;
+// Caja de Argentina (oeste, sur, este, norte): prioriza resultados de acá.
+const ARGENTINA_BBOX = '-73.6,-55.1,-53.6,-21.7';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -23,6 +27,20 @@ function reply(status: number, body: Record<string, unknown>): Response {
 /** 5 decimales ≈ 1 m: lo que guarda la base. */
 function round5(value: number): number {
   return Math.round(value * 1e5) / 1e5;
+}
+
+type PhotonFeature = {
+  geometry?: { coordinates?: [number, number] };
+  properties?: Record<string, string | undefined>;
+};
+
+function toSuggestion(feature: PhotonFeature) {
+  const [lon, lat] = feature.geometry?.coordinates ?? [];
+  const latitude = round5(Number(lat));
+  const longitude = round5(Number(lon));
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  const { name, street, housenumber, city, district, state } = feature.properties ?? {};
+  return { latitude, longitude, name, street, housenumber, city: city ?? district, state };
 }
 
 Deno.serve(async (req) => {
@@ -48,26 +66,21 @@ Deno.serve(async (req) => {
 
   const query = new URLSearchParams({
     q: address,
-    format: 'jsonv2',
-    limit: '1',
-    countrycodes: 'ar',
-    'accept-language': 'es',
+    limit: String(MAX_SUGGESTIONS * 2),
+    bbox: ARGENTINA_BBOX,
   });
-  const response = await fetch(`${NOMINATIM_URL}?${query}`, {
+  const response = await fetch(`${PHOTON_URL}?${query}`, {
     headers: { 'User-Agent': USER_AGENT },
   });
   if (!response.ok) {
-    console.error('nominatim failed', response.status);
+    console.error('photon failed', response.status);
     return reply(502, { error: 'geocoder_unavailable' });
   }
-  const results = (await response.json()) as { lat: string; lon: string; display_name: string }[];
-  const best = results[0];
-  if (!best) return reply(200, { found: false });
-
-  const latitude = round5(Number(best.lat));
-  const longitude = round5(Number(best.lon));
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-    return reply(502, { error: 'geocoder_unavailable' });
-  }
-  return reply(200, { found: true, latitude, longitude, label: best.display_name });
+  const collection = (await response.json()) as { features?: PhotonFeature[] };
+  const suggestions = (collection.features ?? [])
+    .filter((feature) => feature.properties?.countrycode === 'AR')
+    .map(toSuggestion)
+    .filter((suggestion) => suggestion !== null)
+    .slice(0, MAX_SUGGESTIONS);
+  return reply(200, { suggestions });
 });

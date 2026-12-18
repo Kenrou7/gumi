@@ -2,22 +2,20 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
-import type { LocationCandidate } from './locationLogic';
-
-type GeocodeReply =
-  { found: false } | { found: true; latitude: number; longitude: number; label: string };
+import { toLocationCandidate, type LocationCandidate, type RawSuggestion } from './locationLogic';
 
 /**
- * Looks the address up through the Edge Function (Nominatim runs server side). Returns null when
- * nothing matches; throws when the lookup itself fails so the screen can say "probá de nuevo".
+ * Asks the Edge Function (Photon runs server side) for address suggestions. Returns an empty list
+ * when nothing matches; throws when the lookup itself fails so the screen can say "probá de nuevo".
  */
-export async function geocodeAddress(
+export async function suggestAddresses(
   client: TypedSupabaseClient,
   address: string,
-): Promise<LocationCandidate | null> {
-  const { data, error } = await client.functions.invoke<GeocodeReply>('geocode-address', {
-    body: { address },
-  });
+): Promise<LocationCandidate[]> {
+  const { data, error } = await client.functions.invoke<{ suggestions: RawSuggestion[] }>(
+    'geocode-address',
+    { body: { address } },
+  );
   if (error) {
     if (error instanceof FunctionsHttpError) {
       const detail = (await (error.context as Response).json().catch(() => null)) as {
@@ -27,6 +25,5 @@ export async function geocodeAddress(
     }
     throw new Error(error.message);
   }
-  if (!data?.found) return null;
-  return { latitude: data.latitude, longitude: data.longitude, label: data.label };
+  return (data?.suggestions ?? []).map(toLocationCandidate);
 }

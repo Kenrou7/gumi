@@ -112,7 +112,7 @@ export function MyBusinessScreen() {
               <LocationField
                 address={business.address}
                 location={business.location}
-                onChange={(location) => setBusiness({ ...business, location })}
+                onPick={(address, location) => setBusiness({ ...business, address, location })}
               />
             }
           />

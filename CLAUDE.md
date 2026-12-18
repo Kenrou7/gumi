@@ -46,6 +46,8 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 - Un diálogo cuyo aviso habla de cancelar algo (ej. una reserva) no usa "Cancelar" para descartar: usa textos que dicen la acción ("Sí, dejar" / "No, quedarme"), porque "Cancelar" se leía como cancelar la reserva (M6ABe8oc).
 - Un selector de orden separa el criterio (créditos, nombre…) de la dirección (ascendente/descendente, un botón de ícono aparte); nunca una opción por cada combinación ("Más créditos"/"Menos créditos") (R857ce7p).
 
+- Un campo que busca algo externo (direcciones, lugares) sugiere mientras se escribe, sin botón de buscar, y se elige un servicio que permita ese uso; antes de proponerlo, leer su política (Nominatim prohíbe el autocompletado, Kr1GbRRd).
+
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
 
