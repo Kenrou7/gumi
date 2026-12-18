@@ -47,7 +47,15 @@ function answerRpc(credits: number) {
     switch (name) {
       case 'get_public_business':
         return Promise.resolve({
-          data: [{ name: 'Estudio', address: null, contact_phone: null, description: null }],
+          data: [
+            {
+              name: 'Estudio',
+              address: null,
+              contact_phone: null,
+              description: null,
+              bookings_open: true,
+            },
+          ],
           error: null,
         });
       case 'get_public_schedule':

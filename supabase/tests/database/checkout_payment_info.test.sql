@@ -1,6 +1,9 @@
 -- Datos de cobro en el resumen de la reserva: los ve cualquier alumna con sesión que todavía no es
 -- miembro; no los ve quien no inició sesión ni quien está bloqueado. Usa el seed (comercio 1).
 begin;
+-- El seed deja el comercio listo para reservar; este test parte sin precios ni datos de cobro.
+delete from public.price_option;
+delete from public.payment_info;
 select plan(5);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$

@@ -237,17 +237,14 @@ export function BusinessSchedule({
   async function reserve(session: PublicSession) {
     try {
       // Booking makes the student a member of the business too (see book_session).
-      const { bookingId, status } = await bookSession(getSupabase(), session.id);
-      showToast(
-        status === 'confirmed'
-          ? '¡Reservado! Te descontamos 1 crédito.'
-          : 'Lugar guardado. Tu profe tiene que cargarte un pack para confirmarlo.',
-        'success',
+      // Reaching here means the shop has no prices, so only a student with credits can book
+      // (the database refuses the rest): it is always confirmed against a credit.
+      const { bookingId } = await bookSession(getSupabase(), session.id);
+      showToast('¡Reservado! Te descontamos 1 crédito.', 'success', {
         // A tap by mistake shouldn't cost a credit: it can be undone right away.
-        status === 'confirmed'
-          ? { label: 'Deshacer', onPress: () => void undo([bookingId]) }
-          : undefined,
-      );
+        label: 'Deshacer',
+        onPress: () => void undo([bookingId]),
+      });
     } catch (error) {
       console.error('No se pudo reservar', error);
       showToast(bookingErrorMessage(error), 'error');
@@ -360,6 +357,17 @@ export function BusinessSchedule({
   }
 
   const { business, sessions } = loaded;
+  if (!business.bookingsOpen) {
+    return (
+      <Screen top={top}>
+        <EmptyState
+          title="Este comercio todavía no abrió las reservas"
+          body={`${business.name} todavía no cargó sus precios y cómo cobrar. Volvé más adelante o mirá otros comercios.`}
+          action={{ label: 'Explorar comercios', onPress: () => router.replace('/explorar') }}
+        />
+      </Screen>
+    );
+  }
   const now = new Date();
   const days = groupByDay(sessions, now);
   const preview = business.isStaff;

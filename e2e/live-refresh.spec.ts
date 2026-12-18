@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
+import {
+  addSlot,
+  createBusiness,
+  onboard,
+  openBookings,
+  openBusinessSection,
+  reserveAndPay,
+} from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -20,6 +27,7 @@ test('lo que hace un lado lo ve el otro sin recargar: la reserva del alumno lleg
     await onboard(teacherPage, 'Profe Vivo');
     await createBusiness(teacherPage, { name: `Estudio vivo ${RUN_ID}`, slug: SLUG });
     await addSlot(teacherPage, { title: 'Yoga viva', daysAhead: 3 });
+    await openBookings(teacherPage);
     await signInAsNewUser(studentPage, uniqueEmail('alumno'), '/');
     await onboard(studentPage, 'Alumno Vivo');
     await studentPage.goto(`/${SLUG}`);
@@ -29,16 +37,15 @@ test('lo que hace un lado lo ve el otro sin recargar: la reserva del alumno lleg
   await test.step('el profe abre Solicitudes vacía; el alumno reserva y aparece sola', async () => {
     await openBusinessSection(teacherPage, 'Solicitudes');
     await expect(teacherPage.getByText('No hay solicitudes pendientes')).toBeVisible();
-    await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
+    await reserveAndPay(studentPage);
     await expect(studentPage.getByText(/Pendiente: tu profe/).first()).toBeVisible();
     await expect(teacherPage.getByText('Alumno Vivo')).toBeVisible(LIVE);
   });
 
   await test.step('el profe suma un crédito y el alumno lo ve en su página abierta', async () => {
-    await openBusinessSection(teacherPage, 'Alumnos');
-    await teacherPage.getByRole('button', { name: 'Sumar créditos' }).click();
-    await teacherPage.getByRole('button', { name: 'Sumar créditos' }).click();
-    // The credit goes straight to the pending booking: it is confirmed, so the credit is spent.
+    await openBusinessSection(teacherPage, 'Solicitudes');
+    await teacherPage.getByRole('button', { name: 'Confirmar pago' }).click();
+    // Confirming the payment loads the credit and confirms the pending booking.
     await expect(studentPage.getByText(/Pendiente: tu profe/)).toBeHidden(LIVE);
   });
 });

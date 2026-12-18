@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
+import {
+  addSlot,
+  createBusiness,
+  onboard,
+  openBookings,
+  openBusinessSection,
+  reserveAndPay,
+} from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -19,6 +26,7 @@ test('eliminar la cuenta pide escribir ELIMINAR, borra al usuario y el profe ya 
     await onboard(teacher, 'Profe Baja');
     await createBusiness(teacher, { name: NAME, slug: SLUG });
     await addSlot(teacher, { title: 'Yoga baja', daysAhead: 3 });
+    await openBookings(teacher);
   });
 
   await test.step('la profe no puede eliminar su cuenta mientras tenga comercio', async () => {
@@ -34,7 +42,7 @@ test('eliminar la cuenta pide escribir ELIMINAR, borra al usuario y el profe ya 
     await signInAsNewUser(student, uniqueEmail('baja'), '/');
     await onboard(student, STUDENT);
     await student.goto(`/${SLUG}`);
-    await student.getByRole('button', { name: 'Reservar' }).first().click();
+    await reserveAndPay(student);
     await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
     await openBusinessSection(teacher, 'Alumnos');
     await expect(teacher.getByText(STUDENT)).toBeVisible();

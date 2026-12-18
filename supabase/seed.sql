@@ -61,3 +61,10 @@ insert into public.credit_ledger (business_id, user_id, pack_id, delta, reason, 
 select '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000b1',
        pack.id, 4, 'pack_load', '00000000-0000-4000-8000-0000000000a1'
 from pack;
+
+-- Comercio listo para reservar (carta iIaCHM3i): un precio de clase suelta y datos de cobro.
+insert into public.price_option (business_id, kind, quantity, price_ars)
+values ('00000000-0000-4000-8000-000000000001', 'single', 1, 5000);
+
+insert into public.payment_info (business_id, payment_key, holder_name, whatsapp)
+values ('00000000-0000-4000-8000-000000000001', 'gumi.estudio', 'Profe Gumi', '5491155551234');
