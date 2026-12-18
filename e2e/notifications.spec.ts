@@ -50,15 +50,14 @@ test('la campana avisa a cada lado: el profe ve la solicitud con el nombre y la 
 
   await test.step('la alumna ve el globito, abre el aviso y el globito baja', async () => {
     await studentPage.reload();
-    // Dos avisos: los créditos cargados y la reserva confirmada.
-    await expect(studentPage.getByRole('button', { name: 'Avisos, 2 sin leer' })).toBeVisible();
-    await studentPage.getByRole('button', { name: 'Avisos, 2 sin leer' }).click();
-    await expect(studentPage.getByText(/te cargó 1 crédito/)).toBeVisible();
-    await studentPage.getByRole('button', { name: /Sin leer\. Tu reserva se confirmó/ }).click();
+    // Confirmar un pago no es un ajuste manual: solo llega el aviso de la reserva.
     await expect(studentPage.getByRole('button', { name: 'Avisos, 1 sin leer' })).toBeVisible();
     await studentPage.getByRole('button', { name: 'Avisos, 1 sin leer' }).click();
+    await studentPage.getByRole('button', { name: /Sin leer\. Tu reserva se confirmó/ }).click();
+    await expect(studentPage.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Avisos', exact: true }).click();
     await expect(studentPage.getByText('Tu reserva se confirmó', { exact: false })).toBeVisible();
-    await expect(studentPage.getByRole('button', { name: /^Sin leer\. Tu reserva/ })).toBeHidden();
+    await expect(studentPage.getByRole('button', { name: /^Sin leer/ })).toBeHidden();
   });
 });
 
