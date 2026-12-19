@@ -7,6 +7,7 @@ import {
   openBookings,
   openBusinessSection,
 } from './support/flows';
+import { fakeGeocoder } from './support/geocoder';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -17,28 +18,6 @@ const SHOPS = [
 ];
 // The student stands about 0,9 km from Zeta and 11 km from Alfa.
 const STUDENT_AT = { latitude: -34.6, longitude: -58.4 };
-
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': '*',
-  'access-control-allow-methods': '*',
-};
-
-/** The geocoder lives behind an Edge Function that calls the internet: answer it locally. */
-async function fakeGeocoder(page: Page, point: { latitude: number; longitude: number }) {
-  await page.route('**/functions/v1/geocode-address', async (route) => {
-    if (route.request().method() === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: CORS });
-      return;
-    }
-    await route.fulfill({
-      headers: CORS,
-      json: {
-        suggestions: [{ street: 'Calle Falsa', housenumber: '123', city: 'CABA', ...point }],
-      },
-    });
-  });
-}
 
 async function publishShop(page: Page, shop: (typeof SHOPS)[number]) {
   await fakeGeocoder(page, shop);

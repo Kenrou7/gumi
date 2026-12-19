@@ -1,6 +1,12 @@
 import { slugify, validateBusinessProfile, validateSlug } from './validation';
 
-const valid = { name: 'Mi Estudio', address: '', contactPhone: '', description: '' };
+const valid = {
+  name: 'Mi Estudio',
+  address: '',
+  location: null,
+  contactPhone: '',
+  description: '',
+};
 
 describe('slugify', () => {
   it('drops accents and symbols', () => {

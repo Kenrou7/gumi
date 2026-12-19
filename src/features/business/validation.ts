@@ -1,3 +1,5 @@
+import type { Coordinates } from './locationLogic';
+
 export const NAME_MAX = 80;
 export const SLUG_MIN = 3;
 export const SLUG_MAX = 40;
@@ -22,6 +24,8 @@ export function slugify(name: string): string {
 export type BusinessProfileInput = {
   name: string;
   address: string;
+  /** Confirmed point for `address`, or null (no address, or no suggestion picked yet). */
+  location: Coordinates | null;
   contactPhone: string;
   description: string;
 };

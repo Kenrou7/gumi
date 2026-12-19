@@ -30,6 +30,7 @@ const input = {
   name: 'Mi Estudio',
   slug: 'mi-estudio',
   address: '',
+  location: null,
   contactPhone: '+54 11 5555-1234',
   description: '',
   cancellationEnabled: true,
@@ -58,7 +59,26 @@ describe('createBusiness', () => {
       p_contact_phone: '+54 11 5555-1234',
       p_description: '',
       p_cancellation_enabled: true,
+      p_latitude: undefined,
+      p_longitude: undefined,
     });
+  });
+
+  it('sends the confirmed point along with the address', async () => {
+    const { client, rpc } = fakeClient({ data: 'biz-1' });
+    await createBusiness(client, {
+      ...input,
+      address: 'Corrientes 1234',
+      location: { latitude: -34.60372, longitude: -58.38159 },
+    });
+    expect(rpc).toHaveBeenCalledWith(
+      'create_business',
+      expect.objectContaining({
+        p_address: 'Corrientes 1234',
+        p_latitude: -34.60372,
+        p_longitude: -58.38159,
+      }),
+    );
   });
 
   it('surfaces database errors (e.g. slug taken)', async () => {
