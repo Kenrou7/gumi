@@ -1,6 +1,6 @@
 export const AVATAR_BUCKET = 'avatars';
-/** Side of the square photo we store: plenty for a 96 px avatar on a 3x screen, ~20 KB. */
-export const AVATAR_SIZE_PX = 256;
+/** Side of the square photo we store: sharp in the big viewer, ~40 KB. Old 256 px ones stay. */
+export const AVATAR_SIZE_PX = 512;
 export const AVATAR_JPEG_QUALITY = 0.8;
 
 export type SquareCrop = { originX: number; originY: number; width: number; height: number };

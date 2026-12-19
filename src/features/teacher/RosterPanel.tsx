@@ -146,7 +146,7 @@ export function RosterPanel({
         roster.map((entry, index) => (
           <View key={entry.bookingId} className="gap-2">
             <View className="flex-row items-center gap-3">
-              <Avatar fullName={entry.fullName} path={entry.avatarPath} size={32} />
+              <Avatar fullName={entry.fullName} path={entry.avatarPath} size={32} enlargeable />
               <Text className="flex-1 font-bodyStrong text-body text-ink">
                 {bookingWho(entry.fullName, entry.seats, entry.companionName)} ·{' '}
                 <Text className="text-inkSoft">

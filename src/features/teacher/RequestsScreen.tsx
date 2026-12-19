@@ -34,7 +34,7 @@ function RequestCard({ request, options, credits, onResolved }: RequestCardProps
   return (
     <Card>
       <View className="flex-row items-center gap-3">
-        <Avatar fullName={request.fullName} path={request.avatarPath} />
+        <Avatar fullName={request.fullName} path={request.avatarPath} enlargeable />
         <View className="flex-1 gap-1">
           <Text className="font-bodyBold text-body text-ink">{request.fullName}</Text>
           <Text className="font-body text-small text-inkSoft">

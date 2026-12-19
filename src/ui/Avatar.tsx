@@ -3,18 +3,22 @@ import { Image, Text, View } from 'react-native';
 
 import { avatarUrl, initialsOf } from '@/features/account/avatarLogic';
 
+import { EnlargeableImage } from './EnlargeableImage';
+
 type AvatarProps = {
   fullName: string;
   /** Storage path of the photo; without one (or if it fails to load) we show initials. */
   path?: string | null;
   size?: number;
+  /** Tapping the photo opens it big. Leave off where the avatar already sits in a tap target. */
+  enlargeable?: boolean;
 };
 
 /**
  * Decorative: the name is always written next to it, so screen readers skip it.
  * Initials are text, not just color, so the avatar never relies on color alone.
  */
-export function Avatar({ fullName, path, size = 40 }: AvatarProps) {
+export function Avatar({ fullName, path, size = 40, enlargeable = false }: AvatarProps) {
   // Remember which path failed, so a new photo gets a fresh try without an effect.
   const [failedPath, setFailedPath] = useState<string | null>(null);
   const failed = failedPath === path;
@@ -23,7 +27,7 @@ export function Avatar({ fullName, path, size = 40 }: AvatarProps) {
   const showPhoto = Boolean(path && base) && !failed;
   const frame = { width: size, height: size, borderRadius: size / 2 };
 
-  return (
+  const thumb = (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -47,5 +51,13 @@ export function Avatar({ fullName, path, size = 40 }: AvatarProps) {
         </Text>
       )}
     </View>
+  );
+
+  if (!enlargeable) return thumb;
+  const bigUri = showPhoto && path && base ? avatarUrl(base, path) : null;
+  return (
+    <EnlargeableImage uri={bigUri} title={fullName} kind="foto" size={size}>
+      {thumb}
+    </EnlargeableImage>
   );
 }

@@ -55,7 +55,7 @@ export function LogoSection({ businessId, name, slug, path, onChange }: LogoSect
   return (
     <View className="gap-3">
       <View className="flex-row items-center gap-4">
-        <BusinessLogo name={name} slug={slug} path={path} size={72} />
+        <BusinessLogo name={name} slug={slug} path={path} size={72} enlargeable />
         <View className="flex-1 gap-1">
           <Text className="font-bodyStrong text-body text-ink">Logo</Text>
           <Text className="font-body text-small text-inkSoft">
