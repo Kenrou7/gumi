@@ -2,6 +2,8 @@ import {
   INITIAL_PULL,
   PULL_MAX_DISTANCE,
   PULL_THRESHOLD,
+  dampedDistance,
+  pullProgress,
   pullReducer,
   pullStatusLabel,
   shouldRefresh,
@@ -96,5 +98,15 @@ describe('pullStatusLabel', () => {
     expect(pullStatusLabel('pulling')).toBe('Tirá para actualizar');
     expect(pullStatusLabel('ready')).toBe('Soltá para actualizar');
     expect(pullStatusLabel('refreshing')).toBe('Actualizando');
+  });
+});
+
+describe('pullProgress', () => {
+  it('goes from 0 to 1 as the pull reaches the threshold and never past it', () => {
+    expect(pullProgress(0)).toBe(0);
+    expect(pullProgress(dampedDistance(PULL_THRESHOLD) / 2)).toBeCloseTo(0.5);
+    expect(pullProgress(dampedDistance(PULL_THRESHOLD))).toBe(1);
+    expect(pullProgress(500)).toBe(1);
+    expect(pullProgress(-10)).toBe(0);
   });
 });

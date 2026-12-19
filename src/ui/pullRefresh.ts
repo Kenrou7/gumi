@@ -31,6 +31,11 @@ export function dampedDistance(fingerTravel: number): number {
   return Math.min(Math.max(fingerTravel, 0) * PULL_RESISTANCE, PULL_MAX_DISTANCE);
 }
 
+/** How far the pull has armed the refresh, 0 (nothing) to 1 (release now refreshes). */
+export function pullProgress(distance: number): number {
+  return Math.min(Math.max(distance / dampedDistance(PULL_THRESHOLD), 0), 1);
+}
+
 export function isAtTop(scrollTop: number): boolean {
   return scrollTop <= TOP_TOLERANCE;
 }
