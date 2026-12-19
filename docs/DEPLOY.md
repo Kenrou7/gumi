@@ -86,7 +86,7 @@ Lo que no hace falta (no darlo): Migrations, API keys, Edge function secrets, pe
 Database (Read only) permite consultas de solo lectura sobre los datos: no suma exposición, porque `SUPABASE_DB_PASSWORD` (también en GitHub) ya da acceso completo a la base.
 Si se suma `supabase secrets set` al Deploy, hace falta Edge function secrets (Read and write).
 
-**Secret de la Edge Function `geocode-address`:** `GEOAPIFY_API_KEY` (clave de Geoapify para el autocompletado de direcciones). No pasa por GitHub ni por el Deploy: se carga a mano en cada proyecto de Supabase (dev y producción) en Edge Functions → Secrets, o con `supabase secrets set GEOAPIFY_API_KEY=… --project-ref <ref>`. Sin ella la función responde 500 (`misconfigured`).
+**Secret de las Edge Functions `geocode-address` y `business-map`:** `GEOAPIFY_API_KEY` (clave de Geoapify para el autocompletado de direcciones y para el mapa chico de la página del comercio). `business-map` es pública (sin JWT: `functions.business-map.verify_jwt = false` en `supabase/config.jsonc`, porque la página se ve sin sesión); no suma secrets ni permisos nuevos, el token de Edge Functions ya la despliega. No pasa por GitHub ni por el Deploy: se carga a mano en cada proyecto de Supabase (dev y producción) en Edge Functions → Secrets, o con `supabase secrets set GEOAPIFY_API_KEY=… --project-ref <ref>`. Sin ella la función responde 500 (`misconfigured`).
 
 Esta lista se armó cruzando la tabla de permisos de la documentación de Supabase con los endpoints que usa cada comando.
 Si un paso falla con "Access denied" o "Missing required permission(s)", el mensaje dice qué falta: sumarlo acá y al token.

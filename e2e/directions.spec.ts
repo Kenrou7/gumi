@@ -48,6 +48,18 @@ async function captureWindowOpen(page: Page) {
   });
 }
 
+const ONE_PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/** The map image comes from an Edge Function that calls Geoapify: serve a tiny PNG instead. */
+async function fakeMapImage(page: Page) {
+  await page.route('**/functions/v1/business-map*', (route) =>
+    route.fulfill({ contentType: 'image/png', headers: CORS, body: ONE_PIXEL_PNG }),
+  );
+}
+
 const openedUrls = (page: Page) =>
   page.evaluate(() => (window as unknown as { opened: string[] }).opened);
 
@@ -104,9 +116,25 @@ test('Cómo llegar: con ubicación abre la navegación al punto exacto; sin dire
       ]);
   });
 
-  await test.step('sin dirección no hay link ni opción de llegar', async () => {
+  await test.step('el mapa chico es un botón que abre la navegación al mismo punto', async () => {
     const visitor = await (await browser.newContext()).newPage();
+    await captureWindowOpen(visitor);
+    await fakeMapImage(visitor);
+    await visitor.goto(`/${WITH_POINT.slug}`);
+    await visitor.getByRole('button', { name: /^Mapa: .*Tocá para ver cómo llegar$/ }).click();
+    await expect
+      .poll(() => openedUrls(visitor))
+      .toEqual([
+        `https://www.google.com/maps/dir/?api=1&destination=${POINT.latitude},${POINT.longitude}`,
+      ]);
+  });
+
+  await test.step('sin dirección no hay mapa, ni link ni opción de llegar', async () => {
+    const visitor = await (await browser.newContext()).newPage();
+    await fakeMapImage(visitor);
     await visitor.goto(`/${WITHOUT_ADDRESS.slug}`);
+    await expect(visitor.getByRole('heading', { name: WITHOUT_ADDRESS.name })).toBeVisible();
+    await expect(visitor.getByRole('button', { name: /^Mapa: / })).toHaveCount(0);
     await visitor.getByRole('button', { name: 'Más opciones' }).click();
     await expect(visitor.getByRole('button', { name: 'Compartir' })).toBeVisible();
     await expect(visitor.getByRole('button', { name: 'Cómo llegar' })).toHaveCount(0);
