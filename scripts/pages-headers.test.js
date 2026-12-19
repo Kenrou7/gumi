@@ -56,4 +56,10 @@ describe('buildHeadersFile', () => {
       expect(file).toContain(h);
     }
   });
+
+  it('lets the site itself ask for the location (nearby shops) but keeps the rest blocked', () => {
+    const file = buildHeadersFile('default-src');
+    expect(file).toContain('geolocation=(self)');
+    expect(file).toContain('camera=()');
+  });
 });
