@@ -19,6 +19,7 @@ const business: MyBusiness = {
   hasPrices: false,
   logoPath: null,
   address: null,
+  location: null,
   nextExpiry: null,
 };
 

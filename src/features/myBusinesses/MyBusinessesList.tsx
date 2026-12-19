@@ -5,6 +5,9 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
 import { FilterChips } from '@/features/explore/FilterChips';
+import { NearbyPrompt } from '@/features/nearby/NearbyPrompt';
+import { distanceLabel } from '@/features/nearby/nearbyLogic';
+import { useUserLocation } from '@/features/nearby/userLocation';
 import { PanelModal } from '@/features/schedule/PanelModal';
 import { BUY_PARAM } from '@/features/checkout/checkoutLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
@@ -139,10 +142,15 @@ function LeaveSheet({ business, busy, onConfirm, onClose }: LeaveSheetProps) {
 }
 
 type Sheet = 'menu' | 'history' | 'leave' | null;
-type BusinessCardProps = { business: MyBusiness; onLeft: () => Promise<void> };
+type BusinessCardProps = {
+  business: MyBusiness;
+  /** "a 1,2 km", or null when the position or the shop's point is unknown. */
+  distance: string | null;
+  onLeft: () => Promise<void>;
+};
 
 /** Two lines: logo, name and "⋮" on top; address, credits and (when low) "Comprar" below. */
-function BusinessCard({ business, onLeft }: BusinessCardProps) {
+function BusinessCard({ business, distance, onLeft }: BusinessCardProps) {
   const router = useRouter();
   const showToast = useToast();
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -192,6 +200,7 @@ function BusinessCard({ business, onLeft }: BusinessCardProps) {
       </View>
       <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
         {business.address ? <CaptionPart icon="location-outline" text={business.address} /> : null}
+        {distance ? <CaptionPart icon="navigate-outline" text={distance} /> : null}
         <CaptionPart icon="ticket-outline" text={creditsLine(business)} />
         {showBuyLink(business) ? <TextLink standalone label="Comprar" href={buyHref} /> : null}
       </View>
@@ -239,6 +248,7 @@ function BusinessCard({ business, onLeft }: BusinessCardProps) {
 export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?: () => void }) {
   const userId = useUserId() ?? '';
   const [sort, setSort] = useMyBusinessesSort();
+  const { location: origin, request: requestLocation } = useUserLocation();
   const list = useLiveQuery({
     queryKey: queryKeys.myBusinesses(userId),
     enabled: userId !== '',
@@ -260,7 +270,7 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
   if (!businesses) {
     return <Text className="text-center font-body text-body text-inkSoft">Buscando…</Text>;
   }
-  const shown = sortMyBusinesses(filterMyBusinesses(businesses, query), sort);
+  const shown = sortMyBusinesses(filterMyBusinesses(businesses, query), sort, origin);
   if (shown.length === 0) {
     return query.trim() === '' ? (
       <EmptyState
@@ -280,7 +290,11 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
             label="Ordenar por"
             options={SORT_FIELDS}
             value={sort.field}
-            onChange={(field) => setSort({ field, direction: defaultDirection(field) })}
+            onChange={(field) => {
+              // Choosing "Más cerca" is the explicit ask for the position.
+              if (field === 'nearest' && !origin) requestLocation();
+              setSort({ field, direction: defaultDirection(field) });
+            }}
           />
         </View>
         <IconButton
@@ -289,8 +303,14 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
           onPress={() => setSort({ ...sort, direction: toggleDirection(sort.direction) })}
         />
       </View>
+      <NearbyPrompt />
       {shown.map((business) => (
-        <BusinessCard key={business.businessId} business={business} onLeft={invalidateBookings} />
+        <BusinessCard
+          key={business.businessId}
+          business={business}
+          distance={distanceLabel(origin, business)}
+          onLeft={invalidateBookings}
+        />
       ))}
     </View>
   );

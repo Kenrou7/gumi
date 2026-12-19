@@ -1,7 +1,7 @@
 -- Explorar: qué comercios y qué datos expone list_public_businesses, la opción de no
 -- aparecer y los slugs reservados.
 begin;
-select plan(19);
+select plan(20);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -73,7 +73,7 @@ select is(
    join information_schema.routines r on r.specific_name = p.specific_name
    where r.routine_schema = 'public' and r.routine_name = 'list_public_businesses'
      and p.parameter_mode = 'OUT'),
-  array['slug', 'name', 'description', 'address', 'upcoming_classes', 'logo_path'],
+  array['slug', 'name', 'description', 'address', 'upcoming_classes', 'logo_path', 'latitude', 'longitude'],
   'solo columnas públicas (sin teléfono ni dueño)');
 reset role;
 
@@ -91,6 +91,16 @@ select is((select array_agg(slug) from public.list_public_businesses('  ', 1, 1)
   'pagina con orden estable por nombre');
 select is((select count(*)::int from public.list_public_businesses(null, 1000, 0)), 2,
   'un límite enorme no rompe (se acota)');
+reset role;
+
+-- ===== punto del comercio (para la distancia, que se calcula en el dispositivo)
+reset role;
+update public.business set latitude = -34.55, longitude = -58.46 where slug = 'yoga-nandu';
+set local role anon;
+select is(
+  (select array[latitude::text, longitude::text] from public.list_public_businesses('nandu')),
+  array['-34.55000', '-58.46000'],
+  'devuelve el punto confirmado del comercio (y null si no lo confirmó)');
 reset role;
 
 -- ===== comercio inactivo

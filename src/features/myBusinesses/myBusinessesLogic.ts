@@ -1,4 +1,5 @@
 import { APP_TIME_ZONE } from '@/config/locale';
+import type { Coordinates } from '@/features/business/locationLogic';
 
 export type MyBusiness = {
   businessId: string;
@@ -10,6 +11,8 @@ export type MyBusiness = {
   hasPrices: boolean;
   logoPath: string | null;
   address: string | null;
+  /** Confirmed point of the address; null when the shop never confirmed one. */
+  location: Coordinates | null;
   /** When the soonest-expiring pack that still has credits runs out (ISO), if any. */
   nextExpiry: string | null;
 };

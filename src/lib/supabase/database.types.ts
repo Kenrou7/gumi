@@ -1055,7 +1055,9 @@ export type Database = {
           business_id: string;
           credits: number;
           has_prices: boolean;
+          latitude: number;
           logo_path: string;
+          longitude: number;
           name: string;
           next_expiry: string;
           slug: string;
@@ -1267,7 +1269,9 @@ export type Database = {
         Returns: {
           address: string;
           description: string;
+          latitude: number;
           logo_path: string;
+          longitude: number;
           name: string;
           slug: string;
           upcoming_classes: number;
