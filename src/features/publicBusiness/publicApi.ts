@@ -10,6 +10,11 @@ export type PublicBusiness = {
   /** The signed-in person owns or teaches here: the page is a preview, not a student view. */
   isStaff: boolean;
   logoPath: string | null;
+  /**
+   * The shop is ready to book (a price and payment details loaded), or the person already has
+   * credits there. When false the page only says reservations are not open yet.
+   */
+  bookingsOpen: boolean;
 };
 
 function throwIfError(error: { message: string } | null): void {
@@ -39,6 +44,7 @@ export async function loadPublicBusiness(
     description: row.description ?? '',
     isStaff: row.is_staff === true,
     logoPath: row.logo_path,
+    bookingsOpen: row.bookings_open === true,
   };
 }
 
@@ -100,6 +106,7 @@ const BOOKING_ERRORS: Record<string, string> = {
   member_limit_reached: 'Este comercio no tiene más lugares para alumnos nuevos.',
   profile_required: 'Completá tu perfil antes de reservar.',
   staff_cannot_book: 'Sos profe de este comercio: anotá a tus alumnos desde la agenda.',
+  business_not_ready: 'Este comercio todavía no abrió las reservas.',
   no_credits_too_late:
     'No tenés créditos y falta muy poco para la clase: tu profe no llega a cargártelos. Probá con una clase más adelante.',
 };

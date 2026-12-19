@@ -17,6 +17,8 @@ import { useUserId } from '@/features/auth/AuthProvider';
 import { loadMyBusiness } from '@/features/business/businessApi';
 import { ClassViewToggle } from '@/features/classView/ClassViewToggle';
 import { useViewMode } from '@/features/classView/viewMode';
+import { SetupChecklist } from '@/features/readiness/SetupChecklist';
+import { useReadiness, useRefreshReadiness } from '@/features/readiness/useReadiness';
 import { SessionHistory } from '@/features/teacher/SessionHistory';
 import { queryKeys } from '@/lib/query/keys';
 import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
@@ -102,6 +104,8 @@ export function ScheduleScreen() {
   const [filter, setFilter] = useState<AgendaFilter>('all');
   const queryClient = useQueryClient();
   const invalidateBookings = useInvalidateBookings();
+  const readiness = useReadiness(userId !== null);
+  const refreshReadiness = useRefreshReadiness();
 
   const weekKey = visibleRange(date, weekStart).from.getTime();
 
@@ -163,6 +167,7 @@ export function ScheduleScreen() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.scheduleBase(userId ?? '') }),
       invalidateBookings(),
+      refreshReadiness(),
     ]);
   }
 
@@ -207,6 +212,7 @@ export function ScheduleScreen() {
       ) : null}
       {base ? (
         <>
+          {readiness ? <SetupChecklist facts={readiness} /> : null}
           <NextClassCard businessId={base.businessId} onOpen={setSelected} />
           <Text accessibilityRole="header" className="font-heading text-title text-ink">
             Calendario

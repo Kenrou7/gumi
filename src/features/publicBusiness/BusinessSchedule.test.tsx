@@ -36,6 +36,7 @@ const SESSION_ROW = {
 function answerRpc(
   bookResult: { data?: unknown; error?: { message: string } | null },
   isStaff = false,
+  bookingsOpen = true,
 ) {
   mockRpc.mockImplementation((name: string) => {
     switch (name) {
@@ -48,6 +49,7 @@ function answerRpc(
               contact_phone: null,
               description: null,
               is_staff: isStaff,
+              bookings_open: bookingsOpen,
             },
           ],
           error: null,
@@ -77,7 +79,7 @@ describe('BusinessSchedule: reservar', () => {
   });
 
   it('books straight away, without a separate "join the business" step', async () => {
-    answerRpc({ data: [{ booking_id: 'b1', status: 'pending' }] });
+    answerRpc({ data: [{ booking_id: 'b1', status: 'confirmed' }] });
     await render(withQueries(<BusinessSchedule slug="estudio" />));
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Reservar' }));
@@ -85,10 +87,19 @@ describe('BusinessSchedule: reservar', () => {
     expect(mockRpc).toHaveBeenCalledWith('book_session', { p_session_id: 's1' });
     expect(mockRpc).not.toHaveBeenCalledWith('join_business', expect.anything());
     expect(mockToast).toHaveBeenCalledWith(
-      expect.stringMatching(/^Lugar guardado/),
+      expect.stringMatching(/^¡Reservado!/),
       'success',
-      undefined,
+      expect.objectContaining({ label: 'Deshacer' }),
     );
+  });
+
+  it('says reservations are not open yet, with no classes, when the shop is not ready', async () => {
+    answerRpc({}, false, false);
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
+
+    expect(await screen.findByText('Este comercio todavía no abrió las reservas')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reservar' })).toBeNull();
+    expect(screen.queryByText(/Yoga/)).toBeNull();
   });
 
   it('offers "Deshacer" after a confirmed booking, which cancels it', async () => {

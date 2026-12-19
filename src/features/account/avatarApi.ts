@@ -46,8 +46,27 @@ export async function copyGoogleAvatar(
     'copy-google-avatar',
     { body: { replace } },
   );
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(await describeFunctionError(error));
   return data?.copied && data.path ? { copied: true, path: data.path } : { copied: false };
+}
+
+/**
+ * supabase-js only says "non-2xx status code"; the function's JSON body has the real reason
+ * (`error` + `detail`), so the person and a bug report can see why the copy failed.
+ */
+async function describeFunctionError(error: {
+  message: string;
+  context?: unknown;
+}): Promise<string> {
+  const context = error.context;
+  if (!(context instanceof Response)) return error.message;
+  try {
+    const body = (await context.clone().json()) as { error?: string; detail?: string };
+    const parts = [body.error, body.detail].filter(Boolean);
+    return parts.length > 0 ? parts.join(': ') : error.message;
+  } catch {
+    return `${error.message} (${context.status})`;
+  }
 }
 
 export async function removeAvatar(

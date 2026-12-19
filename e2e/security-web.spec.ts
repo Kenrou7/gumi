@@ -5,7 +5,7 @@ import { join, relative } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { SUPABASE_URL } from './support/env';
-import { addSlot, createBusiness, onboard } from './support/flows';
+import { addSlot, createBusiness, onboard, openBookings } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const APP_DIR = join(__dirname, '..', 'src', 'app');
@@ -88,6 +88,7 @@ test.describe('XSS: lo que escribe un profe se muestra como texto', () => {
     await onboard(teacher, 'Profe <b>Negrita</b>');
     await createBusiness(teacher, { name: NAME, slug: SLUG });
     await addSlot(teacher, { title: CLASS, daysAhead: 3 });
+    await openBookings(teacher);
 
     const visitor = await (await browser.newContext()).newPage();
     const dialogs: string[] = [];

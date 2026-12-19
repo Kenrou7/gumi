@@ -1,6 +1,9 @@
 -- Cómo te pagan: solo el profe escribe; el alumno miembro lee por RPC; un extraño no ve nada.
 -- Usa el seed (comercio 1; profe a1, alumna b1). El extraño es un usuario sin membresía.
 begin;
+-- El seed deja el comercio listo para reservar; este test parte sin precios ni datos de cobro.
+delete from public.price_option;
+delete from public.payment_info;
 select plan(12);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$

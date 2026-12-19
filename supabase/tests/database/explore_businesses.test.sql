@@ -34,6 +34,14 @@ select public.create_business('Pilates Oculto', 'pilates-oculto');
 update public.business set listed_in_explore = false where owner_id = :owner3::uuid;
 reset role;
 
+-- Explorar solo muestra comercios listos para reservar (precio activo + datos de cobro).
+insert into public.price_option (business_id, kind, quantity, price_ars)
+select b.id, 'single', 1, 5000 from public.business b where not exists (
+  select 1 from public.price_option o where o.business_id = b.id);
+insert into public.payment_info (business_id, payment_key, holder_name, whatsapp)
+select b.id, 'gumi.alias', 'Titular', '5491155551234' from public.business b where not exists (
+  select 1 from public.payment_info p where p.business_id = b.id);
+
 -- Dos clases esta semana y una fuera de la ventana de 7 días.
 insert into public.class_session (business_id, instructor_id, title, starts_at, ends_at, capacity)
 select b.id, i.id, 'Box', now() + v.d, now() + v.d + interval '1 hour', 10

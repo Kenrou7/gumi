@@ -60,10 +60,10 @@ export function SettingsScreen() {
       </Card>
       <Card>
         <Text accessibilityRole="header" className="font-heading text-lead text-ink">
-          Recordatorio de clases
+          Avisarme antes de la clase
         </Text>
         <SegmentedControl
-          label="Recordatorio de clases"
+          label="Avisarme antes de la clase"
           options={REMINDER_OPTIONS}
           value={reminder}
           onChange={setReminder}

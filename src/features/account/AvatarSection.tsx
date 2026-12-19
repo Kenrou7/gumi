@@ -61,7 +61,11 @@ export function AvatarSection() {
       setConfirmingGoogle(false);
     } catch (cause) {
       console.error('No se pudo usar la foto de Google', cause);
-      showToast('No pudimos traer tu foto de Google. Probá de nuevo.', 'error');
+      const detail = cause instanceof Error ? cause.message.trim().slice(0, 120) : '';
+      showToast(
+        `No pudimos traer tu foto de Google. Probá de nuevo.${detail ? ` (Detalle: ${detail})` : ''}`,
+        'error',
+      );
     } finally {
       setBusy(false);
     }
@@ -90,7 +94,7 @@ export function AvatarSection() {
   return (
     <View className="gap-3">
       <View className="flex-row items-center gap-4">
-        <Avatar fullName={name} path={path} size={72} />
+        <Avatar fullName={name} path={path} size={72} enlargeable />
         <View className="flex-1 gap-1">
           <Text className="font-bodyStrong text-body text-ink">Foto de perfil</Text>
           <Text className="font-body text-small text-inkSoft">

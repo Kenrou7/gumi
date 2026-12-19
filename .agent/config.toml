@@ -12,7 +12,7 @@ build = "npm run build:web"
 
 [review.limits]
 # 2 cartas de trabajo (bug + task), 1 de tests y 1 de seguridad en revisión a la vez.
-work = { types = ["bug", "task"], max = 2 }
+work = { types = ["bug", "task"], max = 10 }
 test = { types = ["test"], max = 1 }
 security = { types = ["security"], max = 1 }
 
@@ -35,3 +35,9 @@ stuck_days = 4
 
 [agent]
 max_run_minutes = 120
+
+# Tope de minutos de GitHub Actions (kanbot): solo cuenta mientras el repo es privado.
+# La cuenta Kenrou7 tiene 2000 por mes en el plan Free y se renuevan el 28.
+[ci]
+minutes_month = 1800
+reset_day = 28

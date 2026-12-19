@@ -58,3 +58,31 @@ export async function addSlot(page: Page, slot: { title: string; daysAhead: numb
   // The previous slot's toast may still be on screen: check the newest one.
   await expect(page.getByText('Agregamos el horario.').last()).toBeVisible();
 }
+
+/**
+ * Books the next free class of an open shop as a student without credits: picks it, goes through
+ * the summary and gets to "how to pay". The booking stays pending until the teacher confirms.
+ */
+export async function reserveAndPay(page: Page) {
+  await page.getByRole('button', { name: 'Reservar' }).first().click();
+  await page.getByRole('button', { name: 'Revisar mi reserva' }).click();
+  await page.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
+  await expect(page.getByRole('button', { name: 'Mandar comprobante por WhatsApp' })).toBeVisible();
+  await page.getByRole('button', { name: 'Volver a las clases' }).click();
+}
+
+/**
+ * Opens the shop for bookings: a price per class plus how to get paid. Without both, the shop
+ * is not in Explorar and its page only says reservations are not open yet.
+ */
+export async function openBookings(page: Page, alias = 'gumi.e2e') {
+  await openBusinessSection(page, 'Datos del comercio');
+  await page.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
+  await page.getByRole('button', { name: 'Guardar precio de la clase' }).click();
+  await expect(page.getByText('Guardamos el precio de la clase.')).toBeVisible();
+  await page.getByLabel('Alias o CBU/CVU').fill(alias);
+  await page.getByLabel('Titular de la cuenta').fill('Profe E2E');
+  await page.getByLabel('Celular de WhatsApp para comprobantes').fill('11 5555-1234');
+  await page.getByRole('button', { name: 'Guardar cómo te pagan' }).click();
+  await expect(page.getByText('Guardamos cómo te pagan.')).toBeVisible();
+}

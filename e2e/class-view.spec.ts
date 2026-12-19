@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard } from './support/flows';
+import { addSlot, createBusiness, onboard, openBookings } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -30,6 +30,7 @@ test('profe y alumno eligen entre calendario y lista, y reservar funciona en las
     // The choice survives a reload.
     await teacherPage.reload();
     await expect(teacherPage.getByRole('radio', { name: 'Lista' })).toBeChecked();
+    await openBookings(teacherPage);
   });
 
   await test.step('alumno: reserva desde el calendario tocando la clase', async () => {
@@ -46,13 +47,13 @@ test('profe y alumno eligen entre calendario y lista, y reservar funciona en las
     if (!(await block.isVisible())) await nextWeek.click();
     await block.click();
     await studentPage.getByRole('button', { name: 'Reservar' }).click();
-    await expect(studentPage.getByText(/Lugar guardado|¡Reservado!/).first()).toBeVisible();
+    await expect(studentPage.getByText('1 clase elegida')).toBeVisible();
   });
 
   await test.step('alumno: reserva otra clase desde la lista', async () => {
     await studentPage.getByRole('radio', { name: 'Lista' }).click();
-    // The class just booked no longer offers "Reservar", so the first one is the next free class.
+    // The class just picked switches to "Quitar", so the first "Reservar" is the next free class.
     await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
-    await expect(studentPage.getByText(/Lugar guardado|¡Reservado!/).last()).toBeVisible();
+    await expect(studentPage.getByText('2 clases elegidas')).toBeVisible();
   });
 });

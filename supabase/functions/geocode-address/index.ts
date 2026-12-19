@@ -1,15 +1,13 @@
-// Sugiere direcciones (con coordenadas) mientras el profe escribe. Usa Photon (komoot), un buscador
-// con autocompletado sobre datos de OpenStreetMap, gratis y sin clave: Nominatim prohíbe el
-// autocompletado en su política de uso. Solo para quien tiene sesión; la consulta sale del
-// servidor. El profe elige una sugerencia y lo guardado queda en `business`.
+// Sugiere direcciones (con coordenadas) mientras el profe escribe. Usa el autocompletado de
+// Geoapify (datos de OpenStreetMap, plan gratis con clave): Nominatim prohíbe el autocompletado y
+// el Photon público rechaza (403) los pedidos desde servidores. La clave es el secret
+// GEOAPIFY_API_KEY de la función y nunca llega al cliente. Solo para quien tiene sesión. El profe
+// elige una sugerencia y lo guardado queda en `business`.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ADDRESS_MAX = 200;
-const PHOTON_URL = 'https://photon.komoot.io/api/';
-const USER_AGENT = 'Gumi-turnos/1.0 (autocompletado de direcciones de comercios)';
+const GEOAPIFY_URL = 'https://api.geoapify.com/v1/geocode/autocomplete';
 const MAX_SUGGESTIONS = 5;
-// Caja de Argentina (oeste, sur, este, norte): prioriza resultados de acá.
-const ARGENTINA_BBOX = '-73.6,-55.1,-53.6,-21.7';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -29,17 +27,22 @@ function round5(value: number): number {
   return Math.round(value * 1e5) / 1e5;
 }
 
-type PhotonFeature = {
-  geometry?: { coordinates?: [number, number] };
-  properties?: Record<string, string | undefined>;
+type GeoapifyResult = {
+  lat?: number;
+  lon?: number;
+  name?: string;
+  street?: string;
+  housenumber?: string;
+  city?: string;
+  district?: string;
+  state?: string;
 };
 
-function toSuggestion(feature: PhotonFeature) {
-  const [lon, lat] = feature.geometry?.coordinates ?? [];
-  const latitude = round5(Number(lat));
-  const longitude = round5(Number(lon));
+function toSuggestion(result: GeoapifyResult) {
+  const latitude = round5(Number(result.lat));
+  const longitude = round5(Number(result.lon));
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-  const { name, street, housenumber, city, district, state } = feature.properties ?? {};
+  const { name, street, housenumber, city, district, state } = result;
   return { latitude, longitude, name, street, housenumber, city: city ?? district, state };
 }
 
@@ -49,7 +52,8 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!url || !serviceKey) return reply(500, { error: 'misconfigured' });
+  const geoapifyKey = Deno.env.get('GEOAPIFY_API_KEY');
+  if (!url || !serviceKey || !geoapifyKey) return reply(500, { error: 'misconfigured' });
   const admin = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -65,22 +69,19 @@ Deno.serve(async (req) => {
   }
 
   const query = new URLSearchParams({
-    q: address,
-    limit: String(MAX_SUGGESTIONS * 2),
-    bbox: ARGENTINA_BBOX,
+    text: address,
+    filter: 'countrycode:ar',
+    lang: 'es',
+    limit: String(MAX_SUGGESTIONS),
+    format: 'json',
+    apiKey: geoapifyKey,
   });
-  const response = await fetch(`${PHOTON_URL}?${query}`, {
-    headers: { 'User-Agent': USER_AGENT },
-  });
+  const response = await fetch(`${GEOAPIFY_URL}?${query}`);
   if (!response.ok) {
-    console.error('photon failed', response.status);
+    console.error('geoapify failed', response.status);
     return reply(502, { error: 'geocoder_unavailable' });
   }
-  const collection = (await response.json()) as { features?: PhotonFeature[] };
-  const suggestions = (collection.features ?? [])
-    .filter((feature) => feature.properties?.countrycode === 'AR')
-    .map(toSuggestion)
-    .filter((suggestion) => suggestion !== null)
-    .slice(0, MAX_SUGGESTIONS);
+  const { results = [] } = (await response.json()) as { results?: GeoapifyResult[] };
+  const suggestions = results.map(toSuggestion).filter((suggestion) => suggestion !== null);
   return reply(200, { suggestions });
 });

@@ -7,6 +7,8 @@ export const queryKeys = {
   /** Requests, payments and balances shown in Solicitudes. */
   requests: (userId: string) => ['account', userId, 'requests'] as const,
   students: (userId: string) => ['account', userId, 'students'] as const,
+  /** What the shop still needs to open reservations (agenda checklist, hints, bar bubble). */
+  readiness: (userId: string) => ['account', userId, 'readiness'] as const,
   pendingCount: (userId: string) => ['account', userId, 'pending-count'] as const,
   /** The bell's list of notices and its unread count (both under one prefix). */
   notifications: (userId: string) => ['account', userId, 'notifications'] as const,

@@ -44,7 +44,7 @@ export function PaymentRequestCard({ request, onResolved }: Props) {
   return (
     <Card tone="highlight">
       <View className="flex-row items-center gap-3">
-        <Avatar fullName={request.fullName} path={request.avatarPath} />
+        <Avatar fullName={request.fullName} path={request.avatarPath} enlargeable />
         <Text className="flex-1 font-bodyBold text-body text-ink">{request.fullName}</Text>
       </View>
       <View className="gap-1">

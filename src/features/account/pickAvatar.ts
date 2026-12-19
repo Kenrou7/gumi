@@ -6,7 +6,7 @@ import { AVATAR_JPEG_QUALITY, AVATAR_SIZE_PX, centerSquare } from './avatarLogic
 
 /**
  * Lets the person pick a photo, crops the center square and shrinks it to a small JPEG.
- * Resolves to null when they cancel. The size cap lives here: the stored file is ~20 KB
+ * Resolves to null when they cancel. The size cap lives here: the stored file is ~40 KB
  * whatever the original was.
  */
 export async function pickSquareAvatar(): Promise<ArrayBuffer | null> {

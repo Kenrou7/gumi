@@ -5,6 +5,8 @@ import { initialsOf } from '@/features/account/avatarLogic';
 import { logoUrl } from '@/features/business/logoLogic';
 import { flavorFor, type ShopFlavor } from '@/features/explore/exploreLogic';
 
+import { EnlargeableImage } from './EnlargeableImage';
+
 // Full class names (not built from strings) so NativeWind can see them at build time.
 const FLAVOR_BG: Record<ShopFlavor, string> = {
   raspberrySoft: 'bg-raspberrySoft',
@@ -20,20 +22,28 @@ type BusinessLogoProps = {
   /** Storage path of the logo; without one (or if it fails to load) we show initials. */
   path?: string | null;
   size?: number;
+  /** Tapping the logo opens it big. Leave off where the logo already sits in a tap target. */
+  enlargeable?: boolean;
 };
 
 /**
  * Decorative: the shop name is always written next to it, so screen readers skip it.
  * Initials are text, not just color, so it never relies on color alone.
  */
-export function BusinessLogo({ name, slug, path, size = 48 }: BusinessLogoProps) {
+export function BusinessLogo({
+  name,
+  slug,
+  path,
+  size = 48,
+  enlargeable = false,
+}: BusinessLogoProps) {
   // Remember which path failed, so a new logo gets a fresh try without an effect.
   const [failedPath, setFailedPath] = useState<string | null>(null);
   const base = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const showLogo = Boolean(path && base) && failedPath !== path;
   const frame = { width: size, height: size, borderRadius: size / 4 };
 
-  return (
+  const thumb = (
     <View
       aria-hidden
       importantForAccessibility="no-hide-descendants"
@@ -57,5 +67,13 @@ export function BusinessLogo({ name, slug, path, size = 48 }: BusinessLogoProps)
         </Text>
       )}
     </View>
+  );
+
+  if (!enlargeable) return thumb;
+  const bigUri = showLogo && path && base ? logoUrl(base, path) : null;
+  return (
+    <EnlargeableImage uri={bigUri} title={name} kind="logo" size={size}>
+      {thumb}
+    </EnlargeableImage>
   );
 }

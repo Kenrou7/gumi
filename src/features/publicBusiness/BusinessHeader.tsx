@@ -96,7 +96,13 @@ export function BusinessHeader({ slug, business, preview }: BusinessHeaderProps)
   return (
     <View className="gap-1">
       <View className="flex-row items-center gap-3">
-        <BusinessLogo name={business.name} slug={slug} path={business.logoPath} size={56} />
+        <BusinessLogo
+          name={business.name}
+          slug={slug}
+          path={business.logoPath}
+          size={56}
+          enlargeable
+        />
         <View className="min-w-0 flex-1 gap-1">
           <Text accessibilityRole="header" className="font-display text-title text-ink">
             {business.name}

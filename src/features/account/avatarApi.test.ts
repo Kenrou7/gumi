@@ -32,4 +32,18 @@ describe('copyGoogleAvatar', () => {
     const { client } = clientReplying({ data: null, error: { message: 'boom' } });
     await expect(copyGoogleAvatar(client, false)).rejects.toThrow('boom');
   });
+
+  it('surfaces the reason the function put in its response body', async () => {
+    const context = new Response(
+      JSON.stringify({ error: 'download_failed', detail: 'status_404' }),
+      {
+        status: 502,
+      },
+    );
+    const { client } = clientReplying({
+      data: null,
+      error: { message: 'Edge Function returned a non-2xx status code', context } as never,
+    });
+    await expect(copyGoogleAvatar(client, true)).rejects.toThrow('download_failed: status_404');
+  });
 });
