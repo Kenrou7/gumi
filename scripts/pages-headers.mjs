@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import lib from './pages-headers-lib.cjs';
 
-const { inlineScriptHashes, buildCsp, buildHeadersFile, buildRobotsTxt } = lib;
+const { inlineScriptHashes, buildCsp, buildHeadersFile } = lib;
 
 function htmlFiles(dir) {
   return readdirSync(dir).flatMap((entry) => {
@@ -27,7 +27,6 @@ function main(dist) {
     noindex,
   });
   writeFileSync(join(dist, '_headers'), content);
-  writeFileSync(join(dist, 'robots.txt'), buildRobotsTxt({ noindex }));
   console.log(`_headers:\n${content}`);
 }
 

@@ -32,8 +32,11 @@ function buildCsp({ supabaseUrl, scriptHashes }) {
 }
 
 // `noindex` is for the dev site: search engines must not list a copy of the product.
+// The *.pages.dev address never gets indexed either: gumi.ar is the one canonical home.
 function buildHeadersFile(csp, { noindex = false } = {}) {
   return [
+    'https://:project.pages.dev/*',
+    '  X-Robots-Tag: noindex',
     '/*',
     `  Content-Security-Policy: ${csp}`,
     ...(noindex ? ['  X-Robots-Tag: noindex, nofollow'] : []),
@@ -46,8 +49,4 @@ function buildHeadersFile(csp, { noindex = false } = {}) {
   ].join('\n');
 }
 
-function buildRobotsTxt({ noindex }) {
-  return noindex ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n';
-}
-
-module.exports = { inlineScriptHashes, buildCsp, buildHeadersFile, buildRobotsTxt };
+module.exports = { inlineScriptHashes, buildCsp, buildHeadersFile };
