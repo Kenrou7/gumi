@@ -11,7 +11,9 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
   browser,
 }) => {
   const teacher = await (await browser.newContext()).newPage();
-  const student = await (await browser.newContext()).newPage();
+  const student = await (
+    await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] })
+  ).newPage();
 
   await test.step('profe: comercio con precio de clase y datos de cobro', async () => {
     await signInAsNewUser(teacher, uniqueEmail('profe'), '/');
@@ -38,6 +40,9 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await student.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
     await expect(student.getByLabel('Total a transferir: $ 30.000')).toBeVisible();
     await expect(student.getByText('gumi.comprar')).toBeVisible();
+    await student.getByRole('button', { name: 'Copiar alias' }).click();
+    await expect(student.getByText('Copiamos el alias.')).toBeVisible();
+    expect(await student.evaluate(() => navigator.clipboard.readText())).toBe('gumi.comprar');
     await student.getByRole('button', { name: 'Volver', exact: true }).click();
     // While pending she sees it and can't buy twice.
     await expect(student.getByText(/Compra pendiente: .* · 1 clase/)).toBeVisible();

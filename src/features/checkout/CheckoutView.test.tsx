@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { PaymentInfo } from '@/features/payment/paymentApi';
 
+import { ToastProvider } from '@/ui/toast/ToastProvider';
+
 import { CheckoutView } from './CheckoutView';
 import type { PricedOption } from './checkoutLogic';
 
@@ -29,15 +31,17 @@ const INFO: PaymentInfo = {
 function renderCheckout(overrides: { credits?: number; paymentInfo?: PaymentInfo | null }) {
   const onConfirm = jest.fn();
   const view = (
-    <CheckoutView
-      classes={CLASSES}
-      credits={overrides.credits ?? 0}
-      options={OPTIONS}
-      paymentInfo={overrides.paymentInfo === undefined ? INFO : overrides.paymentInfo}
-      busy={false}
-      onConfirm={onConfirm}
-      onBack={jest.fn()}
-    />
+    <ToastProvider>
+      <CheckoutView
+        classes={CLASSES}
+        credits={overrides.credits ?? 0}
+        options={OPTIONS}
+        paymentInfo={overrides.paymentInfo === undefined ? INFO : overrides.paymentInfo}
+        busy={false}
+        onConfirm={onConfirm}
+        onBack={jest.fn()}
+      />
+    </ToastProvider>
   );
   return { onConfirm, view };
 }

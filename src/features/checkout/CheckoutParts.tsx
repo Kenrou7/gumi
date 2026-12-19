@@ -3,6 +3,8 @@ import { Pressable, Text, View } from 'react-native';
 import type { PaymentInfo } from '@/features/payment/paymentApi';
 import { Card } from '@/ui/Card';
 
+import { CopyableAlias } from './CopyableAlias';
+
 type ChoiceProps = { title: string; detail: string; selected: boolean; onPress: () => void };
 
 /** One purchase option, single-select: the state is text and a radio mark, never color alone. */
@@ -43,9 +45,7 @@ export function PaymentDataCard({ info, blocked }: PaymentDataProps) {
         <>
           <View className="gap-1">
             <Text className="font-body text-caption text-inkSoft">Alias / CBU</Text>
-            <Text selectable className="font-bodyBold text-lead text-ink">
-              {info.paymentKey}
-            </Text>
+            <CopyableAlias value={info.paymentKey} />
           </View>
           <View className="gap-1">
             <Text className="font-body text-caption text-inkSoft">Titular</Text>

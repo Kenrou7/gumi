@@ -9,7 +9,7 @@ import { useToast } from '@/ui/toast/ToastProvider';
 
 import type { OpenPaymentRequest } from './checkoutApi';
 import { buildReceiptMessage, describePlanLines, whatsappUrl } from './checkoutLogic';
-import { copyText } from './copyText';
+import { CopyableAlias } from './CopyableAlias';
 
 type Props = {
   request: OpenPaymentRequest;
@@ -21,19 +21,6 @@ type Props = {
 /** How to pay: total, alias (copy button), holder, and a WhatsApp message to send the receipt. */
 export function PaymentView({ request, onBack, inModal = false }: Props) {
   const showToast = useToast();
-
-  async function copyAlias() {
-    try {
-      const copied = await copyText(request.paymentKey);
-      showToast(
-        copied ? 'Copiamos el alias.' : 'Mantené apretado el alias para copiarlo.',
-        copied ? 'success' : 'info',
-      );
-    } catch (error) {
-      console.error('No se pudo copiar el alias', error);
-      showToast('No pudimos copiar el alias. Mantenelo apretado para copiarlo.', 'error');
-    }
-  }
 
   async function sendReceipt() {
     const message = buildReceiptMessage({
@@ -87,9 +74,7 @@ export function PaymentView({ request, onBack, inModal = false }: Props) {
       <Card>
         <View className="gap-1">
           <Text className="font-body text-caption text-inkSoft">Alias / CBU</Text>
-          <Text selectable className="font-bodyBold text-lead text-ink">
-            {request.paymentKey}
-          </Text>
+          <CopyableAlias value={request.paymentKey} />
         </View>
         <View className="gap-1">
           <Text className="font-body text-caption text-inkSoft">Titular</Text>
@@ -100,7 +85,6 @@ export function PaymentView({ request, onBack, inModal = false }: Props) {
         {request.instructions !== '' ? (
           <Text className="font-body text-body text-ink">{request.instructions}</Text>
         ) : null}
-        <Button label="Copiar alias" variant="secondary" onPress={() => void copyAlias()} />
       </Card>
       {purchaseOnly ? null : (
         <Card>
