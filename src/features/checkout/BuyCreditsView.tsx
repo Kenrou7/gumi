@@ -44,7 +44,7 @@ export function BuyCreditsView({ credits, options, paymentInfo, busy, onConfirm,
       />
       <Card>
         <Text accessibilityRole="header" className="font-heading text-title text-ink">
-          Qué querés comprar
+          ¿Qué querés comprar?
         </Text>
         <View accessibilityRole="radiogroup" className="gap-3">
           {common.map((option) => (
