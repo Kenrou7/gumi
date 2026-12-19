@@ -4,12 +4,12 @@
 # Cada Edge Function o servicio externo nuevo suma su chequeo acá (ver CLAUDE.md, "Prueba real en dev").
 #
 # Variables: SUPABASE_PROJECT_REF (obligatoria), SMOKE_BUSINESS_SLUG (comercio de los datos de
-# prueba con coordenadas; por defecto estudio-gumi).
+# prueba con coordenadas; por defecto gumi).
 set -euo pipefail
 
 : "${SUPABASE_PROJECT_REF:?Falta SUPABASE_PROJECT_REF}"
 base="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1"
-slug="${SMOKE_BUSINESS_SLUG:-estudio-gumi}"
+slug="${SMOKE_BUSINESS_SLUG:-gumi}"
 failed=0
 
 # check <nombre> <status esperado> <content-type esperado (prefijo)> <url>
