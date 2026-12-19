@@ -1,8 +1,12 @@
 import { useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { useUserId } from '@/features/auth/AuthProvider';
+import type { Coordinates } from '@/features/business/locationLogic';
+import { NearbyPrompt } from '@/features/nearby/NearbyPrompt';
+import { distanceLabel, sortByDistance } from '@/features/nearby/nearbyLogic';
+import { useUserLocation } from '@/features/nearby/userLocation';
 import { MyBusinessesList } from '@/features/myBusinesses/MyBusinessesList';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
@@ -35,6 +39,8 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [order, setOrder] = useState<ExploreOrder>('name');
+  const { location: origin, request: requestLocation } = useUserLocation();
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(query.trim()), SEARCH_DELAY_MS);
@@ -77,6 +83,29 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
     }
   }, [loaded, loadingMore, search]);
 
+  // Pages come ordered by name from the server, so "closest" needs every shop before it can rank
+  // them. Only the size of `items` triggers it: a failed page doesn't loop.
+  const loadMoreRef = useRef(loadMore);
+  useEffect(() => {
+    loadMoreRef.current = loadMore;
+  });
+  const needsEverything = order === 'nearest' && origin !== null;
+  const pending = shown.state === 'ready' && shown.hasMore;
+  const itemCount = shown.state === 'ready' ? shown.items.length : 0;
+  useEffect(() => {
+    if (needsEverything && pending) void loadMoreRef.current();
+  }, [needsEverything, pending, itemCount]);
+
+  const chooseOrder = (next: ExploreOrder) => {
+    // Choosing "Más cerca" is the explicit ask for the position.
+    if (next === 'nearest' && !origin) requestLocation();
+    setOrder(next);
+  };
+  const ranked: Loaded =
+    shown.state === 'ready' && needsEverything && origin
+      ? { ...shown, items: sortByDistance(shown.items, origin) }
+      : shown;
+
   return (
     <Screen top={top}>
       <ScreenHeader title="Comercios" subtitle="Encontrá comercios y reservá tu clase." />
@@ -99,7 +128,10 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
         <MyBusinessesList query={search} onSeeAll={() => setFilter('all')} />
       ) : (
         <Results
-          loaded={shown}
+          loaded={ranked}
+          origin={origin}
+          order={order}
+          onOrder={chooseOrder}
           searching={search !== ''}
           loadingMore={loadingMore}
           onOpen={(slug) => router.push(`/${slug}` as Href)}
@@ -111,8 +143,18 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
   );
 }
 
+type ExploreOrder = 'name' | 'nearest';
+
+const ORDER_OPTIONS: { id: ExploreOrder; label: string }[] = [
+  { id: 'name', label: 'Nombre' },
+  { id: 'nearest', label: 'Más cerca' },
+];
+
 type ResultsProps = {
   loaded: Loaded;
+  origin: Coordinates | null;
+  order: ExploreOrder;
+  onOrder: (order: ExploreOrder) => void;
   searching: boolean;
   loadingMore: boolean;
   onOpen: (slug: string) => void;
@@ -120,7 +162,17 @@ type ResultsProps = {
   onMore: () => void;
 };
 
-function Results({ loaded, searching, loadingMore, onOpen, onRetry, onMore }: ResultsProps) {
+function Results({
+  loaded,
+  origin,
+  order,
+  onOrder,
+  searching,
+  loadingMore,
+  onOpen,
+  onRetry,
+  onMore,
+}: ResultsProps) {
   if (loaded.state === 'loading') {
     return <Text className="text-center font-body text-body text-inkSoft">Buscando…</Text>;
   }
@@ -147,6 +199,10 @@ function Results({ loaded, searching, loadingMore, onOpen, onRetry, onMore }: Re
   }
   return (
     <View className="gap-1 self-stretch">
+      <View className="gap-3 pb-2">
+        <FilterChips label="Ordenar por" options={ORDER_OPTIONS} value={order} onChange={onOrder} />
+        <NearbyPrompt />
+      </View>
       <Text accessibilityLiveRegion="polite" className="font-body text-small text-inkSoft">
         {loaded.items.length === 1
           ? '1 comercio'
@@ -157,6 +213,7 @@ function Results({ loaded, searching, loadingMore, onOpen, onRetry, onMore }: Re
           <BusinessRow
             key={business.slug}
             business={business}
+            distance={distanceLabel(origin, business)}
             onOpen={() => onOpen(business.slug)}
           />
         ))}

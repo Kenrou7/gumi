@@ -8,10 +8,15 @@ import { BusinessLogo } from '@/ui/BusinessLogo';
 import type { ExploreBusiness } from './exploreApi';
 import { upcomingClassesLabel } from './exploreLogic';
 
-type BusinessRowProps = { business: ExploreBusiness; onOpen: () => void };
+type BusinessRowProps = {
+  business: ExploreBusiness;
+  /** "a 1,2 km", or null when the position or the shop's point is unknown. */
+  distance: string | null;
+  onOpen: () => void;
+};
 
 /** A shop in the Explorar list: its gummy initial, where it is and how busy its week looks. */
-export function BusinessRow({ business, onOpen }: BusinessRowProps) {
+export function BusinessRow({ business, distance, onOpen }: BusinessRowProps) {
   const colors = useColors();
   const classes = upcomingClassesLabel(business.upcomingClasses);
 
@@ -31,6 +36,12 @@ export function BusinessRow({ business, onOpen }: BusinessRowProps) {
           <View className="flex-row items-center gap-1">
             <Ionicons aria-hidden name="location-outline" size={16} color={colors.inkSoft} />
             <Text className="shrink font-body text-small text-inkSoft">{business.address}</Text>
+          </View>
+        ) : null}
+        {distance ? (
+          <View className="flex-row items-center gap-1">
+            <Ionicons aria-hidden name="navigate-outline" size={16} color={colors.inkSoft} />
+            <Text className="shrink font-body text-small text-inkSoft">{distance}</Text>
           </View>
         ) : null}
         {business.description ? (

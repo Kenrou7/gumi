@@ -1,12 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
+import type { Coordinates } from '@/features/business/locationLogic';
+import { sortByDistance } from '@/features/nearby/nearbyLogic';
 import { notifyPrefsChanged, usePrefsVersion } from '@/lib/prefsChanged';
 
 import type { MyBusiness } from './myBusinessesLogic';
 
-/** Add 'nearest' here when the distance card lands: only this list, the comparator and the labels. */
-export type SortField = 'credits' | 'name';
+export type SortField = 'credits' | 'name' | 'nearest';
 export type SortDirection = 'asc' | 'desc';
 export type MyBusinessesSort = { field: SortField; direction: SortDirection };
 
@@ -15,6 +16,7 @@ export const DEFAULT_SORT: MyBusinessesSort = { field: 'credits', direction: 'de
 export const SORT_FIELDS: { id: SortField; label: string }[] = [
   { id: 'credits', label: 'Créditos' },
   { id: 'name', label: 'Nombre' },
+  { id: 'nearest', label: 'Más cerca' },
 ];
 
 /** Per device (AsyncStorage is device-local), like the other display settings. */
@@ -58,6 +60,8 @@ export function directionLabel({ field, direction }: MyBusinessesSort): string {
   let current: string;
   if (field === 'credits') {
     current = direction === 'desc' ? 'más créditos primero' : 'menos créditos primero';
+  } else if (field === 'nearest') {
+    current = direction === 'asc' ? 'los más cercanos primero' : 'los más lejanos primero';
   } else {
     current = direction === 'asc' ? 'de la A a la Z' : 'de la Z a la A';
   }
@@ -68,11 +72,19 @@ function byName(a: MyBusiness, b: MyBusiness): number {
   return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
 }
 
-/** Sorted copy; ties on credits (including everyone at 0) always fall back to the name A–Z. */
+/**
+ * Sorted copy; ties on credits (including everyone at 0) always fall back to the name A–Z.
+ * "Más cerca" needs where the person is: without it the list stays by name.
+ */
 export function sortMyBusinesses(
   businesses: MyBusiness[],
   { field, direction }: MyBusinessesSort,
+  origin: Coordinates | null = null,
 ): MyBusiness[] {
+  if (field === 'nearest') {
+    const byNameFirst = [...businesses].sort(byName);
+    return origin ? sortByDistance(byNameFirst, origin, direction) : byNameFirst;
+  }
   const sign = direction === 'asc' ? 1 : -1;
   const compare =
     field === 'credits'
