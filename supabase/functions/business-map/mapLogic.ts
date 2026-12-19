@@ -28,7 +28,7 @@ export type MapDeps = {
 
 export type MapOutcome =
   | { kind: 'image'; bytes: ArrayBuffer; contentType: string }
-  | { kind: 'error'; status: 400 | 404 | 502; error: string };
+  | { kind: 'error'; status: 400 | 404 | 500 | 502; error: string };
 
 /** Static map with a pin on the point, 2x so it stays sharp on dense screens. */
 export function staticMapUrl(
@@ -61,7 +61,14 @@ export async function resolveMap(
 ): Promise<MapOutcome> {
   const slug = params.get('slug') ?? '';
   if (!SLUG_PATTERN.test(slug)) return { kind: 'error', status: 400, error: 'invalid_slug' };
-  const business = await findBusiness(slug);
+  let business: BusinessPlace | null;
+  try {
+    business = await findBusiness(slug);
+  } catch (error) {
+    // Logged so a missing grant or a broken query shows up in the function logs, not as a bare 500.
+    console.error('business-map: business lookup failed', error);
+    return { kind: 'error', status: 500, error: 'lookup_failed' };
+  }
   if (
     business === null ||
     business.pausedAt !== null ||

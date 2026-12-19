@@ -89,6 +89,21 @@ describe('resolveMap', () => {
     expect(await resolveMap(params('slug=estudio-gumi'), html)).toMatchObject({ status: 502 });
   });
 
+  it('is a 500 with a reason, and logs the cause, when the database lookup fails', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const d = deps({
+      findBusiness: jest.fn().mockRejectedValue(new Error('permission denied for table business')),
+    });
+    expect(await resolveMap(params('slug=estudio-gumi'), d)).toEqual({
+      kind: 'error',
+      status: 500,
+      error: 'lookup_failed',
+    });
+    expect(log).toHaveBeenCalledWith('business-map: business lookup failed', expect.any(Error));
+    expect(d.fetchMap).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
   it('never puts the key in an error', async () => {
     const d = deps({ fetchMap: jest.fn().mockResolvedValue({ ...IMAGE, ok: false }) });
     expect(JSON.stringify(await resolveMap(params('slug=estudio-gumi'), d))).not.toContain(
