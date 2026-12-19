@@ -8,6 +8,7 @@ import { useColors } from '@/design/ThemeProvider';
 import { PanelModal } from '@/features/schedule/PanelModal';
 import { BusinessLogo } from '@/ui/BusinessLogo';
 import { IconButton } from '@/ui/IconButton';
+import { MenuRow } from '@/ui/MenuRow';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { mapsUrl, whatsappUrl } from './businessLinks';
@@ -25,23 +26,6 @@ type BusinessHeaderProps = {
 
 function openUrl(url: string) {
   Linking.openURL(url).catch((error) => console.error('No se pudo abrir el link', error));
-}
-
-type MenuRowProps = { icon: IconName; label: string; onPress: () => void };
-
-function MenuRow({ icon, label, onPress }: MenuRowProps) {
-  const colors = useColors();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      className="min-h-touch flex-row items-center gap-3 rounded-card px-2"
-    >
-      <Ionicons name={icon} size={22} color={colors.raspberry} accessible={false} />
-      <Text className="shrink font-bodyBold text-body text-ink">{label}</Text>
-    </Pressable>
-  );
 }
 
 type DetailLineProps = { icon: IconName; text: string; url: string | null; label: string };
