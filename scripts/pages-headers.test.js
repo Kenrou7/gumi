@@ -1,16 +1,16 @@
-const {
-  buildCsp,
-  buildHeadersFile,
-  buildRobotsTxt,
-  inlineScriptHashes,
-} = require('./pages-headers-lib.cjs');
+const { buildCsp, buildHeadersFile, inlineScriptHashes } = require('./pages-headers-lib.cjs');
 
-describe('dev site is not indexed', () => {
-  it('adds X-Robots-Tag and a closed robots.txt only when noindex is on', () => {
-    expect(buildHeadersFile('x', { noindex: true })).toContain('X-Robots-Tag: noindex');
-    expect(buildHeadersFile('x')).not.toContain('X-Robots-Tag');
-    expect(buildRobotsTxt({ noindex: true })).toContain('Disallow: /');
-    expect(buildRobotsTxt({ noindex: false })).not.toContain('Disallow: /');
+describe('what is not indexed', () => {
+  it('blocks the whole site (X-Robots-Tag on /*) only when noindex is on', () => {
+    const allPaths = (file) => file.split('\n/*\n')[1];
+    expect(allPaths(buildHeadersFile('x', { noindex: true }))).toContain(
+      'X-Robots-Tag: noindex, nofollow',
+    );
+    expect(allPaths(buildHeadersFile('x'))).not.toContain('X-Robots-Tag');
+  });
+  it('always keeps the *.pages.dev address out of search results', () => {
+    const file = buildHeadersFile('x');
+    expect(file.startsWith('https://:project.pages.dev/*\n  X-Robots-Tag: noindex\n')).toBe(true);
   });
 });
 
@@ -46,7 +46,7 @@ describe('buildCsp', () => {
 describe('buildHeadersFile', () => {
   it('lists the security headers for every path', () => {
     const file = buildHeadersFile('default-src');
-    expect(file.startsWith('/*\n')).toBe(true);
+    expect(file).toContain('\n/*\n  Content-Security-Policy');
     for (const h of [
       'X-Frame-Options',
       'X-Content-Type-Options',

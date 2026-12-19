@@ -1,0 +1,14 @@
+{
+  "/": {
+    "title": "Gumi: turnos para tus clases",
+    "description": "Reservá tu lugar en las clases de tu profe o armá la agenda de tu comercio: cupos, créditos y lista de espera en un solo lugar."
+  },
+  "/terminos": {
+    "title": "Términos y condiciones · Gumi",
+    "description": "Las condiciones para usar Gumi, la app de turnos para clases."
+  },
+  "/privacidad": {
+    "title": "Política de privacidad · Gumi",
+    "description": "Qué datos guarda Gumi, para qué los usa y cómo pedir que se borren."
+  }
+}

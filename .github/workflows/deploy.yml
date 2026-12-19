@@ -355,7 +355,9 @@ jobs:
         run: node scripts/pages-vendor-assets.mjs dist
       - name: Rutas de Pages (links de cada comercio)
         run: node scripts/pages-redirects.mjs dist
-      - name: Cabeceras de seguridad (CSP, anti-iframe) y robots.txt
+      - name: Marca y buscadores (íconos, vista previa, canonical, robots.txt, sitemap.xml)
+        run: node scripts/pages-seo.mjs dist
+      - name: Cabeceras de seguridad (CSP, anti-iframe)
         run: node scripts/pages-headers.mjs dist
       - name: Crear el proyecto de Pages si no existe
         run: |

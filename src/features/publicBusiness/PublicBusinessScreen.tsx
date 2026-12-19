@@ -32,6 +32,7 @@ import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
+import { PageMeta } from '@/ui/PageMeta';
 import { Screen } from '@/ui/Screen';
 import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
@@ -441,6 +442,10 @@ export function BusinessSchedule({
         ) : undefined
       }
     >
+      <PageMeta
+        title={`${business.name} · Gumi`}
+        description={`Mirá las clases de ${business.name} y reservá tu lugar.`}
+      />
       <BusinessHeader slug={slug} business={business} preview={preview} />
       {preview ? <SetupNotice /> : null}
       {preview ? (
