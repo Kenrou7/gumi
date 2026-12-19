@@ -13,7 +13,7 @@ type BusinessMapProps = { slug: string; business: PublicBusiness };
 
 /**
  * Small static map with the shop's pin; tapping it opens the directions. Nothing at all without
- * coordinates, or when the image can't load (no broken-image box, no error).
+ * coordinates, or when the image can't load (no broken-image box; the failure goes to the console).
  */
 export function BusinessMap({ slug, business }: BusinessMapProps) {
   const { scheme } = useTheme();
@@ -45,7 +45,11 @@ export function BusinessMap({ slug, business }: BusinessMapProps) {
           accessible={false}
           resizeMode="cover"
           style={{ width: '100%', height: '100%' }}
-          onError={() => setFailed(true)}
+          onError={(event) => {
+            // Hidden for the visitor, but never silent: the console says why (jisCNox7).
+            console.error('No se pudo cargar el mapa del comercio', slug, event.nativeEvent);
+            setFailed(true);
+          }}
         />
       </Pressable>
       <Text className="font-body text-caption text-inkSoft">

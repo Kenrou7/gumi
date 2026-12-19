@@ -221,6 +221,31 @@ jobs:
           fi
           supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
 
+  smoke:
+    name: Prueba real de las Edge Functions (solo dev)
+    # Calls what was just published, for real: the unit and e2e tests replace the functions with
+    # fakes, so they never see dev's permissions or secrets (jisCNox7: the map answered 500 in dev
+    # with every test green). Its own job: red when something is off, but it never holds the web.
+    needs: functions
+    if: >-
+      always() && needs.functions.result == 'success' && (
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.ref == 'refs/heads/dev')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: development
+    env:
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Revisar a qué entorno apunta
+        run: bash scripts/check-deploy-target.sh
+      - name: Llamar a las Edge Functions de dev
+        run: bash scripts/smoke-dev.sh
+
   auth-config:
     name: Configuración de Auth de Supabase
     needs: migrate

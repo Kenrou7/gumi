@@ -135,6 +135,16 @@ describe('deploy workflow', () => {
     expect(needsOf('web')).toBe('migrate');
   });
 
+  it('calls the published Edge Functions for real, only in dev, without gating the web', () => {
+    const job = jobLines('smoke').join('\n');
+    expect(job).toContain('environment: development');
+    expect(job).not.toContain("refs/heads/main'");
+    expect(job).toContain('scripts/check-deploy-target.sh');
+    expect(job).toContain('scripts/smoke-dev.sh');
+    expect(needsOf('smoke')).toBe('functions');
+    expect(needsOf('web')).toBe('migrate');
+  });
+
   it('keeps the optional jobs independent of each other', () => {
     expect(needsOf('functions')).toBe('migrate');
     expect(needsOf('auth-config')).toBe('migrate');
