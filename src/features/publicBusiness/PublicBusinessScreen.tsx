@@ -52,6 +52,7 @@ import {
   type PublicBusiness,
 } from './publicApi';
 import { BusinessHeader } from './BusinessHeader';
+import { BusinessMap } from './BusinessMap';
 import { CreditsPill } from './CreditsPill';
 import { SessionCard } from './SessionCard';
 import { PublicCalendar } from './PublicCalendar';
@@ -447,6 +448,7 @@ export function BusinessSchedule({
         description={`Mirá las clases de ${business.name} y reservá tu lugar.`}
       />
       <BusinessHeader slug={slug} business={business} preview={preview} />
+      <BusinessMap slug={slug} business={business} />
       {preview ? <SetupNotice /> : null}
       {preview ? (
         <Card tone="highlight">
