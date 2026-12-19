@@ -64,7 +64,11 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
     await studentPage.goto(`/${SLUG}`);
     // Prices live in the "Ver precios" sheet; the classes come first on the page.
     await expect(studentPage.getByLabel(/^Clase suelta: \$ 30\.000/)).toHaveCount(0);
-    await studentPage.getByRole('button', { name: 'Ver precios' }).click();
+    // The ⋮ menu always offers sharing.
+    await studentPage.getByRole('button', { name: 'Más opciones' }).click();
+    await expect(studentPage.getByRole('button', { name: 'Compartir' })).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
+    await studentPage.getByRole('link', { name: 'Ver precios' }).click();
     await expect(studentPage.getByLabel(/^Clase suelta: \$ 30\.000/)).toBeVisible();
     await expect(studentPage.getByText(/\$ 27\.500 por clase · ahorrás 8 %/)).toBeVisible();
     await expect(studentPage.getByText('Condiciones: Válido de lunes a viernes')).toBeVisible();
@@ -93,7 +97,7 @@ test('profe crea comercio y horarios; alumno reserva 2 clases y paga por transfe
       studentPage.getByRole('button', { name: 'Mandar comprobante por WhatsApp' }),
     ).toBeVisible();
     await studentPage.getByRole('button', { name: 'Volver a las clases' }).click();
-    await expect(studentPage.getByText('Tus créditos: 0')).toBeVisible();
+    await expect(studentPage.getByText('Sin créditos')).toBeVisible();
     await expect(studentPage.getByText('Pago pendiente: $ 110.000')).toBeVisible();
     // The notice is a strip; the how-to-pay detail opens in a modal.
     await expect(studentPage.getByText('gumi.estudio')).toHaveCount(0);

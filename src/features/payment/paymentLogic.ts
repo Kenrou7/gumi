@@ -45,6 +45,11 @@ export function normalizeWhatsapp(text: string): string | null {
     digits = digits.slice(2).replace(/^9(?=\d{10}$)/, '');
   }
   digits = digits.replace(/^0/, '');
+  // "11 15 5555 1234": the local mobile prefix "15" sits right after a 2-4 digit area code.
+  if (digits.length === 12) {
+    const at = [2, 3, 4].find((k) => digits.slice(k, k + 2) === '15');
+    if (at !== undefined) digits = digits.slice(0, at) + digits.slice(at + 2);
+  }
   // Area codes never start with 0 or 9.
   return /^[1-8]\d{9}$/.test(digits) ? `549${digits}` : null;
 }

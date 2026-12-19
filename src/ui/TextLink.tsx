@@ -3,7 +3,9 @@ import { Pressable, Text } from 'react-native';
 
 type TextLinkProps = {
   label: string;
-  href: Href;
+  /** Where it goes; or pass `onPress` instead for an in-page action (opening a sheet). */
+  href?: Href;
+  onPress?: () => void;
   /** On its own line (not inside a sentence): gets the 44 px touch area. */
   standalone?: boolean;
 };
@@ -11,9 +13,12 @@ type TextLinkProps = {
 const LINK_CLASS = 'font-bodyBold text-raspberry underline';
 
 /** In-app link; inline by default (nested in a parent Text), or `standalone` with a 44 px target. */
-export function TextLink({ label, href, standalone = false }: TextLinkProps) {
+export function TextLink({ label, href, onPress, standalone = false }: TextLinkProps) {
   const router = useRouter();
-  const open = () => router.push(href);
+  const open = () => {
+    if (onPress) onPress();
+    else if (href) router.push(href);
+  };
 
   if (standalone) {
     return (

@@ -29,12 +29,11 @@ import { queryKeys } from '@/lib/query/keys';
 import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
 import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
-import { BusinessLogo } from '@/ui/BusinessLogo';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
 import { Screen } from '@/ui/Screen';
-import { ScreenHeader } from '@/ui/ScreenHeader';
+import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { cancelBooking, loadMyBookings } from '@/features/myBookings/bookingsApi';
@@ -51,6 +50,8 @@ import {
   PAUSED_BUSINESS,
   type PublicBusiness,
 } from './publicApi';
+import { BusinessHeader } from './BusinessHeader';
+import { CreditsPill } from './CreditsPill';
 import { SessionCard } from './SessionCard';
 import { PublicCalendar } from './PublicCalendar';
 import { canBook, sessionStatus, type PublicSession } from './weekView';
@@ -372,7 +373,6 @@ export function BusinessSchedule({
   const now = new Date();
   const days = groupByDay(sessions, now);
   const preview = business.isStaff;
-  const details = [business.address, business.contactPhone].filter((line) => line !== '');
   const hasPrices = loaded.prices.length > 0;
   // A class that filled up or started while it sat in the summary drops out of it.
   const selected = sessions
@@ -441,25 +441,7 @@ export function BusinessSchedule({
         ) : undefined
       }
     >
-      <View className="self-start">
-        <BusinessLogo
-          name={business.name}
-          slug={slug}
-          path={business.logoPath}
-          size={64}
-          enlargeable
-        />
-      </View>
-      <ScreenHeader title={business.name} subtitle={business.description || undefined} />
-      {details.length > 0 ? (
-        <Card>
-          {details.map((line) => (
-            <Text key={line} selectable className="font-body text-body text-ink">
-              {line}
-            </Text>
-          ))}
-        </Card>
-      ) : null}
+      <BusinessHeader slug={slug} business={business} preview={preview} />
       {preview ? <SetupNotice /> : null}
       {preview ? (
         <Card tone="highlight">
@@ -473,20 +455,15 @@ export function BusinessSchedule({
         </Card>
       ) : null}
       {hasPrices || (loaded.credits !== null && !preview) ? (
-        <View className="flex-row flex-wrap items-center gap-3">
-          {hasPrices ? (
-            <Button label="Ver precios" variant="secondary" onPress={() => setPricesOpen(true)} />
-          ) : null}
+        <View className="flex-row flex-wrap items-center gap-x-3">
           {loaded.credits !== null && !preview ? (
-            <Text
-              accessibilityLabel={`Tus créditos: ${loaded.credits}`}
-              className="font-bodyBold text-body text-ink"
-            >
-              Tus créditos: {loaded.credits}
-            </Text>
+            <CreditsPill
+              credits={loaded.credits}
+              onBuy={canBuy ? () => setView({ name: 'buy' }) : undefined}
+            />
           ) : null}
-          {canBuy ? (
-            <Button label="Comprar" variant="secondary" onPress={() => setView({ name: 'buy' })} />
+          {hasPrices ? (
+            <TextLink standalone label="Ver precios" onPress={() => setPricesOpen(true)} />
           ) : null}
         </View>
       ) : null}
