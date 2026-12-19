@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
+import {
+  addSlot,
+  createBusiness,
+  onboard,
+  openBookings,
+  openBusinessSection,
+  reserveAndPay,
+} from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -36,13 +43,14 @@ test('tirar hacia abajo arriba de todo trae los datos nuevos; un gesto corto no'
     await onboard(teacher, 'Profe Tirar');
     await createBusiness(teacher, { name: `Estudio tirar ${RUN_ID}`, slug: SLUG });
     await addSlot(teacher, { title: 'Yoga tirar', daysAhead: 3 });
+    await openBookings(teacher);
     await openBusinessSection(teacher, 'Solicitudes');
     await expect(teacher.getByText('No hay solicitudes pendientes')).toBeVisible();
 
     await signInAsNewUser(student, uniqueEmail('alumno'), '/');
     await onboard(student, 'Alumno Tirar');
     await student.goto(`/${SLUG}`);
-    await student.getByRole('button', { name: 'Reservar' }).first().click();
+    await reserveAndPay(student);
     await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
   });
 
