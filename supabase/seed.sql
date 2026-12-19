@@ -25,9 +25,10 @@ select gen_random_uuid(), u.id, u.id::text, 'email',
 from auth.users u
 where u.email like '%@gumi.test';
 
-insert into public.business (id, name, slug, owner_id)
+insert into public.business (id, name, slug, owner_id, address, latitude, longitude)
 values ('00000000-0000-4000-8000-000000000001', 'Estudio Gumi', 'estudio-gumi',
-        '00000000-0000-4000-8000-0000000000a1');
+        '00000000-0000-4000-8000-0000000000a1', 'Av. Corrientes 1234, Buenos Aires',
+        -34.60372, -58.38159);
 
 -- Plan Gratis activo: sin suscripción el comercio no figura en Explorar.
 insert into public.subscription (business_id, plan_id)

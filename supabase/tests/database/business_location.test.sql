@@ -12,7 +12,9 @@ end $$;
 \set biz '''00000000-0000-4000-8000-000000000001'''
 \set dueno '''00000000-0000-4000-8000-0000000000a1'''
 
-select is((select latitude from public.business where id = :biz), null, 'un comercio existente queda sin coordenadas');
+-- El seed ya trae dirección y coordenadas (para probar "Cómo llegar"): se parte de un comercio sin ubicación.
+update public.business set address = null, latitude = null, longitude = null where id = :biz;
+select is((select latitude from public.business where id = :biz), null, 'un comercio sin ubicación queda sin coordenadas');
 
 select pg_temp.login(:dueno);
 select lives_ok($$update public.business set address = 'Av. Corrientes 1234', latitude = -34.60376, longitude = -58.38162 where id = '00000000-0000-4000-8000-000000000001'$$,

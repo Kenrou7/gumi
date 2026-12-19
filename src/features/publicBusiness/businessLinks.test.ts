@@ -1,15 +1,30 @@
-import { mapsUrl, whatsappUrl } from './businessLinks';
+import { directionsUrl, whatsappUrl } from './businessLinks';
 
-describe('mapsUrl', () => {
-  it('encodes the address in a Google Maps search', () => {
-    expect(mapsUrl('Montesquieu 746, Córdoba')).toBe(
-      'https://www.google.com/maps/search/?api=1&query=Montesquieu%20746%2C%20C%C3%B3rdoba',
+describe('directionsUrl', () => {
+  const address = 'Montesquieu 746, Córdoba';
+
+  it('navigates to the exact point when there are coordinates', () => {
+    expect(directionsUrl({ address, latitude: -31.4201, longitude: -64.1888 })).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=-31.4201,-64.1888',
     );
   });
 
-  it('is null without an address', () => {
-    expect(mapsUrl('')).toBeNull();
-    expect(mapsUrl('   ')).toBeNull();
+  it('searches by address (encoded) without coordinates', () => {
+    expect(directionsUrl({ address, latitude: null, longitude: null })).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Montesquieu%20746%2C%20C%C3%B3rdoba',
+    );
+    expect(directionsUrl({ address: 'A&B #1/2?', latitude: null, longitude: null })).toBe(
+      'https://www.google.com/maps/search/?api=1&query=A%26B%20%231%2F2%3F',
+    );
+  });
+
+  it('keeps a zero coordinate (zero is a value)', () => {
+    expect(directionsUrl({ address, latitude: 0, longitude: 0 })).toContain('destination=0,0');
+  });
+
+  it('is null without an address, even with coordinates', () => {
+    expect(directionsUrl({ address: '', latitude: null, longitude: null })).toBeNull();
+    expect(directionsUrl({ address: '   ', latitude: -31.4, longitude: -64.1 })).toBeNull();
   });
 });
 
