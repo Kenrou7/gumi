@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { PaymentInfo } from '@/features/payment/paymentApi';
 
+import { ToastProvider } from '@/ui/toast/ToastProvider';
+
 import { BuyCreditsView } from './BuyCreditsView';
 import type { PricedOption } from './checkoutLogic';
 
@@ -28,14 +30,16 @@ const INFO: PaymentInfo = {
 async function renderBuy(paymentInfo: PaymentInfo | null = INFO) {
   const onConfirm = jest.fn();
   await render(
-    <BuyCreditsView
-      credits={3}
-      options={OPTIONS}
-      paymentInfo={paymentInfo}
-      busy={false}
-      onConfirm={onConfirm}
-      onBack={jest.fn()}
-    />,
+    <ToastProvider>
+      <BuyCreditsView
+        credits={3}
+        options={OPTIONS}
+        paymentInfo={paymentInfo}
+        busy={false}
+        onConfirm={onConfirm}
+        onBack={jest.fn()}
+      />
+    </ToastProvider>,
   );
   return onConfirm;
 }
