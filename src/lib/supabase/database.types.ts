@@ -1152,7 +1152,9 @@ export type Database = {
           description: string;
           is_paused: boolean;
           is_staff: boolean;
+          latitude: number;
           logo_path: string;
+          longitude: number;
           name: string;
         }[];
       };

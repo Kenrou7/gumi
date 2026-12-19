@@ -11,7 +11,7 @@ import { IconButton } from '@/ui/IconButton';
 import { MenuRow } from '@/ui/MenuRow';
 import { useToast } from '@/ui/toast/ToastProvider';
 
-import { mapsUrl, whatsappUrl } from './businessLinks';
+import { directionsUrl, whatsappUrl } from './businessLinks';
 import type { PublicBusiness } from './publicApi';
 import { shareLink } from './shareLink';
 
@@ -51,6 +51,8 @@ function DetailLine({ icon, text, url, label }: DetailLineProps) {
       accessibilityLabel={label}
       onPress={() => openUrl(url)}
       className="min-h-touch flex-row items-center gap-2 self-start"
+      // react-native-web forwards `title` to the DOM: hover description on web.
+      {...({ title: label } as object)}
     >
       {content}
     </Pressable>
@@ -62,7 +64,7 @@ export function BusinessHeader({ slug, business, preview }: BusinessHeaderProps)
   const router = useRouter();
   const showToast = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
-  const maps = mapsUrl(business.address);
+  const maps = directionsUrl(business);
   const whatsapp = whatsappUrl(business.contactPhone);
 
   async function share() {

@@ -5,6 +5,9 @@ import type { PublicSession } from './weekView';
 export type PublicBusiness = {
   name: string;
   address: string;
+  /** Exact point of the shop; null for shops that never picked an address suggestion. */
+  latitude: number | null;
+  longitude: number | null;
   contactPhone: string;
   description: string;
   /** The signed-in person owns or teaches here: the page is a preview, not a student view. */
@@ -40,6 +43,8 @@ export async function loadPublicBusiness(
   return {
     name: row.name,
     address: row.address ?? '',
+    latitude: row.latitude ?? null,
+    longitude: row.longitude ?? null,
     contactPhone: row.contact_phone ?? '',
     description: row.description ?? '',
     isStaff: row.is_staff === true,
