@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
 import { Switch, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
 import { TextField } from '@/ui/TextField';
 
+import { LocationField } from './LocationField';
+import { locationAfterAddressEdit } from './locationLogic';
 import {
   DESCRIPTION_MAX,
   type BusinessProfileErrors,
@@ -30,24 +31,41 @@ export function NameField({ value, onChange, errors }: FieldsProps) {
   );
 }
 
-/** Address, WhatsApp and short description (all optional). */
-export function ContactFields({
-  value,
-  onChange,
-  errors,
-  belowAddress,
-}: FieldsProps & { belowAddress?: ReactNode }) {
+/**
+ * The one address field: the text, the suggestions while typing and the confirmed point. Editing
+ * the text by hand drops the point; picking a suggestion fills in both.
+ */
+export function AddressField({ value, onChange, errors }: FieldsProps) {
   return (
     <>
       <TextField
         label="Dirección"
         hint="Opcional."
         value={value.address}
-        onChangeText={(address) => onChange({ ...value, address })}
+        onChangeText={(address) =>
+          onChange({
+            ...value,
+            address,
+            location: locationAfterAddressEdit(value.address, address, value.location),
+          })
+        }
         error={errors.address}
         autoComplete="street-address"
       />
-      {belowAddress}
+      <LocationField
+        address={value.address}
+        location={value.location}
+        onPick={(address, location) => onChange({ ...value, address, location })}
+      />
+    </>
+  );
+}
+
+/** Address, WhatsApp and short description (all optional). */
+export function ContactFields({ value, onChange, errors }: FieldsProps) {
+  return (
+    <>
+      <AddressField value={value} onChange={onChange} errors={errors} />
       <TextField
         label="Teléfono / WhatsApp de contacto"
         hint="Opcional. Lo van a ver tus alumnos."

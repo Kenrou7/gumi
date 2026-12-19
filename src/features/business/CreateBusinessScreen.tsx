@@ -23,7 +23,13 @@ import {
 
 type Step = 0 | 1 | 2;
 const STEP_TITLES = ['Tu comercio', 'Cómo te encuentran', 'Cancelaciones'] as const;
-const EMPTY: BusinessProfileInput = { name: '', address: '', contactPhone: '', description: '' };
+const EMPTY: BusinessProfileInput = {
+  name: '',
+  address: '',
+  location: null,
+  contactPhone: '',
+  description: '',
+};
 
 /** Three short steps: name + public link, contact data, cancellation rule. */
 export function CreateBusinessScreen() {

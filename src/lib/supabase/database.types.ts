@@ -985,6 +985,8 @@ export type Database = {
           p_cancellation_enabled?: boolean;
           p_contact_phone?: string;
           p_description?: string;
+          p_latitude?: number;
+          p_longitude?: number;
           p_name: string;
           p_slug: string;
         };

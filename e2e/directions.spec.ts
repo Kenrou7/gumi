@@ -7,6 +7,7 @@ import {
   openBookings,
   openBusinessSection,
 } from './support/flows';
+import { fakeGeocoder } from './support/geocoder';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -19,22 +20,6 @@ const CORS = {
   'access-control-allow-headers': '*',
   'access-control-allow-methods': '*',
 };
-
-/** The geocoder lives behind an Edge Function that calls the internet: answer it locally. */
-async function fakeGeocoder(page: Page) {
-  await page.route('**/functions/v1/geocode-address', async (route) => {
-    if (route.request().method() === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: CORS });
-      return;
-    }
-    await route.fulfill({
-      headers: CORS,
-      json: {
-        suggestions: [{ street: 'Calle Falsa', housenumber: '123', city: 'CABA', ...POINT }],
-      },
-    });
-  });
-}
 
 /** Records what the page opens instead of opening a tab. */
 async function captureWindowOpen(page: Page) {
@@ -70,7 +55,7 @@ test('Cómo llegar: con ubicación abre la navegación al punto exacto; sin dire
 
   await test.step('un profe publica un comercio con la dirección elegida del autocompletado y otro sin dirección', async () => {
     const teacher = await (await browser.newContext()).newPage();
-    await fakeGeocoder(teacher);
+    await fakeGeocoder(teacher, POINT);
     await signInAsNewUser(teacher, uniqueEmail('prof'), '/');
     await onboard(teacher, 'Profe Llegar');
     await createBusiness(teacher, WITH_POINT);

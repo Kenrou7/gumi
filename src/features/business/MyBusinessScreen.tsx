@@ -19,8 +19,6 @@ import {
   ExploreVisibilityField,
   NameField,
 } from './BusinessFields';
-import { LocationField } from './LocationField';
-import { locationAfterAddressEdit } from './locationLogic';
 import { LogoSection } from './LogoSection';
 import { PauseSection } from './PauseSection';
 import { validateBusinessProfile, type BusinessProfileErrors } from './validation';
@@ -96,25 +94,8 @@ export function MyBusinessScreen() {
           />
           <ContactFields
             value={business}
-            onChange={(next) =>
-              setBusiness({
-                ...business,
-                ...next,
-                location: locationAfterAddressEdit(
-                  business.address,
-                  next.address,
-                  business.location,
-                ),
-              })
-            }
+            onChange={(next) => setBusiness({ ...business, ...next })}
             errors={errors}
-            belowAddress={
-              <LocationField
-                address={business.address}
-                location={business.location}
-                onPick={(address, location) => setBusiness({ ...business, address, location })}
-              />
-            }
           />
           <CancellationField
             enabled={business.cancellationEnabled}

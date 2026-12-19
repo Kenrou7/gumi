@@ -37,13 +37,27 @@ export async function openBusinessSection(page: Page, section: BusinessSection) 
   }).toPass();
 }
 
-export async function createBusiness(page: Page, business: { name: string; slug: string }) {
+/**
+ * `address` fills the address step; with `pickSuggestion` it also picks the first suggestion
+ * (the page needs a faked geocoder, see support/geocoder.ts).
+ */
+export async function createBusiness(
+  page: Page,
+  business: { name: string; slug: string; address?: string; pickSuggestion?: boolean },
+) {
   // Everyone starts as a student; the teacher area opens after creating a business.
   await page.getByRole('tab', { name: 'Perfil' }).click();
   await page.getByRole('button', { name: 'Crear mi comercio' }).click();
   await page.getByLabel('Nombre del comercio').fill(business.name);
   await page.getByLabel('Tu link').fill(business.slug);
   await page.getByRole('button', { name: 'Siguiente' }).click();
+  if (business.address) {
+    await page.getByLabel('Dirección').fill(business.address);
+    if (business.pickSuggestion) {
+      await page.getByRole('button', { name: /^Usar la dirección / }).click();
+      await expect(page.getByText('Ubicación confirmada.')).toBeVisible();
+    }
+  }
   await page.getByRole('button', { name: 'Siguiente' }).click();
   await page.getByRole('button', { name: 'Crear comercio' }).click();
 }

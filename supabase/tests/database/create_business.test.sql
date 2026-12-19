@@ -1,6 +1,6 @@
 -- Alta de comercio: RPC transaccional, un comercio por dueño, edición acotada y datos públicos.
 begin;
-select plan(18);
+select plan(25);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -12,10 +12,14 @@ insert into auth.users (instance_id, id, aud, role, email)
 values
   ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000f1', 'authenticated', 'authenticated', 'dueno@gumi.test'),
   ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000f2', 'authenticated', 'authenticated', 'otra@gumi.test'),
-  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000f3', 'authenticated', 'authenticated', 'sinperfil@gumi.test');
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000f3', 'authenticated', 'authenticated', 'sinperfil@gumi.test'),
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000f4', 'authenticated', 'authenticated', 'mapa@gumi.test'),
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000f5', 'authenticated', 'authenticated', 'sindir@gumi.test');
 insert into public.profile (user_id, full_name) values
   ('00000000-0000-4000-8000-0000000000f1', 'Dani Dueño'),
-  ('00000000-0000-4000-8000-0000000000f2', 'Otra Profe');
+  ('00000000-0000-4000-8000-0000000000f2', 'Otra Profe'),
+  ('00000000-0000-4000-8000-0000000000f4', 'Profe Mapa'),
+  ('00000000-0000-4000-8000-0000000000f5', 'Profe Sin Dirección');
 
 select is((select count(*)::int from public.plan where code = 'free' and max_active_members = 30), 1,
           'existe el plan Gratis con su límite en la base');
@@ -56,6 +60,25 @@ select throws_ok($$update public.business set cancellation_hours = 1$$, '42501',
 select pg_temp.login('00000000-0000-4000-8000-0000000000f2');
 select throws_ok($$select public.create_business('Copia', 'mi-estudio')$$, '23505', null, 'slug único');
 select is((select count(*)::int from public.business), 0, 'no ve comercios ajenos');
+
+-- Ubicación al crear
+select pg_temp.login('00000000-0000-4000-8000-0000000000f4');
+select throws_ok($$select public.create_business('Lat Mala', 'lat-mala', 'Calle 1', null, null, true, 91, -58.38)$$,
+  '23514', null, 'latitud fuera de rango');
+select throws_ok($$select public.create_business('Lon Mala', 'lon-mala', 'Calle 1', null, null, true, -34.6, 181)$$,
+  '23514', null, 'longitud fuera de rango');
+select throws_ok($$select public.create_business('Una Sola', 'una-sola', 'Calle 1', null, null, true, -34.6, null)$$,
+  '23514', null, 'las coordenadas van las dos o ninguna');
+select lives_ok($$select public.create_business('Con Mapa', 'con-mapa', 'Corrientes 1234', null, null, true, -34.60372, -58.38159)$$,
+  'crea el comercio con coordenadas');
+select is((select count(*)::int from public.business where slug = 'con-mapa'
+           and latitude = -34.60372 and longitude = -58.38159), 1, 'guarda las coordenadas');
+
+select pg_temp.login('00000000-0000-4000-8000-0000000000f5');
+select lives_ok($$select public.create_business('Sin Dir', 'sin-dir', null, null, null, true, -34.60372, -58.38159)$$,
+  'sin dirección se crea igual');
+select is((select count(*)::int from public.business where slug = 'sin-dir'
+           and latitude is null and longitude is null), 1, 'sin dirección no hay coordenadas');
 
 -- Sin perfil
 select pg_temp.login('00000000-0000-4000-8000-0000000000f3');
