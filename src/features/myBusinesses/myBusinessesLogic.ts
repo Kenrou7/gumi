@@ -62,6 +62,13 @@ export function expiryLabel(nextExpiry: string | null, credits: number): string 
   return `${credits === 1 ? 'Vence' : 'Vencen'} el ${day}`;
 }
 
+/** With this many credits or fewer "Comprar" shows on the card; with more it lives only in the ⋮ menu. */
+export const BUY_LINK_MAX_CREDITS = 1;
+
+export function showBuyLink(business: MyBusiness): boolean {
+  return business.hasPrices && business.credits <= BUY_LINK_MAX_CREDITS;
+}
+
 /** What the person loses by leaving, spelled out before they confirm. Never empty. */
 export function leaveWarning(business: MyBusiness): string {
   const lines: string[] = [];
