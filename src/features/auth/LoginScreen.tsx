@@ -91,7 +91,7 @@ export function LoginScreen() {
   }
 
   return (
-    <Screen>
+    <Screen pullToRefresh={false}>
       <ScreenHeader
         title="Ingresá a Gumi"
         subtitle={

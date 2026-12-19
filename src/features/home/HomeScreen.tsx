@@ -11,7 +11,7 @@ export function HomeScreen() {
   const router = useRouter();
 
   return (
-    <Screen>
+    <Screen pullToRefresh={false}>
       <View className="items-center gap-10 pt-8">
         {/* Fixed height: the blob is absolutely placed, so without it the tagline sits on top of it. */}
         <View className="items-center justify-center" style={{ height: homeLogo.area }}>

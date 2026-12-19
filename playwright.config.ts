@@ -23,9 +23,17 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /responsive\.spec/ },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: /(responsive|pull-to-refresh)\.spec/,
+    },
     // A phone (touch, mobile UA): the layout must hold without sideways scrolling.
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /responsive\.spec/ },
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+      testMatch: /(responsive|pull-to-refresh)\.spec/,
+    },
   ],
   webServer: {
     // The static export served like Cloudflare Pages (what we deploy), not `expo start`: Metro
