@@ -24,6 +24,11 @@ El plan completo, las reglas de negocio y las fases están en `docs/PLAN.md`: le
 - Deploy y tokens: `docs/DEPLOY.md` lista qué secret/variable y qué permisos de cada token usa cada paso del Deploy. Si una carta suma un uso nuevo (comando, secret o permiso), actualizar ese archivo y avisar con `❓` qué hay que agregar **antes** de pushear; si algo deja de usarse, sacarlo del archivo y avisar en el `✅` qué permiso o secret se puede quitar (el sync de Auth falló días porque el token se había generado solo para Edge Functions).
 - `npm run check` (lint + typecheck + tests) tiene que pasar antes de cada commit.
 - E2E: `npm run check` NO corre el e2e de Playwright. Toda carta que toque pantallas o flujos corre `npm run e2e` (con `supabase start`) antes de cerrar y lo arregla si falla; el e2e bloquea el deploy. Si no se puede correr, decirlo en "Sin verificar".
+- Prueba real en dev (sin mocks): los unitarios y el e2e reemplazan las Edge Functions y los servicios externos por respuestas falsas, así que no ven permisos, secrets ni configuración de dev. Toda carta que suma o cambia una Edge Function, o una llamada a un servicio externo:
+  1. Suma su chequeo al smoke de dev (`scripts/smoke-dev.sh`, paso final del Deploy de `dev`, después de publicar): llama de verdad a lo desplegado con datos del seed (ej. `business-map?slug=gumi` → 200 e imagen) y deja el Deploy en rojo si la respuesta no es la esperada. Si el script todavía no existe, lo crea esa carta (actualizando `docs/DEPLOY.md`).
+  2. Antes del ✅, con el Deploy de `dev` terminado, la llama a mano en dev y pone en "Cómo probar" qué respondió. Sin respuesta correcta en dev no hay ✅; si falta algo que no puede resolver (un secret, un permiso), `❓`.
+  3. Si la pantalla esconde un elemento cuando falla (ej. una imagen que no carga), deja el error en la consola: nunca fallar en silencio.
+  (jisCNox7: el mapa pasó todo el CI con la función reemplazada y en dev respondía 500; la pantalla lo escondía y nadie se enteró hasta probarlo a mano.)
 - E2E, selectores: por rol y nombre accesible de las acciones (botones, pestañas, campos), nunca por títulos de sección; los pasos compartidos viven en `e2e/support/flows.ts`. Para esperar, esperar el estado (`expect`), nunca `waitForTimeout`.
 
 ## Criterios de Dani
