@@ -363,10 +363,12 @@ jobs:
       - run: npm run build:web
       - name: Fuentes fuera de node_modules (Pages no sube esas carpetas)
         run: node scripts/pages-vendor-assets.mjs dist
-      - name: Rutas de Pages (links de cada comercio)
-        run: node scripts/pages-redirects.mjs dist
       - name: Marca y buscadores (íconos, vista previa, canonical, robots.txt, sitemap.xml)
         run: node scripts/pages-seo.mjs dist
+      # Después del paso anterior: cada archivo suelto (favicon, manifest, robots.txt…) necesita su
+      # regla, o el /:slug de los comercios lo atrapa y devuelve la página de un comercio.
+      - name: Rutas de Pages (links de cada comercio)
+        run: node scripts/pages-redirects.mjs dist
       - name: Cabeceras de seguridad (CSP, anti-iframe)
         run: node scripts/pages-headers.mjs dist
       - name: Crear el proyecto de Pages si no existe
