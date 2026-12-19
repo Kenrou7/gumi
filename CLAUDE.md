@@ -59,3 +59,5 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
 
 @~/.claude/skills/kanbot/rules/train.md
+
+- Una función que pide un permiso del navegador (ubicación, cámara) se prueba contra los headers reales (`Permissions-Policy` en `scripts/pages-headers-lib.cjs`): el e2e local no los tiene y no ve el bloqueo (N3njgPKO: la ubicación nunca pedía permiso en dev).
