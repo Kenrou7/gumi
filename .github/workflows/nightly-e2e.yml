@@ -1,0 +1,49 @@
+name: E2E de noche
+
+# The full e2e on dev (cards only run the smoke ones), so a card that broke something finds out the
+# next morning. Skipped when dev has not changed since the last run (marked with a cache entry
+# keyed by the commit). The schedule always uses the workflow file of the default branch.
+on:
+  schedule:
+    - cron: '0 6 * * *' # 03:00 Argentina
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-e2e
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    name: e2e (full, dev)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+      - id: tip
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: ¿Ya se probó este commit?
+        id: seen
+        uses: actions/cache/restore@v4
+        with:
+          path: .nightly-marker
+          key: nightly-e2e-${{ steps.tip.outputs.sha }}
+          lookup-only: true
+      - uses: ./.github/actions/e2e
+        if: steps.seen.outputs.cache-hit != 'true'
+        with:
+          scope: full
+      - name: Marcar el commit como probado
+        # Also when the run failed: the red run is the notice, and re-running the same commit
+        # every night would only spend minutes.
+        if: always() && steps.seen.outputs.cache-hit != 'true'
+        run: echo "${{ steps.tip.outputs.sha }}" > .nightly-marker
+      - uses: actions/cache/save@v4
+        if: always() && steps.seen.outputs.cache-hit != 'true'
+        with:
+          path: .nightly-marker
+          key: nightly-e2e-${{ steps.tip.outputs.sha }}
