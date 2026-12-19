@@ -1,6 +1,22 @@
 # Deploy: qué usa cada paso y qué permisos necesita
 
-El workflow [Deploy](../.github/workflows/deploy.yml) corre después del CI en verde de un **push** a `main` o a `dev` de este repo, o a mano (`workflow_dispatch`) desde una de esas dos ramas. Cualquier otra rama no despliega.
+## Qué dispara el Deploy y desde qué archivo corre
+
+El [Deploy](../.github/workflows/deploy.yml) es un workflow reutilizable (`workflow_call`): es el **último job** de [`ci.yml`](../.github/workflows/ci.yml) en un **push** a `main` o a `dev` de este repo (con `secrets: inherit`), o corre a mano (`workflow_dispatch`) desde una de esas dos ramas. Cualquier otra rama, un PR o un fork no despliega. Como lo llama `ci.yml`, **corre el `deploy.yml` del commit publicado**: un cambio al Deploy mergeado en `dev` se usa en el Deploy de dev, sin esperar a `main` (antes, `workflow_run` usaba siempre el de `main`).
+
+Qué tests corren antes (para gastar pocos minutos de Actions por carta):
+
+| Evento | Qué corre |
+|---|---|
+| PR a `dev` (cartas) | `check` (lint, formato, tipos, unitarios, build) y `e2e (smoke)`: pgTAP (`db:test`, incluye privacidad) + los specs marcados `@smoke` (`npm run e2e:smoke`). Un push nuevo al PR cancela la corrida vieja. |
+| PR a `main` (la salida del tren) | `check` y `e2e (full)`: pgTAP + todos los specs. Si queda en rojo, no hay salida. |
+| Push a `dev` / `main` | Primero `gate` (`scripts/ci-gate.sh`): si el commit es el merge de un PR cuyo CI pasó sobre su última versión y que estaba al día con la base, **no repite los tests** y va directo al Deploy. Si no (push directo, PR desactualizado, sin CI), corre `check` + e2e como un PR y despliega si pasan. |
+| De noche (`nightly-e2e.yml`, 03:00 AR) | `e2e` completo sobre `dev`, solo si `dev` cambió desde la última corrida. Un rojo avisa que una carta rompió `dev`. |
+| Cambios solo en `docs/`, `.agent/` o `*.md` | No corren tests en el PR (`paths-ignore`); el push igual despliega. |
+
+Para que el `gate` reconozca un PR, sus jobs se llaman `check` y `e2e (smoke)` / `e2e (full)`: no renombrarlos sin cambiar el script. Para que lo probado en el PR sea lo que entra, el gate exige que el PR contenga el commit sobre el que se mergeó; además conviene activar en GitHub "Require branches to be up to date before merging" en `dev` (ajuste del repo, lo hace el dueño). `supabase start` en el e2e excluye studio, imgproxy, logflare, vector, postgres-meta y supavisor (nada del e2e los usa) y el navegador de Playwright se cachea.
+
+Sin permisos ni secrets nuevos: el `gate` usa el `GITHUB_TOKEN` (`contents`, `pull-requests` y `checks` en lectura).
 
 ## Entornos
 

@@ -95,7 +95,32 @@ describe('test accounts password', () => {
 describe('deploy workflow', () => {
   it('picks the Environment from the branch and only deploys main and dev', () => {
     expect(workflow).toContain("== 'dev' && 'development' || 'production'");
-    expect(workflow).toContain('branches: [main, dev]');
+    for (const name of ['migrate', 'functions', 'auth-config', 'web']) {
+      const job = jobLines(name).join('\n');
+      expect(job).toContain("github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'");
+    }
+  });
+
+  it('is a reusable workflow, so each branch deploys with its own deploy.yml', () => {
+    // `workflow_run` always loads the file of the default branch: a change to deploy.yml in dev
+    // was first used by production (18/12).
+    expect(workflow).toContain('workflow_call:');
+    expect(workflow).toContain('workflow_dispatch:');
+    expect(workflow).not.toContain('workflow_run');
+  });
+
+  it('never runs from a pull request or a fork: every job requires a push or a manual run', () => {
+    for (const name of ['migrate', 'functions', 'auth-config', 'web', 'test-accounts']) {
+      expect(jobLines(name).join('\n')).toContain(
+        "github.event_name == 'push' || github.event_name == 'workflow_dispatch'",
+      );
+    }
+  });
+
+  it('checks the deploy target in every job that touches an environment', () => {
+    for (const name of ['migrate', 'seed', 'test-accounts', 'functions', 'auth-config', 'web']) {
+      expect(jobLines(name).join('\n')).toContain('scripts/check-deploy-target.sh');
+    }
   });
 
   it('never seeds production: the seed job checks the environment before touching the database', () => {

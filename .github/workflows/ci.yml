@@ -1,15 +1,58 @@
 name: CI
 
+# Minutes are the budget (Actions bills a private repo), so each change is tested once:
+#  - PR to dev (a card): check + pgTAP + the @smoke e2e (the key flows only).
+#  - PR to main (the release): check + pgTAP + the full e2e. It blocks the release.
+#  - Push to dev/main: if it is the merge of a PR whose CI passed on its latest version and that was
+#    up to date with the base (scripts/ci-gate.sh), the tests are not repeated; the Deploy goes out
+#    straight away. Any other push (direct, stale PR) runs the tests like a PR would.
+#  - Every night the full e2e runs on dev if it changed (nightly.yml).
+# The Deploy is the last job of the push run, so each branch deploys with its own deploy.yml.
 on:
   push:
     branches: [main, dev]
   pull_request:
+    # Changes that only touch these paths have nothing to test (keep in sync with scripts/ci-gate.sh).
+    paths-ignore:
+      - 'docs/**'
+      - '.agent/**'
+      - '**/*.md'
 
 permissions:
   contents: read
+  pull-requests: read
+  checks: read
+
+# A new push to a PR cancels the run of the old one. Pushes to main/dev are keyed by commit so a
+# running Deploy is never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  gate:
+    name: Revisar si el PR ya pasó el CI
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      verified: ${{ steps.gate.outputs.verified }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+        run: bash scripts/ci-gate.sh
+
   check:
+    # Named `check`: scripts/ci-gate.sh looks for this check run on the PR.
+    name: check
+    needs: gate
+    # Fail-safe: if the gate errored (verified is empty) the tests run.
+    if: always() && needs.gate.outputs.verified != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -28,38 +71,27 @@ jobs:
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
 
   e2e:
+    # The name carries the scope: scripts/ci-gate.sh requires "e2e (full)" to let a release skip it.
+    name: e2e (${{ (github.base_ref || github.ref_name) == 'main' && 'full' || 'smoke' }})
+    needs: gate
+    if: always() && needs.gate.outputs.verified != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/e2e
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 3.5.0
-      - name: Start local Supabase
-        run: supabase start
-      - name: Database tests (pgTAP, includes the privacy suite)
-        # Before the e2e: the tests roll back, and they expect the seed data without e2e leftovers.
-        run: npm run db:test
-      - name: Export the local Supabase endpoints for the tests
-        run: |
-          status="$(supabase status -o json)"
-          {
-            echo "E2E_SUPABASE_URL=$(jq -r .API_URL <<<"$status")"
-            echo "E2E_SUPABASE_PUBLISHABLE_KEY=$(jq -r .PUBLISHABLE_KEY <<<"$status")"
-            echo "E2E_SUPABASE_SECRET_KEY=$(jq -r .SECRET_KEY <<<"$status")"
-          } >> "$GITHUB_ENV"
-      - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
+          scope: ${{ (github.base_ref || github.ref_name) == 'main' && 'full' || 'smoke' }}
+
+  deploy:
+    name: Deploy
+    needs: [gate, check, e2e]
+    # Only from a push to main/dev of this repo (never a PR or a fork), with the tests in green or
+    # already proven by the merged PR. deploy.yml is the one of the pushed commit, not main's.
+    if: >-
+      always() && github.event_name == 'push' && !github.event.repository.fork &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') &&
+      (needs.gate.outputs.verified == 'true' ||
+       (needs.check.result == 'success' && needs.e2e.result == 'success'))
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
