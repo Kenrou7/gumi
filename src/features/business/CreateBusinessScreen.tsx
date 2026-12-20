@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -34,6 +35,7 @@ const EMPTY: BusinessProfileInput = {
 /** Three short steps: name + public link, contact data, cancellation rule. */
 export function CreateBusinessScreen() {
   const { refresh } = useAuth();
+  const router = useRouter();
   const showToast = useToast();
   const [step, setStep] = useState<Step>(0);
   const [profile, setProfile] = useState(EMPTY);
@@ -75,6 +77,12 @@ export function CreateBusinessScreen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Arriving from sign-up there is no screen behind: "Ahora no" lands on the student home. */
+  function leave() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/alumno');
   }
 
   async function create() {
@@ -138,7 +146,9 @@ export function CreateBusinessScreen() {
               disabled={busy}
               onPress={() => setStep((step - 1) as Step)}
             />
-          ) : null}
+          ) : (
+            <Button label="Ahora no" variant="ghost" disabled={busy} onPress={leave} />
+          )}
         </View>
       </Card>
     </Screen>

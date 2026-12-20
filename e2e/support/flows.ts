@@ -7,11 +7,17 @@ import { weekdayLabelInDays } from './dates';
  * never by section titles: a redesign of the headings must not break the flow.
  */
 
-export async function onboard(page: Page, fullName: string) {
+/** Sign-up's name and terms; the answer to "¿tomar o dar clases?" is up to the caller. */
+export async function fillOnboarding(page: Page, fullName: string) {
   await page.goto('/');
   await page.getByLabel('Nombre y apellido').fill(fullName);
   await page.getByRole('checkbox').click();
-  await page.getByRole('button', { name: 'Continuar' }).click();
+}
+
+/** Signs up as someone who comes to take classes (the usual path) and waits for the tabs. */
+export async function onboard(page: Page, fullName: string) {
+  await fillOnboarding(page, fullName);
+  await page.getByRole('button', { name: 'Tomar clases' }).click();
   // The tabs show up once the profile is saved. Navigating before that aborts the save and
   // leaves the user half-onboarded (Metro's slow pages used to hide this race).
   await expect(page.getByRole('tab', { name: 'Perfil' })).toBeVisible();
