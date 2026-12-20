@@ -1,7 +1,9 @@
 import { useId, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
+
+import { multilineFieldHeight } from './multilineField';
 
 type TextFieldProps = Omit<TextInputProps, 'style' | 'className' | 'placeholderTextColor'> & {
   label: string;
@@ -21,6 +23,8 @@ export function TextField({
   onBlur,
   ref,
   belowInput,
+  multiline,
+  onContentSizeChange,
   ...inputProps
 }: TextFieldProps) {
   const colors = useColors();
@@ -28,6 +32,11 @@ export function TextField({
   const helpId = useId();
   const help = error ?? hint;
   const border = error ? 'border-danger' : focused ? 'border-raspberry' : 'border-outline';
+  // Multiline: 3 lines tall at least, text from the top-left, same border and side padding.
+  const shape = multiline ? 'min-h-fieldMultiline py-3' : 'min-h-field';
+  // Native grows the input by itself; the web textarea keeps its height, so it follows the content.
+  const [webHeight, setWebHeight] = useState<number>();
+  const growsOnWeb = multiline === true && Platform.OS === 'web';
 
   return (
     // z-10 on both levels: react-native-web gives every View z-index 0 (its own stacking context),
@@ -50,7 +59,15 @@ export function TextField({
             setFocused(false);
             onBlur?.(event);
           }}
-          className={`min-h-field rounded-input border-2 bg-surface px-4 font-body text-body text-ink ${border}`}
+          multiline={multiline}
+          textAlignVertical={multiline ? 'top' : undefined}
+          onContentSizeChange={(event) => {
+            if (growsOnWeb)
+              setWebHeight(multilineFieldHeight(event.nativeEvent.contentSize.height));
+            onContentSizeChange?.(event);
+          }}
+          style={growsOnWeb && webHeight ? { height: webHeight } : undefined}
+          className={`${shape} rounded-input border-2 bg-surface px-4 font-body text-body text-ink ${border}`}
           {...inputProps}
         />
         {belowInput}
