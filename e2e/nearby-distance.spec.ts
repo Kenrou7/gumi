@@ -28,7 +28,7 @@ async function publishShop(page: Page, shop: (typeof SHOPS)[number]) {
   await openBookings(page);
   await openBusinessSection(page, 'Datos del comercio');
   await page.getByLabel('Dirección').fill('Calle Falsa 123');
-  await page.getByRole('button', { name: /^Usar la dirección Calle Falsa 123/ }).click();
+  await page.getByRole('option', { name: /^Usar la dirección Calle Falsa 123/ }).click();
   await expect(page.getByText('Ubicación confirmada.')).toBeVisible();
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('Guardamos los cambios.')).toBeVisible();
