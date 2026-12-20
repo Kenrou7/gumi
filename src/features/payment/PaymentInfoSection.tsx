@@ -6,6 +6,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
+import { useFocusRequest } from '@/ui/useFocusRequest';
 
 import { lastMissingIs } from '@/features/readiness/readinessLogic';
 import { useReadiness, useRefreshReadiness } from '@/features/readiness/useReadiness';
@@ -22,9 +23,21 @@ import {
 
 const EMPTY: PaymentDraft = { paymentKey: '', holderName: '', whatsapp: '', instructions: '' };
 
+type PaymentInfoSectionProps = {
+  businessId: string;
+  /** Arriving from "Para abrir reservas": focus the alias field once it is shown. */
+  focusRequested?: boolean;
+  onFocused?: () => void;
+};
+
 /** "Cómo te pagan" in Comercio: where the student sends the transfer and the receipt. */
-export function PaymentInfoSection({ businessId }: { businessId: string }) {
+export function PaymentInfoSection({
+  businessId,
+  focusRequested = false,
+  onFocused = () => undefined,
+}: PaymentInfoSectionProps) {
   const showToast = useToast();
+  const keyRef = useFocusRequest(focusRequested, onFocused);
   const readiness = useReadiness(true);
   const refreshReadiness = useRefreshReadiness();
   const [draft, setDraft] = useState<PaymentDraft | null>(null);
@@ -95,6 +108,7 @@ export function PaymentInfoSection({ businessId }: { businessId: string }) {
         </Text>
       ) : null}
       <TextField
+        ref={keyRef}
         label="Alias o CBU/CVU"
         hint="Alias de 6 a 20 caracteres, o CBU/CVU de 22 dígitos."
         value={draft.paymentKey}

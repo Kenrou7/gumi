@@ -1,0 +1,56 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { SetupChecklist } from './SetupChecklist';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+
+const none = { hasClasses: false, hasPrice: false, hasPayment: false };
+
+describe('SetupChecklist', () => {
+  beforeEach(() => mockPush.mockClear());
+
+  it('opens the new-class form in place from "Clases en la agenda"', async () => {
+    const onAddClass = jest.fn();
+    await render(<SetupChecklist facts={none} onAddClass={onAddClass} />);
+
+    await fireEvent.press(screen.getByRole('link', { name: /Cargar horarios/ }));
+
+    expect(onAddClass).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('leads price and payment to their field in Datos del comercio', async () => {
+    await render(<SetupChecklist facts={none} onAddClass={jest.fn()} />);
+
+    await fireEvent.press(screen.getByRole('link', { name: /Cargar precios/ }));
+    await fireEvent.press(screen.getByRole('link', { name: /Cargar datos de cobro/ }));
+
+    expect(mockPush.mock.calls).toEqual([
+      ['/profe/comercio?abrir=precio'],
+      ['/profe/comercio?abrir=cobro'],
+    ]);
+  });
+
+  it('says where each link goes and leaves the done steps as plain text', async () => {
+    await render(<SetupChecklist facts={{ ...none, hasClasses: true }} onAddClass={jest.fn()} />);
+
+    expect(screen.queryByRole('link', { name: /Cargar horarios/ })).toBeNull();
+    expect(screen.getByLabelText('Clases en la agenda: hecho')).toBeTruthy();
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: /Cargar precios/ }).props.accessibilityHint).toBe(
+      'Lleva a Precios, al precio por clase suelta',
+    );
+  });
+
+  it('disappears when the three steps are done', async () => {
+    await render(
+      <SetupChecklist
+        facts={{ hasClasses: true, hasPrice: true, hasPayment: true }}
+        onAddClass={jest.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('Para abrir reservas')).toBeNull();
+  });
+});

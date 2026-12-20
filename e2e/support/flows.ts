@@ -68,9 +68,16 @@ export async function createBusiness(
   await page.getByRole('button', { name: 'Crear comercio' }).click();
 }
 
-export async function addSlot(page: Page, slot: { title: string; daysAhead: number }) {
+type SlotInput = { title: string; daysAhead: number };
+
+export async function addSlot(page: Page, slot: SlotInput) {
   // Clicking the action (the first click also waits for the schedule to be ready).
   await page.getByRole('button', { name: 'Agregar horario' }).first().click();
+  await fillNewSlot(page, slot);
+}
+
+/** Fills and saves the "Nuevo horario" form, already open (from the button or a link). */
+export async function fillNewSlot(page: Page, slot: SlotInput) {
   await page.getByRole('radio', { name: weekdayLabelInDays(slot.daysAhead) }).click();
   await page.getByLabel('Nombre de la clase').fill(slot.title);
   await page.getByLabel('Hora de inicio').fill('10:00');

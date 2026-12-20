@@ -1,13 +1,30 @@
-import { lastMissingIs, missingSentence, missingSteps, readinessSteps } from './readinessLogic';
+import {
+  lastMissingIs,
+  missingSentence,
+  missingSteps,
+  readinessSteps,
+  setupTarget,
+} from './readinessLogic';
 
 const none = { hasClasses: false, hasPrice: false, hasPayment: false };
 const all = { hasClasses: true, hasPrice: true, hasPayment: true };
 
 describe('readinessLogic', () => {
-  it('lists the three steps, each with where to set it up', () => {
+  it('lists the three steps, each leading to the form that completes it', () => {
     const steps = readinessSteps(none);
     expect(steps.map((s) => s.id)).toEqual(['classes', 'price', 'payment']);
-    expect(steps.map((s) => s.href)).toEqual(['/profe', '/profe/comercio', '/profe/comercio']);
+    expect(steps.map((s) => s.href)).toEqual([
+      '/profe?abrir=horario',
+      '/profe/comercio?abrir=precio',
+      '/profe/comercio?abrir=cobro',
+    ]);
+  });
+
+  it('reads only known form names from the "abrir" param', () => {
+    expect(setupTarget('horario')).toBe('horario');
+    expect(setupTarget(['cobro', 'precio'])).toBe('cobro');
+    expect(setupTarget('otra')).toBeUndefined();
+    expect(setupTarget(undefined)).toBeUndefined();
   });
 
   it('has nothing missing when all is loaded', () => {
