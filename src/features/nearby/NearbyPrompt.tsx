@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
-import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
 
 import { useUserLocation, type UserLocationState } from './userLocation';
 
@@ -40,20 +40,21 @@ export function NearbyPrompt() {
     );
   }
   return (
-    <View className="items-start gap-2">
-      <Button
-        label={problem ? 'Probar de nuevo' : 'Usar mi ubicación'}
-        variant="secondary"
-        loading={status === 'asking'}
-        onPress={request}
-        accessibilityHint="Calcula qué tan lejos queda cada comercio"
-      />
+    <View className="gap-1">
+      <View className="flex-row items-center gap-2">
+        <IconButton
+          icon="locate-outline"
+          label={problem ? 'Probar de nuevo' : 'Usar mi ubicación'}
+          disabled={status === 'asking'}
+          onPress={request}
+        />
+        <Text className="shrink font-body text-caption text-inkSoft">{PRIVACY_NOTE}</Text>
+      </View>
       {problem ? (
         <Text accessibilityRole="alert" className="font-body text-small text-ink">
           {problem}
         </Text>
       ) : null}
-      <Text className="font-body text-caption text-inkSoft">{PRIVACY_NOTE}</Text>
     </View>
   );
 }

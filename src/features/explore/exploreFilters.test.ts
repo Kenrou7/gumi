@@ -5,7 +5,7 @@ describe('filterOptions', () => {
     expect(filterOptions(false).map((option) => option.id)).toEqual(['all']);
   });
 
-  it('with a session also offers my shops', () => {
-    expect(filterOptions(true).map((option) => option.id)).toEqual(['all', 'mine']);
+  it('with a session offers my shops first and then all', () => {
+    expect(filterOptions(true).map((option) => option.label)).toEqual(['Mis comercios', 'Todos']);
   });
 });
