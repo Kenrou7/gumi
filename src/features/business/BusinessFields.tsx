@@ -3,8 +3,7 @@ import { Switch, Text, View } from 'react-native';
 import { useColors } from '@/design/ThemeProvider';
 import { TextField } from '@/ui/TextField';
 
-import { LocationField } from './LocationField';
-import { locationAfterAddressEdit } from './locationLogic';
+import { AddressField } from './AddressField';
 import {
   DESCRIPTION_MAX,
   type BusinessProfileErrors,
@@ -28,36 +27,6 @@ export function NameField({ value, onChange, errors }: FieldsProps) {
       autoComplete="organization"
       maxLength={80}
     />
-  );
-}
-
-/**
- * The one address field: the text, the suggestions while typing and the confirmed point. Editing
- * the text by hand drops the point; picking a suggestion fills in both.
- */
-export function AddressField({ value, onChange, errors }: FieldsProps) {
-  return (
-    <>
-      <TextField
-        label="Dirección"
-        hint="Opcional."
-        value={value.address}
-        onChangeText={(address) =>
-          onChange({
-            ...value,
-            address,
-            location: locationAfterAddressEdit(value.address, address, value.location),
-          })
-        }
-        error={errors.address}
-        autoComplete="street-address"
-      />
-      <LocationField
-        address={value.address}
-        location={value.location}
-        onPick={(address, location) => onChange({ ...value, address, location })}
-      />
-    </>
   );
 }
 

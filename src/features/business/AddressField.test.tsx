@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useState } from 'react';
 
-import { AddressField } from './BusinessFields';
+import { AddressField } from './AddressField';
 import { suggestAddresses } from './locationApi';
 import type { BusinessProfileInput } from './validation';
 
@@ -8,6 +9,7 @@ jest.mock('@/lib/supabase/client', () => ({ getSupabase: () => ({}) }));
 jest.mock('./locationApi', () => ({ suggestAddresses: jest.fn() }));
 
 const POINT = { latitude: -34.60372, longitude: -58.38159 };
+const OTHER = { latitude: -34.64, longitude: -58.38 };
 const base: BusinessProfileInput = {
   name: 'Mi Estudio',
   address: '',
@@ -16,8 +18,40 @@ const base: BusinessProfileInput = {
   description: '',
 };
 
+/** The field as a form keeps it: every change feeds back into the value. */
+function Form({ initial, onChange }: { initial: BusinessProfileInput; onChange: jest.Mock }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <AddressField
+      value={value}
+      onChange={(next) => {
+        onChange(next);
+        setValue(next);
+      }}
+      errors={{}}
+    />
+  );
+}
+
+// The list is not an accessible element by itself (its options are), so it is found by its label.
+const LIST = 'Sugerencias de dirección';
+const field = () => screen.getByLabelText('Dirección');
+const key = (name: string) =>
+  fireEvent(field(), 'keyPress', { nativeEvent: { key: name }, preventDefault: jest.fn() });
+
+async function typeAndWait(text: string) {
+  await fireEvent.changeText(field(), text);
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(500);
+  });
+}
+
 describe('AddressField', () => {
-  beforeEach(() => jest.mocked(suggestAddresses).mockReset());
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.mocked(suggestAddresses).mockReset();
+  });
+  afterEach(() => jest.useRealTimers());
 
   it('drops the confirmed point when the address is edited by hand', async () => {
     const onChange = jest.fn();
@@ -30,7 +64,7 @@ describe('AddressField', () => {
     );
     expect(screen.getByText('Ubicación confirmada.')).toBeOnTheScreen();
 
-    await fireEvent.changeText(screen.getByLabelText('Dirección'), 'Corrientes 12345');
+    await fireEvent.changeText(field(), 'Corrientes 12345');
 
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ address: 'Corrientes 12345', location: null }),
@@ -47,30 +81,87 @@ describe('AddressField', () => {
       />,
     );
 
-    await fireEvent.changeText(screen.getByLabelText('Dirección'), 'Corrientes 1234 ');
+    await fireEvent.changeText(field(), 'Corrientes 1234 ');
 
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ location: POINT }));
   });
 
-  it('fills in address and point when a suggestion is picked', async () => {
+  it('says it is searching until the suggestions arrive, then lets one be picked', async () => {
     jest.mocked(suggestAddresses).mockResolvedValue([{ label: 'Corrientes 1234, CABA', ...POINT }]);
     const onChange = jest.fn();
-    await render(
-      <AddressField
-        value={{ ...base, address: 'Corrientes 1234' }}
-        onChange={onChange}
-        errors={{}}
-      />,
+    await render(<Form initial={base} onChange={onChange} />);
+
+    await fireEvent.changeText(field(), 'Corrientes 1234');
+    expect(screen.getByText('Buscando direcciones…')).toBeOnTheScreen();
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(500);
+    });
+    expect(screen.queryByText('Buscando direcciones…')).not.toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole('option', { name: 'Usar la dirección Corrientes 1234, CABA' }),
     );
 
-    const suggestion = await screen.findByRole('button', {
-      name: 'Usar la dirección Corrientes 1234, CABA',
-    });
-    await fireEvent.press(suggestion);
-
-    expect(onChange).toHaveBeenCalledWith(
+    expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ address: 'Corrientes 1234, CABA', location: POINT }),
     );
+    expect(screen.queryByLabelText(LIST)).not.toBeOnTheScreen();
+    expect(screen.getByText('Ubicación confirmada.')).toBeOnTheScreen();
+  });
+
+  it('tells when nothing matched', async () => {
+    jest.mocked(suggestAddresses).mockResolvedValue([]);
+    await render(<Form initial={base} onChange={jest.fn()} />);
+
+    await typeAndWait('Calle Inventada 99');
+
+    expect(screen.getByText(/^No encontramos esa dirección/)).toBeOnTheScreen();
+  });
+
+  it('tells when the lookup failed', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.mocked(suggestAddresses).mockRejectedValue(new Error('500'));
+    await render(<Form initial={base} onChange={jest.fn()} />);
+
+    await typeAndWait('Montes de Oca 900');
+
+    expect(screen.getByText(/^No pudimos buscar sugerencias/)).toBeOnTheScreen();
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it('picks with the arrows and Enter, and closes with Escape', async () => {
+    jest.mocked(suggestAddresses).mockResolvedValue([
+      { label: 'Montes de Oca 900, Barracas', ...POINT },
+      { label: 'Montes de Oca 990, Barracas', ...OTHER },
+    ]);
+    const onChange = jest.fn();
+    await render(<Form initial={base} onChange={onChange} />);
+    await typeAndWait('Montes de Oca 9');
+
+    await key('Escape');
+    expect(screen.queryByLabelText(LIST)).not.toBeOnTheScreen();
+
+    await key('ArrowDown');
+    await key('ArrowDown');
+    expect(
+      screen.getByRole('option', { name: 'Usar la dirección Montes de Oca 990, Barracas' }),
+    ).toBeSelected();
+    await key('Enter');
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ address: 'Montes de Oca 990, Barracas', location: OTHER }),
+    );
+  });
+
+  it('closes the suggestions when the field loses focus', async () => {
+    jest.mocked(suggestAddresses).mockResolvedValue([{ label: 'Corrientes 1234, CABA', ...POINT }]);
+    await render(<Form initial={base} onChange={jest.fn()} />);
+    await typeAndWait('Corrientes 1234');
+    expect(screen.getByLabelText(LIST)).toBeOnTheScreen();
+
+    await fireEvent(field(), 'blur');
+
+    expect(screen.queryByLabelText(LIST)).not.toBeOnTheScreen();
   });
 
   it('shows nothing about the location when there is no address', async () => {

@@ -25,7 +25,7 @@ test('crear el comercio: la dirección elegida de las sugerencias queda con su u
     });
     await openBookings(teacher);
     await openBusinessSection(teacher, 'Datos del comercio');
-    await expect(teacher.getByRole('textbox', { name: 'Dirección' })).toHaveValue(
+    await expect(teacher.getByRole('combobox', { name: 'Dirección' })).toHaveValue(
       /^Calle Falsa 123/,
     );
     await expect(teacher.getByText('Ubicación confirmada.')).toBeVisible();
@@ -43,10 +43,32 @@ test('crear el comercio: la dirección elegida de las sugerencias queda con su u
     });
     await openBookings(teacher);
     await openBusinessSection(teacher, 'Datos del comercio');
-    await expect(teacher.getByRole('textbox', { name: 'Dirección' })).toHaveValue(
+    await expect(teacher.getByRole('combobox', { name: 'Dirección' })).toHaveValue(
       'Corrientes 1234',
     );
     await expect(teacher.getByText('Ubicación confirmada.')).toBeHidden();
     await expect(teacher.getByText(/^Sin ubicación/)).toBeVisible();
+  });
+
+  await test.step('con el teclado: Escape cierra las sugerencias, flechas + Enter eligen una', async () => {
+    const teacher = await (await browser.newContext()).newPage();
+    await fakeGeocoder(teacher, POINT);
+    await signInAsNewUser(teacher, uniqueEmail('prof'), '/');
+    await onboard(teacher, 'Profe Teclado');
+    await createBusiness(teacher, { name: `Teclado ${RUN_ID}`, slug: `e2e-teclado-${RUN_ID}` });
+    await openBookings(teacher);
+    await openBusinessSection(teacher, 'Datos del comercio');
+    const address = teacher.getByRole('combobox', { name: 'Dirección' });
+    await address.fill(FAKE_ADDRESS);
+    const suggestions = teacher.getByRole('listbox', { name: 'Sugerencias de dirección' });
+    await expect(suggestions.getByRole('option')).toHaveCount(1);
+    await address.press('Escape');
+    await expect(suggestions).toBeHidden();
+    await address.press('ArrowDown');
+    await expect(suggestions.getByRole('option', { selected: true })).toBeVisible();
+    await address.press('Enter');
+    await expect(teacher.getByText('Ubicación confirmada.')).toBeVisible();
+    await expect(suggestions).toBeHidden();
+    await expect(address).toHaveValue(/^Calle Falsa 123/);
   });
 });

@@ -63,7 +63,7 @@ test('Cómo llegar: con ubicación abre la navegación al punto exacto; sin dire
     await openBookings(teacher);
     await openBusinessSection(teacher, 'Datos del comercio');
     await teacher.getByLabel('Dirección').fill('Calle Falsa 123');
-    await teacher.getByRole('button', { name: /^Usar la dirección Calle Falsa 123/ }).click();
+    await teacher.getByRole('option', { name: /^Usar la dirección Calle Falsa 123/ }).click();
     await expect(teacher.getByText('Ubicación confirmada.')).toBeVisible();
     await teacher.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(teacher.getByText('Guardamos los cambios.')).toBeVisible();
