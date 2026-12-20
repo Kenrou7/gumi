@@ -182,7 +182,7 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
           <FillBackground booked={session.booked} capacity={session.capacity} />
         )}
         {/* One Text with line breaks (not sibling blocks): the browser then reads the block as
-            "Yoga 10:00 · 0/10", which the label starts with ("label in name", WCAG 2.5.3). The
+            "Alfarería 10:00 · 0/10", which the label starts with ("label in name", WCAG 2.5.3). The
             person icon sits after the occupancy, joined by a non-breaking space so it never
             wraps alone; it is decorative: the label spells out "N reservados de M lugares". */}
         <Text numberOfLines={4} className={`font-bodyStrong text-caption ${colorClass}`}>

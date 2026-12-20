@@ -27,8 +27,8 @@ where u.email like '%@gumi.test';
 
 insert into public.business (id, name, slug, owner_id, address, latitude, longitude)
 values ('00000000-0000-4000-8000-000000000001', 'Estudio Gumi', 'estudio-gumi',
-        '00000000-0000-4000-8000-0000000000a1', 'Av. Corrientes 1234, Buenos Aires',
-        -34.60372, -58.38159);
+        '00000000-0000-4000-8000-0000000000a1', 'Av. Montes de Oca 900, Barracas, Buenos Aires',
+        -34.63716, -58.38063);
 
 -- Plan Gratis activo: sin suscripción el comercio no figura en Explorar.
 insert into public.subscription (business_id, plan_id)
@@ -45,9 +45,9 @@ insert into public.membership (business_id, user_id, full_name) values
 insert into public.class_template (id, business_id, instructor_id, title, weekday, start_time, duration_minutes, capacity)
 values
   ('00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000001',
-   '00000000-0000-4000-8000-000000000011', 'Yoga', 1, '18:00', 60, 10),
+   '00000000-0000-4000-8000-000000000011', 'Alfarería', 1, '18:00', 60, 10),
   ('00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000001',
-   '00000000-0000-4000-8000-000000000011', 'Pilates', 3, '19:30', 60, 8);
+   '00000000-0000-4000-8000-000000000011', 'Alfarería en torno', 3, '19:30', 60, 8);
 
 -- Las próximas clases las genera solo el trigger de class_template.
 

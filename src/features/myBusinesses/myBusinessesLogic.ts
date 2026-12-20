@@ -38,7 +38,7 @@ const REASON_LABELS: Record<LedgerReason, string> = {
   expiration: 'Créditos vencidos',
 };
 
-/** "Reserva · Yoga" / "Carga de créditos": what a movement was, with the class when it has one. */
+/** "Reserva · Alfarería" / "Carga de créditos": what a movement was, with the class when it has one. */
 export function entryLabel(entry: CreditEntry): string {
   const base = REASON_LABELS[entry.reason];
   return entry.sessionTitle ? `${base} · ${entry.sessionTitle}` : base;
@@ -91,7 +91,7 @@ export function leaveWarning(business: MyBusiness): string {
   return lines.join(' ');
 }
 
-/** Lowercase and without accents, so "Yóga" matches "yoga". */
+/** Lowercase and without accents, so "alfareria" matches "Alfarería". */
 function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }

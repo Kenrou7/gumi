@@ -38,7 +38,7 @@ export type RawSuggestion = Coordinates & {
   state?: string | null;
 };
 
-/** "Avenida Corrientes 1234, Buenos Aires, CABA": what the teacher reads and what gets saved. */
+/** "Avenida Montes de Oca 900, Buenos Aires, CABA": what the teacher reads and what gets saved. */
 export function toLocationCandidate(raw: RawSuggestion): LocationCandidate {
   const street = [raw.street ?? raw.name, raw.street ? raw.housenumber : null]
     .filter(Boolean)

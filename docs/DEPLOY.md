@@ -35,7 +35,7 @@ Sin permisos ni secrets nuevos: el `gate` usa el `GITHUB_TOKEN` (`contents`, `pu
 
 ### Datos de prueba en dev
 
-El seed es el mismo de local (`supabase/seed.sql`: comercio Estudio Gumi, `profe@gumi.test`, `ana@gumi.test`, `beto@gumi.test`, clases de Yoga y Pilates). La contraseña de esas cuentas no está en el repo (es público): es el secret `SEED_TEST_PASSWORD` del Environment `development`, y cada Deploy de dev la vuelve a poner (`scripts/set-test-passwords.sh`), así que cambiar el secret la cambia en el próximo Deploy. En local sale de `.env.test` (ver `.env.test.example`) con `npm run db:reset`. Se carga a mano: Actions → Deploy → Run workflow → rama `dev` → tildar "Cargar los datos de prueba". El job `seed` falla si la rama es `main` (nunca toca producción) y no es idempotente: una segunda vez falla por los usuarios duplicados (para recargar, vaciar antes los datos de dev).
+El seed es el mismo de local (`supabase/seed.sql`: comercio Estudio Gumi, `profe@gumi.test`, `ana@gumi.test`, `beto@gumi.test`, clases de Alfarería y Alfarería en torno). La contraseña de esas cuentas no está en el repo (es público): es el secret `SEED_TEST_PASSWORD` del Environment `development`, y cada Deploy de dev la vuelve a poner (`scripts/set-test-passwords.sh`), así que cambiar el secret la cambia en el próximo Deploy. En local sale de `.env.test` (ver `.env.test.example`) con `npm run db:reset`. Se carga a mano: Actions → Deploy → Run workflow → rama `dev` → tildar "Cargar los datos de prueba". El job `seed` falla si la rama es `main` (nunca toca producción) y no es idempotente: una segunda vez falla por los usuarios duplicados (para recargar, vaciar antes los datos de dev).
 
 ### Hotfix de producción
 

@@ -242,7 +242,7 @@ export function eventAccessibilityLabel(event: CalendarEvent): string {
   const active = session.status !== 'cancelled';
   const full = active && session.booked >= session.capacity;
   const moved = session.rescheduled && active ? ' ↻ Cambió de horario' : '';
-  // Starts with exactly what the block shows ("Yoga 18:30 · 3/8"), so the spoken name contains
+  // Starts with exactly what the block shows ("Alfarería 18:30 · 3/8"), so the spoken name contains
   // the visible text (WCAG 2.5.3 label in name) and voice-control users can say what they read.
   const shown = `${session.title} ${time} · ${occupancyLabel(session)}${full ? ' · Completa' : ''}${moved}`;
   const names =
