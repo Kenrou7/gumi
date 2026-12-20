@@ -162,6 +162,11 @@ export function PricingSection({ businessId }: { businessId: string }) {
           Todavía no cargaste packs. Ejemplo: 4 clases por $ 110.000.
         </Text>
       ) : null}
+      {packs.length > 1 ? (
+        <Text className="font-body text-caption text-inkSoft">
+          El orden es el que ven tus alumnos.
+        </Text>
+      ) : null}
       {packs.map((pack, index) =>
         editing === pack.id ? (
           <PackForm
