@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 
-import { onboard } from './support/flows';
+import { chooseImage, onboard } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 type Photo = { name: string; mimeType: string; width: number; height: number };
@@ -46,9 +46,11 @@ for (const photo of PHOTOS) {
     await page.getByRole('tab', { name: 'Perfil' }).click();
     const buffer = await makePhoto(page, photo);
 
-    const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Subir foto' }).click();
-    await (await chooser).setFiles({ name: photo.name, mimeType: photo.mimeType, buffer });
-    await expect(page.getByText('Guardamos tu foto.').first()).toBeVisible();
+    await chooseImage(
+      page,
+      () => page.getByRole('button', { name: 'Subir foto', exact: true }).click(),
+      { name: photo.name, mimeType: photo.mimeType, buffer },
+      { label: 'Tu foto de perfil, tocá para cambiarla', toast: 'Guardamos tu foto.' },
+    );
   });
 }
