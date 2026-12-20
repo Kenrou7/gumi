@@ -11,8 +11,10 @@ import {
   homePathFor,
   isPublicRoute,
   personalScreenToRestore,
+  type PendingArrival,
 } from './accessState';
 import { useAuth } from './AuthProvider';
+import { takeTeachIntent } from './teachIntent';
 
 /**
  * The app's navigator with route guards: login screens only when signed out, onboarding only
@@ -46,9 +48,10 @@ export function AuthGate() {
   useEffect(() => {
     if (home === null || onPublicPageRef.current) return;
     let cancelled = false;
-    // Someone who tried to book from a business link returns to it once their account is ready.
-    const pending = access.status === 'ready' ? takePendingBooking() : Promise.resolve(null);
-    void pending.then((booking) => {
+    // Someone who said "dar clases" at sign-up goes to create their business; someone who tried
+    // to book from a business link returns to it once their account is ready.
+    const pending = access.status === 'ready' ? takePendingArrival() : Promise.resolve(null);
+    void pending.then((arrival) => {
       if (cancelled) return;
       // On a cold load the router may not have reported its segments yet (slow devices): the
       // address bar already knows where the person is, so a saved /perfil link isn't bounced home.
@@ -56,9 +59,9 @@ export function AuthGate() {
       entryRef.current = null;
       const live = segmentsRef.current.length > 0 ? segmentsRef.current : addressSegments();
       const known = entry && entry.length > 0 ? entry : live;
-      const stay = booking ? home : homeChangeTarget(access, known, home);
+      const stay = arrival ? home : homeChangeTarget(access, known, home);
       if (stay) {
-        router.replace(destinationFor(access, stay, booking));
+        router.replace(destinationFor(access, stay, arrival));
         return;
       }
       const restore = entry ? personalScreenToRestore(entry, segmentsRef.current) : null;
@@ -93,6 +96,15 @@ export function AuthGate() {
       <Stack.Screen name="(app)" />
     </Stack>
   );
+}
+
+/**
+ * The teaching answer goes first; a pending booking then stays stored and is finished on the
+ * next arrival (once the business exists, a teacher can still book elsewhere).
+ */
+async function takePendingArrival(): Promise<PendingArrival> {
+  if (await takeTeachIntent()) return 'teach';
+  return takePendingBooking();
 }
 
 /** Path segments from the browser's address (web only; native has no address bar). */

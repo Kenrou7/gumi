@@ -104,6 +104,12 @@ describe('destinationFor', () => {
       }),
     ).toBe('/bienvenida');
   });
+  it('sends whoever said "dar clases" at sign-up to create their business', () => {
+    expect(destinationFor(student, '/alumno', 'teach')).toBe('/comercio/nuevo');
+  });
+  it('ignores the teaching answer when the account already has a business', () => {
+    expect(destinationFor(teacher, '/profe', 'teach')).toBe('/profe');
+  });
 });
 
 describe('canCreateBusiness', () => {

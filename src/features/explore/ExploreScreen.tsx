@@ -21,6 +21,7 @@ import { EXPLORE_PAGE_SIZE, listPublicBusinesses } from './exploreApi';
 import { useExploreFilter } from './exploreFilterPrefs';
 import { filterOptions } from './exploreFilters';
 import { FilterChips } from './FilterChips';
+import { TeachPrompt } from './TeachPrompt';
 import { appendPage, type ExploreList } from './exploreLogic';
 
 /** Wait for a pause in typing before asking the server. */
@@ -109,6 +110,8 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
   return (
     <Screen top={top}>
       <ScreenHeader title="Comercios" subtitle="Encontrá comercios y reservá tu clase." />
+      {/* Above the filters, so both "Todos" and "Mis comercios" show it. */}
+      <TeachPrompt />
       <TextField
         label="Buscar comercio"
         hint="Por nombre, dirección o barrio."

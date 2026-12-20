@@ -32,16 +32,23 @@ export function homePathFor(state: AccessState): Href | null {
 /** Query parameter that asks a business page to finish booking that class. */
 export const BOOK_PARAM = 'reservar';
 
+/** The business creation flow (outside the tabs). */
+export const CREATE_BUSINESS_PATH: Href = '/comercio/nuevo';
+
 /**
- * Where to send someone who just got their account ready: back to the business link they came
- * from, if any, carrying the class they tried to book.
+ * What the account was about to do before it got ready: book from a business link, or (`'teach'`)
+ * create its business, as answered at sign-up.
  */
-export function destinationFor(
-  state: AccessState,
-  home: Href,
-  pending: PendingBooking | null,
-): Href {
+export type PendingArrival = PendingBooking | 'teach' | null;
+
+/**
+ * Where to send someone who just got their account ready: to create their business if they said
+ * they give classes, or back to the business link they came from, carrying the class they tried
+ * to book.
+ */
+export function destinationFor(state: AccessState, home: Href, pending: PendingArrival): Href {
   if (state.status !== 'ready' || !pending) return home;
+  if (pending === 'teach') return canCreateBusiness(state) ? CREATE_BUSINESS_PATH : home;
   const page = `/${pending.slug}`;
   return (
     pending.sessionId ? `${page}?${BOOK_PARAM}=${encodeURIComponent(pending.sessionId)}` : page
