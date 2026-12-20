@@ -141,7 +141,9 @@ describe('deploy workflow', () => {
     expect(job).not.toContain("refs/heads/main'");
     expect(job).toContain('scripts/check-deploy-target.sh');
     expect(job).toContain('scripts/smoke-dev.sh');
-    expect(needsOf('smoke')).toBe('functions');
+    expect(needsOf('smoke')).toBe('[functions, test-accounts]');
+    expect(job).toContain("needs.functions.result == 'success'");
+    expect(job).toContain('secrets.SEED_TEST_PASSWORD');
     expect(needsOf('web')).toBe('migrate');
   });
 
