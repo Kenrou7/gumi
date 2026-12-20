@@ -8,3 +8,18 @@ import { sizes } from '@/design/tokens';
 export function multilineFieldHeight(contentHeight: number): number {
   return Math.max(sizes.fieldMultiline, Math.ceil(contentHeight) + 4);
 }
+
+/**
+ * Next web height after a content-size report. It only grows, and ignores 1-px differences:
+ * a fixed-height textarea never reports less than its own height, and with fractional zoom the
+ * rounding made each new height report a slightly different one, so the field resized forever
+ * and froze the page.
+ */
+export function nextMultilineFieldHeight(
+  current: number | undefined,
+  contentHeight: number,
+): number {
+  const next = multilineFieldHeight(contentHeight);
+  if (current === undefined) return next;
+  return next > current + 1 ? next : current;
+}

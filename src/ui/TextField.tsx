@@ -1,9 +1,11 @@
-import { useId, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useCallback, useId, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
 
-import { multilineFieldHeight } from './multilineField';
+import { nextMultilineFieldHeight } from './multilineField';
+
+type OnContentSizeChange = NonNullable<TextInputProps['onContentSizeChange']>;
 
 type TextFieldProps = Omit<TextInputProps, 'style' | 'className' | 'placeholderTextColor'> & {
   label: string;
@@ -37,6 +39,15 @@ export function TextField({
   // Native grows the input by itself; the web textarea keeps its height, so it follows the content.
   const [webHeight, setWebHeight] = useState<number>();
   const growsOnWeb = multiline === true && Platform.OS === 'web';
+  // Stable on purpose: react-native-web re-measures every time this callback changes identity.
+  const handleContentSize = useCallback<OnContentSizeChange>(
+    (event) => {
+      const contentHeight = event.nativeEvent.contentSize.height;
+      if (growsOnWeb) setWebHeight((current) => nextMultilineFieldHeight(current, contentHeight));
+      onContentSizeChange?.(event);
+    },
+    [growsOnWeb, onContentSizeChange],
+  );
 
   return (
     // z-10 on both levels: react-native-web gives every View z-index 0 (its own stacking context),
@@ -61,11 +72,7 @@ export function TextField({
           }}
           multiline={multiline}
           textAlignVertical={multiline ? 'top' : undefined}
-          onContentSizeChange={(event) => {
-            if (growsOnWeb)
-              setWebHeight(multilineFieldHeight(event.nativeEvent.contentSize.height));
-            onContentSizeChange?.(event);
-          }}
+          onContentSizeChange={handleContentSize}
           style={growsOnWeb && webHeight ? { height: webHeight } : undefined}
           className={`${shape} rounded-input border-2 bg-surface px-4 font-body text-body text-ink ${border}`}
           {...inputProps}
