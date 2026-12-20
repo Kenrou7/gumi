@@ -38,13 +38,13 @@ export type Palette = Record<ColorToken, string>;
  * text-on-accent color, so it turns dark ink (the accents are light here). AA is checked in tests.
  */
 export const darkColors: Palette = {
-  canvas: '#15102B',
-  surface: '#201A3D',
-  sunken: '#2B2450',
-  ink: '#F4F0FF',
-  inkSoft: '#C4BBE6',
-  outline: '#9A90C6',
-  hairline: '#3B3369',
+  canvas: '#0D0A1C',
+  surface: '#18132F',
+  sunken: '#221C40',
+  ink: '#FAF8FF',
+  inkSoft: '#D6CFF2',
+  outline: '#A69CD6',
+  hairline: '#342C5C',
   raspberry: '#FF86B3',
   raspberryPressed: '#FFA3C5',
   raspberrySoft: '#4B1733',
