@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createBusiness, onboard, openBusinessSection } from './support/flows';
+import { chooseImage, createBusiness, onboard, openBusinessSection } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 // A 2x1 PNG: not square on purpose, so the center crop has something to do.
@@ -14,6 +14,10 @@ const SLUG = `e2e-logo-${RUN_ID}`;
 const NAME = `Logo ${RUN_ID}`;
 // The logo is decorative (hidden from the accessibility tree), so it is found by what it loads.
 const LOGO_IMG = 'img[src*="/business-logos/"]';
+const FILE = { name: 'logo.png', mimeType: 'image/png', buffer: PNG_2X1 };
+const EMPTY = 'Subir logo';
+const LOGO = 'Logo del comercio, tocá para cambiarlo';
+const SAVED = { label: LOGO, toast: 'Guardamos el logo.' };
 
 test('el profe sube, cambia y quita el logo del comercio y se ve en su página', async ({
   browser,
@@ -24,18 +28,27 @@ test('el profe sube, cambia y quita el logo del comercio y se ve en su página',
   await createBusiness(page, { name: NAME, slug: SLUG });
   await openBusinessSection(page, 'Datos del comercio');
 
-  await test.step('sin logo se ofrece subir uno y su página muestra las iniciales', async () => {
-    await expect(page.getByRole('button', { name: 'Subir logo' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Quitar logo' })).toHaveCount(0);
+  await test.step('sin logo, tocar el lugar vacío abre directamente el selector', async () => {
+    await chooseImage(
+      page,
+      () => page.getByRole('button', { name: EMPTY, exact: true }).click(),
+      FILE,
+      SAVED,
+    );
+    await expect(page.getByRole('button', { name: LOGO, exact: true })).toBeVisible();
+    await expect(page.locator(LOGO_IMG).first()).toBeVisible();
   });
 
-  await test.step('subir un logo lo guarda y ofrece cambiarlo o quitarlo', async () => {
-    const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Subir logo' }).click();
-    await (await chooser).setFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG_2X1 });
-    await expect(page.getByText('Guardamos el logo.').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Cambiar logo' })).toBeVisible();
-    await expect(page.locator(LOGO_IMG).first()).toBeVisible();
+  await test.step('tocar el logo lo abre en grande con Cambiar', async () => {
+    await page.getByRole('button', { name: LOGO, exact: true }).click();
+    await expect(page.getByRole('dialog').locator(LOGO_IMG)).toBeVisible();
+    await chooseImage(
+      page,
+      () => page.getByRole('button', { name: 'Cambiar logo' }).click(),
+      FILE,
+      SAVED,
+    );
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   await test.step('la página pública del comercio muestra el logo', async () => {
@@ -57,11 +70,13 @@ test('el profe sube, cambia y quita el logo del comercio y se ve en su página',
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  await test.step('quitarlo vuelve a las iniciales', async () => {
+  await test.step('quitarlo pide confirmación y vuelve a las iniciales', async () => {
     await openBusinessSection(page, 'Datos del comercio');
+    await page.getByRole('button', { name: LOGO, exact: true }).click();
     await page.getByRole('button', { name: 'Quitar logo' }).click();
+    await page.getByRole('button', { name: 'Sí, quitar' }).click();
     await expect(page.getByText('Quitamos el logo.').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Subir logo' })).toBeVisible();
+    await expect(page.getByRole('button', { name: EMPTY, exact: true })).toBeVisible();
     await page.goto(`/${SLUG}`);
     await expect(page.getByRole('heading', { name: NAME })).toBeVisible();
     await expect(page.locator(LOGO_IMG)).toHaveCount(0);

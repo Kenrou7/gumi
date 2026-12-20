@@ -113,3 +113,27 @@ export async function openBookings(page: Page, alias = 'gumi.e2e') {
   await page.getByRole('button', { name: 'Guardar cómo te pagan' }).click();
   await expect(page.getByText('Guardamos cómo te pagan.')).toBeVisible();
 }
+
+export type ImageFile = { name: string; mimeType: string; buffer: Buffer };
+
+/**
+ * Picks a file for an editable picture (logo, profile photo) and waits until it is saved.
+ * `trigger` is what opens the file chooser: the empty picture, or "Cambiar" in its menu.
+ * `saved.label` is the picture's name once it has one.
+ */
+export async function chooseImage(
+  page: Page,
+  trigger: () => Promise<void>,
+  file: ImageFile,
+  saved: { label: string; toast: string },
+) {
+  const chooser = page.waitForEvent('filechooser');
+  await trigger();
+  await (await chooser).setFiles(file);
+  // The toast of an earlier upload can still be on screen: the picture stops being busy only
+  // when this one is saved (and it can't be tapped until then).
+  const picture = page.getByRole('button', { name: saved.label, exact: true });
+  await expect(picture).toBeVisible();
+  await expect(picture).not.toHaveAttribute('aria-busy', 'true');
+  await expect(page.getByText(saved.toast).first()).toBeVisible();
+}
