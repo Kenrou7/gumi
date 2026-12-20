@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { darkColors } from '../src/design/tokens';
 import { onboard } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
@@ -34,6 +35,27 @@ test('la apariencia se elige en Ajustes, cambia los colores y se recuerda al rec
   await page.getByRole('radio', { name: 'Claro' }).click();
   await expect.poll(() => canvasOf(page)).toBe(lightCanvas);
 
+  await context.close();
+});
+
+/**
+ * The color variable the screens actually paint with (set on the app's root view). The page
+ * background alone is not enough: it turned dark while every screen stayed light (Qxm2J56e).
+ */
+const screenCanvasOf = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => {
+    const root = document.querySelector('[style*="--color-canvas"]');
+    return root ? getComputedStyle(root).getPropertyValue('--color-canvas').trim() : null;
+  });
+
+test('un navegador oscuro ve las pantallas en oscuro desde la primera carga', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ colorScheme: 'dark' });
+  const page = await context.newPage();
+  await page.goto('/explorar');
+  await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible();
+  await expect.poll(() => screenCanvasOf(page)).toBe(darkColors.canvas);
   await context.close();
 });
 

@@ -28,6 +28,22 @@ export function resolveScheme(
   return preference;
 }
 
+/** The scheme the static web export is prerendered with (there is no device at build time). */
+export const PRERENDERED_SCHEME: ColorScheme = 'light';
+
+/**
+ * Until the page is hydrated the render has to match the prerendered HTML: React keeps the
+ * prerendered inline styles on hydration, so a dark device that rendered "dark" from the start
+ * kept the light color variables forever (Qxm2J56e). The real scheme comes right after.
+ */
+export function schemeForRender(
+  preference: AppearancePreference,
+  system: ColorScheme | null | undefined,
+  hydrated: boolean,
+): ColorScheme {
+  return hydrated ? resolveScheme(preference, system) : PRERENDERED_SCHEME;
+}
+
 export async function loadAppearance(): Promise<AppearancePreference> {
   return parseAppearance(await AsyncStorage.getItem(APPEARANCE_KEY)) ?? DEFAULT_APPEARANCE;
 }
