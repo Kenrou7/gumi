@@ -6,6 +6,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { Platform, useColorScheme, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -13,8 +14,8 @@ import { Platform, useColorScheme, View, type StyleProp, type ViewStyle } from '
 import {
   DEFAULT_APPEARANCE,
   loadAppearance,
-  resolveScheme,
   saveAppearance,
+  schemeForRender,
   type AppearancePreference,
 } from './appearance';
 import { paletteVars } from './colorVars';
@@ -64,7 +65,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const scheme = resolveScheme(preference, system);
+  const hydrated = useHydrated();
+  const scheme = schemeForRender(preference, system, hydrated);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -90,6 +92,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         {children}
       </View>
     </ThemeContext.Provider>
+  );
+}
+
+const subscribeToNothing = () => () => {};
+
+/**
+ * False while React hydrates the prerendered web HTML (it renders with the server snapshot),
+ * true right after and on native, which has nothing to hydrate.
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
   );
 }
 
