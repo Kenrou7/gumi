@@ -2,9 +2,11 @@ export type ExploreFilter = 'all' | 'mine';
 
 export type FilterOption = { id: ExploreFilter; label: string };
 
-/** Filters Explorar offers. "Mis comercios" needs a session; more criteria will be added here. */
+/**
+ * Filters Explorar offers, in display order. "Mis comercios" needs a session and goes first; which
+ * one opens is decided by `initialFilter` (someone without shops opens on "Todos").
+ */
 export function filterOptions(signedIn: boolean): FilterOption[] {
-  const options: FilterOption[] = [{ id: 'all', label: 'Todos' }];
-  if (signedIn) options.push({ id: 'mine', label: 'Mis comercios' });
-  return options;
+  const all: FilterOption = { id: 'all', label: 'Todos' };
+  return signedIn ? [{ id: 'mine', label: 'Mis comercios' }, all] : [all];
 }
