@@ -58,18 +58,13 @@ export function PackRow({
           variant="secondary"
           onPress={onToggleActive}
         />
-        <Button
-          label={`Subir ${of}`}
-          variant="ghost"
-          disabled={!canMoveUp}
-          onPress={() => onMove(-1)}
-        />
-        <Button
-          label={`Bajar ${of}`}
-          variant="ghost"
-          disabled={!canMoveDown}
-          onPress={() => onMove(1)}
-        />
+        {/* Only the moves that exist are shown: a hidden arrow reads clearer than a disabled one. */}
+        {canMoveUp ? (
+          <IconButton icon="arrow-up" label={`Mover ${of} más arriba`} onPress={() => onMove(-1)} />
+        ) : null}
+        {canMoveDown ? (
+          <IconButton icon="arrow-down" label={`Mover ${of} más abajo`} onPress={() => onMove(1)} />
+        ) : null}
       </View>
     </View>
   );
