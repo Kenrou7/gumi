@@ -45,9 +45,9 @@ function Swatches() {
 
 const SAMPLE_EVENT = bookedClassToEvent({
   bookingId: 'galeria-1',
-  className: 'Funcional',
+  className: 'Alfarería',
   businessName: 'Estudio Sol',
-  businessAddress: 'Av. Corrientes 1234, CABA',
+  businessAddress: 'Av. Montes de Oca 900, Barracas',
   start: new Date('2026-12-15T19:00:00-03:00'),
   end: new Date('2026-12-15T20:00:00-03:00'),
 });
@@ -97,7 +97,7 @@ export function ComponentGallery() {
       <Section title="Tipografía">
         {TYPE_SAMPLES.map(({ name, className }) => (
           <Text key={name} className={`text-ink ${className}`}>
-            {name}: Yoga suave, martes 19 h
+            {name}: Alfarería en torno, martes 19 h
           </Text>
         ))}
       </Section>
@@ -144,14 +144,14 @@ export function ComponentGallery() {
       <Section title="Tarjetas">
         <Card tone="highlight">
           <StatusChip status="confirmed" />
-          <Text className="font-heading text-title text-ink">Funcional, martes 19 h</Text>
+          <Text className="font-heading text-title text-ink">Alfarería en torno, martes 19 h</Text>
           <Text className="font-body text-body text-inkSoft">Quedan 3 lugares de 12.</Text>
           <AddToCalendar event={SAMPLE_EVENT} />
           <Button label="Cancelar turno" variant="ghost" onPress={() => {}} />
         </Card>
         <Card>
           <StatusChip status="waitlist" />
-          <Text className="font-heading text-title text-ink">Yoga, jueves 8 h</Text>
+          <Text className="font-heading text-title text-ink">Alfarería, jueves 8 h</Text>
           <Text className="font-body text-body text-inkSoft">Sos la 2.ª en la lista.</Text>
         </Card>
       </Section>

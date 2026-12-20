@@ -112,7 +112,7 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
       <TextField
         label="Buscar comercio"
         hint="Por nombre, dirección o barrio."
-        placeholder="Ej. yoga, Palermo"
+        placeholder="Ej. alfarería, Barracas"
         value={query}
         onChangeText={setQuery}
         autoCorrect={false}

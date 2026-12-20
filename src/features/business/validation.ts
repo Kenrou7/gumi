@@ -9,7 +9,7 @@ export const ADDRESS_MAX = 200;
 const PHONE_PATTERN = /^\+?[0-9 ()-]{6,20}$/;
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** "Estudio Ñandú Yoga!" → "estudio-nandu-yoga": the suggested public link for a name. */
+/** "Taller Ñandú Alfarería!" → "taller-nandu-alfareria": the suggested public link for a name. */
 export function slugify(name: string): string {
   return name
     .normalize('NFD')

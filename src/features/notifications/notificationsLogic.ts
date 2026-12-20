@@ -28,7 +28,7 @@ export function iconFor(kind: NotificationKind): IconName {
   return ICONS[kind];
 }
 
-/** The class in words: "Pilates (lun 14 dic 18:00)"; falls back when the class is unknown. */
+/** The class in words: "Alfarería (lun 14 dic 18:00)"; falls back when the class is unknown. */
 function classLabel(n: AppNotification): string {
   const title = n.sessionTitle ?? 'la clase';
   return n.sessionStartsAt ? `${title} (${formatSessionStart(n.sessionStartsAt)})` : title;
