@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ComponentRef, type Ref } from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
@@ -7,9 +7,19 @@ type TextFieldProps = Omit<TextInputProps, 'style' | 'className' | 'placeholderT
   label: string;
   hint?: string;
   error?: string;
+  /** To focus the input from outside (e.g. arriving from a link that leads to this field). */
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
-export function TextField({ label, hint, error, onFocus, onBlur, ...inputProps }: TextFieldProps) {
+export function TextField({
+  label,
+  hint,
+  error,
+  onFocus,
+  onBlur,
+  ref,
+  ...inputProps
+}: TextFieldProps) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
   const helpId = useId();
@@ -20,6 +30,7 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...inputProps }
     <View className="gap-1 self-stretch">
       <Text className="font-bodyStrong text-small text-ink">{label}</Text>
       <TextInput
+        ref={ref}
         accessibilityLabel={label}
         accessibilityHint={help}
         aria-describedby={help ? helpId : undefined}

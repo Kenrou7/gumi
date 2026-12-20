@@ -6,6 +6,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
+import { useFocusRequest } from '@/ui/useFocusRequest';
 
 import { PackForm } from './PackForm';
 import { PackRow } from './PackRow';
@@ -23,9 +24,21 @@ import { lastMissingIs } from '@/features/readiness/readinessLogic';
 import { useReadiness, useRefreshReadiness } from '@/features/readiness/useReadiness';
 import { moveItem, parseWholeNumber, validatePrice } from './pricingLogic';
 
+type PricingSectionProps = {
+  businessId: string;
+  /** Arriving from "Para abrir reservas": focus the single-class price once it is shown. */
+  focusRequested?: boolean;
+  onFocused?: () => void;
+};
+
 /** "Precios" in Comercio: the single-class price and the list of packs. */
-export function PricingSection({ businessId }: { businessId: string }) {
+export function PricingSection({
+  businessId,
+  focusRequested = false,
+  onFocused = () => undefined,
+}: PricingSectionProps) {
   const showToast = useToast();
+  const singleRef = useFocusRequest(focusRequested, onFocused);
   const readiness = useReadiness(true);
   const refreshReadiness = useRefreshReadiness();
   const [options, setOptions] = useState<PriceOption[] | null>(null);
@@ -140,6 +153,7 @@ export function PricingSection({ businessId }: { businessId: string }) {
         </Text>
       ) : null}
       <TextField
+        ref={singleRef}
         label="Precio por clase suelta (en pesos)"
         hint="Lo que cuesta una clase sola."
         value={singleText}

@@ -3,14 +3,22 @@ export type ReadinessFacts = { hasClasses: boolean; hasPrice: boolean; hasPaymen
 
 export type StepId = 'classes' | 'price' | 'payment';
 
+/** Query param that tells the destination screen which form to open on arrival. */
+export const SETUP_PARAM = 'abrir';
+
+/** Value of SETUP_PARAM for each step ("?abrir=horario" opens the new-class form). */
+export type SetupTarget = 'horario' | 'precio' | 'cobro';
+
 export type ReadinessStep = {
   id: StepId;
   title: string;
   done: boolean;
-  /** Where the teacher sets it up. */
-  href: '/profe' | '/profe/comercio';
+  /** Where the teacher sets it up, with the form already open. */
+  href: `/profe?abrir=${SetupTarget}` | `/profe/comercio?abrir=${SetupTarget}`;
   /** The link text that leads there. */
   action: string;
+  /** Where the link goes, for screen readers and the mouse tooltip. */
+  destination: string;
 };
 
 export function readinessSteps(facts: ReadinessFacts): ReadinessStep[] {
@@ -19,28 +27,37 @@ export function readinessSteps(facts: ReadinessFacts): ReadinessStep[] {
       id: 'classes',
       title: 'Clases en la agenda',
       done: facts.hasClasses,
-      href: '/profe',
+      href: '/profe?abrir=horario',
       action: 'Cargar horarios',
+      destination: 'Abre el formulario para crear una clase',
     },
     {
       id: 'price',
       title: 'Al menos un precio (clase suelta o pack)',
       done: facts.hasPrice,
-      href: '/profe/comercio',
+      href: '/profe/comercio?abrir=precio',
       action: 'Cargar precios',
+      destination: 'Lleva a Precios, al precio por clase suelta',
     },
     {
       id: 'payment',
       title: 'Datos de cobro (alias o CBU)',
       done: facts.hasPayment,
-      href: '/profe/comercio',
+      href: '/profe/comercio?abrir=cobro',
       action: 'Cargar datos de cobro',
+      destination: 'Lleva a Cómo te pagan, al alias o CBU',
     },
   ];
 }
 
 export function missingSteps(facts: ReadinessFacts): ReadinessStep[] {
   return readinessSteps(facts).filter((step) => !step.done);
+}
+
+/** The form a screen opens from its "?abrir=" param; undefined for anything else. */
+export function setupTarget(value: string | string[] | undefined): SetupTarget | undefined {
+  const first = Array.isArray(value) ? value[0] : value;
+  return first === 'horario' || first === 'precio' || first === 'cobro' ? first : undefined;
 }
 
 const MISSING_NAME: Record<StepId, string> = {

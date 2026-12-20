@@ -1,7 +1,9 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
 import { useUserId } from '@/features/auth/AuthProvider';
+import { SETUP_PARAM, setupTarget } from '@/features/readiness/readinessLogic';
 import { getSupabase } from '@/lib/supabase/client';
 import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
 import { PricingSection } from '@/features/pricing/PricingSection';
@@ -33,6 +35,10 @@ export function MyBusinessScreen() {
   const [busy, setBusy] = useState(false);
 
   const [attempt, setAttempt] = useState(0);
+  const router = useRouter();
+  // "?abrir=precio|cobro" (from "Para abrir reservas"): focus that field, then drop the param.
+  const target = setupTarget(useLocalSearchParams<{ [SETUP_PARAM]?: string }>()[SETUP_PARAM]);
+  const clearTarget = () => router.setParams({ [SETUP_PARAM]: undefined });
 
   useEffect(() => {
     if (!userId) return;
@@ -108,8 +114,20 @@ export function MyBusinessScreen() {
           <Button label="Guardar" block loading={busy} onPress={() => void save()} />
         </Card>
       ) : null}
-      {business ? <PricingSection businessId={business.id} /> : null}
-      {business ? <PaymentInfoSection businessId={business.id} /> : null}
+      {business ? (
+        <PricingSection
+          businessId={business.id}
+          focusRequested={target === 'precio'}
+          onFocused={clearTarget}
+        />
+      ) : null}
+      {business ? (
+        <PaymentInfoSection
+          businessId={business.id}
+          focusRequested={target === 'cobro'}
+          onFocused={clearTarget}
+        />
+      ) : null}
       {business ? <BusinessQrCard slug={business.slug} /> : null}
       {business ? (
         <PauseSection

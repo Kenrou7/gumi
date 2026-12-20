@@ -1,21 +1,22 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard, openBookings, reserveAndPay } from './support/flows';
+import { createBusiness, fillNewSlot, onboard, openBookings, reserveAndPay } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
 const SLUG = `e2e-pasos-${RUN_ID}`;
 
-test('el profe nuevo ve qué le falta para abrir reservas y la lista se va achicando hasta desaparecer', async ({
+test('el profe nuevo completa cada paso desde su link y la lista se va achicando hasta desaparecer', async ({
   browser,
 }) => {
   const teacher = await (await browser.newContext()).newPage();
   const student = await (await browser.newContext()).newPage();
-  const loadClasses = teacher.getByRole('link', { name: 'Cargar horarios' });
-  const loadPrices = teacher.getByRole('link', { name: 'Cargar precios' });
-  const loadPayment = teacher.getByRole('link', { name: 'Cargar datos de cobro' });
+  const loadClasses = teacher.getByRole('link', { name: /Cargar horarios/ });
+  const loadPrices = teacher.getByRole('link', { name: /Cargar precios/ });
+  const loadPayment = teacher.getByRole('link', { name: /Cargar datos de cobro/ });
+  const priceField = teacher.getByLabel('Precio por clase suelta (en pesos)');
 
-  await test.step('comercio nuevo: faltan los tres pasos y cada uno lleva a su pantalla', async () => {
+  await test.step('comercio nuevo: faltan los tres pasos y "precio" lleva al campo', async () => {
     await signInAsNewUser(teacher, uniqueEmail('prof'), '/');
     await onboard(teacher, 'Profe Pasos');
     await createBusiness(teacher, { name: `Pasos ${RUN_ID}`, slug: SLUG });
@@ -23,19 +24,28 @@ test('el profe nuevo ve qué le falta para abrir reservas y la lista se va achic
     await expect(loadPrices).toBeVisible();
     await expect(loadPayment).toBeVisible();
     await loadPrices.click();
-    await expect(teacher.getByLabel('Precio por clase suelta (en pesos)')).toBeVisible();
+    await expect(priceField).toBeFocused();
   });
 
-  await test.step('la página pública del profe avisa lo que falta', async () => {
+  await test.step('la página pública del profe avisa lo que falta y su link abre el alta', async () => {
     await teacher.goto(`/${SLUG}`);
-    await expect(teacher.getByRole('link', { name: 'Cargar horarios' })).toBeVisible();
+    await teacher.getByRole('link', { name: 'Cargar horarios' }).click();
+    await expect(teacher.getByLabel('Nombre de la clase')).toBeVisible();
+    await teacher.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(teacher.getByLabel('Nombre de la clase')).toHaveCount(0);
   });
 
-  await test.step('con la clase cargada deja de faltar ese paso', async () => {
+  await test.step('desde la checklist se crea la primera clase', async () => {
     await teacher.goto('/');
-    await addSlot(teacher, { title: 'Yoga pasos', daysAhead: 3 });
+    await loadClasses.click();
+    await fillNewSlot(teacher, { title: 'Alfarería pasos', daysAhead: 3 });
     await expect(loadClasses).toHaveCount(0);
-    await expect(loadPrices).toBeVisible();
+    await expect(teacher.getByLabel('Clases en la agenda: hecho')).toBeVisible();
+  });
+
+  await test.step('"datos de cobro" lleva al alias', async () => {
+    await loadPayment.click();
+    await expect(teacher.getByLabel('Alias o CBU/CVU')).toBeFocused();
   });
 
   await test.step('con precio y cobro la lista desaparece y la alumna reserva', async () => {
