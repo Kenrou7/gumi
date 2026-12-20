@@ -106,6 +106,8 @@ export const spacing = {
 export const sizes = {
   touch: 44,
   field: 48,
+  /** Multiline field: 3 body lines (25 px) + py-3 + 2-px border on each side. */
+  fieldMultiline: 103,
   chip: 52,
   swatch: 104,
   navLabel: 160,

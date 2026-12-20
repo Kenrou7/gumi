@@ -177,7 +177,6 @@ export function ReportProblem() {
         multiline
         numberOfLines={5}
         maxLength={FEEDBACK_MAX_LENGTH + 200}
-        textAlignVertical="top"
       />
       <ContactCheckbox checked={contactOk} onChange={setContactOk} />
       <SentContext lines={contextLines(context)} />
