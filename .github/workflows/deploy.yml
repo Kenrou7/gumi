@@ -226,7 +226,8 @@ jobs:
     # Calls what was just published, for real: the unit and e2e tests replace the functions with
     # fakes, so they never see dev's permissions or secrets (jisCNox7: the map answered 500 in dev
     # with every test green). Its own job: red when something is off, but it never holds the web.
-    needs: functions
+    # After test-accounts so the test login uses the password this deploy just set.
+    needs: [functions, test-accounts]
     if: >-
       always() && needs.functions.result == 'success' && (
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
@@ -237,6 +238,8 @@ jobs:
     env:
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      SEED_TEST_PASSWORD: ${{ secrets.SEED_TEST_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
         with:
