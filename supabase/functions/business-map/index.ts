@@ -19,7 +19,8 @@ import {
   type MapOutcome,
 } from './mapLogic.ts';
 
-const FETCH_TIMEOUT_MS = 8000;
+// A point Geoapify has never drawn can take longer than a cached one (8 s timed out in dev).
+const FETCH_TIMEOUT_MS = 20000;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -39,6 +40,8 @@ function reply(status: number, error: string): Response {
 async function fetchMap(mapUrl: string): Promise<FetchedMap> {
   try {
     const response = await fetch(mapUrl, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    // Never the URL: it carries the key.
+    if (!response.ok) console.error('geoapify static map answered', response.status);
     return {
       ok: response.ok,
       bytes: await response.arrayBuffer(),
