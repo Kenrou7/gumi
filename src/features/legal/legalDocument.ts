@@ -3,6 +3,8 @@ export type LegalDocumentKind = 'terms' | 'privacy';
 export type LegalSection = {
   heading: string;
   paragraphs: readonly string[];
+  /** Shown in a framed box: clauses the law asks to be "destacadas" (e.g. transfer abroad). */
+  highlighted?: boolean;
 };
 
 /**

@@ -1,48 +1,45 @@
-import { Fragment } from 'react';
-
 import { TextLink } from '@/ui/TextLink';
 
 import { ConsentCheckbox } from './ConsentCheckbox';
-import { LEGAL_DOCUMENT_KINDS, legalDocument } from './documents';
-import type { LegalDocumentKind } from './legalDocument';
+import { legalDocument } from './documents';
 
 type LegalConsentProps = {
   checked: boolean;
   onChange: (checked: boolean) => void;
-  /** Documents to accept: all of them at sign-up, only the updated ones afterwards. */
-  kinds?: readonly LegalDocumentKind[];
-  /** Re-acceptance after a document changed reads "la nueva versión de…". */
+  /** Re-acceptance after the texts changed reads "la nueva versión de…". */
   isUpdate?: boolean;
   error?: string;
 };
 
-/** Mandatory acceptance of the legal texts, with links to read each one first. */
-export function LegalConsent({
-  checked,
-  onChange,
-  kinds = LEGAL_DOCUMENT_KINDS,
-  isUpdate = false,
-  error,
-}: LegalConsentProps) {
-  const documents = kinds.map(legalDocument);
-  const titles = documents.map((document) => document.title).join(' y ');
-  const lead = isUpdate ? 'Leí y acepto la nueva versión de: ' : 'Leí y acepto: ';
+function termsLead(isUpdate: boolean): string {
+  return isUpdate
+    ? 'Soy mayor de 18 años, acepto la nueva versión de los '
+    : 'Soy mayor de 18 años, acepto los ';
+}
 
+const DATA_USE = ' y autorizo el uso de mis datos de acuerdo a la ';
+
+/** The plain sentence of the checkbox, also its accessible name. */
+export function legalConsentSentence(isUpdate: boolean): string {
+  return `${termsLead(isUpdate)}Términos y condiciones${DATA_USE}Política de privacidad.`;
+}
+
+/**
+ * Mandatory acceptance of both legal texts (always versioned together), with links to read them.
+ * One simple box, Mercado Libre style: the transfer abroad is consented in the privacy policy itself.
+ */
+export function LegalConsent({ checked, onChange, isUpdate = false, error }: LegalConsentProps) {
   return (
     <ConsentCheckbox
       checked={checked}
       onChange={onChange}
-      accessibilityLabel={`${lead}${titles}`}
+      accessibilityLabel={legalConsentSentence(isUpdate)}
       error={error}
     >
-      {lead}
-      {documents.map((document, index) => (
-        <Fragment key={document.kind}>
-          {index > 0 ? ' y ' : null}
-          <TextLink label={document.title} href={document.path} />
-        </Fragment>
-      ))}
-      .
+      {termsLead(isUpdate)}
+      <TextLink label="Términos y condiciones" href={legalDocument('terms').path} />
+      {DATA_USE}
+      <TextLink label="Política de privacidad" href={legalDocument('privacy').path} />.
     </ConsentCheckbox>
   );
 }

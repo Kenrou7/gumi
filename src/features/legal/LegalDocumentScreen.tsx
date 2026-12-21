@@ -33,7 +33,14 @@ export function LegalDocumentScreen({ kind }: { kind: LegalDocumentKind }) {
       {/* Legal clauses are a real sequence, referenced by number in claims. */}
       <View className="gap-8 pt-2">
         {document.sections.map((section, index) => (
-          <View key={section.heading} className="gap-3">
+          <View
+            key={section.heading}
+            className={
+              section.highlighted
+                ? 'gap-3 rounded-card border-2 border-raspberry bg-raspberrySoft p-4'
+                : 'gap-3'
+            }
+          >
             <Text accessibilityRole="header" className="font-heading text-title text-ink">
               {`${index + 1}. ${section.heading}`}
             </Text>
