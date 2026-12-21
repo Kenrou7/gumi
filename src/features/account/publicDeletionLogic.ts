@@ -25,7 +25,7 @@ export function publicDeletionCopy(kind: PublicDeletionKind): { title: string; i
   }
   return {
     title: 'Botón de baja',
-    intro: 'Dá de baja tu cuenta de Gumi sin costo, cuando quieras.',
+    intro: 'Da de baja tu cuenta de Gumi sin costo, cuando quieras.',
   };
 }
 
