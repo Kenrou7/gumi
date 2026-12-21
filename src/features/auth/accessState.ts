@@ -7,7 +7,9 @@ export type Role = 'alumno' | 'profe';
 export type AccessState =
   | { status: 'loading' }
   | { status: 'signedOut' }
-  | { status: 'needsOnboarding' }
+  // Profile or legal texts missing/outdated. With a profile the person only re-accepts;
+  // `pledgeRequired` owners also pledge not to handle health data.
+  | { status: 'needsOnboarding'; hasProfile: boolean; pledgeRequired: boolean }
   // Paused by the person: the only way forward is to reactivate (or sign out).
   | { status: 'deactivated' }
   // `role` is what the account can do: a teacher also studies, with the same bar.

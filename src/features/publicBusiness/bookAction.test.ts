@@ -6,7 +6,9 @@ describe('bookActionFor', () => {
     expect(bookActionFor({ status: 'signedOut' })).toBe('login');
   });
   it('sends people without a profile to onboarding first', () => {
-    expect(bookActionFor({ status: 'needsOnboarding' })).toBe('onboarding');
+    expect(
+      bookActionFor({ status: 'needsOnboarding', hasProfile: false, pledgeRequired: false }),
+    ).toBe('onboarding');
   });
   it('sends a paused account to reactivate before booking', () => {
     expect(bookActionFor({ status: 'deactivated' })).toBe('reactivate');

@@ -66,7 +66,13 @@ export async function createBusiness(
     }
   }
   await page.getByRole('button', { name: 'Siguiente' }).click();
+  await confirmHealthPledge(page);
   await page.getByRole('button', { name: 'Crear comercio' }).click();
+}
+
+/** The owner's mandatory "no voy a pedir ni cargar datos de salud" box. */
+export async function confirmHealthPledge(page: Page) {
+  await page.getByRole('checkbox', { name: /datos de salud de mis clientes/ }).click();
 }
 
 type SlotInput = { title: string; daysAhead: number };

@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { businessUrl } from '@/config/links';
-import { useAuth } from '@/features/auth/AuthProvider';
+import { acceptHealthPledge } from '@/features/auth/authApi';
+import { useAuth, useUserId } from '@/features/auth/AuthProvider';
+import { HealthPledgeConsent } from '@/features/legal/HealthPledgeConsent';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -35,6 +37,7 @@ const EMPTY: BusinessProfileInput = {
 /** Three short steps: name + public link, contact data, cancellation rule. */
 export function CreateBusinessScreen() {
   const { refresh } = useAuth();
+  const userId = useUserId();
   const router = useRouter();
   const showToast = useToast();
   const [step, setStep] = useState<Step>(0);
@@ -43,6 +46,8 @@ export function CreateBusinessScreen() {
   const [cancellationEnabled, setCancellationEnabled] = useState(true);
   const [errors, setErrors] = useState<BusinessProfileErrors>({});
   const [slugError, setSlugError] = useState<string | undefined>();
+  const [pledged, setPledged] = useState(false);
+  const [pledgeError, setPledgeError] = useState(false);
   const [busy, setBusy] = useState(false);
   // Until the person edits the link, it follows the name.
   const slug = typedSlug ?? slugify(profile.name);
@@ -86,8 +91,13 @@ export function CreateBusinessScreen() {
   }
 
   async function create() {
+    setPledgeError(!pledged);
+    if (!pledged || !userId) return;
     setBusy(true);
     try {
+      // First the pledge: if the business fails to save, nothing else is left half done, and an
+      // owner without a pledge is asked for it on their next sign-in.
+      await acceptHealthPledge(getSupabase(), userId);
       await createBusiness(getSupabase(), { ...profile, slug, cancellationEnabled });
       await refresh(); // the person is now a teacher: the gate moves them to their area
     } catch (error) {
@@ -128,6 +138,11 @@ export function CreateBusinessScreen() {
         {step === 2 ? (
           <>
             <CancellationField enabled={cancellationEnabled} onChange={setCancellationEnabled} />
+            <HealthPledgeConsent
+              checked={pledged}
+              onChange={setPledged}
+              error={pledgeError ? 'Para crear tu comercio tenés que confirmarlo.' : undefined}
+            />
             <Text className="font-body text-caption text-inkSoft">
               Empezás en el plan Gratis. Podés cambiar todo esto después, en Comercio.
             </Text>
