@@ -275,6 +275,46 @@ export type Database = {
           },
         ];
       };
+      class_session_skip: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          created_by: string;
+          day: string;
+          template_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          created_by: string;
+          day: string;
+          template_id: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          created_by?: string;
+          day?: string;
+          template_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'class_session_skip_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'class_session_skip_template_id_business_id_fkey';
+            columns: ['template_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'class_template';
+            referencedColumns: ['id', 'business_id'];
+          },
+        ];
+      };
       class_template: {
         Row: {
           active: boolean;
@@ -1013,6 +1053,7 @@ export type Database = {
         }[];
       };
       deactivate_my_account: { Args: Record<PropertyKey, never>; Returns: number };
+      delete_class_session: { Args: { p_session_id: string }; Returns: undefined };
       ensure_class_sessions: { Args: { p_business_id: string }; Returns: number };
       ensure_student_membership: { Args: { p_business_id: string }; Returns: undefined };
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
