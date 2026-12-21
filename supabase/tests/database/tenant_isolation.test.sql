@@ -203,7 +203,8 @@ select is(
   (select array_agg(c.relname::text order by c.relname) from pg_class c
    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
      and c.relname <> all (pg_temp.tenant_tables())),
-  array['app_setting',       -- configuración global (minutos para deshacer…), sin acceso desde el cliente
+  array['account_deletion_request', -- pedidos de baja de cuentas (no de un comercio), solo service role
+        'app_setting',       -- configuración global (minutos para deshacer…), sin acceso desde el cliente
         'business',          -- el propio comercio (su id es el tenant)
         'feedback',          -- por usuario (user_id), sin lectura desde el cliente
         'legal_acceptance',  -- por usuario (user_id), nunca compartida
