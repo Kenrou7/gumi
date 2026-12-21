@@ -45,7 +45,10 @@ test('el profe nuevo completa cada paso desde su link y la lista se va achicando
 
   await test.step('"datos de cobro" lleva al alias', async () => {
     await loadPayment.click();
+    // The link opens the editor with the alias focused.
     await expect(teacher.getByLabel('Alias o CBU/CVU')).toBeFocused();
+    await teacher.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(teacher.getByLabel('Alias o CBU/CVU')).toHaveCount(0);
   });
 
   await test.step('con precio y cobro la lista desaparece y la alumna reserva', async () => {

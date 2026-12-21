@@ -6,6 +6,7 @@ import {
   onboard,
   openBookings,
   openBusinessSection,
+  pickBusinessAddress,
 } from './support/flows';
 import { fakeGeocoder } from './support/geocoder';
 import { signInAsNewUser, uniqueEmail } from './support/users';
@@ -62,11 +63,7 @@ test('Cómo llegar: con ubicación abre la navegación al punto exacto; sin dire
     await addSlot(teacher, { title: 'Yoga llegar', daysAhead: 3 });
     await openBookings(teacher);
     await openBusinessSection(teacher, 'Datos del comercio');
-    await teacher.getByLabel('Dirección').fill('Calle Falsa 123');
-    await teacher.getByRole('option', { name: /^Usar la dirección Calle Falsa 123/ }).click();
-    await expect(teacher.getByText('Ubicación confirmada.')).toBeVisible();
-    await teacher.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(teacher.getByText('Guardamos los cambios.')).toBeVisible();
+    await pickBusinessAddress(teacher, 'Calle Falsa 123');
 
     const other = await (await browser.newContext()).newPage();
     await signInAsNewUser(other, uniqueEmail('prof'), '/');

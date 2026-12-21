@@ -121,10 +121,10 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
   await test.step('cerrar sesión vive solo en Perfil, y el nombre se edita ahí', async () => {
     await teacher.goto('/');
     await teacher.getByRole('tab', { name: 'Perfil' }).click();
-    await expect(teacher.getByLabel('Nombre y apellido')).toHaveCount(0);
+    await expect(teacher.getByLabel('Nombre y apellido', { exact: true })).toHaveCount(0);
     await teacher.getByRole('button', { name: 'Editar nombre y apellido' }).click();
-    await teacher.getByLabel('Nombre y apellido').fill('Dual Renombrada');
-    await teacher.getByRole('button', { name: 'Guardar nombre' }).click();
+    await teacher.getByLabel('Nombre y apellido', { exact: true }).fill('Dual Renombrada');
+    await teacher.getByRole('button', { name: 'Aceptar' }).click();
     await expect(teacher.getByText('Guardamos tu nombre.').first()).toBeVisible();
     await teacher.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
     await expect(teacher.getByRole('tab', { name: 'Perfil' })).toHaveCount(0);

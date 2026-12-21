@@ -107,11 +107,27 @@ export async function openBookings(page: Page, alias = 'gumi.e2e') {
   await page.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
   await page.getByRole('button', { name: 'Guardar precio de la clase' }).click();
   await expect(page.getByText('Guardamos el precio de la clase.')).toBeVisible();
+  await savePaymentInfo(page, alias);
+}
+
+/** "Cómo te pagan": opens its pencil, fills the three required fields and accepts. */
+export async function savePaymentInfo(page: Page, alias: string, holder = 'Profe E2E') {
+  await page.getByRole('button', { name: 'Editar cómo te pagan' }).click();
   await page.getByLabel('Alias o CBU/CVU').fill(alias);
-  await page.getByLabel('Titular de la cuenta').fill('Profe E2E');
+  await page.getByLabel('Titular de la cuenta').fill(holder);
   await page.getByLabel('Celular de WhatsApp para comprobantes').fill('11 5555-1234');
-  await page.getByRole('button', { name: 'Guardar cómo te pagan' }).click();
+  await page.getByRole('button', { name: 'Aceptar' }).click();
   await expect(page.getByText('Guardamos cómo te pagan.')).toBeVisible();
+}
+
+/** "Datos del comercio": sets the address from a suggestion (needs a faked geocoder) and saves. */
+export async function pickBusinessAddress(page: Page, address: string) {
+  await page.getByRole('button', { name: 'Editar datos del comercio' }).click();
+  await page.getByLabel('Dirección').fill(address);
+  await page.getByRole('option', { name: new RegExp(`^Usar la dirección ${address}`) }).click();
+  await expect(page.getByText('Ubicación confirmada.')).toBeVisible();
+  await page.getByRole('button', { name: 'Aceptar' }).click();
+  await expect(page.getByText('Guardamos los cambios.')).toBeVisible();
 }
 
 export type ImageFile = { name: string; mimeType: string; buffer: Buffer };

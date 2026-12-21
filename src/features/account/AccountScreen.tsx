@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Text, useWindowDimensions } from 'react-native';
 
 import { canCreateBusiness } from '@/features/auth/accessState';
 import { useAuth, useUserId } from '@/features/auth/AuthProvider';
@@ -12,6 +12,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { EditModal } from '@/ui/EditModal';
 import { IconButton } from '@/ui/IconButton';
 import { ReadField } from '@/ui/ReadField';
 import { TextField } from '@/ui/TextField';
@@ -87,34 +88,32 @@ function NameForm() {
     return <Text className="font-body text-body text-ink">No pudimos cargar tus datos.</Text>;
   }
   if (saved === null) return null;
-  if (saved !== '' && !editing) {
-    return <ReadField label="Nombre y apellido" value={saved} onEdit={() => setEditing(true)} />;
-  }
   function cancel() {
     setName(saved ?? '');
     setError(undefined);
     setEditing(false);
   }
   return (
-    <View className="gap-3">
-      <TextField
-        label="Nombre y apellido"
-        value={name}
-        onChangeText={setName}
-        error={error}
-        autoComplete="name"
-      />
-      <View className="flex-row flex-wrap gap-2">
-        <Button
-          label="Guardar nombre"
-          variant="secondary"
-          loading={busy}
-          disabled={name.trim() === saved}
-          onPress={() => void save()}
-        />
-        {saved !== '' ? <Button label="Cancelar" variant="ghost" onPress={cancel} /> : null}
-      </View>
-    </View>
+    <>
+      <ReadField label="Nombre y apellido" value={saved} onEdit={() => setEditing(true)} />
+      {editing ? (
+        <EditModal
+          title="Nombre y apellido"
+          busy={busy}
+          dirty={name.trim() !== saved}
+          onAccept={() => void save()}
+          onCancel={cancel}
+        >
+          <TextField
+            label="Nombre y apellido"
+            value={name}
+            onChangeText={setName}
+            error={error}
+            autoComplete="name"
+          />
+        </EditModal>
+      ) : null}
+    </>
   );
 }
 

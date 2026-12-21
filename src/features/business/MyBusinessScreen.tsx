@@ -10,6 +10,8 @@ import { PricingSection } from '@/features/pricing/PricingSection';
 import { BusinessQrCard } from '@/features/publicBusiness/BusinessQrCard';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { EditModal } from '@/ui/EditModal';
+import { SectionHeader } from '@/ui/SectionHeader';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
@@ -21,6 +23,7 @@ import {
   ExploreVisibilityField,
   NameField,
 } from './BusinessFields';
+import { BusinessReadView, hasBusinessChanges } from './BusinessReadView';
 import { LogoSection } from './LogoSection';
 import { PauseSection } from './PauseSection';
 import { validateBusinessProfile, type BusinessProfileErrors } from './validation';
@@ -33,6 +36,9 @@ export function MyBusinessScreen() {
   const [failed, setFailed] = useState(false);
   const [errors, setErrors] = useState<BusinessProfileErrors>({});
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  // The edits made inside the modal; they reach `business` only when Aceptar saves them.
+  const [draft, setDraft] = useState<Business | null>(null);
 
   const [attempt, setAttempt] = useState(0);
   const router = useRouter();
@@ -58,14 +64,23 @@ export function MyBusinessScreen() {
     };
   }, [userId, attempt]);
 
-  async function save() {
+  function openEditor() {
     if (!business) return;
-    const found = validateBusinessProfile(business);
+    setDraft(business);
+    setErrors({});
+    setEditing(true);
+  }
+
+  async function save() {
+    if (!business || !draft) return;
+    const found = validateBusinessProfile(draft);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setBusy(true);
     try {
-      await updateBusiness(getSupabase(), business.id, business);
+      await updateBusiness(getSupabase(), business.id, draft);
+      setBusiness({ ...business, ...draft });
+      setEditing(false);
       showToast('Guardamos los cambios.', 'success');
     } catch (error) {
       console.error('No se pudo guardar el comercio', error);
@@ -93,25 +108,36 @@ export function MyBusinessScreen() {
             path={business.logoPath}
             onChange={(logoPath) => setBusiness({ ...business, logoPath })}
           />
-          <NameField
-            value={business}
-            onChange={(next) => setBusiness({ ...business, ...next })}
-            errors={errors}
-          />
-          <ContactFields
-            value={business}
-            onChange={(next) => setBusiness({ ...business, ...next })}
-            errors={errors}
-          />
-          <CancellationField
-            enabled={business.cancellationEnabled}
-            onChange={(cancellationEnabled) => setBusiness({ ...business, cancellationEnabled })}
-          />
-          <ExploreVisibilityField
-            listed={business.listedInExplore}
-            onChange={(listedInExplore) => setBusiness({ ...business, listedInExplore })}
-          />
-          <Button label="Guardar" block loading={busy} onPress={() => void save()} />
+          <SectionHeader title="Datos" editLabel="Editar datos del comercio" onEdit={openEditor} />
+          <BusinessReadView business={business} />
+          {editing && draft ? (
+            <EditModal
+              title="Datos del comercio"
+              busy={busy}
+              dirty={hasBusinessChanges(business, draft)}
+              onAccept={() => void save()}
+              onCancel={() => setEditing(false)}
+            >
+              <NameField
+                value={draft}
+                onChange={(next) => setDraft({ ...draft, ...next })}
+                errors={errors}
+              />
+              <ContactFields
+                value={draft}
+                onChange={(next) => setDraft({ ...draft, ...next })}
+                errors={errors}
+              />
+              <CancellationField
+                enabled={draft.cancellationEnabled}
+                onChange={(cancellationEnabled) => setDraft({ ...draft, cancellationEnabled })}
+              />
+              <ExploreVisibilityField
+                listed={draft.listedInExplore}
+                onChange={(listedInExplore) => setDraft({ ...draft, listedInExplore })}
+              />
+            </EditModal>
+          ) : null}
         </Card>
       ) : null}
       {business ? (
