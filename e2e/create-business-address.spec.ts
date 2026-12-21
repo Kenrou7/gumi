@@ -25,10 +25,13 @@ test('crear el comercio: la dirección elegida de las sugerencias queda con su u
     });
     await openBookings(teacher);
     await openBusinessSection(teacher, 'Datos del comercio');
+    await teacher.getByRole('button', { name: 'Editar datos del comercio' }).click();
     await expect(teacher.getByRole('combobox', { name: 'Dirección' })).toHaveValue(
       /^Calle Falsa 123/,
     );
     await expect(teacher.getByText('Ubicación confirmada.')).toBeVisible();
+    // Al editar, el mapa del punto guardado aparece solo, sin volver a elegir la sugerencia.
+    await expect(teacher.getByLabel('Mapa de la dirección elegida')).toBeVisible();
   });
 
   await test.step('escribiendo la dirección sin elegir sugerencia, se crea sin ubicación', async () => {
@@ -43,6 +46,7 @@ test('crear el comercio: la dirección elegida de las sugerencias queda con su u
     });
     await openBookings(teacher);
     await openBusinessSection(teacher, 'Datos del comercio');
+    await teacher.getByRole('button', { name: 'Editar datos del comercio' }).click();
     await expect(teacher.getByRole('combobox', { name: 'Dirección' })).toHaveValue(
       'Corrientes 1234',
     );
@@ -58,6 +62,7 @@ test('crear el comercio: la dirección elegida de las sugerencias queda con su u
     await createBusiness(teacher, { name: `Teclado ${RUN_ID}`, slug: `e2e-teclado-${RUN_ID}` });
     await openBookings(teacher);
     await openBusinessSection(teacher, 'Datos del comercio');
+    await teacher.getByRole('button', { name: 'Editar datos del comercio' }).click();
     const address = teacher.getByRole('combobox', { name: 'Dirección' });
     await address.fill(FAKE_ADDRESS);
     const suggestions = teacher.getByRole('listbox', { name: 'Sugerencias de dirección' });

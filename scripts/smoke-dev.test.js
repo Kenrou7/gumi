@@ -28,6 +28,11 @@ function fakeSupabase(broken = {}) {
           ? json(res, 200, { access_token: TOKEN })
           : json(res, 400, { error: 'invalid_grant' });
       }
+      if (route === 'business-map' && req.method === 'POST') {
+        if (!signedIn) return json(res, 401, { error: 'not_authenticated' });
+        res.writeHead(200, { 'Content-Type': 'image/png' });
+        return res.end(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+      }
       if (route === 'business-map') {
         if (url.searchParams.get('slug') !== 'gumi') return json(res, 404, { error: 'not_found' });
         res.writeHead(200, { 'Content-Type': 'image/png' });
@@ -82,6 +87,19 @@ describe('smoke-dev.sh', () => {
     [
       'an unknown slug is not a not_found error',
       { 'business-map': (res) => json(res, 404, { error: 'other' }) },
+    ],
+    [
+      'the map preview lets anyone in',
+      {
+        'business-map': (res, url, req) => {
+          // Everything as usual except the POST, which answers an image even without a session.
+          if (req.method !== 'POST' && url.searchParams.get('slug') !== 'gumi') {
+            return json(res, 404, { error: 'not_found' });
+          }
+          res.writeHead(200, { 'Content-Type': 'image/png' });
+          return res.end('x');
+        },
+      },
     ],
     [
       'the geocoder finds nothing',

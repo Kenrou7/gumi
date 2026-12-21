@@ -28,7 +28,58 @@ export type MapDeps = {
 
 export type MapOutcome =
   | { kind: 'image'; bytes: ArrayBuffer; contentType: string }
-  | { kind: 'error'; status: 400 | 404 | 500 | 502; error: string };
+  | { kind: 'error'; status: 400 | 404 | 429 | 500 | 502; error: string };
+
+export type PreviewDeps = {
+  fetchMap: (url: string) => Promise<FetchedMap>;
+  apiKey: string;
+  /** Whether this account still has previews left in the current window (and counts this one). */
+  allow: () => boolean;
+};
+
+/** Previews per account per window: enough to try a few addresses, not a free maps service. */
+export const PREVIEW_LIMIT = 20;
+export const PREVIEW_WINDOW_MS = 60_000;
+
+/** Fixed-window counter per key (best effort: each function worker keeps its own count). */
+export function createRateLimiter(limit: number, windowMs: number, now: () => number = Date.now) {
+  const windows = new Map<string, { startedAt: number; count: number }>();
+  return (key: string): boolean => {
+    const time = now();
+    const current = windows.get(key);
+    if (!current || time - current.startedAt >= windowMs) {
+      windows.set(key, { startedAt: time, count: 1 });
+      return true;
+    }
+    current.count += 1;
+    return current.count <= limit;
+  };
+}
+
+function inRange(value: unknown, max: number): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= max;
+}
+
+/**
+ * The map of a point the teacher just picked, before the shop exists or is saved. The caller must
+ * already be signed in (checked by the function) and is rate limited, so it can't be used as a free
+ * map service with our key.
+ */
+export async function resolvePreview(
+  body: unknown,
+  { fetchMap, apiKey, allow }: PreviewDeps,
+): Promise<MapOutcome> {
+  const { latitude, longitude, theme } = (body ?? {}) as Record<string, unknown>;
+  if (!inRange(latitude, 90) || !inRange(longitude, 180)) {
+    return { kind: 'error', status: 400, error: 'invalid_coordinates' };
+  }
+  if (!allow()) return { kind: 'error', status: 429, error: 'too_many_requests' };
+  const map = await fetchMap(staticMapUrl(latitude, longitude, theme === 'dark', apiKey));
+  if (!map.ok || !map.contentType.startsWith('image/')) {
+    return { kind: 'error', status: 502, error: 'map_unavailable' };
+  }
+  return { kind: 'image', bytes: map.bytes, contentType: map.contentType };
+}
 
 /** Static map with a pin on the point, 2x so it stays sharp on dense screens. */
 export function staticMapUrl(

@@ -74,6 +74,11 @@ check "business-map (comercio con coordenadas)" 200 "image/" "" \
 check "business-map (slug inexistente)" 404 "application/json" '.error == "not_found"' \
   "$base/business-map?slug=no-existe-smoke"
 
+# Vista previa de la dirección: POST con coordenadas (sin guardar nada), solo con sesión.
+check "business-map vista previa (sin sesión)" 401 "application/json" "" \
+  -X POST "$base/business-map" -H 'Content-Type: application/json' \
+  --data-binary '{"latitude":-34.60372,"longitude":-58.38159}'
+
 check "geocode-address (sin sesión)" 401 "application/json" "" \
   -X POST "$base/geocode-address" -H 'Content-Type: application/json' \
   --data-binary '{"address":"Corrientes 1234"}'
@@ -83,6 +88,9 @@ if token="$(login)"; then
     '.suggestions | length > 0 and all(.latitude | type == "number") and all(.longitude | type == "number")' \
     -X POST "$base/geocode-address" -H "Authorization: Bearer $token" \
     -H 'Content-Type: application/json' --data-binary '{"address":"Corrientes 1234"}'
+  check "business-map vista previa (con sesión de $email)" 200 "image/" "" \
+    -X POST "$base/business-map" -H "Authorization: Bearer $token" \
+    -H 'Content-Type: application/json' --data-binary '{"latitude":-34.60372,"longitude":-58.38159}'
 else
   failed=1
 fi
