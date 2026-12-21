@@ -1,4 +1,5 @@
 import {
+  classesLabel,
   defaultPackName,
   formatArs,
   moveItem,
@@ -6,6 +7,7 @@ import {
   parseWholeNumber,
   peopleLabel,
   pricePerClass,
+  savingsPerClass,
   savingsPercent,
   validatePack,
   validatePrice,
@@ -25,7 +27,10 @@ describe('pricePerClass / savingsPercent', () => {
   it('matches the card example', () => {
     expect(pricePerClass(110000, 4)).toBe(27500);
     expect(savingsPercent(30000, 110000, 4)).toBe(8);
-    expect(packSummary(30000, 110000, 4)).toBe('$ 27.500 por clase · ahorrás 8 %');
+    expect(packSummary(30000, 110000, 4)).toBe(
+      '$ 27.500 por clase · ahorrás 8 % ($ 2.500 menos por clase)',
+    );
+    expect(savingsPerClass(30000, 110000, 4)).toBe(2500);
   });
   it('rounds the per-class price to whole pesos', () => {
     expect(pricePerClass(100000, 3)).toBe(33333);
@@ -40,10 +45,29 @@ describe('pricePerClass / savingsPercent', () => {
     // 4 classes × 2 people = 8 class-seats: 200.000 / 8 = 25.000 each
     expect(pricePerClass(200000, 4, 2)).toBe(25000);
     expect(savingsPercent(30000, 200000, 4, 2)).toBe(17);
-    expect(packSummary(30000, 200000, 4, 2)).toBe('$ 25.000 por clase por persona · ahorrás 17 %');
+    expect(packSummary(30000, 200000, 4, 2)).toBe(
+      '$ 25.000 por clase por persona · ahorrás 17 % ($ 5.000 menos por clase)',
+    );
+    expect(savingsPerClass(30000, 200000, 4, 2)).toBe(5000);
   });
   it('hides a tiny saving that rounds to 0 %', () => {
     expect(savingsPercent(30000, 59900, 2)).toBeNull();
+    expect(savingsPerClass(30000, 59900, 2)).toBeNull();
+  });
+  it('shows no saving in pesos without a single price or when the pack costs more', () => {
+    expect(savingsPerClass(null, 59000, 2)).toBeNull();
+    expect(savingsPerClass(30000, 70000, 2)).toBeNull();
+  });
+});
+
+describe('classesLabel', () => {
+  it('counts the classes of a one-person pack', () => {
+    expect(classesLabel(1)).toBe('1 clase');
+    expect(classesLabel(4)).toBe('4 clases');
+  });
+  it('spells out classes × people in a couple pack', () => {
+    expect(classesLabel(4, 2)).toBe('4 clases × 2 personas = 8 clases');
+    expect(classesLabel(1, 3)).toBe('1 clase × 3 personas = 3 clases');
   });
 });
 

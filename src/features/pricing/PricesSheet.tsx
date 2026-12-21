@@ -5,7 +5,7 @@ import { Button } from '@/ui/Button';
 
 import { buildPriceComparison, type ComparisonRow } from './priceComparison';
 import type { PriceOption } from './pricingApi';
-import { formatArs, peopleLabel, perClassLabel } from './pricingLogic';
+import { formatArs } from './pricingLogic';
 
 type Props = { prices: PriceOption[]; onClose: () => void };
 
@@ -36,20 +36,15 @@ export function PricesSheet({ prices, onClose }: Props) {
 }
 
 function detailLine(row: ComparisonRow): string {
-  const parts = [
-    row.quantity > 1 ? `${row.quantity} clases` : 'Una clase',
-    peopleLabel(row.peoplePerClass),
-    row.validityDays === null ? 'sin vencimiento' : `vence a los ${row.validityDays} días`,
-  ];
-  return parts.filter((part) => part !== null).join(' · ');
+  const validity =
+    row.validityDays === null ? 'sin vencimiento' : `vence a los ${row.validityDays} días`;
+  return `${row.classesText} · ${validity}`;
 }
 
 function ComparisonItem({ row }: { row: ComparisonRow }) {
-  const perClass = `${formatArs(row.perClassArs)} ${perClassLabel(row.peoplePerClass)}`;
-  const saving = row.savingsPercent === null ? null : `ahorrás ${row.savingsPercent} %`;
   const conditions = row.conditions ? `Condiciones: ${row.conditions}` : null;
   const detail = detailLine(row);
-  const label = [`${row.title}: ${formatArs(row.totalArs)}`, perClass, saving, detail, conditions]
+  const label = [`${row.title}: ${formatArs(row.totalArs)}`, row.valueText, detail, conditions]
     .filter((part) => part !== null)
     .join('. ');
   return (
@@ -58,9 +53,7 @@ function ComparisonItem({ row }: { row: ComparisonRow }) {
         <Text className="font-bodyBold text-lead text-ink">{row.title}</Text>
         <Text className="font-heading text-title text-ink">{formatArs(row.totalArs)}</Text>
       </View>
-      <Text className="font-bodyStrong text-body text-ink">
-        {[perClass, saving].filter((part) => part !== null).join(' · ')}
-      </Text>
+      <Text className="font-bodyStrong text-body text-ink">{row.valueText}</Text>
       <Text className="font-body text-caption text-inkSoft">{detail}</Text>
       {conditions ? (
         <Text className="font-bodyStrong text-caption text-ink">{conditions}</Text>
