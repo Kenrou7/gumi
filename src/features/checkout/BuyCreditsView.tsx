@@ -11,7 +11,7 @@ import { PaymentDataCard, PlanChoice } from './CheckoutParts';
 import {
   describeOption,
   purchasableOptions,
-  specialDetail,
+  purchaseChoiceText,
   type PricedOption,
 } from './checkoutLogic';
 
@@ -24,10 +24,6 @@ type Props = {
   onConfirm: (option: PricedOption) => void;
   onBack: () => void;
 };
-
-function validityDetail(option: PricedOption): string {
-  return option.kind === 'single' ? 'una sola clase' : `${option.quantity} clases`;
-}
 
 /** Buying credits without booking: pick a pack or a single class, see the total, then pay. */
 export function BuyCreditsView({ credits, options, paymentInfo, busy, onConfirm, onBack }: Props) {
@@ -51,7 +47,7 @@ export function BuyCreditsView({ credits, options, paymentInfo, busy, onConfirm,
             <PlanChoice
               key={option.id}
               title={describeOption(option)}
-              detail={`${formatArs(option.priceArs)} · ${validityDetail(option)}`}
+              {...purchaseChoiceText(option, options)}
               selected={pickedId === option.id}
               onPress={() => setPickedId(option.id)}
             />
@@ -66,7 +62,7 @@ export function BuyCreditsView({ credits, options, paymentInfo, busy, onConfirm,
               <PlanChoice
                 key={option.id}
                 title={describeOption(option)}
-                detail={`${formatArs(option.priceArs)} · ${specialDetail(option)}`}
+                {...purchaseChoiceText(option, options)}
                 selected={pickedId === option.id}
                 onPress={() => setPickedId(option.id)}
               />

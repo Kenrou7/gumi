@@ -54,7 +54,7 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await onboard(studentPage, 'Ana Pareja');
     await studentPage.goto(`/${SLUG}`);
     await studentPage.getByRole('link', { name: 'Ver precios' }).click();
-    await expect(studentPage.getByText('2 personas por clase').first()).toBeVisible();
+    await expect(studentPage.getByText(/2 clases × 2 personas = 4 clases/)).toBeVisible();
     await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
     await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
     await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();

@@ -5,14 +5,21 @@ import { Card } from '@/ui/Card';
 
 import { CopyableAlias } from './CopyableAlias';
 
-type ChoiceProps = { title: string; detail: string; selected: boolean; onPress: () => void };
+type ChoiceProps = {
+  title: string;
+  detail: string;
+  /** Extra lines under the detail (per-class price and saving, conditions). */
+  notes?: string[];
+  selected: boolean;
+  onPress: () => void;
+};
 
 /** One purchase option, single-select: the state is text and a radio mark, never color alone. */
-export function PlanChoice({ title, detail, selected, onPress }: ChoiceProps) {
+export function PlanChoice({ title, detail, notes = [], selected, onPress }: ChoiceProps) {
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityLabel={`${title}. ${detail}`}
+      accessibilityLabel={[title, detail, ...notes].join('. ')}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       className={`min-h-touch flex-row items-center gap-3 rounded-card border-2 p-4 ${
@@ -23,6 +30,11 @@ export function PlanChoice({ title, detail, selected, onPress }: ChoiceProps) {
       <View className="flex-1 gap-1">
         <Text className="font-bodyBold text-body text-ink">{title}</Text>
         <Text className="font-body text-caption text-inkSoft">{detail}</Text>
+        {notes.map((note) => (
+          <Text key={note} className="font-bodyStrong text-caption text-ink">
+            {note}
+          </Text>
+        ))}
       </View>
     </Pressable>
   );

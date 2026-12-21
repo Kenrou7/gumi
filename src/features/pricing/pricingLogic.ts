@@ -46,7 +46,29 @@ export function savingsPercent(
   return percent > 0 ? percent : null;
 }
 
-/** "$ 27.500 por clase · ahorrás 8 %" (the saving part only when there is one). */
+/** Pesos saved per class-seat versus the single price; null exactly when `savingsPercent` is. */
+export function savingsPerClass(
+  singlePrice: number | null,
+  totalPrice: number,
+  quantity: number,
+  peoplePerClass = 1,
+): number | null {
+  if (singlePrice === null) return null;
+  if (savingsPercent(singlePrice, totalPrice, quantity, peoplePerClass) === null) return null;
+  return singlePrice - pricePerClass(totalPrice, quantity, peoplePerClass);
+}
+
+function classCount(count: number): string {
+  return `${count} ${count === 1 ? 'clase' : 'clases'}`;
+}
+
+/** "4 clases", or "4 clases × 2 personas = 8 clases" in a couple/group pack. */
+export function classesLabel(quantity: number, peoplePerClass = 1): string {
+  if (peoplePerClass <= 1) return classCount(quantity);
+  return `${classCount(quantity)} × ${peoplePerClass} personas = ${classCount(quantity * peoplePerClass)}`;
+}
+
+/** "$ 27.500 por clase · ahorrás 8 % ($ 2.500 menos por clase)" (the saving only when there is one). */
 export function packSummary(
   singlePrice: number | null,
   totalPrice: number,
@@ -56,7 +78,9 @@ export function packSummary(
   const price = formatArs(pricePerClass(totalPrice, quantity, peoplePerClass));
   const perClass = `${price} ${perClassLabel(peoplePerClass)}`;
   const saved = savingsPercent(singlePrice, totalPrice, quantity, peoplePerClass);
-  return saved === null ? perClass : `${perClass} · ahorrás ${saved} %`;
+  const savedArs = savingsPerClass(singlePrice, totalPrice, quantity, peoplePerClass);
+  if (saved === null || savedArs === null) return perClass;
+  return `${perClass} · ahorrás ${saved} % (${formatArs(savedArs)} menos por clase)`;
 }
 
 /** Digits only → integer, or null when empty / not a whole number. */

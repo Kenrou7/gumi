@@ -1,5 +1,5 @@
 import type { PriceOption } from './pricingApi';
-import { pricePerClass, savingsPercent } from './pricingLogic';
+import { classesLabel, packSummary, pricePerClass, savingsPercent } from './pricingLogic';
 
 /** One row of the "Ver precios" comparison: the single class or a pack. */
 export type ComparisonRow = {
@@ -14,6 +14,10 @@ export type ComparisonRow = {
   /** Classes included (1 for the single class). */
   quantity: number;
   peoplePerClass: number;
+  /** "4 clases" or "4 clases × 2 personas = 8 clases". */
+  classesText: string;
+  /** "$ 27.500 por clase · ahorrás 8 % ($ 2.500 menos por clase)". */
+  valueText: string;
   conditions: string | null;
 };
 
@@ -35,6 +39,13 @@ export function buildPriceComparison(prices: PriceOption[]): PriceComparison {
     validityDays: p.kind === 'single' ? null : p.validityDays,
     quantity: p.quantity,
     peoplePerClass: p.peoplePerClass,
+    classesText: classesLabel(p.quantity, p.peoplePerClass),
+    valueText: packSummary(
+      p.kind === 'single' ? null : singlePrice,
+      p.priceArs,
+      p.quantity,
+      p.peoplePerClass,
+    ),
     conditions: p.conditions,
   });
   const packs = prices.filter((p) => p.kind === 'pack');
