@@ -3,10 +3,12 @@ import { useState } from 'react';
 
 import { AddressField } from './AddressField';
 import { suggestAddresses } from './locationApi';
+import { fetchMapPreview } from './previewApi';
 import type { BusinessProfileInput } from './validation';
 
 jest.mock('@/lib/supabase/client', () => ({ getSupabase: () => ({}) }));
 jest.mock('./locationApi', () => ({ suggestAddresses: jest.fn() }));
+jest.mock('./previewApi', () => ({ fetchMapPreview: jest.fn() }));
 
 const POINT = { latitude: -34.60372, longitude: -58.38159 };
 const OTHER = { latitude: -34.64, longitude: -58.38 };
@@ -50,6 +52,10 @@ describe('AddressField', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.mocked(suggestAddresses).mockReset();
+    jest
+      .mocked(fetchMapPreview)
+      .mockReset()
+      .mockReturnValue(new Promise(() => {}));
   });
   afterEach(() => jest.useRealTimers());
 
@@ -107,6 +113,45 @@ describe('AddressField', () => {
     );
     expect(screen.queryByLabelText(LIST)).not.toBeOnTheScreen();
     expect(screen.getByText('Ubicación confirmada.')).toBeOnTheScreen();
+  });
+
+  it('shows the map of the confirmed point, loading it first, and drops it when the point is lost', async () => {
+    let arrive: (uri: string) => void = () => {};
+    jest.mocked(fetchMapPreview).mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    await render(
+      <Form
+        initial={{ ...base, address: 'Corrientes 1234', location: POINT }}
+        onChange={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Cargando el mapa…')).toBeOnTheScreen();
+    await act(async () => arrive('data:image/png;base64,AAAA'));
+    expect(await screen.findByLabelText('Mapa de la dirección elegida')).toBeOnTheScreen();
+    expect(fetchMapPreview).toHaveBeenCalledWith(expect.anything(), POINT, expect.any(String));
+
+    await fireEvent.changeText(field(), 'Corrientes 12345');
+    expect(screen.queryByLabelText('Mapa de la dirección elegida')).not.toBeOnTheScreen();
+    expect(
+      screen.getByText(/^Sin ubicación: elegí una sugerencia para ver el mapa/),
+    ).toBeOnTheScreen();
+  });
+
+  it('says so when the map cannot be loaded, and logs why', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.mocked(fetchMapPreview).mockRejectedValue(new Error('map_unavailable'));
+    await render(
+      <Form
+        initial={{ ...base, address: 'Corrientes 1234', location: POINT }}
+        onChange={jest.fn()}
+      />,
+    );
+
+    expect(await screen.findByText(/^No pudimos mostrar el mapa/)).toBeOnTheScreen();
+    expect(log).toHaveBeenCalledWith(
+      'No se pudo cargar el mapa de la dirección',
+      expect.any(Error),
+    );
   });
 
   it('tells when nothing matched', async () => {

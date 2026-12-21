@@ -1,4 +1,11 @@
-import { resolveMap, staticMapUrl, type MapDeps } from './mapLogic';
+import {
+  createRateLimiter,
+  resolveMap,
+  resolvePreview,
+  staticMapUrl,
+  type MapDeps,
+  type PreviewDeps,
+} from './mapLogic';
 
 const IMAGE = { ok: true, bytes: new ArrayBuffer(4), contentType: 'image/png' };
 const PLACE = { latitude: -31.4201, longitude: -64.1888, pausedAt: null };
@@ -109,5 +116,62 @@ describe('resolveMap', () => {
     expect(JSON.stringify(await resolveMap(params('slug=estudio-gumi'), d))).not.toContain(
       'secret-key',
     );
+  });
+});
+
+describe('createRateLimiter', () => {
+  it('allows up to the limit per key and resets after the window', () => {
+    let time = 0;
+    const allow = createRateLimiter(2, 1000, () => time);
+    expect([allow('a'), allow('a'), allow('a')]).toEqual([true, true, false]);
+    expect(allow('b')).toBe(true);
+    time = 1000;
+    expect(allow('a')).toBe(true);
+  });
+});
+
+describe('resolvePreview', () => {
+  const previewDeps = (overrides: Partial<PreviewDeps> = {}): PreviewDeps => ({
+    apiKey: 'secret-key',
+    fetchMap: jest.fn().mockResolvedValue(IMAGE),
+    allow: () => true,
+    ...overrides,
+  });
+
+  it('draws the point the client sends, in the requested theme', async () => {
+    const d = previewDeps();
+    const outcome = await resolvePreview({ latitude: -34.6, longitude: -58.4, theme: 'dark' }, d);
+    expect(outcome).toMatchObject({ kind: 'image', contentType: 'image/png' });
+    const url = new URL((d.fetchMap as jest.Mock).mock.calls[0][0]);
+    expect(url.searchParams.get('center')).toBe('lonlat:-58.4,-34.6');
+    expect(url.searchParams.get('style')).toBe('dark-matter');
+  });
+
+  it.each([
+    [null],
+    [{}],
+    [{ latitude: '1', longitude: 2 }],
+    [{ latitude: 91, longitude: 0 }],
+    [{ latitude: 0, longitude: 181 }],
+    [{ latitude: Number.NaN, longitude: 0 }],
+  ])('rejects invalid coordinates %j without calling Geoapify', async (body) => {
+    const d = previewDeps();
+    expect(await resolvePreview(body, d)).toEqual({
+      kind: 'error',
+      status: 400,
+      error: 'invalid_coordinates',
+    });
+    expect(d.fetchMap).not.toHaveBeenCalled();
+  });
+
+  it('is 429 when the account is over its limit', async () => {
+    const d = previewDeps({ allow: () => false });
+    expect(await resolvePreview({ latitude: 0, longitude: 0 }, d)).toMatchObject({ status: 429 });
+    expect(d.fetchMap).not.toHaveBeenCalled();
+  });
+
+  it('is 502 when Geoapify fails', async () => {
+    const d = previewDeps({ fetchMap: jest.fn().mockResolvedValue({ ...IMAGE, ok: false }) });
+    expect(await resolvePreview({ latitude: 0, longitude: 0 }, d)).toMatchObject({ status: 502 });
   });
 });

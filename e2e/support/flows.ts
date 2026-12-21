@@ -62,6 +62,7 @@ export async function createBusiness(
     if (business.pickSuggestion) {
       await page.getByRole('option', { name: /^Usar la dirección / }).click();
       await expect(page.getByText('Ubicación confirmada.')).toBeVisible();
+      await expect(page.getByLabel('Mapa de la dirección elegida')).toBeVisible();
     }
   }
   await page.getByRole('button', { name: 'Siguiente' }).click();

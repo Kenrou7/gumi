@@ -3,6 +3,7 @@ import { Text, View, type TextInputKeyPressEvent } from 'react-native';
 
 import { TextField } from '@/ui/TextField';
 
+import { AddressMapPreview } from './AddressMapPreview';
 import { nextActiveIndex } from './addressSearchLogic';
 import { AddressSuggestions, optionId } from './AddressSuggestions';
 import { locationAfterAddressEdit, locationStatus, type LocationCandidate } from './locationLogic';
@@ -104,9 +105,12 @@ export function AddressField({ value, onChange, errors }: Props) {
         <Text className="font-body text-caption text-inkSoft">
           {status === 'confirmed'
             ? 'Ubicación confirmada.'
-            : 'Sin ubicación: elegí una sugerencia para mostrar la distancia a tus alumnos.'}
+            : 'Sin ubicación: elegí una sugerencia para ver el mapa y mostrar la distancia a tus alumnos.'}
         </Text>
       )}
+      {value.location && status === 'confirmed' ? (
+        <AddressMapPreview location={value.location} />
+      ) : null}
     </View>
   );
 }
