@@ -4,8 +4,9 @@ import { Text, View } from 'react-native';
 import { useAuth, useUserId } from '@/features/auth/AuthProvider';
 import { SwitchRow } from '@/features/business/BusinessFields';
 import { getSupabase } from '@/lib/supabase/client';
-import { Button } from '@/ui/Button';
+import { EditModal } from '@/ui/EditModal';
 import { ReadField } from '@/ui/ReadField';
+import { ReadValue } from '@/ui/ReadValue';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
@@ -72,7 +73,6 @@ export function ContactSection() {
   if (failed) {
     return <Text className="font-body text-body text-ink">No pudimos cargar tus datos.</Text>;
   }
-  const hasData = saved !== null && (saved.phone !== '' || saved.staffPhone !== '');
   const startEditing = () => setEditing(true);
   function cancel() {
     if (saved) setForm(saved);
@@ -91,15 +91,22 @@ export function ContactSection() {
         Es opcional. Lo ven solo los profes de los comercios donde te sumaste, junto con el mail con
         el que ingresás. Los otros alumnos no lo ven.
       </Text>
-      {saved === null ? null : hasData && !editing ? (
+      {saved === null ? null : (
         <>
           <ReadField label="Teléfono" value={saved.phone} onEdit={startEditing} />
           {isTeacher && saved.staffPhone ? (
-            <ReadField label="Teléfono como profe" value={saved.staffPhone} onEdit={startEditing} />
+            <ReadValue label="Teléfono como profe" value={saved.staffPhone} />
           ) : null}
         </>
-      ) : (
-        <>
+      )}
+      {editing ? (
+        <EditModal
+          title="Contacto"
+          busy={busy}
+          dirty={!unchanged}
+          onAccept={() => void save()}
+          onCancel={cancel}
+        >
           <TextField
             label="Teléfono"
             hint="Celular con código de área, por ejemplo 11 5555-1234."
@@ -135,18 +142,8 @@ export function ContactSection() {
               ) : null}
             </>
           ) : null}
-          <View className="flex-row flex-wrap gap-2">
-            <Button
-              label="Guardar contacto"
-              variant="secondary"
-              loading={busy}
-              disabled={unchanged}
-              onPress={() => void save()}
-            />
-            {hasData ? <Button label="Cancelar" variant="ghost" onPress={cancel} /> : null}
-          </View>
-        </>
-      )}
+        </EditModal>
+      ) : null}
     </View>
   );
 }

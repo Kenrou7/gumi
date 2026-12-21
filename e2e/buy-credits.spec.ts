@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createBusiness, onboard, openBusinessSection } from './support/flows';
+import { createBusiness, onboard, openBusinessSection, savePaymentInfo } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -23,11 +23,7 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await teacher.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
     await teacher.getByRole('button', { name: 'Guardar precio de la clase' }).click();
     await expect(teacher.getByText('Guardamos el precio de la clase.')).toBeVisible();
-    await teacher.getByLabel('Alias o CBU/CVU').fill('gumi.comprar');
-    await teacher.getByLabel('Titular de la cuenta').fill('Profe Comprar');
-    await teacher.getByLabel('Celular de WhatsApp para comprobantes').fill('11 5555-1234');
-    await teacher.getByRole('button', { name: 'Guardar cómo te pagan' }).click();
-    await expect(teacher.getByText('Guardamos cómo te pagan.')).toBeVisible();
+    await savePaymentInfo(teacher, 'gumi.comprar', 'Profe Comprar');
   });
 
   await test.step('alumna: sin créditos compra una clase y ve cómo pagar', async () => {

@@ -6,6 +6,7 @@ import {
   onboard,
   openBookings,
   openBusinessSection,
+  pickBusinessAddress,
 } from './support/flows';
 import { fakeGeocoder } from './support/geocoder';
 import { signInAsNewUser, uniqueEmail } from './support/users';
@@ -27,11 +28,7 @@ async function publishShop(page: Page, shop: (typeof SHOPS)[number]) {
   await addSlot(page, { title: `Yoga ${shop.name}`, daysAhead: 3 });
   await openBookings(page);
   await openBusinessSection(page, 'Datos del comercio');
-  await page.getByLabel('Dirección').fill('Calle Falsa 123');
-  await page.getByRole('option', { name: /^Usar la dirección Calle Falsa 123/ }).click();
-  await expect(page.getByText('Ubicación confirmada.')).toBeVisible();
-  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await expect(page.getByText('Guardamos los cambios.')).toBeVisible();
+  await pickBusinessAddress(page, 'Calle Falsa 123');
 }
 
 async function openExplore(page: Page) {

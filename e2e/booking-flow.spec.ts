@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
+import {
+  addSlot,
+  createBusiness,
+  onboard,
+  openBusinessSection,
+  savePaymentInfo,
+} from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -52,11 +58,7 @@ test(
     });
 
     await test.step('profe carga cómo le pagan', async () => {
-      await teacherPage.getByLabel('Alias o CBU/CVU').fill('gumi.estudio');
-      await teacherPage.getByLabel('Titular de la cuenta').fill('Profe E2E');
-      await teacherPage.getByLabel('Celular de WhatsApp para comprobantes').fill('11 5555-1234');
-      await teacherPage.getByRole('button', { name: 'Guardar cómo te pagan' }).click();
-      await expect(teacherPage.getByText('Guardamos cómo te pagan.')).toBeVisible();
+      await savePaymentInfo(teacherPage, 'gumi.estudio');
     });
 
     await test.step('alumno nuevo elige 2 clases, ve el total y la sugerencia, y paga el pack de 4', async () => {

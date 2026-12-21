@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
+import {
+  addSlot,
+  createBusiness,
+  onboard,
+  openBusinessSection,
+  savePaymentInfo,
+} from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -30,11 +36,7 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
     await expect(teacherPage.getByText('Guardamos el pack.')).toBeVisible();
 
-    await teacherPage.getByLabel('Alias o CBU/CVU').fill('gumi.pareja');
-    await teacherPage.getByLabel('Titular de la cuenta').fill('Profe Pareja');
-    await teacherPage.getByLabel('Celular de WhatsApp para comprobantes').fill('11 5555-1234');
-    await teacherPage.getByRole('button', { name: 'Guardar cómo te pagan' }).click();
-    await expect(teacherPage.getByText('Guardamos cómo te pagan.')).toBeVisible();
+    await savePaymentInfo(teacherPage, 'gumi.pareja', 'Profe Pareja');
   });
 
   await test.step('alumna: ve el pack aparte, lo elige a mano y el comprobante dice Pack Pareja', async () => {
