@@ -27,9 +27,11 @@ export function buildPriceComparison(prices: PriceOption[]): PriceComparison {
     id: p.id,
     title: p.kind === 'single' ? 'Clase suelta' : p.name,
     totalArs: p.priceArs,
-    perClassArs: pricePerClass(p.priceArs, p.quantity),
+    perClassArs: pricePerClass(p.priceArs, p.quantity, p.peoplePerClass),
     savingsPercent:
-      p.kind === 'single' ? null : savingsPercent(singlePrice, p.priceArs, p.quantity),
+      p.kind === 'single'
+        ? null
+        : savingsPercent(singlePrice, p.priceArs, p.quantity, p.peoplePerClass),
     validityDays: p.kind === 'single' ? null : p.validityDays,
     quantity: p.quantity,
     peoplePerClass: p.peoplePerClass,

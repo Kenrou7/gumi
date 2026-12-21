@@ -24,19 +24,25 @@ export function peopleLabel(peoplePerClass: number): string | null {
   return peoplePerClass > 1 ? `${peoplePerClass} personas por clase` : null;
 }
 
-/** What each class costs inside a pack, rounded to whole pesos. */
-export function pricePerClass(totalPrice: number, quantity: number): number {
-  return Math.round(totalPrice / quantity);
+/** What each class costs per person inside a pack, in whole pesos. 4 classes × 2 people = 8 class-seats. */
+export function pricePerClass(totalPrice: number, quantity: number, peoplePerClass = 1): number {
+  return Math.round(totalPrice / (quantity * peoplePerClass));
 }
 
-/** Whole-number % saved per class versus the single price; null when there is nothing to show. */
+/** "por clase", or "por clase por persona" in a couple/group pack so the price isn't misread. */
+export function perClassLabel(peoplePerClass: number): string {
+  return peoplePerClass > 1 ? 'por clase por persona' : 'por clase';
+}
+
+/** Whole-number % saved per class-seat versus the single price; null when there is nothing to show. */
 export function savingsPercent(
   singlePrice: number | null,
   totalPrice: number,
   quantity: number,
+  peoplePerClass = 1,
 ): number | null {
   if (singlePrice === null || singlePrice <= 0) return null;
-  const percent = Math.round((1 - totalPrice / quantity / singlePrice) * 100);
+  const percent = Math.round((1 - totalPrice / (quantity * peoplePerClass) / singlePrice) * 100);
   return percent > 0 ? percent : null;
 }
 
@@ -45,9 +51,11 @@ export function packSummary(
   singlePrice: number | null,
   totalPrice: number,
   quantity: number,
+  peoplePerClass = 1,
 ): string {
-  const perClass = `${formatArs(pricePerClass(totalPrice, quantity))} por clase`;
-  const saved = savingsPercent(singlePrice, totalPrice, quantity);
+  const price = formatArs(pricePerClass(totalPrice, quantity, peoplePerClass));
+  const perClass = `${price} ${perClassLabel(peoplePerClass)}`;
+  const saved = savingsPercent(singlePrice, totalPrice, quantity, peoplePerClass);
   return saved === null ? perClass : `${perClass} · ahorrás ${saved} %`;
 }
 

@@ -36,6 +36,12 @@ describe('pricePerClass / savingsPercent', () => {
     expect(savingsPercent(null, 59000, 2)).toBeNull();
     expect(packSummary(null, 59000, 2)).toBe('$ 29.500 por clase');
   });
+  it('divides by classes × people in a pack for several people', () => {
+    // 4 classes × 2 people = 8 class-seats: 200.000 / 8 = 25.000 each
+    expect(pricePerClass(200000, 4, 2)).toBe(25000);
+    expect(savingsPercent(30000, 200000, 4, 2)).toBe(17);
+    expect(packSummary(30000, 200000, 4, 2)).toBe('$ 25.000 por clase por persona · ahorrás 17 %');
+  });
   it('hides a tiny saving that rounds to 0 %', () => {
     expect(savingsPercent(30000, 59900, 2)).toBeNull();
   });
