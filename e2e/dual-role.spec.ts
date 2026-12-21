@@ -118,6 +118,12 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await teacher.setViewportSize({ width: 1280, height: 800 });
   });
 
+  await test.step('el logo de Gumi arriba de la barra lateral lleva a la Agenda', async () => {
+    await teacher.getByRole('tab', { name: 'Ajustes' }).click();
+    await teacher.getByRole('link', { name: 'Gumi', exact: true }).click();
+    await expect(teacher).toHaveURL(/\/profe$/);
+  });
+
   await test.step('cerrar sesión vive solo en Perfil, y el nombre se edita ahí', async () => {
     await teacher.goto('/');
     await teacher.getByRole('tab', { name: 'Perfil' }).click();
