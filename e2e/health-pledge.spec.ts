@@ -1,9 +1,7 @@
-import { createClient } from '@supabase/supabase-js';
 import { expect, test } from '@playwright/test';
 
-import { SESSION_STORAGE_KEY, SUPABASE_SECRET_KEY, SUPABASE_URL } from './support/env';
 import { confirmHealthPledge, onboard } from './support/flows';
-import { signInAgain, signInAsNewUser, uniqueEmail } from './support/users';
+import { adminClient, signInAgain, signInAsNewUser, uniqueEmail, userIdOf } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
 const PLEDGE = /datos de salud de mis clientes/;
@@ -43,16 +41,8 @@ test('un comercio que todavía no confirmó vuelve a aceptar los textos y el com
   await expect(page.getByRole('tab', { name: /^Mi comercio/ })).toBeVisible();
 
   // An owner from before the pledge existed: the admin client removes the recorded acceptance.
-  const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const stored = await page.evaluate(
-    (key) => window.localStorage.getItem(key),
-    SESSION_STORAGE_KEY,
-  );
-  const userId = (JSON.parse(stored ?? '{}') as { user?: { id?: string } }).user?.id ?? '';
-  expect(userId).not.toBe('');
-  const { error } = await admin
+  const userId = await userIdOf(email);
+  const { error } = await adminClient()
     .from('legal_acceptance')
     .delete()
     .eq('user_id', userId)
@@ -66,7 +56,7 @@ test('un comercio que todavía no confirmó vuelve a aceptar los textos y el com
   await page.getByRole('button', { name: 'Aceptar y seguir' }).click();
   await expect(page.getByText('Para seguir tenés que confirmarlo.')).toBeVisible();
 
-  await page.getByRole('checkbox', { name: /Leí y acepto la nueva versión/ }).click();
+  await page.getByRole('checkbox', { name: /acepto la nueva versión/ }).click();
   await page.getByRole('checkbox', { name: PLEDGE }).click();
   await page.getByRole('button', { name: 'Aceptar y seguir' }).click();
   await expect(page.getByRole('tab', { name: /^Mi comercio/ })).toBeVisible();
