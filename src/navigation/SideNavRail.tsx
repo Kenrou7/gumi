@@ -6,6 +6,7 @@ import { sizes, spacing } from '@/design/tokens';
 
 import type { NavBarModel } from './AppNavBar';
 import { NavButton } from './NavButton';
+import { NavLogo } from './NavLogo';
 import {
   BUSINESS_GROUP,
   PROFILE,
@@ -26,15 +27,21 @@ type Props = { model: NavBarModel; insets: EdgeInsets };
 export function SideNavRail({ model, insets }: Props) {
   const { nav, selected, go, profile } = model;
   return (
-    <View
-      accessibilityRole="tablist"
-      className="border-r border-hairline bg-surface"
-      style={{ width: sizes.rail }}
-    >
+    <View className="border-r border-hairline bg-surface" style={{ width: sizes.rail }}>
+      {/* Outside the tablist: a link is not a tab. */}
+      <View className="px-3" style={{ paddingTop: insets.top + spacing[4] }}>
+        <NavLogo
+          onPress={() => {
+            const home = nav.main[0];
+            if (home) go(home.route);
+          }}
+        />
+      </View>
       <ScrollView
+        accessibilityRole="tablist"
         contentContainerClassName="grow gap-1 px-3"
         contentContainerStyle={{
-          paddingTop: insets.top + spacing[4],
+          paddingTop: spacing[2],
           paddingBottom: insets.bottom + spacing[4],
         }}
       >
