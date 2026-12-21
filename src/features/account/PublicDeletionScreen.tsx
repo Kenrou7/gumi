@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { homePathFor } from '@/features/auth/accessState';
-import { sendExistingAccountCode, verifyLoginCode } from '@/features/auth/authApi';
+import { sendExistingAccountCode } from '@/features/auth/authApi';
 import { useAuth, useSessionIdentity } from '@/features/auth/AuthProvider';
 import { codeErrorMessage } from '@/features/auth/codeErrors';
 import { isCompleteCode, isValidEmail, normalizeCode } from '@/features/auth/validation';
-import { loadMyBusinesses } from '@/features/myBusinesses/myBusinessesApi';
-import { getSupabase } from '@/lib/supabase/client';
+import { createDetachedClient, type TypedSupabaseClient } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
@@ -21,20 +19,26 @@ import {
   deleteAccountErrorMessage,
   deletionReceiptMessage,
   deletionWarning,
+  teacherBlockedMessage,
 } from './accountLogic';
+import { verifyForDeletion, type DeletionContext } from './publicDeletionApi';
 import {
   codeSentMessage,
   hasAccountSession,
   publicDeletionCopy,
   type PublicDeletionKind,
 } from './publicDeletionLogic';
-import { TeacherBlocked } from './TeacherBlocked';
-import { useTeacherBlocked } from './useTeacherBlocked';
 
 const CODE_FALLBACK = 'No pudimos verificar el código. Probá de nuevo.';
 
-/** Email → 6-digit code. Once the code checks out there is a session and the screen moves on. */
-function IdentityStep() {
+/** Email → 6-digit code, checked on the detached client: the app's own session never changes. */
+function IdentityStep({
+  client,
+  onVerified,
+}: {
+  client: TypedSupabaseClient;
+  onVerified: (context: DeletionContext) => void;
+}) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
@@ -60,12 +64,13 @@ function IdentityStep() {
         setError('Revisá el email: parece que falta algo.');
         return;
       }
-      await sendExistingAccountCode(getSupabase(), email);
+      await sendExistingAccountCode(client, email);
       setCode('');
       setSent(true);
     });
 
-  const confirmCode = () => run(() => verifyLoginCode(getSupabase(), email, code));
+  const confirmCode = () =>
+    run(async () => onVerified(await verifyForDeletion(client, email, code)));
 
   if (!sent) {
     return (
@@ -127,60 +132,50 @@ function IdentityStep() {
   );
 }
 
-/** The account is known: spell out what happens and delete it. */
+/** The code proved the account: spell out what happens and delete it. */
 function ConfirmStep({
+  client,
   kind,
+  context,
   onDeleted,
 }: {
+  client: TypedSupabaseClient;
   kind: PublicDeletionKind;
+  context: DeletionContext;
   onDeleted: (receipt: DeletionReceipt) => void;
 }) {
-  const { access, refresh } = useAuth();
-  const { email } = useSessionIdentity();
-  const isTeacher = access.status === 'ready' && access.role === 'profe';
-  const blocked = useTeacherBlocked(isTeacher);
-  const [upcoming, setUpcoming] = useState(0);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const home = homePathFor(access) ?? '/';
-
-  useEffect(() => {
-    if (access.status !== 'ready') return;
-    loadMyBusinesses(getSupabase())
-      .then((rows) => setUpcoming(rows.reduce((sum, row) => sum + row.upcomingBookings, 0)))
-      .catch((cause: unknown) => console.error('No se pudieron contar las reservas', cause));
-  }, [access.status]);
 
   async function confirm() {
     setBusy(true);
     setError(undefined);
-    let receipt: DeletionReceipt;
     try {
-      receipt = await deleteAccount(getSupabase(), DELETE_CONFIRMATION, kind);
+      onDeleted(await deleteAccount(client, DELETE_CONFIRMATION, kind));
     } catch (cause) {
       console.error('Botón de baja: no se pudo eliminar la cuenta', cause);
       setError(deleteAccountErrorMessage(cause));
       setBusy(false);
-      return;
     }
-    // The user no longer exists: only the local session is left to clear. This page is public,
-    // so signing out doesn't move the person away from the ticket.
-    const { error: signOutError } = await getSupabase().auth.signOut({ scope: 'local' });
-    if (signOutError) console.error('No se pudo limpiar la sesión local', signOutError);
-    onDeleted(receipt);
-    await refresh().catch(() => undefined);
   }
 
   return (
     <Card>
       <Text className="font-body text-body text-ink">
-        Vas a eliminar la cuenta <Text className="font-bodyBold">{email}</Text>.
+        Vas a eliminar la cuenta <Text className="font-bodyBold">{context.email}</Text>.
       </Text>
-      {blocked ? (
-        <TeacherBlocked action="eliminar" />
+      {context.blocked ? (
+        <View className="gap-1">
+          <Text className="font-body text-body text-inkSoft">
+            {teacherBlockedMessage('eliminar')} Ingresá a Gumi y pausalo en Datos del comercio.
+          </Text>
+          <TextLink standalone label="Ingresar" href="/ingresar" />
+        </View>
       ) : (
         <>
-          <Text className="font-body text-body text-ink">{deletionWarning(upcoming)}</Text>
+          <Text className="font-body text-body text-ink">
+            {deletionWarning(context.upcomingBookings)}
+          </Text>
           {error ? (
             <Text accessibilityRole="alert" className="font-body text-body text-danger">
               {error}
@@ -194,7 +189,7 @@ function ConfirmStep({
           />
         </>
       )}
-      <TextLink standalone label="No, volver a Gumi" href={home} />
+      <TextLink standalone label="No, volver al inicio" href="/" />
     </Card>
   );
 }
@@ -218,25 +213,44 @@ function DoneStep({ receipt }: { receipt: DeletionReceipt }) {
   );
 }
 
+/** Someone already signed in deletes from Perfil, where the app clears the session afterwards. */
+function SignedInNote() {
+  const { email } = useSessionIdentity();
+  return (
+    <Card>
+      <Text className="font-body text-body text-ink">
+        Ingresaste como <Text className="font-bodyBold">{email}</Text>. Para eliminar esta cuenta,
+        andá a Perfil y tocá “Eliminar mi cuenta”.
+      </Text>
+      <TextLink standalone label="Ir a Perfil" href="/perfil" />
+    </Card>
+  );
+}
+
 /**
  * Public Botón de baja / de arrepentimiento (Disp. 954/2025): reachable without signing in, it
  * checks identity with the mailed code and deletes the account like "Eliminar mi cuenta".
  */
 export function PublicDeletionScreen({ kind }: { kind: PublicDeletionKind }) {
   const { access } = useAuth();
+  const [client] = useState(createDetachedClient);
+  const [context, setContext] = useState<DeletionContext | null>(null);
   const [receipt, setReceipt] = useState<DeletionReceipt | null>(null);
   const { title, intro } = publicDeletionCopy(kind);
+
+  function step() {
+    if (receipt) return <DoneStep receipt={receipt} />;
+    if (context) {
+      return <ConfirmStep client={client} kind={kind} context={context} onDeleted={setReceipt} />;
+    }
+    if (hasAccountSession(access)) return <SignedInNote />;
+    return <IdentityStep client={client} onVerified={setContext} />;
+  }
 
   return (
     <Screen pullToRefresh={false}>
       <ScreenHeader title={title} subtitle={intro} />
-      {receipt ? (
-        <DoneStep receipt={receipt} />
-      ) : hasAccountSession(access) ? (
-        <ConfirmStep kind={kind} onDeleted={setReceipt} />
-      ) : (
-        <IdentityStep />
-      )}
+      {step()}
     </Screen>
   );
 }
