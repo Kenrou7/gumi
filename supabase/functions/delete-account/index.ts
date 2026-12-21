@@ -5,7 +5,7 @@
 // devuelve y se manda por mail al de la cuenta.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
-import { deletionMail, type DeletionMail, parseSource } from './deletionRequest';
+import { deletionMail, type DeletionMail, parseSource } from './deletionRequest.ts';
 
 const CONFIRMATION = 'ELIMINAR';
 const RESEND_URL = 'https://api.resend.com/emails';
