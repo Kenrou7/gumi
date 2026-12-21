@@ -119,9 +119,24 @@ function buildSitemap(appUrl) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
-// `noindex` is for the dev site: search engines must not list a copy of the product.
+// Link-preview crawlers (WhatsApp, Meta, X, Telegram, Slack) honour robots.txt: if the dev site
+// shuts them out, sharing its link shows no preview (WhatsApp keeps loading forever).
+const PREVIEW_CRAWLERS = [
+  'WhatsApp',
+  'facebookexternalhit',
+  'meta-externalagent',
+  'Twitterbot',
+  'TelegramBot',
+  'Slackbot',
+];
+
+// `noindex` is for the dev site: search engines must not list a copy of the product. Pages still
+// carry `noindex` (header and meta), so a preview crawler reading them doesn't get them listed.
 function buildRobotsTxt({ noindex, appUrl, privatePaths = [] }) {
-  if (noindex) return 'User-agent: *\nDisallow: /\n';
+  if (noindex) {
+    const crawlers = PREVIEW_CRAWLERS.map((name) => `User-agent: ${name}`).join('\n');
+    return `${crawlers}\nAllow: /\n\nUser-agent: *\nDisallow: /\n`;
+  }
   return [
     'User-agent: *',
     'Allow: /',

@@ -14,6 +14,12 @@ export function useWebPageIdentity() {
     if (Platform.OS !== 'web') return;
     document.documentElement.lang = PAGE_LANGUAGE;
     if (!document.title.trim()) document.title = DEFAULT_TITLE;
+    // Installable app: the worker does nothing but make the browser offer "Instalar app".
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      navigator.serviceWorker
+        .register('/sw.js')
+        .catch((error) => console.error('No se pudo registrar el service worker', error));
+    }
     if (process.env.EXPO_PUBLIC_ENV === 'development') {
       // Backs up robots.txt and the X-Robots-Tag header: the dev copy must not be indexed.
       const meta = document.createElement('meta');
