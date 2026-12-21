@@ -40,7 +40,7 @@ function PackDetails({ pack, singlePrice }: { pack: PriceOption; singlePrice: nu
       <Detail label="Precio total" value={formatArs(pack.priceArs)} />
       <Detail
         label="Precio por clase"
-        value={packSummary(singlePrice, pack.priceArs, pack.quantity)}
+        value={packSummary(singlePrice, pack.priceArs, pack.quantity, pack.peoplePerClass)}
       />
       <Detail label="Vence a los" value={`${pack.validityDays} días`} />
       {people ? <Detail label="Personas" value={people} /> : null}

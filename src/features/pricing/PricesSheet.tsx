@@ -5,7 +5,7 @@ import { Button } from '@/ui/Button';
 
 import { buildPriceComparison, type ComparisonRow } from './priceComparison';
 import type { PriceOption } from './pricingApi';
-import { formatArs, peopleLabel } from './pricingLogic';
+import { formatArs, peopleLabel, perClassLabel } from './pricingLogic';
 
 type Props = { prices: PriceOption[]; onClose: () => void };
 
@@ -45,7 +45,7 @@ function detailLine(row: ComparisonRow): string {
 }
 
 function ComparisonItem({ row }: { row: ComparisonRow }) {
-  const perClass = `${formatArs(row.perClassArs)} por clase`;
+  const perClass = `${formatArs(row.perClassArs)} ${perClassLabel(row.peoplePerClass)}`;
   const saving = row.savingsPercent === null ? null : `ahorrás ${row.savingsPercent} %`;
   const conditions = row.conditions ? `Condiciones: ${row.conditions}` : null;
   const detail = detailLine(row);
