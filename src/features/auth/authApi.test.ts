@@ -69,20 +69,28 @@ describe('login code', () => {
     });
   });
 
-  it('answers the same when the mail has no account', async () => {
-    const { client, auth } = fakeClient({});
-    auth.signInWithOtp.mockResolvedValue({
-      error: { message: 'Signups not allowed for otp', code: 'otp_disabled' },
+  describe('never reveals whether the mail has an account', () => {
+    beforeEach(() => jest.spyOn(console, 'warn').mockImplementation(() => undefined));
+    afterEach(() => jest.restoreAllMocks());
+
+    it.each([
+      ['no account', { message: 'Signups not allowed for otp', code: 'otp_disabled' }],
+      [
+        'the per-mail wait, which only existing accounts hit',
+        { message: 'For security purposes, you can only request this after 5 seconds' },
+      ],
+    ])('answers the same for %s, and logs it', async (_case, error) => {
+      const { client, auth } = fakeClient({});
+      auth.signInWithOtp.mockResolvedValue({ error });
+      await expect(sendExistingAccountCode(client, 'x@gumi.test')).resolves.toBeUndefined();
+      expect(console.warn).toHaveBeenCalled();
     });
-    await expect(sendExistingAccountCode(client, 'nadie@gumi.test')).resolves.toBeUndefined();
   });
 
-  it('still reports other errors (e.g. too many codes)', async () => {
+  it('still reports any other failure', async () => {
     const { client, auth } = fakeClient({});
-    auth.signInWithOtp.mockResolvedValue({
-      error: { message: 'For security purposes, you can only request this after 5 seconds' },
-    });
-    await expect(sendExistingAccountCode(client, 'ana@gumi.test')).rejects.toThrow(/seconds/);
+    auth.signInWithOtp.mockResolvedValue({ error: { message: 'Failed to fetch' } });
+    await expect(sendExistingAccountCode(client, 'ana@gumi.test')).rejects.toThrow(/fetch/);
   });
 
   it('verifies as an email OTP', async () => {
