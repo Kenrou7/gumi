@@ -1051,6 +1051,7 @@ export type Database = {
       };
       deactivate_my_account: { Args: Record<PropertyKey, never>; Returns: number };
       delete_class_session: { Args: { p_session_id: string }; Returns: undefined };
+      delete_price_option: { Args: { p_option_id: string }; Returns: undefined };
       ensure_class_sessions: { Args: { p_business_id: string }; Returns: number };
       ensure_student_membership: { Args: { p_business_id: string }; Returns: undefined };
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -1265,6 +1266,7 @@ export type Database = {
           user_id: string;
         }[];
       };
+      get_sold_price_option_ids: { Args: { p_business_id: string }; Returns: string[] };
       get_student_contact: {
         Args: { p_business_id: string; p_user_id: string };
         Returns: {
@@ -1328,6 +1330,7 @@ export type Database = {
         Returns: string;
       };
       notify_expiring_credit_packs: { Args: Record<PropertyKey, never>; Returns: number };
+      price_option_is_sold: { Args: { p_id: string }; Returns: boolean };
       purge_old_notifications: { Args: Record<PropertyKey, never>; Returns: number };
       reactivate_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       reject_payment_request: { Args: { p_request_id: string }; Returns: undefined };

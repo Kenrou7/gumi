@@ -40,19 +40,19 @@ test(
       await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
       await teacherPage.getByLabel('Cantidad de clases').fill('4');
       await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('110000');
-      await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+      await teacherPage.getByRole('button', { name: 'Aceptar' }).click();
       await expect(teacherPage.getByText('Guardamos el pack.')).toBeVisible();
       // A name longer than 40 characters is rejected by the form.
       await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
       await teacherPage.getByLabel('Nombre del pack').fill('a'.repeat(41));
       await teacherPage.getByLabel('Cantidad de clases').fill('4');
       await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('100000');
-      await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+      await teacherPage.getByRole('button', { name: 'Aceptar' }).click();
       await expect(teacherPage.getByText('El nombre tiene hasta 40 caracteres.')).toBeVisible();
       // A special pack of the same size is fine: it has its own name and conditions.
       await teacherPage.getByLabel('Nombre del pack').fill('Promo verano');
       await teacherPage.getByLabel('Condiciones (opcional)').fill('Válido de lunes a viernes');
-      await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+      await teacherPage.getByRole('button', { name: 'Aceptar' }).click();
       // The first pack's toast may still be on screen: check the newest one.
       await expect(teacherPage.getByText('Guardamos el pack.').last()).toBeVisible();
     });

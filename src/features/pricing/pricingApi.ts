@@ -153,9 +153,30 @@ export async function reorderPacks(
   throwIfError(error);
 }
 
+/** Ids of the shop's packs that were bought or wait for a payment: those cannot be deleted. */
+export async function loadSoldOptionIds(
+  client: TypedSupabaseClient,
+  businessId: string,
+): Promise<Set<string>> {
+  const { data, error } = await client.rpc('get_sold_price_option_ids', {
+    p_business_id: businessId,
+  });
+  throwIfError(error);
+  return new Set(data ?? []);
+}
+
+/** Deletes a pack that was never sold (the database refuses otherwise: deactivate it instead). */
+export async function deletePack(client: TypedSupabaseClient, id: string): Promise<void> {
+  const { error } = await client.rpc('delete_price_option', { p_option_id: id });
+  throwIfError(error);
+}
+
 /** Spanish message for a failed save; the constraint name says which field was rejected. */
 export function priceErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
+  if (message.includes('option_sold')) {
+    return 'Este pack ya se vendió, no se puede borrar. Desactivalo para que no se vea.';
+  }
   if (message.includes('price_option_name_length')) {
     return 'El nombre del pack tiene hasta 40 caracteres.';
   }
