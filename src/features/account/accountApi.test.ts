@@ -1,7 +1,10 @@
+import { FunctionsHttpError } from '@supabase/supabase-js';
+
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import {
   confirmEmailChange,
+  deleteAccount,
   linkGoogle,
   signOutEverywhere,
   unlinkGoogle,
@@ -242,5 +245,45 @@ describe('sendFeedback', () => {
   it('throws the database error (e.g. the daily limit)', async () => {
     const { client } = insertClient({ message: 'feedback_daily_limit' });
     await expect(sendFeedback(client, 'u1', feedback)).rejects.toThrow('feedback_daily_limit');
+  });
+});
+
+describe('deleteAccount', () => {
+  function functionsClient(result: { data: unknown; error: unknown }) {
+    const invoke = jest.fn().mockResolvedValue(result);
+    return { invoke, client: { functions: { invoke } } as unknown as TypedSupabaseClient };
+  }
+
+  it('sends the confirmation and where it was asked from, and returns the ticket', async () => {
+    const { invoke, client } = functionsClient({
+      data: { ok: true, ticket: 'B-000042', emailSent: true },
+      error: null,
+    });
+    await expect(deleteAccount(client, 'ELIMINAR', 'baja')).resolves.toEqual({
+      ticket: 'B-000042',
+      emailSent: true,
+    });
+    expect(invoke).toHaveBeenCalledWith('delete-account', {
+      body: { confirmation: 'ELIMINAR', source: 'baja' },
+    });
+  });
+
+  it('counts as Perfil by default and tolerates an answer without a ticket', async () => {
+    const { invoke, client } = functionsClient({ data: { ok: true }, error: null });
+    await expect(deleteAccount(client, 'ELIMINAR')).resolves.toEqual({
+      ticket: null,
+      emailSent: false,
+    });
+    expect(invoke).toHaveBeenCalledWith('delete-account', {
+      body: { confirmation: 'ELIMINAR', source: 'perfil' },
+    });
+  });
+
+  it('throws the error code the function answered', async () => {
+    const context = new Response(JSON.stringify({ error: 'teacher_has_business' }), {
+      status: 409,
+    });
+    const { client } = functionsClient({ data: null, error: new FunctionsHttpError(context) });
+    await expect(deleteAccount(client, 'ELIMINAR')).rejects.toThrow('teacher_has_business');
   });
 });

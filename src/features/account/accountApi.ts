@@ -60,6 +60,20 @@ export async function deactivateAccount(client: TypedSupabaseClient): Promise<nu
   return data ?? 0;
 }
 
+/** Where the deletion was asked from: Perfil, or the public buttons (Disp. 954/2025). */
+export type DeletionSource = 'perfil' | 'baja' | 'arrepentimiento';
+
+/** The proof of the deletion: the ticket number, and whether it also went by mail. */
+export type DeletionReceipt = { ticket: string | null; emailSent: boolean };
+
+function toReceipt(data: unknown): DeletionReceipt {
+  const body = (data ?? {}) as { ticket?: unknown; emailSent?: unknown };
+  return {
+    ticket: typeof body.ticket === 'string' ? body.ticket : null,
+    emailSent: body.emailSent === true,
+  };
+}
+
 /**
  * Deletes the account for good (anonymizing what the businesses keep). The Edge Function does it
  * with the service role and checks the typed word too. Throws the function's error code.
@@ -67,9 +81,12 @@ export async function deactivateAccount(client: TypedSupabaseClient): Promise<nu
 export async function deleteAccount(
   client: TypedSupabaseClient,
   confirmation: string,
-): Promise<void> {
-  const { error } = await client.functions.invoke('delete-account', { body: { confirmation } });
-  if (!error) return;
+  source: DeletionSource = 'perfil',
+): Promise<DeletionReceipt> {
+  const { data, error } = await client.functions.invoke('delete-account', {
+    body: { confirmation, source },
+  });
+  if (!error) return toReceipt(data);
   if (error instanceof FunctionsHttpError) {
     const detail = (await (error.context as Response).json().catch(() => null)) as {
       error?: unknown;

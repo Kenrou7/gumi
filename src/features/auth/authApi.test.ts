@@ -7,6 +7,7 @@ import {
   completeOnboarding,
   reacceptLegal,
   loadAccessState,
+  sendExistingAccountCode,
   sendLoginCode,
   signInWithPassword,
   verifyLoginCode,
@@ -57,6 +58,39 @@ describe('login code', () => {
       email: 'ana@gumi.test',
       options: { shouldCreateUser: true },
     });
+  });
+
+  it('sends the deletion code without creating an account', async () => {
+    const { client, auth } = fakeClient({});
+    await sendExistingAccountCode(client, ' Ana@Gumi.test');
+    expect(auth.signInWithOtp).toHaveBeenCalledWith({
+      email: 'ana@gumi.test',
+      options: { shouldCreateUser: false },
+    });
+  });
+
+  describe('never reveals whether the mail has an account', () => {
+    beforeEach(() => jest.spyOn(console, 'warn').mockImplementation(() => undefined));
+    afterEach(() => jest.restoreAllMocks());
+
+    it.each([
+      ['no account', { message: 'Signups not allowed for otp', code: 'otp_disabled' }],
+      [
+        'the per-mail wait, which only existing accounts hit',
+        { message: 'For security purposes, you can only request this after 5 seconds' },
+      ],
+    ])('answers the same for %s, and logs it', async (_case, error) => {
+      const { client, auth } = fakeClient({});
+      auth.signInWithOtp.mockResolvedValue({ error });
+      await expect(sendExistingAccountCode(client, 'x@gumi.test')).resolves.toBeUndefined();
+      expect(console.warn).toHaveBeenCalled();
+    });
+  });
+
+  it('still reports any other failure', async () => {
+    const { client, auth } = fakeClient({});
+    auth.signInWithOtp.mockResolvedValue({ error: { message: 'Failed to fetch' } });
+    await expect(sendExistingAccountCode(client, 'ana@gumi.test')).rejects.toThrow(/fetch/);
   });
 
   it('verifies as an email OTP', async () => {

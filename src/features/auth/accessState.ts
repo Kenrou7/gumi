@@ -57,8 +57,12 @@ export function destinationFor(state: AccessState, home: Href, pending: PendingA
   ) as Href;
 }
 
-/** Top-level routes anyone can open (business links, Explorar): never bounce them home. */
-const PUBLIC_SEGMENTS = new Set(['[slug]', 'explorar']);
+/**
+ * Top-level routes anyone can open (business links, Explorar, the Botón de baja and de
+ * arrepentimiento): never bounce them home. The baja pages sign in with the code and sign out
+ * after deleting, and must stay put to show the ticket.
+ */
+const PUBLIC_SEGMENTS = new Set(['[slug]', 'explorar', 'baja', 'arrepentimiento']);
 
 /** `segments` as given by `useSegments()`; layout groups like `(app)` don't count. */
 export function isPublicRoute(segments: readonly string[]): boolean {

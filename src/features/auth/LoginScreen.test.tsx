@@ -117,4 +117,11 @@ describe('LoginScreen', () => {
 
     expect(screen.getByRole('button', { name: 'Continuar con Google' })).toBeEnabled();
   });
+
+  it('shows the Botón de baja and de arrepentimiento without signing in', async () => {
+    await render(<LoginScreen />);
+
+    expect(screen.getByRole('link', { name: 'Botón de baja' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Botón de arrepentimiento' })).toBeTruthy();
+  });
 });

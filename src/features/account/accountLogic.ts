@@ -143,6 +143,18 @@ export function deletionWarning(upcomingBookings: number): string {
   return lines.join(' ');
 }
 
+/** What the person sees once the account is gone: the ticket, and whether the mail went out. */
+export function deletionReceiptMessage(receipt: {
+  ticket: string | null;
+  emailSent: boolean;
+}): string {
+  if (!receipt.ticket) return 'Eliminamos tu cuenta.';
+  const mail = receipt.emailSent
+    ? 'Te lo mandamos por mail.'
+    : 'No pudimos mandarte el mail: anotalo para cualquier reclamo.';
+  return `Eliminamos tu cuenta. Número de trámite: ${receipt.ticket}. ${mail}`;
+}
+
 /** Friendly text for a failed deletion. */
 export function deleteAccountErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
