@@ -61,6 +61,7 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 - Un elemento con mucha información (packs, comercios, clases) se muestra en una fila compacta con lo esencial y un menú ⋮ con sus acciones; el detalle completo va en "Más detalles" (modal con las mismas acciones). Nunca toda la información a la vista (los packs se pidieron más compactos en varias cartas, PTH5gjYv).
 - Los datos se muestran fijos (sin inputs) y cada sección tiene un lápiz que abre un modal con sus campos editables; no hay formularios siempre abiertos (d5BhTPcc).
 - Todo campo de precio usa el componente de precio compartido: "$" adelante, "." de miles y "," decimal mientras se escribe; nunca un input numérico suelto (Aqxc8Sgf).
+- Todo modal se cierra con un botón de ícono X arriba a la derecha (tooltip y `accessibilityLabel` "Cerrar"), nunca con un "Cerrar" de texto abajo de las acciones (pedido en el detalle de los packs).
 
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
