@@ -32,6 +32,8 @@ describe('HomeScreen', () => {
     ['Términos y condiciones', '/terminos'],
     ['Política de privacidad', '/privacidad'],
     ['Explorá comercios', '/explorar'],
+    ['Botón de baja', '/baja'],
+    ['Botón de arrepentimiento', '/arrepentimiento'],
   ])('links to "%s"', async (label, path) => {
     await render(<HomeScreen />);
 

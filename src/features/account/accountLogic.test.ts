@@ -3,6 +3,7 @@ import {
   dataExportFile,
   deactivationWarning,
   deleteAccountErrorMessage,
+  deletionReceiptMessage,
   deletionWarning,
   emailChangeErrorMessage,
   formatArgentinePhone,
@@ -175,6 +176,26 @@ describe('deleteAccountErrorMessage', () => {
     );
     expect(deleteAccountErrorMessage(new Error('boom'))).toMatch(/No pudimos eliminar/);
     expect(deleteAccountErrorMessage('x')).toMatch(/No pudimos eliminar/);
+  });
+});
+
+describe('deletionReceiptMessage', () => {
+  it('shows the ticket and says it went by mail', () => {
+    expect(deletionReceiptMessage({ ticket: 'B-000042', emailSent: true })).toBe(
+      'Eliminamos tu cuenta. Número de trámite: B-000042. Te lo mandamos por mail.',
+    );
+  });
+
+  it('asks to write the ticket down when the mail failed', () => {
+    expect(deletionReceiptMessage({ ticket: 'B-000042', emailSent: false })).toMatch(
+      /B-000042.*No pudimos mandarte el mail/,
+    );
+  });
+
+  it('still confirms the deletion without a ticket', () => {
+    expect(deletionReceiptMessage({ ticket: null, emailSent: false })).toBe(
+      'Eliminamos tu cuenta.',
+    );
   });
 });
 

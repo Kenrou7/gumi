@@ -30,6 +30,28 @@ export async function sendLoginCode(client: TypedSupabaseClient, email: string):
   throwIfError(error);
 }
 
+/** What GoTrue answers when the mail has no account and sign-ups are off for this call. */
+const NO_ACCOUNT_ERROR = /signups? not allowed|otp_disabled|user not found/i;
+
+/**
+ * Sends the 6-digit code only to an existing account (the public Botón de baja). A mail without
+ * an account gets the same answer as one with it: the screen must not reveal who is registered.
+ */
+export async function sendExistingAccountCode(
+  client: TypedSupabaseClient,
+  email: string,
+): Promise<void> {
+  const { error } = await client.auth.signInWithOtp({
+    email: normalizeEmail(email),
+    options: { shouldCreateUser: false },
+  });
+  if (
+    error &&
+    !NO_ACCOUNT_ERROR.test(`${error.message} ${(error as { code?: string }).code ?? ''}`)
+  )
+    throw new Error(error.message);
+}
+
 export async function verifyLoginCode(
   client: TypedSupabaseClient,
   email: string,

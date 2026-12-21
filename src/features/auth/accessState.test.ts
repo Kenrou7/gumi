@@ -21,6 +21,11 @@ describe('isPublicRoute', () => {
     expect(isPublicRoute(['(app)', 'explorar'])).toBe(true);
   });
 
+  it('keeps the Botón de baja and de arrepentimiento open, with or without a session', () => {
+    expect(isPublicRoute(['baja'])).toBe(true);
+    expect(isPublicRoute(['arrepentimiento'])).toBe(true);
+  });
+
   it('guards the rest', () => {
     expect(isPublicRoute(['(app)', 'alumno', 'turnos'])).toBe(false);
     expect(isPublicRoute(['ingresar'])).toBe(false);

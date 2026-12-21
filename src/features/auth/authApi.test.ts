@@ -7,6 +7,7 @@ import {
   completeOnboarding,
   reacceptLegal,
   loadAccessState,
+  sendExistingAccountCode,
   sendLoginCode,
   signInWithPassword,
   verifyLoginCode,
@@ -57,6 +58,31 @@ describe('login code', () => {
       email: 'ana@gumi.test',
       options: { shouldCreateUser: true },
     });
+  });
+
+  it('sends the deletion code without creating an account', async () => {
+    const { client, auth } = fakeClient({});
+    await sendExistingAccountCode(client, ' Ana@Gumi.test');
+    expect(auth.signInWithOtp).toHaveBeenCalledWith({
+      email: 'ana@gumi.test',
+      options: { shouldCreateUser: false },
+    });
+  });
+
+  it('answers the same when the mail has no account', async () => {
+    const { client, auth } = fakeClient({});
+    auth.signInWithOtp.mockResolvedValue({
+      error: { message: 'Signups not allowed for otp', code: 'otp_disabled' },
+    });
+    await expect(sendExistingAccountCode(client, 'nadie@gumi.test')).resolves.toBeUndefined();
+  });
+
+  it('still reports other errors (e.g. too many codes)', async () => {
+    const { client, auth } = fakeClient({});
+    auth.signInWithOtp.mockResolvedValue({
+      error: { message: 'For security purposes, you can only request this after 5 seconds' },
+    });
+    await expect(sendExistingAccountCode(client, 'ana@gumi.test')).rejects.toThrow(/seconds/);
   });
 
   it('verifies as an email OTP', async () => {

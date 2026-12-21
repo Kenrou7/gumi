@@ -1,9 +1,14 @@
 // Elimina la cuenta de quien llama: anonimiza lo de negocio (RPC anonymize_user, en una transacción),
 // borra sus fotos y, al final, el usuario de auth.users. Corre con la service role, que nunca sale
 // del servidor. Es idempotente: si algo falla a mitad de camino se puede reintentar.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+// Cada pedido deja un número de trámite (tabla account_deletion_request, Disp. 954/2025) que se
+// devuelve y se manda por mail al de la cuenta.
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+
+import { deletionMail, type DeletionMail, parseSource } from './deletionRequest';
 
 const CONFIRMATION = 'ELIMINAR';
+const RESEND_URL = 'https://api.resend.com/emails';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -16,6 +21,73 @@ function reply(status: number, body: Record<string, unknown>): Response {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
+}
+
+type RequestStatus = 'completed' | 'blocked' | 'failed';
+
+async function closeRequest(
+  admin: SupabaseClient,
+  id: number,
+  fields: { status?: RequestStatus; email_sent?: boolean },
+): Promise<void> {
+  const { error } = await admin
+    .from('account_deletion_request')
+    .update({ ...fields, ...(fields.status ? { closed_at: new Date().toISOString() } : {}) })
+    .eq('id', id);
+  if (error) console.error('account_deletion_request update failed', error.message);
+}
+
+/** Borra todo lo de la persona. Devuelve el código de error, o null si quedó eliminada. */
+async function eraseUser(admin: SupabaseClient, userId: string): Promise<string | null> {
+  const { error: anonymizeError } = await admin.rpc('anonymize_user', { p_user_id: userId });
+  if (anonymizeError) {
+    if (anonymizeError.message.includes('teacher_has_business')) return 'teacher_has_business';
+    console.error('anonymize_user failed', anonymizeError.message);
+    return 'anonymize_failed';
+  }
+
+  const photos = await admin.storage.from('avatars').list(userId);
+  if (photos.error) {
+    console.error('avatars list failed', photos.error.message);
+    return 'avatars_failed';
+  }
+  if (photos.data.length > 0) {
+    const removed = await admin.storage
+      .from('avatars')
+      .remove(photos.data.map((file) => `${userId}/${file.name}`));
+    if (removed.error) {
+      console.error('avatars remove failed', removed.error.message);
+      return 'avatars_failed';
+    }
+  }
+
+  const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+  if (deleteError) {
+    console.error('deleteUser failed', deleteError.message);
+    return 'delete_failed';
+  }
+  return null;
+}
+
+/** Manda la constancia por Resend. La cuenta ya se borró: si falla, se avisa y se loguea, nunca en silencio. */
+async function sendMail(mail: DeletionMail): Promise<boolean> {
+  const apiKey = Deno.env.get('RESEND_API_KEY');
+  if (!apiKey) {
+    console.error('RESEND_API_KEY missing: deletion mail not sent');
+    return false;
+  }
+  try {
+    const response = await fetch(RESEND_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(mail),
+    });
+    if (response.ok) return true;
+    console.error('deletion mail failed', response.status, await response.text());
+  } catch (cause) {
+    console.error('deletion mail failed', String(cause));
+  }
+  return false;
 }
 
 Deno.serve(async (req) => {
@@ -34,38 +106,34 @@ Deno.serve(async (req) => {
   const { data: caller, error: authError } = await admin.auth.getUser(token);
   if (authError || !caller.user) return reply(401, { error: 'not_authenticated' });
   const userId = caller.user.id;
+  const email = caller.user.email ?? null;
 
   const body = await req.json().catch(() => null);
   if (body?.confirmation !== CONFIRMATION) return reply(400, { error: 'confirmation_required' });
+  const source = parseSource(body?.source);
 
-  const { error: anonymizeError } = await admin.rpc('anonymize_user', { p_user_id: userId });
-  if (anonymizeError) {
-    if (anonymizeError.message.includes('teacher_has_business')) {
-      return reply(409, { error: 'teacher_has_business' });
-    }
-    console.error('anonymize_user failed', anonymizeError.message);
-    return reply(500, { error: 'anonymize_failed' });
-  }
-
-  const photos = await admin.storage.from('avatars').list(userId);
-  if (photos.error) {
-    console.error('avatars list failed', photos.error.message);
-    return reply(500, { error: 'avatars_failed' });
-  }
-  if (photos.data.length > 0) {
-    const removed = await admin.storage
-      .from('avatars')
-      .remove(photos.data.map((file) => `${userId}/${file.name}`));
-    if (removed.error) {
-      console.error('avatars remove failed', removed.error.message);
-      return reply(500, { error: 'avatars_failed' });
-    }
+  const { data: request, error: requestError } = await admin
+    .from('account_deletion_request')
+    .insert({ source })
+    .select('id, ticket, created_at')
+    .single();
+  if (requestError || !request) {
+    console.error('account_deletion_request insert failed', requestError?.message);
+    return reply(500, { error: 'request_failed' });
   }
 
-  const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
-  if (deleteError) {
-    console.error('deleteUser failed', deleteError.message);
-    return reply(500, { error: 'delete_failed' });
+  const failure = await eraseUser(admin, userId);
+  if (failure) {
+    await closeRequest(admin, request.id, {
+      status: failure === 'teacher_has_business' ? 'blocked' : 'failed',
+    });
+    return reply(failure === 'teacher_has_business' ? 409 : 500, { error: failure });
   }
-  return reply(200, { ok: true });
+  await closeRequest(admin, request.id, { status: 'completed' });
+
+  const emailSent = email
+    ? await sendMail(deletionMail(email, request.ticket, source, new Date(request.created_at)))
+    : false;
+  if (emailSent) await closeRequest(admin, request.id, { email_sent: true });
+  return reply(200, { ok: true, ticket: request.ticket, emailSent });
 });
