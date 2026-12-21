@@ -195,6 +195,12 @@ export async function cancelSession(
   return data ?? 0;
 }
 
+/** Deletes one future class without bookings; a weekly one is not generated again that day. */
+export async function deleteSession(client: TypedSupabaseClient, sessionId: string): Promise<void> {
+  const { error } = await client.rpc('delete_class_session', { p_session_id: sessionId });
+  throwIfError(error);
+}
+
 export type SessionChange = {
   startsAt: Date;
   durationMinutes: number;

@@ -3,13 +3,15 @@ import { Text, View } from 'react-native';
 import { Button } from '@/ui/Button';
 
 type Props = {
-  /** What is being changed, e.g. "Editar" or "Borrar el horario". */
+  /** What is being changed, e.g. "Editar" or "Borrar". */
   title: string;
   /** "Todas las semanas" is unavailable when the class has no recurring schedule anymore. */
   allWeeksEnabled: boolean;
   allWeeksBusy?: boolean;
-  /** Only this class. Without it the option stays visible but disabled ("próximamente"). */
+  /** Only this class. Without it the option stays visible but disabled, with `thisClassBlocker`. */
   onThisClass?: () => void;
+  /** Why "Solo esta clase" is disabled (e.g. the class already started). */
+  thisClassBlocker?: string;
   onAllWeeks: () => void;
   onBack: () => void;
 };
@@ -20,6 +22,7 @@ export function ScopeChoice({
   allWeeksEnabled,
   allWeeksBusy,
   onThisClass,
+  thisClassBlocker,
   onAllWeeks,
   onBack,
 }: Props) {
@@ -33,12 +36,12 @@ export function ScopeChoice({
         variant="secondary"
         block
         disabled={!onThisClass}
-        accessibilityHint={onThisClass ? undefined : 'Todavía no está disponible'}
+        accessibilityHint={onThisClass ? undefined : thisClassBlocker}
         onPress={onThisClass ?? (() => undefined)}
       />
-      {onThisClass ? null : (
-        <Text className="font-body text-caption text-inkSoft">Solo esta clase: próximamente.</Text>
-      )}
+      {!onThisClass && thisClassBlocker ? (
+        <Text className="font-body text-caption text-inkSoft">{thisClassBlocker}</Text>
+      ) : null}
       <Button
         label="Todas las semanas"
         block
