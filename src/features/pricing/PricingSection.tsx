@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-import { TextField } from '@/ui/TextField';
+import { PriceField } from '@/ui/PriceField';
 import { useToast } from '@/ui/toast/ToastProvider';
 import { useFocusRequest } from '@/ui/useFocusRequest';
 
@@ -152,15 +152,14 @@ export function PricingSection({
           Sin al menos un precio activo, tus alumnos no ven tus clases.
         </Text>
       ) : null}
-      <TextField
+      <PriceField
         ref={singleRef}
         label="Precio por clase suelta (en pesos)"
         hint="Lo que cuesta una clase sola."
         value={singleText}
         onChangeText={setTypedSingle}
         error={singleError}
-        keyboardType="number-pad"
-        maxLength={10}
+        maxDecimals={0}
       />
       <Button
         label="Guardar precio de la clase"

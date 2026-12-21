@@ -25,7 +25,17 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await addSlot(teacherPage, { title: 'Yoga pareja', daysAhead: 3 });
 
     await openBusinessSection(teacherPage, 'Datos del comercio');
-    await teacherPage.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
+    const singlePrice = teacherPage.getByLabel('Precio por clase suelta (en pesos)');
+    await singlePrice.fill('30000');
+    await expect(singlePrice).toHaveValue('$ 30.000');
+    // Borrar y tipear en el medio no manda el cursor al final.
+    await singlePrice.press('ArrowLeft');
+    await singlePrice.press('ArrowLeft');
+    await singlePrice.press('Backspace');
+    await expect(singlePrice).toHaveValue('$ 3.000');
+    await singlePrice.pressSequentially('5');
+    await expect(singlePrice).toHaveValue('$ 30.500');
+    await singlePrice.fill('30000');
     await teacherPage.getByRole('button', { name: 'Guardar precio de la clase' }).click();
     await expect(teacherPage.getByText('Guardamos el precio de la clase.')).toBeVisible();
     await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();

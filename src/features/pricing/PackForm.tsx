@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/ui/Button';
+import { PriceField } from '@/ui/PriceField';
 import { TextField } from '@/ui/TextField';
 
 import {
@@ -106,13 +107,12 @@ export function PackForm({ pack, onSave, onCancel }: PackFormProps) {
         keyboardType="number-pad"
         maxLength={2}
       />
-      <TextField
+      <PriceField
         label="Precio total del pack (en pesos)"
         value={draft.price}
         onChangeText={(price) => setDraft({ ...draft, price })}
         error={errors.price}
-        keyboardType="number-pad"
-        maxLength={10}
+        maxDecimals={0}
       />
       <TextField
         label="Vence a los (días)"
