@@ -6,6 +6,7 @@ import {
   type LegalAcceptance,
 } from '@/features/legal/consent';
 import { LEGAL_DOCUMENT_KINDS } from '@/features/legal/documents';
+import { HEALTH_PLEDGE, hasCurrentHealthPledge } from '@/features/legal/healthPledge';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import type { AccessState, Role } from './accessState';
@@ -87,8 +88,12 @@ export async function loadAccessState(
       : [],
   );
   if (profile.data?.deactivated_at) return { status: 'deactivated' };
-  if (!profile.data || needsLegalAcceptance(accepted)) return { status: 'needsOnboarding' };
   const accountRole: Role = role.data === 'profe' ? 'profe' : 'alumno';
+  // Owners also pledge not to handle health data (asked again whenever the pledge changes).
+  const pledgeRequired = accountRole === 'profe' && !hasCurrentHealthPledge(acceptances.data ?? []);
+  if (!profile.data || needsLegalAcceptance(accepted) || pledgeRequired) {
+    return { status: 'needsOnboarding', hasProfile: Boolean(profile.data), pledgeRequired };
+  }
   return { status: 'ready', role: accountRole };
 }
 
@@ -105,15 +110,50 @@ export async function completeOnboarding(
     full_name: fullName.trim(),
   });
   throwIfError(profileError);
+  await saveAcceptances(client, legalRows(userId, now));
+}
 
-  const rows = acceptLegalDocuments(LEGAL_DOCUMENT_KINDS, now).map((acceptance) => ({
+type AcceptanceRow = { user_id: string; kind: string; version: string; accepted_at: string };
+
+async function saveAcceptances(client: TypedSupabaseClient, rows: AcceptanceRow[]): Promise<void> {
+  const { error } = await client
+    .from('legal_acceptance')
+    .upsert(rows, { onConflict: 'user_id,kind,version', ignoreDuplicates: true });
+  throwIfError(error);
+}
+
+function legalRows(userId: string, now: Date): AcceptanceRow[] {
+  return acceptLegalDocuments(LEGAL_DOCUMENT_KINDS, now).map((acceptance) => ({
     user_id: userId,
     kind: acceptance.kind,
     version: acceptance.version,
     accepted_at: acceptance.acceptedAt.toISOString(),
   }));
-  const { error: acceptanceError } = await client
-    .from('legal_acceptance')
-    .upsert(rows, { onConflict: 'user_id,kind,version', ignoreDuplicates: true });
-  throwIfError(acceptanceError);
+}
+
+/** Records the owner's pledge of not handling health data, with the current version and date. */
+export async function acceptHealthPledge(
+  client: TypedSupabaseClient,
+  userId: string,
+  now: Date = new Date(),
+): Promise<void> {
+  await saveAcceptances(client, [
+    {
+      user_id: userId,
+      kind: HEALTH_PLEDGE.kind,
+      version: HEALTH_PLEDGE.version,
+      accepted_at: now.toISOString(),
+    },
+  ]);
+}
+
+/** Someone who already has a profile accepts the updated texts (and the pledge, if they own a business). */
+export async function reacceptLegal(
+  client: TypedSupabaseClient,
+  userId: string,
+  { pledge }: { pledge: boolean },
+  now: Date = new Date(),
+): Promise<void> {
+  await saveAcceptances(client, legalRows(userId, now));
+  if (pledge) await acceptHealthPledge(client, userId, now);
 }

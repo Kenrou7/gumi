@@ -10,12 +10,12 @@ jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 beforeEach(() => jest.clearAllMocks());
 
 describe('LegalDocumentScreen', () => {
-  it('shows the title, the version date and the draft notice', async () => {
+  it('shows the title and the version date, with no draft notice', async () => {
     await render(<LegalDocumentScreen kind="privacy" />);
 
     expect(screen.getByRole('header', { name: 'Política de privacidad' })).toBeTruthy();
-    expect(screen.getByText('Versión del 8 de diciembre de 2026')).toBeTruthy();
-    expect(screen.getByText('Borrador en revisión legal')).toBeTruthy();
+    expect(screen.getByText('Versión del 21 de diciembre de 2026')).toBeTruthy();
+    expect(screen.queryByText('Borrador en revisión legal')).toBeNull();
   });
 
   it('numbers the clauses', async () => {

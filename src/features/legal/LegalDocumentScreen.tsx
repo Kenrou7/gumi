@@ -7,7 +7,6 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { TextLink } from '@/ui/TextLink';
 
 import { legalDocument } from './documents';
-import { DraftNotice } from './DraftNotice';
 import { formatLegalVersion, type LegalDocumentKind } from './legalDocument';
 
 const OTHER_DOCUMENT: Record<LegalDocumentKind, LegalDocumentKind> = {
@@ -29,7 +28,6 @@ export function LegalDocumentScreen({ kind }: { kind: LegalDocumentKind }) {
         title={document.title}
         subtitle={`Versión del ${formatLegalVersion(document.version)}`}
       />
-      {document.status === 'draft' ? <DraftNotice /> : null}
       <Text className="font-body text-lead text-ink">{document.summary}</Text>
 
       {/* Legal clauses are a real sequence, referenced by number in claims. */}

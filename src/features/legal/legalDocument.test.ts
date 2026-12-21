@@ -1,11 +1,11 @@
 import { LEGAL_DOCUMENT_KINDS, LEGAL_DOCUMENTS } from './documents';
 import { assertValidLegalDocument, formatLegalVersion, type LegalDocument } from './legalDocument';
+import { EXAMPLE_LEGAL_ENTITY } from './legalEntity';
 
 const VALID: LegalDocument = {
   kind: 'terms',
   title: 'Términos',
   version: '2026-12-08',
-  status: 'draft',
   path: '/terminos',
   summary: 'Resumen.',
   sections: [{ heading: 'Uno', paragraphs: ['Texto.'] }],
@@ -33,6 +33,12 @@ describe('assertValidLegalDocument', () => {
     ['no sections', { sections: [] }],
     ['a section without heading', { sections: [{ heading: '', paragraphs: ['x'] }] }],
     ['an empty paragraph', { sections: [{ heading: 'Uno', paragraphs: [''] }] }],
+    ['a placeholder', { sections: [{ heading: 'Uno', paragraphs: ['Lo presta [a completar].'] }] }],
+    ['a draft mark', { summary: 'Este es un borrador.' }],
+    [
+      'an unfilled variable',
+      { sections: [{ heading: 'Uno', paragraphs: ['Mail {legalEmail}.'] }] },
+    ],
   ])('rejects %s', (_case, override) => {
     expect(() => assertValidLegalDocument({ ...VALID, ...override })).toThrow(/terms/);
   });
@@ -43,10 +49,10 @@ describe('published documents', () => {
     expect(LEGAL_DOCUMENTS[kind].kind).toBe(kind);
   });
 
-  it('are flagged as drafts until a lawyer reviews them', () => {
-    expect(LEGAL_DOCUMENT_KINDS.map((kind) => LEGAL_DOCUMENTS[kind].status)).toEqual([
-      'draft',
-      'draft',
+  it('carry the version of the definitive wording', () => {
+    expect(LEGAL_DOCUMENT_KINDS.map((kind) => LEGAL_DOCUMENTS[kind].version)).toEqual([
+      '2026-12-21',
+      '2026-12-21',
     ]);
   });
 
@@ -57,5 +63,45 @@ describe('published documents', () => {
     expect(privacy.some((p) => p.includes('Agencia de Acceso a la Información Pública'))).toBe(
       true,
     );
+  });
+});
+
+describe('published wording', () => {
+  const text = (kind: 'terms' | 'privacy') =>
+    LEGAL_DOCUMENTS[kind].sections.flatMap((section) => section.paragraphs).join('\n');
+
+  it('names the responsible and the contact from the legal entity', () => {
+    for (const kind of LEGAL_DOCUMENT_KINDS) {
+      expect(text(kind)).toContain(EXAMPLE_LEGAL_ENTITY.ownerName);
+      expect(text(kind)).toContain(EXAMPLE_LEGAL_ENTITY.email);
+    }
+  });
+
+  it('terms: no repentance button, payments go straight to the business, no health data', () => {
+    expect(text('terms')).not.toMatch(/arrepentimiento/i);
+    expect(text('terms')).toMatch(/directamente al comercio/);
+    expect(text('terms')).toMatch(/datos de salud/);
+  });
+
+  it.each([
+    'teléfono de WhatsApp',
+    'foto de perfil',
+    'logo',
+    'coordenadas',
+    'Enviar comentarios',
+    'Ubicación del dispositivo',
+    'Google',
+    'Geoapify',
+    'Mercado Pago',
+    'Supabase',
+    'Cloudflare',
+    'Resend',
+  ])('privacy names "%s"', (item) => {
+    expect(text('privacy').toLowerCase()).toContain(item.toLowerCase());
+  });
+
+  it('privacy has no emailed notices', () => {
+    expect(text('privacy')).toMatch(/solo dentro de la app/);
+    expect(text('privacy')).not.toMatch(/por email o notificaciones/);
   });
 });

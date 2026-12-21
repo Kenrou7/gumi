@@ -334,6 +334,11 @@ jobs:
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
       EXPO_PUBLIC_GOOGLE_AUTH_ENABLED: ${{ vars.EXPO_PUBLIC_GOOGLE_AUTH_ENABLED }}
+      # Quién presta el servicio, para Términos y Privacidad (nivel repo, valen para dev y producción).
+      EXPO_PUBLIC_LEGAL_OWNER_NAME: ${{ vars.EXPO_PUBLIC_LEGAL_OWNER_NAME }}
+      EXPO_PUBLIC_LEGAL_TAX_ID: ${{ vars.EXPO_PUBLIC_LEGAL_TAX_ID }}
+      EXPO_PUBLIC_LEGAL_ADDRESS: ${{ vars.EXPO_PUBLIC_LEGAL_ADDRESS }}
+      EXPO_PUBLIC_LEGAL_EMAIL: ${{ vars.EXPO_PUBLIC_LEGAL_EMAIL }}
       # Shows the "Entorno de prueba" strip and the noindex rules in dev only.
       EXPO_PUBLIC_ENV: ${{ github.ref_name == 'dev' && 'development' || 'production' }}
       # The deployed commit: sent along with feedback reports so a bug maps to a version.
@@ -356,7 +361,7 @@ jobs:
           cache: npm
       - name: Revisar configuración
         run: |
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY EXPO_PUBLIC_APP_URL; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY EXPO_PUBLIC_APP_URL EXPO_PUBLIC_LEGAL_OWNER_NAME EXPO_PUBLIC_LEGAL_TAX_ID EXPO_PUBLIC_LEGAL_ADDRESS EXPO_PUBLIC_LEGAL_EMAIL; do
             if [ -z "${!name}" ]; then
               echo "::error::Falta $name (Settings → Secrets and variables → Actions)."
               exit 1
