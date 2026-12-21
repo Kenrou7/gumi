@@ -61,6 +61,7 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 - Un elemento con mucha información (packs, comercios, clases) se muestra en una fila compacta con lo esencial y un menú ⋮ con sus acciones; el detalle completo va en "Más detalles" (modal con las mismas acciones). Nunca toda la información a la vista (los packs se pidieron más compactos en varias cartas, PTH5gjYv).
 - Los datos se muestran fijos (sin inputs) y cada sección tiene un lápiz que abre un modal con sus campos editables; no hay formularios siempre abiertos (d5BhTPcc).
 - Todo campo de precio usa el componente de precio compartido: "$" adelante, "." de miles y "," decimal mientras se escribe; nunca un input numérico suelto (Aqxc8Sgf).
+- Un cambio visual se mira en una captura antes del ✅: lo de marca (logo, texto sobre una forma) va centrado en su espacio y no más grande de lo necesario (esgoosB7: el logo de la barra quedó corrido a la izquierda y ocupaba mucho).
 - Todo modal se cierra con un botón de ícono X arriba a la derecha (tooltip y `accessibilityLabel` "Cerrar"), nunca con un "Cerrar" de texto abajo de las acciones (pedido en el detalle de los packs).
 
 ## Aprender de las correcciones
