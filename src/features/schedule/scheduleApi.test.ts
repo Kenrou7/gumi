@@ -3,6 +3,7 @@ import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import {
   cancelSession,
   createSlot,
+  deleteSession,
   deleteSlot,
   ensureSessions,
   loadSessionsInRange,
@@ -100,6 +101,14 @@ describe('errors and rpc', () => {
     const { client, rpc } = fakeClient({ data: 3 });
     expect(await cancelSession(client, 's1')).toBe(3);
     expect(rpc).toHaveBeenCalledWith('cancel_class_session', { p_session_id: 's1' });
+  });
+
+  it('deleteSession calls the transactional RPC and surfaces its error', async () => {
+    const ok = fakeClient({});
+    await deleteSession(ok.client, 's1');
+    expect(ok.rpc).toHaveBeenCalledWith('delete_class_session', { p_session_id: 's1' });
+    const failing = fakeClient({ error: { message: 'session_has_bookings' } });
+    await expect(deleteSession(failing.client, 's1')).rejects.toThrow('session_has_bookings');
   });
 
   describe('loadSessionsInRange', () => {

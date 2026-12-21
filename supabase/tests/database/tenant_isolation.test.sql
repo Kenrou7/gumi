@@ -46,6 +46,9 @@ insert into public.class_session_change (business_id, session_id, previous_start
   previous_capacity, new_starts_at, new_ends_at, new_capacity, changed_by)
 select business_id, id, starts_at, ends_at, capacity, starts_at, ends_at, capacity, '00000000-0000-4000-8000-0000000000a1'
 from public.class_session where business_id = '00000000-0000-4000-8000-000000000001' limit 1;
+-- Un día salteado lejos del horizonte de generación (no saca ninguna clase de las que se usan abajo).
+insert into public.class_session_skip (business_id, template_id, day)
+values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000021', current_date + 200);
 
 select set_config('t.session1', (select id::text from public.class_session
   where business_id = '00000000-0000-4000-8000-000000000001' order by starts_at limit 1), true),
