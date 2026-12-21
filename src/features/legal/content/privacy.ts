@@ -6,7 +6,7 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
   return {
     kind: 'privacy',
     title: 'Política de privacidad',
-    version: '2026-12-21',
+    version: '2026-12-22',
     path: '/privacidad',
     summary:
       'Qué datos tuyos guardamos, para qué los usamos, con quién los compartimos y cómo podés consultarlos, corregirlos o pedir que los borremos.',
@@ -15,31 +15,41 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
         heading: 'Responsable de los datos',
         paragraphs: [
           `El responsable de la base de datos es ${entity.ownerName} (CUIT/CUIL ${entity.taxId}), titular del servicio Gumi, con domicilio en ${entity.address}, República Argentina. Podés contactarnos en ${entity.email}.`,
-          'Cada comercio que usa Gumi también es responsable de los datos de sus clientes que carga o consulta en la app. Gumi los trata por cuenta del comercio y solo para prestarle el servicio.',
+          'Gumi es responsable de los datos de las cuentas. Cada comercio que usa Gumi es responsable de los datos de sus clientes que carga o consulta en la app; Gumi los trata por cuenta del comercio y solo para prestarle el servicio (Ley 25.326, artículo 25).',
         ],
       },
       {
         heading: 'Qué datos guardamos',
         paragraphs: [
           'De tu cuenta: nombre, email y, si entrás con Google, tu foto de perfil de Google (la copiamos a Gumi). Si querés, también la foto de perfil que subas vos.',
-          'Teléfono de WhatsApp: es opcional. Lo ven los comercios donde te sumaste o, si sos el comercio, tus clientes.',
+          'Teléfono de WhatsApp: lo ven los comercios donde te sumaste o, si sos el comercio, tus clientes.',
           'De tu actividad: comercios a los que te sumaste, reservas, asistencias, cancelaciones, créditos y sus movimientos.',
           'De los comercios: nombre, logo, descripción, horarios, la dirección y las coordenadas del lugar (son públicas, se ven en su página y en el mapa) y los datos para cobrar (alias o CVU, titular).',
           'Mensajes: lo que nos escribas desde "Enviar comentarios".',
           'Ubicación del dispositivo: si usás "Más cerca", la ubicación se usa solo en tu dispositivo para calcular distancias. No se guarda ni se envía a nuestros servidores.',
-          'Técnicos: datos mínimos para que la app funcione y sea segura, como la sesión iniciada y registros de errores.',
+          'Técnicos: la sesión iniciada, tu dirección IP y los registros técnicos que generan nuestros proveedores de servidores (Supabase y Cloudflare) cada vez que la app se conecta, que usamos para que el servicio funcione, sea seguro y para investigar fallas o abusos.',
+          'Errores: cuando la app falla, se envía un reporte técnico a Sentry (qué falló, en qué pantalla, dispositivo y navegador). Lo configuramos para que los reportes no incluyan datos personales.',
+          'Uso de la app: con PostHog medimos cómo se usa Gumi (qué pantallas se abren y qué acciones se hacen), con un identificador de tu cuenta o de tu dispositivo y datos del dispositivo y del navegador, para entender qué funciona y mejorar la app.',
+          'Notificaciones: si activás las notificaciones en la app del celular, guardamos el identificador (token) de tu dispositivo para mandarte los avisos.',
+        ],
+      },
+      {
+        heading: 'Qué datos son obligatorios',
+        paragraphs: [
+          'Para tener una cuenta son obligatorios tu nombre y tu email: sin ellos no podés registrarte, porque los usamos para identificarte, que entres y que el comercio sepa quién reserva.',
+          'El teléfono de WhatsApp y la foto de perfil son opcionales. Si no los cargás, podés usar Gumi igual; solo que el comercio no va a poder escribirte por WhatsApp desde la app y en lugar de tu foto se ven tus iniciales.',
         ],
       },
       {
         heading: 'Para qué los usamos',
         paragraphs: [
           'Nombre, email y reservas: para prestar el servicio, gestionar reservas, créditos y cancelaciones, y mostrarle al comercio quién viene a cada turno.',
-          'Teléfono de WhatsApp: para que los clientes le escriban al comercio (consultas, avisar que pagaron) y el comercio pueda contactar a sus clientes; más adelante, avisos.',
+          'Teléfono de WhatsApp: para que los clientes le escriban al comercio (consultas, avisar que pagaron) y el comercio pueda contactar a sus clientes.',
           'Fotos y logos: para que la app sea más amena y se reconozca a cada persona y comercio de un vistazo.',
           'Dirección y coordenadas del comercio: para que la gente sepa dónde queda y si le queda cerca antes de reservar.',
           'Mensajes de "Enviar comentarios": para recibir problemas, sugerencias o reclamos sobre la app y mejorarla.',
           'Ubicación del dispositivo: para mostrar la distancia a cada comercio y ordenarlos por cercanía.',
-          'Avisos: hoy los avisos sobre tus turnos aparecen solo dentro de la app. Los únicos emails que enviamos son los de tu cuenta: el código de ingreso, la confirmación y el cambio de email.',
+          'Avisos: los avisos sobre tus turnos aparecen dentro de la app y, si activaste las notificaciones en el celular, también como notificación. Los únicos emails que enviamos son los de tu cuenta: el código de ingreso, la confirmación y el cambio de email.',
           'No vendemos tus datos ni los usamos para publicidad de terceros.',
         ],
       },
@@ -53,17 +63,25 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
         heading: 'Con quién los compartimos',
         paragraphs: [
           'Con el comercio al que te sumaste, que ve tu nombre, tus reservas y tus créditos en ese comercio. Si lo cargaste, también ve tu teléfono de WhatsApp.',
-          'Con proveedores que nos ayudan a prestar el servicio, que solo reciben lo necesario y deben protegerlo: Supabase (base de datos y servidores), Cloudflare (alojamiento de la web) y Resend (envío de los emails de la cuenta).',
+          'Con proveedores que nos ayudan a prestar el servicio, que actúan en nuestro nombre, siguen nuestras instrucciones y solo reciben lo necesario para hacerlo:',
+          'Supabase: base de datos, cuentas y servidores. Guarda todos los datos de la app y registra la IP de cada conexión.',
+          'Cloudflare: alojamiento de la web. Recibe la IP y los datos técnicos de cada visita.',
+          'Resend: envío de los emails de la cuenta. Recibe tu email y el contenido del mensaje.',
           'Google: si entrás con Google, recibe tu intento de ingreso y nos da tu nombre, email y foto de perfil.',
           'Geoapify: recibe lo que el comercio escribe en el campo de dirección, para sugerirle direcciones, y las coordenadas del comercio, para mostrar el mapa.',
+          'Sentry: reportes de errores, sin datos personales.',
+          'PostHog: medición del uso de la app (identificadores, eventos de uso, dispositivo y navegador).',
+          'Notificaciones del celular: si las activás, el identificador de tu dispositivo y el texto de cada aviso pasan por Expo y por Firebase Cloud Messaging de Google (Android) o por Apple (iPhone), según tu teléfono.',
           'Mercado Pago: cuando se habiliten los pagos dentro de la app, recibirá los datos necesarios para procesarlos. Hoy no interviene.',
           'Con autoridades, cuando una ley o una orden judicial lo exija.',
         ],
       },
       {
         heading: 'Transferencia internacional',
+        highlighted: true,
         paragraphs: [
-          'Varios de estos proveedores (Supabase, Cloudflare, Resend, Google y Geoapify) guardan o procesan los datos en servidores fuera de la Argentina. Al aceptar esta política, consentís esa transferencia, que se hace con proveedores que ofrecen niveles de protección adecuados (Ley 25.326, artículo 12).',
+          'Algunos de los proveedores de la sección anterior guardan o procesan tus datos en servidores fuera de la Argentina, siempre en nuestro nombre y siguiendo nuestras instrucciones.',
+          'Al aceptar esta política, consentís esa transferencia internacional de tus datos (Ley 25.326, artículo 12).',
         ],
       },
       {
@@ -90,19 +108,20 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
       {
         heading: 'Almacenamiento en tu dispositivo',
         paragraphs: [
-          'Usamos el almacenamiento del navegador o del teléfono solo para mantener tu sesión iniciada y tus preferencias. No usamos cookies de publicidad.',
+          'Usamos el almacenamiento del navegador o del teléfono para mantener tu sesión iniciada y tus preferencias (como el tema o los recordatorios).',
+          'PostHog también guarda ahí un identificador aleatorio, para reconocer el mismo dispositivo entre visitas. Lo usamos sin cookies, y no usamos cookies de publicidad.',
         ],
       },
       {
         heading: 'Menores de edad',
         paragraphs: [
-          'Si sos menor de 18 años, necesitás la autorización de tu madre, padre o tutor para registrarte. Si un adulto responsable detecta que un menor cargó datos sin autorización, puede pedirnos que los borremos.',
+          'Gumi es solo para mayores de 18 años. Si detectamos una cuenta de un menor, la eliminamos.',
         ],
       },
       {
         heading: 'Cambios en esta política',
         paragraphs: [
-          'Si cambiamos esta política, publicamos la nueva versión con su fecha y te pedimos que la aceptes de nuevo la próxima vez que entres.',
+          'Si cambiamos esta política, publicamos la nueva versión con su fecha y te pedimos que la aceptes de nuevo la próxima vez que entres. Si no la aceptás, podés dar de baja tu cuenta y descargar tus datos sin costo. Los cambios no se aplican hacia atrás.',
         ],
       },
     ],

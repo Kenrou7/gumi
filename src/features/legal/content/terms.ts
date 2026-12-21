@@ -6,7 +6,7 @@ export function buildTerms(entity: LegalEntity): LegalDocument {
   return {
     kind: 'terms',
     title: 'Términos y condiciones',
-    version: '2026-12-21',
+    version: '2026-12-22',
     path: '/terminos',
     summary:
       'Las reglas para usar Gumi, tanto si ofrecés turnos como si los reservás. Si algo no queda claro, escribinos.',
@@ -16,28 +16,30 @@ export function buildTerms(entity: LegalEntity): LegalDocument {
         paragraphs: [
           'Gumi es una plataforma para que comercios que dan clases o turnos (en adelante, "el comercio") publiquen sus horarios y cupos, y para que sus clientes reserven y lleven el control de sus créditos.',
           `Gumi es el nombre del servicio, que presta ${entity.ownerName} (CUIT/CUIL ${entity.taxId}), con domicilio en ${entity.address}, en adelante "Gumi" o "nosotros".`,
+          'El servicio está dirigido a personas y comercios de la Argentina.',
         ],
       },
       {
         heading: 'Aceptación',
         paragraphs: [
           'Para crear una cuenta tenés que aceptar estos términos y la Política de privacidad. Guardamos la versión que aceptaste y la fecha.',
-          'Si sos menor de 18 años, necesitás la autorización de tu madre, padre o tutor para usar Gumi.',
+          'Gumi es solo para mayores de 18 años. Si detectamos una cuenta de un menor, la eliminamos.',
         ],
       },
       {
         heading: 'Tu cuenta',
         paragraphs: [
           'Entrás con tu cuenta de Google o con un código que te mandamos por email. Sos responsable de mantener el acceso a ese email y de lo que se haga desde tu cuenta.',
-          'Los datos que cargues tienen que ser verdaderos. Podemos suspender cuentas que se usen para fraude, suplantación de identidad o para perjudicar a otros usuarios.',
+          'Los datos que cargues tienen que ser verdaderos.',
         ],
       },
       {
         heading: 'Comercios y clientes',
         paragraphs: [
           'Cada comercio define sus propios horarios, cupos, precios, packs de créditos, vencimientos y políticas de cancelación. Gumi es la herramienta que los aplica: la relación por las clases o los turnos es entre el cliente y el comercio.',
-          'Gumi no presta las clases ni los turnos ni responde por su calidad, por cambios de horario o por suspensiones que decida el comercio.',
           'El comercio es responsable de lo que publica en Gumi y de los datos que pide a sus clientes. Se compromete a no pedir ni cargar datos de salud ni otros datos sensibles de sus clientes, y lo confirma al crear su comercio.',
+          'El comercio cumple con la Ley 24.240 de Defensa del Consumidor frente a sus clientes y cuenta con las habilitaciones y los seguros que correspondan a su actividad. Mantiene indemne a Gumi frente a los reclamos por los servicios que presta.',
+          'Gumi trata los datos de los clientes de cada comercio por cuenta de ese comercio (Ley 25.326, artículo 25): solo para prestarle el servicio, sin cederlos a nadie salvo a los proveedores informados en la Política de privacidad o cuando una ley lo exija, con medidas de seguridad, y al terminar el servicio los elimina o los anonimiza, salvo que una ley obligue a guardarlos por un plazo. Además, Gumi es responsable de los datos de las cuentas.',
         ],
       },
       {
@@ -68,22 +70,32 @@ export function buildTerms(entity: LegalEntity): LegalDocument {
         ],
       },
       {
+        heading: 'Suspensión de cuentas',
+        paragraphs: [
+          'Podemos limitar, suspender o cerrar una cuenta que se use para fraude o suplantación de identidad; para perjudicar a otros usuarios, a los comercios o a Gumi (por ejemplo, reservar y cancelar una y otra vez para ocupar cupos); para acceder a datos ajenos o afectar el funcionamiento del servicio; o que incumpla estos términos o la ley.',
+          `Te avisamos el motivo por email y podés pedirnos que lo revisemos escribiendo a ${entity.email}. En casos graves o urgentes, podemos suspender la cuenta primero y avisarte después.`,
+        ],
+      },
+      {
         heading: 'Disponibilidad y responsabilidad',
         paragraphs: [
           'Trabajamos para que Gumi funcione siempre, pero puede haber interrupciones por mantenimiento o por fallas de terceros. Avisamos con anticipación las interrupciones programadas.',
-          'En la medida que lo permita la ley, Gumi no responde por daños indirectos derivados del uso del servicio. Nada de estos términos limita los derechos que te da la Ley 24.240 de Defensa del Consumidor.',
+          'Las clases y los turnos los presta cada comercio, que responde por su realización y su calidad, por los cambios de horario y por las suspensiones que decida. Gumi responde por el funcionamiento de la plataforma, conforme a la ley.',
+          'Nada de estos términos limita los derechos que te da la Ley 24.240 de Defensa del Consumidor.',
         ],
       },
       {
         heading: 'Cambios en estos términos',
         paragraphs: [
           'Si cambiamos estos términos, publicamos la nueva versión con su fecha y te pedimos que la aceptes de nuevo la próxima vez que entres. Hasta que la aceptes, no vas a poder seguir usando tu cuenta.',
+          'Si no aceptás la nueva versión, podés dar de baja tu cuenta y descargar tus datos sin costo. Los cambios no se aplican hacia atrás.',
         ],
       },
       {
         heading: 'Baja',
         paragraphs: [
-          'Podés dar de baja tu cuenta cuando quieras. Lo que pasa con tus datos después de la baja está explicado en la Política de privacidad.',
+          'Podés dar de baja tu cuenta cuando quieras desde Perfil, con el botón "Eliminar mi cuenta". Al eliminarla se pierden los créditos que no usaste; eso no afecta los reclamos de reembolso que puedas hacerle al comercio.',
+          'Lo que pasa con tus datos después de la baja está explicado en la Política de privacidad.',
         ],
       },
       {
