@@ -44,9 +44,8 @@ select throws_ok($$select public.delete_class_session('00000000-0000-4000-8000-0
   'una alumna no borra clases');
 select throws_ok($$delete from public.class_session where id = '00000000-0000-4000-8000-0000000000f1'$$, '42501', null,
   'no se borra con un delete directo');
-select throws_ok($$insert into public.class_session_skip (business_id, template_id, day, created_by)
-  values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000021', current_date,
-          '00000000-0000-4000-8000-0000000000b1')$$, '42501', null,
+select throws_ok($$insert into public.class_session_skip (business_id, template_id, day)
+  values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000021', current_date)$$, '42501', null,
   'los días salteados no se escriben desde el cliente');
 reset role;
 select pg_temp.login('00000000-0000-4000-8000-0000000000d1');

@@ -4,13 +4,13 @@
 --
 -- Una sesión que sale de un horario se regeneraría sola (ensure_class_sessions), así que al
 -- borrarla queda anotado el día salteado. Se guarda el día local, no la hora: si después se
--- cambia la hora del horario semanal, ese día sigue sin clase.
+-- cambia la hora del horario semanal, ese día sigue sin clase. No guarda quién la borró: una
+-- referencia a auth.users trabaría eliminar la cuenta del profe.
 
 create table public.class_session_skip (
   business_id uuid not null references public.business (id) on delete cascade,
   template_id uuid not null,
   day date not null,
-  created_by uuid not null references auth.users (id),
   created_at timestamptz not null default now(),
   primary key (template_id, day),
   foreign key (template_id, business_id)
@@ -94,10 +94,9 @@ begin
   if v_session.template_id is not null then
     select b.timezone into v_timezone from public.business b where b.id = v_session.business_id;
     -- Una clase movida se saltea en su día original: es el que la grilla volvería a crear.
-    insert into public.class_session_skip (business_id, template_id, day, created_by)
+    insert into public.class_session_skip (business_id, template_id, day)
     values (v_session.business_id, v_session.template_id,
-            (coalesce(v_session.original_starts_at, v_session.starts_at) at time zone v_timezone)::date,
-            v_uid)
+            (coalesce(v_session.original_starts_at, v_session.starts_at) at time zone v_timezone)::date)
     on conflict do nothing;
   end if;
   delete from public.class_session where id = p_session_id;
