@@ -1,6 +1,12 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
-import { loadPublicPrices, priceErrorMessage, reorderPacks } from './pricingApi';
+import {
+  deletePack,
+  loadPublicPrices,
+  loadSoldOptionIds,
+  priceErrorMessage,
+  reorderPacks,
+} from './pricingApi';
 
 function rpcClient(result: { data?: unknown; error?: { message: string } | null }) {
   const rpc = jest.fn().mockResolvedValue({ error: null, ...result });
@@ -76,7 +82,28 @@ describe('reorderPacks', () => {
   });
 });
 
+describe('loadSoldOptionIds', () => {
+  it('returns the ids as a set', async () => {
+    const { client, rpc } = rpcClient({ data: ['a', 'b'] });
+    expect(await loadSoldOptionIds(client, 'biz')).toEqual(new Set(['a', 'b']));
+    expect(rpc).toHaveBeenCalledWith('get_sold_price_option_ids', { p_business_id: 'biz' });
+  });
+});
+
+describe('deletePack', () => {
+  it('calls the RPC and surfaces the database error', async () => {
+    const ok = rpcClient({});
+    await deletePack(ok.client, 'a');
+    expect(ok.rpc).toHaveBeenCalledWith('delete_price_option', { p_option_id: 'a' });
+    const sold = rpcClient({ error: { message: 'option_sold' } });
+    await expect(deletePack(sold.client, 'a')).rejects.toThrow('option_sold');
+  });
+});
+
 describe('priceErrorMessage', () => {
+  it('tells that a sold pack is deactivated, not deleted', () => {
+    expect(priceErrorMessage(new Error('option_sold'))).toMatch(/Desactivalo/);
+  });
   it('explains a name or conditions that are too long', () => {
     const name = new Error('violates check constraint "price_option_name_length"');
     expect(priceErrorMessage(name)).toMatch(/nombre/);

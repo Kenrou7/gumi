@@ -43,7 +43,7 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await teacherPage.getByLabel('Personas por clase').fill('2');
     await teacherPage.getByLabel('Cantidad de clases').fill('2');
     await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('50000');
-    await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
+    await teacherPage.getByRole('button', { name: 'Aceptar' }).click();
     await expect(teacherPage.getByText('Guardamos el pack.')).toBeVisible();
 
     await savePaymentInfo(teacherPage, 'gumi.pareja', 'Profe Pareja');
