@@ -81,8 +81,11 @@ describe('buildRobotsTxt', () => {
     expect(robots).toContain('Sitemap: https://gumi.ar/sitemap.xml');
   });
 
-  it('closes the whole site when noindex is on', () => {
-    expect(buildRobotsTxt({ noindex: true, appUrl: APP_URL })).toBe('User-agent: *\nDisallow: /\n');
+  it('closes the site to everyone but link-preview crawlers when noindex is on', () => {
+    const robots = buildRobotsTxt({ noindex: true, appUrl: APP_URL });
+    expect(robots).toMatch(/User-agent: WhatsApp\n(User-agent: [^\n]+\n)*Allow: \/\n/);
+    expect(robots).toContain('User-agent: facebookexternalhit');
+    expect(robots.endsWith('User-agent: *\nDisallow: /\n')).toBe(true);
   });
 });
 

@@ -3,6 +3,7 @@
   "short_name": "Gumi",
   "description": "Reservá y administrá turnos de tus clases, sin vueltas.",
   "lang": "es-AR",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
