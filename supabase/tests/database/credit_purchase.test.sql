@@ -2,6 +2,9 @@
 -- rechazar no toca nada, un solo pedido pendiente, el profe no compra en lo suyo, y la regla de
 -- liberar a las 2 h no lo cierra. Usa el seed (profe a1; Ana con 4 créditos, Beto sin créditos).
 begin;
+-- El seed deja el comercio listo para reservar; este test parte sin precios ni datos de cobro.
+delete from public.price_option;
+delete from public.payment_info;
 select plan(18);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$

@@ -54,10 +54,73 @@ describe('check-deploy-target.sh', () => {
   });
 });
 
+function setTestPasswords(env, dbUrl = 'postgresql://nowhere') {
+  return spawnSync('bash', [path.join(__dirname, 'set-test-passwords.sh'), dbUrl], {
+    env: { PATH: process.env.PATH, ...env },
+    encoding: 'utf8',
+  });
+}
+
+describe('test accounts password', () => {
+  it('is not in the seed: the repo is public', () => {
+    const seed = fs.readFileSync(path.join(__dirname, '../supabase/seed.sql'), 'utf8');
+    const crypts = seed.match(/extensions\.crypt\(([^,]+),/g) ?? [];
+    expect(crypts.length).toBeGreaterThan(0);
+    for (const call of crypts) expect(call).toContain('gen_random_uuid()');
+  });
+
+  it('is never set in production', () => {
+    const result = setTestPasswords({ DEPLOY_ENV: 'production', SEED_TEST_PASSWORD: 'x' });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('nunca se tocan en producción');
+  });
+
+  it('fails when the secret is missing instead of leaving the accounts as they were', () => {
+    const result = setTestPasswords({ DEPLOY_ENV: 'development' });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('Falta SEED_TEST_PASSWORD');
+  });
+
+  it('is set again on every dev deploy, only there, and never holds back the web', () => {
+    const job = jobLines('test-accounts').join('\n');
+    expect(job).toContain('environment: development');
+    expect(job).not.toContain("refs/heads/main'");
+    expect(job).toContain('scripts/set-test-passwords.sh');
+    expect(needsOf('test-accounts')).toBe('migrate');
+    expect(needsOf('web')).toBe('migrate');
+    expect(jobLines('seed').join('\n')).toContain('scripts/set-test-passwords.sh');
+  });
+});
+
 describe('deploy workflow', () => {
   it('picks the Environment from the branch and only deploys main and dev', () => {
     expect(workflow).toContain("== 'dev' && 'development' || 'production'");
-    expect(workflow).toContain('branches: [main, dev]');
+    for (const name of ['migrate', 'functions', 'auth-config', 'web']) {
+      const job = jobLines(name).join('\n');
+      expect(job).toContain("github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'");
+    }
+  });
+
+  it('is a reusable workflow, so each branch deploys with its own deploy.yml', () => {
+    // `workflow_run` always loads the file of the default branch: a change to deploy.yml in dev
+    // was first used by production (18/12).
+    expect(workflow).toContain('workflow_call:');
+    expect(workflow).toContain('workflow_dispatch:');
+    expect(workflow).not.toContain('workflow_run');
+  });
+
+  it('never runs from a pull request or a fork: every job requires a push or a manual run', () => {
+    for (const name of ['migrate', 'functions', 'auth-config', 'web', 'test-accounts']) {
+      expect(jobLines(name).join('\n')).toContain(
+        "github.event_name == 'push' || github.event_name == 'workflow_dispatch'",
+      );
+    }
+  });
+
+  it('checks the deploy target in every job that touches an environment', () => {
+    for (const name of ['migrate', 'seed', 'test-accounts', 'functions', 'auth-config', 'web']) {
+      expect(jobLines(name).join('\n')).toContain('scripts/check-deploy-target.sh');
+    }
   });
 
   it('never seeds production: the seed job checks the environment before touching the database', () => {
@@ -69,6 +132,18 @@ describe('deploy workflow', () => {
   it('publishes the web depending only on the migrations', () => {
     // A failing optional job (auth-config, functions) once blocked the web: nothing reached
     // production for a day (7zRvHXuy). Those jobs turn red, they never gate the site.
+    expect(needsOf('web')).toBe('migrate');
+  });
+
+  it('calls the published Edge Functions for real, only in dev, without gating the web', () => {
+    const job = jobLines('smoke').join('\n');
+    expect(job).toContain('environment: development');
+    expect(job).not.toContain("refs/heads/main'");
+    expect(job).toContain('scripts/check-deploy-target.sh');
+    expect(job).toContain('scripts/smoke-dev.sh');
+    expect(needsOf('smoke')).toBe('[functions, test-accounts]');
+    expect(job).toContain("needs.functions.result == 'success'");
+    expect(job).toContain('secrets.SEED_TEST_PASSWORD');
     expect(needsOf('web')).toBe('migrate');
   });
 

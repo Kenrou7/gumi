@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard } from './support/flows';
+import { addSlot, createBusiness, onboard, openBookings, reserveAndPay } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -18,13 +18,14 @@ test('el alumno ve sus comercios en Perfil, mira sus movimientos y deja el comer
     await onboard(teacher, 'Profe Comercios');
     await createBusiness(teacher, { name: NAME, slug: SLUG });
     await addSlot(teacher, { title: 'Yoga mis comercios', daysAhead: 3 });
+    await openBookings(teacher);
   });
 
   await test.step('la alumna reserva (queda pendiente y se suma al comercio)', async () => {
     await signInAsNewUser(student, uniqueEmail('alu'), '/');
     await onboard(student, 'Alumna Comercios');
     await student.goto(`/${SLUG}`);
-    await student.getByRole('button', { name: 'Reservar' }).first().click();
+    await reserveAndPay(student);
     await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
   });
 
@@ -61,22 +62,27 @@ test('el alumno ve sus comercios en Perfil, mira sus movimientos y deja el comer
     await expect(student.getByRole('link', { name: new RegExp(NAME) })).toBeVisible();
   });
 
-  await test.step('los movimientos se abren y se ocultan (sin movimientos todavía)', async () => {
+  const more = student.getByRole('button', { name: `Más opciones de ${NAME}` });
+
+  await test.step('el menú ⋮ abre los movimientos en una hoja que se cierra (sin movimientos todavía)', async () => {
+    await more.click();
     await student.getByRole('button', { name: 'Ver movimientos' }).click();
     await expect(student.getByText('Todavía no hay movimientos.')).toBeVisible();
-    await student.getByRole('button', { name: 'Ocultar movimientos' }).click();
+    await student.getByRole('button', { name: 'Cerrar' }).last().click();
     await expect(student.getByText('Todavía no hay movimientos.')).toHaveCount(0);
   });
 
-  await test.step('dejar el comercio: Volver descarta; confirmar lo borra de la lista', async () => {
+  await test.step('dejar el comercio: "No, quedarme" descarta; confirmar lo borra de la lista', async () => {
+    await more.click();
     await student.getByRole('button', { name: 'Dejar este comercio' }).click();
     await expect(student.getByText(/Se cancela tu reserva futura/)).toBeVisible();
     await student.getByRole('button', { name: 'No, quedarme' }).click();
-    await expect(student.getByRole('button', { name: 'Dejar este comercio' })).toBeVisible();
+    await expect(more).toBeVisible();
 
+    await more.click();
     await student.getByRole('button', { name: 'Dejar este comercio' }).click();
     await student.getByRole('button', { name: 'Sí, dejar' }).click();
     await expect(student.getByText(`Dejaste ${NAME}.`).first()).toBeVisible();
-    await expect(student.getByRole('button', { name: 'Dejar este comercio' })).toHaveCount(0);
+    await expect(more).toHaveCount(0);
   });
 });

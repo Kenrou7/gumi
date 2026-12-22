@@ -1,3 +1,4 @@
+import { readLocation, type Coordinates } from '@/features/business/locationLogic';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 /** One shop in Explorar: only what the business made public. */
@@ -10,6 +11,8 @@ export type ExploreBusiness = {
   upcomingClasses: number;
   /** Storage path of the shop logo; null shows initials. */
   logoPath: string | null;
+  /** Confirmed point of the address; null when the shop never confirmed one. */
+  location: Coordinates | null;
 };
 
 export const EXPLORE_PAGE_SIZE = 20;
@@ -33,5 +36,6 @@ export async function listPublicBusinesses(
     address: row.address ?? '',
     upcomingClasses: row.upcoming_classes,
     logoPath: row.logo_path,
+    location: readLocation(row.latitude, row.longitude),
   }));
 }

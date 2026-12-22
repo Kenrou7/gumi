@@ -11,11 +11,11 @@ export const DEFAULT_REMINDER: ReminderChoice = '0';
 /** Per device (AsyncStorage is device-local), like the appearance. */
 export const REMINDER_KEY = 'gumi.calendarReminder';
 
-export const REMINDER_OPTIONS: { value: ReminderChoice; label: string }[] = [
-  { value: '0', label: 'Sin aviso' },
-  { value: '60', label: '1 hora antes' },
-  { value: '180', label: '3 horas antes' },
-  { value: '1440', label: '1 día antes' },
+export const REMINDER_OPTIONS: { value: ReminderChoice; label: string; text: string }[] = [
+  { value: '0', label: 'Sin aviso', text: 'Sin aviso' },
+  { value: '60', label: '1 hora antes', text: '1 hora' },
+  { value: '180', label: '3 horas antes', text: '3 horas' },
+  { value: '1440', label: '1 día antes', text: '1 día' },
 ];
 
 export function parseReminder(raw: string | null): ReminderChoice | null {

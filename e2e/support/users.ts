@@ -38,6 +38,16 @@ async function sessionFor(email: string) {
   return verified.data.session;
 }
 
+/** Service-role client, to set up states the UI cannot reach (an acceptance of an old version). */
+export function adminClient() {
+  return createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, options);
+}
+
+/** The id of an existing user. */
+export async function userIdOf(email: string): Promise<string> {
+  return (await sessionFor(email)).user.id;
+}
+
 /** A fresh address per run: the local database is never reset between runs. */
 export function uniqueEmail(role: string): string {
   return `e2e-${role}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;

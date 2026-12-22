@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { PaymentInfo } from '@/features/payment/paymentApi';
 
+import { ToastProvider } from '@/ui/toast/ToastProvider';
+
 import { BuyCreditsView } from './BuyCreditsView';
 import type { PricedOption } from './checkoutLogic';
 
@@ -28,14 +30,16 @@ const INFO: PaymentInfo = {
 async function renderBuy(paymentInfo: PaymentInfo | null = INFO) {
   const onConfirm = jest.fn();
   await render(
-    <BuyCreditsView
-      credits={3}
-      options={OPTIONS}
-      paymentInfo={paymentInfo}
-      busy={false}
-      onConfirm={onConfirm}
-      onBack={jest.fn()}
-    />,
+    <ToastProvider>
+      <BuyCreditsView
+        credits={3}
+        options={OPTIONS}
+        paymentInfo={paymentInfo}
+        busy={false}
+        onConfirm={onConfirm}
+        onBack={jest.fn()}
+      />
+    </ToastProvider>,
   );
   return onConfirm;
 }
@@ -48,6 +52,16 @@ describe('BuyCreditsView', () => {
     expect(screen.getByRole('radio', { name: /pack de 4/ })).toBeTruthy();
     expect(screen.getByText('Packs especiales')).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Pack Pareja/ })).toBeTruthy();
+  });
+
+  it('says how many classes each pack includes and how much it saves per class', async () => {
+    await renderBuy();
+    expect(screen.getByText('$ 110.000 · 4 clases')).toBeTruthy();
+    expect(
+      screen.getByText('$ 27.500 por clase · ahorrás 8 % ($ 2.500 menos por clase)'),
+    ).toBeTruthy();
+    expect(screen.getByText('$ 50.000 · 2 clases × 2 personas = 4 clases')).toBeTruthy();
+    expect(screen.getByText(/\$ 12\.500 por clase por persona · ahorrás 58 %/)).toBeTruthy();
   });
 
   it('cannot confirm until an option is picked, then confirms that option', async () => {

@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
 import { Switch, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
 import { TextField } from '@/ui/TextField';
 
+import { AddressField } from './AddressField';
 import {
   DESCRIPTION_MAX,
   type BusinessProfileErrors,
@@ -31,23 +31,10 @@ export function NameField({ value, onChange, errors }: FieldsProps) {
 }
 
 /** Address, WhatsApp and short description (all optional). */
-export function ContactFields({
-  value,
-  onChange,
-  errors,
-  belowAddress,
-}: FieldsProps & { belowAddress?: ReactNode }) {
+export function ContactFields({ value, onChange, errors }: FieldsProps) {
   return (
     <>
-      <TextField
-        label="Dirección"
-        hint="Opcional."
-        value={value.address}
-        onChangeText={(address) => onChange({ ...value, address })}
-        error={errors.address}
-        autoComplete="street-address"
-      />
-      {belowAddress}
+      <AddressField value={value} onChange={onChange} errors={errors} />
       <TextField
         label="Teléfono / WhatsApp de contacto"
         hint="Opcional. Lo van a ver tus alumnos."

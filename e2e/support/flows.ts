@@ -7,11 +7,17 @@ import { weekdayLabelInDays } from './dates';
  * never by section titles: a redesign of the headings must not break the flow.
  */
 
-export async function onboard(page: Page, fullName: string) {
+/** Sign-up's name and terms; the answer to "¿tomar o dar clases?" is up to the caller. */
+export async function fillOnboarding(page: Page, fullName: string) {
   await page.goto('/');
   await page.getByLabel('Nombre y apellido').fill(fullName);
   await page.getByRole('checkbox').click();
-  await page.getByRole('button', { name: 'Continuar' }).click();
+}
+
+/** Signs up as someone who comes to take classes (the usual path) and waits for the tabs. */
+export async function onboard(page: Page, fullName: string) {
+  await fillOnboarding(page, fullName);
+  await page.getByRole('button', { name: 'Tomar clases' }).click();
   // The tabs show up once the profile is saved. Navigating before that aborts the save and
   // leaves the user half-onboarded (Metro's slow pages used to hide this race).
   await expect(page.getByRole('tab', { name: 'Perfil' })).toBeVisible();
@@ -37,24 +43,120 @@ export async function openBusinessSection(page: Page, section: BusinessSection) 
   }).toPass();
 }
 
-export async function createBusiness(page: Page, business: { name: string; slug: string }) {
+/**
+ * `address` fills the address step; with `pickSuggestion` it also picks the first suggestion
+ * (the page needs a faked geocoder, see support/geocoder.ts).
+ */
+export async function createBusiness(
+  page: Page,
+  business: { name: string; slug: string; address?: string; pickSuggestion?: boolean },
+) {
   // Everyone starts as a student; the teacher area opens after creating a business.
   await page.getByRole('tab', { name: 'Perfil' }).click();
   await page.getByRole('button', { name: 'Crear mi comercio' }).click();
   await page.getByLabel('Nombre del comercio').fill(business.name);
   await page.getByLabel('Tu link').fill(business.slug);
   await page.getByRole('button', { name: 'Siguiente' }).click();
+  if (business.address) {
+    await page.getByLabel('Dirección').fill(business.address);
+    if (business.pickSuggestion) {
+      await page.getByRole('option', { name: /^Usar la dirección / }).click();
+      await expect(page.getByText('Ubicación confirmada.')).toBeVisible();
+      await expect(page.getByLabel('Mapa de la dirección elegida')).toBeVisible();
+    }
+  }
   await page.getByRole('button', { name: 'Siguiente' }).click();
+  await confirmHealthPledge(page);
   await page.getByRole('button', { name: 'Crear comercio' }).click();
 }
 
-export async function addSlot(page: Page, slot: { title: string; daysAhead: number }) {
+/** The owner's mandatory "no voy a pedir ni cargar datos de salud" box. */
+export async function confirmHealthPledge(page: Page) {
+  await page.getByRole('checkbox', { name: /datos de salud de mis clientes/ }).click();
+}
+
+type SlotInput = { title: string; daysAhead: number };
+
+export async function addSlot(page: Page, slot: SlotInput) {
   // Clicking the action (the first click also waits for the schedule to be ready).
   await page.getByRole('button', { name: 'Agregar horario' }).first().click();
+  await fillNewSlot(page, slot);
+}
+
+/** Fills and saves the "Nuevo horario" form, already open (from the button or a link). */
+export async function fillNewSlot(page: Page, slot: SlotInput) {
   await page.getByRole('radio', { name: weekdayLabelInDays(slot.daysAhead) }).click();
   await page.getByLabel('Nombre de la clase').fill(slot.title);
   await page.getByLabel('Hora de inicio').fill('10:00');
   await page.getByRole('button', { name: 'Guardar horario' }).click();
   // The previous slot's toast may still be on screen: check the newest one.
   await expect(page.getByText('Agregamos el horario.').last()).toBeVisible();
+}
+
+/**
+ * Books the next free class of an open shop as a student without credits: picks it, goes through
+ * the summary and gets to "how to pay". The booking stays pending until the teacher confirms.
+ */
+export async function reserveAndPay(page: Page) {
+  await page.getByRole('button', { name: 'Reservar' }).first().click();
+  await page.getByRole('button', { name: 'Revisar mi reserva' }).click();
+  await page.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
+  await expect(page.getByRole('button', { name: 'Mandar comprobante por WhatsApp' })).toBeVisible();
+  await page.getByRole('button', { name: 'Volver a las clases' }).click();
+}
+
+/**
+ * Opens the shop for bookings: a price per class plus how to get paid. Without both, the shop
+ * is not in Explorar and its page only says reservations are not open yet.
+ */
+export async function openBookings(page: Page, alias = 'gumi.e2e') {
+  await openBusinessSection(page, 'Datos del comercio');
+  await page.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
+  await page.getByRole('button', { name: 'Guardar precio de la clase' }).click();
+  await expect(page.getByText('Guardamos el precio de la clase.')).toBeVisible();
+  await savePaymentInfo(page, alias);
+}
+
+/** "Cómo te pagan": opens its pencil, fills the three required fields and accepts. */
+export async function savePaymentInfo(page: Page, alias: string, holder = 'Profe E2E') {
+  await page.getByRole('button', { name: 'Editar cómo te pagan' }).click();
+  await page.getByLabel('Alias o CBU/CVU').fill(alias);
+  await page.getByLabel('Titular de la cuenta').fill(holder);
+  await page.getByLabel('Celular de WhatsApp para comprobantes').fill('11 5555-1234');
+  await page.getByRole('button', { name: 'Aceptar' }).click();
+  await expect(page.getByText('Guardamos cómo te pagan.')).toBeVisible();
+}
+
+/** "Datos del comercio": sets the address from a suggestion (needs a faked geocoder) and saves. */
+export async function pickBusinessAddress(page: Page, address: string) {
+  await page.getByRole('button', { name: 'Editar datos del comercio' }).click();
+  await page.getByLabel('Dirección').fill(address);
+  await page.getByRole('option', { name: new RegExp(`^Usar la dirección ${address}`) }).click();
+  await expect(page.getByText('Ubicación confirmada.')).toBeVisible();
+  await page.getByRole('button', { name: 'Aceptar' }).click();
+  await expect(page.getByText('Guardamos los cambios.')).toBeVisible();
+}
+
+export type ImageFile = { name: string; mimeType: string; buffer: Buffer };
+
+/**
+ * Picks a file for an editable picture (logo, profile photo) and waits until it is saved.
+ * `trigger` is what opens the file chooser: the empty picture, or "Cambiar" in its menu.
+ * `saved.label` is the picture's name once it has one.
+ */
+export async function chooseImage(
+  page: Page,
+  trigger: () => Promise<void>,
+  file: ImageFile,
+  saved: { label: string; toast: string },
+) {
+  const chooser = page.waitForEvent('filechooser');
+  await trigger();
+  await (await chooser).setFiles(file);
+  // The toast of an earlier upload can still be on screen: the picture stops being busy only
+  // when this one is saved (and it can't be tapped until then).
+  const picture = page.getByRole('button', { name: saved.label, exact: true });
+  await expect(picture).toBeVisible();
+  await expect(picture).not.toHaveAttribute('aria-busy', 'true');
+  await expect(page.getByText(saved.toast).first()).toBeVisible();
 }

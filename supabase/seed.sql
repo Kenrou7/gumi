@@ -1,6 +1,8 @@
--- Datos de prueba SOLO para la base local (`supabase db reset`).
--- Usuarios de prueba (contraseña local: gumi-local-1234):
---   profe@gumi.test, ana@gumi.test, beto@gumi.test
+-- Datos de prueba para la base local (`npm run db:reset`) y para dev (job `seed` del Deploy).
+-- Usuarios de prueba: profe@gumi.test, ana@gumi.test, beto@gumi.test.
+-- El repo es público: la contraseña no vive acá. Se crean con una al azar y
+-- scripts/set-test-passwords.sh les pone la de SEED_TEST_PASSWORD (.env.test en local,
+-- secret del Environment development en dev). Sin ella, entran con el código por mail.
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -8,13 +10,13 @@ insert into auth.users (
   confirmation_token, recovery_token, email_change_token_new, email_change
 ) values
   ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000a1',
-   'authenticated', 'authenticated', 'profe@gumi.test', extensions.crypt('gumi-local-1234', extensions.gen_salt('bf')),
+   'authenticated', 'authenticated', 'profe@gumi.test', extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')),
    now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000b1',
-   'authenticated', 'authenticated', 'ana@gumi.test', extensions.crypt('gumi-local-1234', extensions.gen_salt('bf')),
+   'authenticated', 'authenticated', 'ana@gumi.test', extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')),
    now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000000b2',
-   'authenticated', 'authenticated', 'beto@gumi.test', extensions.crypt('gumi-local-1234', extensions.gen_salt('bf')),
+   'authenticated', 'authenticated', 'beto@gumi.test', extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')),
    now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
@@ -23,9 +25,10 @@ select gen_random_uuid(), u.id, u.id::text, 'email',
 from auth.users u
 where u.email like '%@gumi.test';
 
-insert into public.business (id, name, slug, owner_id)
+insert into public.business (id, name, slug, owner_id, address, latitude, longitude)
 values ('00000000-0000-4000-8000-000000000001', 'Estudio Gumi', 'estudio-gumi',
-        '00000000-0000-4000-8000-0000000000a1');
+        '00000000-0000-4000-8000-0000000000a1', 'Av. Montes de Oca 900, Barracas, Buenos Aires',
+        -34.63716, -58.38063);
 
 -- Plan Gratis activo: sin suscripción el comercio no figura en Explorar.
 insert into public.subscription (business_id, plan_id)
@@ -42,9 +45,9 @@ insert into public.membership (business_id, user_id, full_name) values
 insert into public.class_template (id, business_id, instructor_id, title, weekday, start_time, duration_minutes, capacity)
 values
   ('00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000001',
-   '00000000-0000-4000-8000-000000000011', 'Yoga', 1, '18:00', 60, 10),
+   '00000000-0000-4000-8000-000000000011', 'Alfarería', 1, '18:00', 60, 10),
   ('00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000001',
-   '00000000-0000-4000-8000-000000000011', 'Pilates', 3, '19:30', 60, 8);
+   '00000000-0000-4000-8000-000000000011', 'Alfarería en torno', 3, '19:30', 60, 8);
 
 -- Las próximas clases las genera solo el trigger de class_template.
 
@@ -59,3 +62,13 @@ insert into public.credit_ledger (business_id, user_id, pack_id, delta, reason, 
 select '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000b1',
        pack.id, 4, 'pack_load', '00000000-0000-4000-8000-0000000000a1'
 from pack;
+
+-- Comercio listo para reservar (carta iIaCHM3i): un precio de clase suelta y datos de cobro.
+insert into public.price_option (business_id, kind, quantity, price_ars)
+values ('00000000-0000-4000-8000-000000000001', 'single', 1, 5000);
+
+insert into public.payment_info (business_id, payment_key, holder_name, whatsapp)
+values ('00000000-0000-4000-8000-000000000001', 'gumi.estudio', 'Profe Gumi', '5491155551234');
+
+-- Los datos de prueba no deben arrancar con avisos (los triggers los generan al sembrar).
+delete from public.notification;

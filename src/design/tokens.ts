@@ -38,13 +38,13 @@ export type Palette = Record<ColorToken, string>;
  * text-on-accent color, so it turns dark ink (the accents are light here). AA is checked in tests.
  */
 export const darkColors: Palette = {
-  canvas: '#15102B',
-  surface: '#201A3D',
-  sunken: '#2B2450',
-  ink: '#F4F0FF',
-  inkSoft: '#C4BBE6',
-  outline: '#9A90C6',
-  hairline: '#3B3369',
+  canvas: '#0D0A1C',
+  surface: '#18132F',
+  sunken: '#221C40',
+  ink: '#FAF8FF',
+  inkSoft: '#D6CFF2',
+  outline: '#A69CD6',
+  hairline: '#342C5C',
   raspberry: '#FF86B3',
   raspberryPressed: '#FFA3C5',
   raspberrySoft: '#4B1733',
@@ -106,11 +106,15 @@ export const spacing = {
 export const sizes = {
   touch: 44,
   field: 48,
+  /** Multiline field: 3 body lines (25 px) + py-3 + 2-px border on each side. */
+  fieldMultiline: 103,
   chip: 52,
   swatch: 104,
   navLabel: 160,
   /** Side navigation rail on wide windows. */
   rail: 264,
+  /** Width of the brand blob at the top of the rail. */
+  navLogo: 76,
   measureNarrow: 320,
   measure: 360,
 } as const;

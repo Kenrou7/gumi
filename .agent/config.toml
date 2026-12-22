@@ -1,6 +1,6 @@
 # Configuración del proyecto para kanbot.
 name = "gumi"
-mode = "prod"                # cartas en card/NN-slug con PR a dev; dev → main por PR de release
+mode = "train"               # salida semanal: cartas a dev (o a next con el tren frenado), release dev → main los jueves
 hosting = "cloudflare"
 
 [trello]
@@ -12,16 +12,32 @@ build = "npm run build:web"
 
 [review.limits]
 # 2 cartas de trabajo (bug + task), 1 de tests y 1 de seguridad en revisión a la vez.
-work = { types = ["bug", "task"], max = 2 }
+work = { types = ["bug", "task"], max = 10 }
 test = { types = ["test"], max = 1 }
 security = { types = ["security"], max = 1 }
 
 [release]
-# El dueño aprueba cada carta en To deploy (se mergea a dev → dev.gumi.ar) y después el PR de
-# release dev → main en GitHub (producción).
+# El tren sale cuando todas sus cartas están en To deploy y Dani aprueba el PR de release
+# dev → main en GitHub (producción).
 approval = "manual"
 integration_branch = "dev"
 production_branch = "main"
 
+[train]
+release_day = "thu"
+next_branch = "next"
+next_max = 3                 # cartas terminadas en next esperando el tren
+next_paused = false          # true: semana especial, con el tren frenado no se trabaja en next
+# Las migraciones no van a next: al llevar next a dev chocarían con las ya aplicadas en la base
+# de dev o pisarían funciones redefinidas mientras tanto (cartas con la etiqueta BASE).
+next_forbidden_paths = ["supabase/migrations/"]
+stuck_days = 4
+
 [agent]
 max_run_minutes = 120
+
+# Tope de minutos de GitHub Actions (kanbot): solo cuenta mientras el repo es privado.
+# La cuenta Kenrou7 tiene 2000 por mes en el plan Free y se renuevan el 28.
+[ci]
+minutes_month = 1800
+reset_day = 28

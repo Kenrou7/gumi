@@ -5,6 +5,7 @@ import {
   expiryLabel,
   filterMyBusinesses,
   leaveWarning,
+  showBuyLink,
   type CreditEntry,
   type MyBusiness,
 } from './myBusinessesLogic';
@@ -18,6 +19,7 @@ const business: MyBusiness = {
   hasPrices: false,
   logoPath: null,
   address: null,
+  location: null,
   nextExpiry: null,
 };
 
@@ -59,6 +61,14 @@ describe('myBusinessesLogic', () => {
   it('says nothing about expiry without credits or a date', () => {
     expect(expiryLabel(null, 3)).toBeNull();
     expect(expiryLabel('2027-01-12T12:00:00Z', 0)).toBeNull();
+  });
+
+  it('shows the buy link only with one credit or none, and only if there are prices', () => {
+    const priced = { ...business, hasPrices: true };
+    expect(showBuyLink({ ...priced, credits: 0 })).toBe(true);
+    expect(showBuyLink({ ...priced, credits: 1 })).toBe(true);
+    expect(showBuyLink({ ...priced, credits: 2 })).toBe(false);
+    expect(showBuyLink({ ...priced, hasPrices: false })).toBe(false);
   });
 
   it('warns only about history when there is nothing at stake', () => {

@@ -1,3 +1,4 @@
+import { readLocation } from '@/features/business/locationLogic';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import type { CreditEntry, MyBusiness } from './myBusinessesLogic';
@@ -18,6 +19,7 @@ export async function loadMyBusinesses(client: TypedSupabaseClient): Promise<MyB
     hasPrices: row.has_prices,
     logoPath: row.logo_path,
     address: row.address,
+    location: readLocation(row.latitude, row.longitude),
     nextExpiry: row.next_expiry,
   }));
 }

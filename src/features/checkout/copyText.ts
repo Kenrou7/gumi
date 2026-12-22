@@ -1,10 +1,9 @@
+import * as Clipboard from 'expo-clipboard';
+
 /**
- * Copies text to the clipboard. Only the web has a clipboard without an extra native module,
- * so on a phone it reports false and the screen asks to long-press the (selectable) text.
+ * Copies text to the clipboard on the web and on a phone (expo-clipboard covers both).
+ * Returns false when the system refuses; a thrown error means the clipboard was unreachable.
  */
 export async function copyText(text: string): Promise<boolean> {
-  const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
-  if (!clipboard) return false;
-  await clipboard.writeText(text);
-  return true;
+  return Clipboard.setStringAsync(text);
 }

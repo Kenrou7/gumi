@@ -1,4 +1,4 @@
-import { formatArs, peopleLabel } from '@/features/pricing/pricingLogic';
+import { classesLabel, formatArs, packSummary, peopleLabel } from '@/features/pricing/pricingLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 
 /** Query param that opens a shop's page straight on "Comprar créditos" (from Mis comercios). */
@@ -212,6 +212,20 @@ export function describeOption(option: PricedOption): string {
       name: option.isSpecial ? option.name : undefined,
     },
   ]);
+}
+
+/** What one buyable option shows: total and classes included, then per-class price and saving. */
+export type ChoiceText = { detail: string; notes: string[] };
+
+/** Lines for an option in "Comprar créditos"; the saving compares against the single class, if any. */
+export function purchaseChoiceText(option: PricedOption, options: PricedOption[]): ChoiceText {
+  const total = formatArs(option.priceArs);
+  if (option.kind === 'single') return { detail: `${total} · una sola clase`, notes: [] };
+  const people = option.peoplePerClass ?? 1;
+  const singlePrice = options.find((o) => o.kind === 'single')?.priceArs ?? null;
+  const notes = [packSummary(singlePrice, option.priceArs, option.quantity, people)];
+  if (option.conditions) notes.push(`Condiciones: ${option.conditions}`);
+  return { detail: `${total} · ${classesLabel(option.quantity, people)}`, notes };
 }
 
 /** The options a student can buy on their own (no classes picked): common first, specials after. */

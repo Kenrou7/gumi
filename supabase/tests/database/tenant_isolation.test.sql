@@ -28,6 +28,10 @@ values ('00000000-0000-4000-8000-000000000051', '00000000-0000-4000-8000-0000000
 insert into public.credit_ledger (business_id, user_id, pack_id, delta, reason, created_by)
 values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000b2',
         '00000000-0000-4000-8000-000000000051', 4, 'pack_load', '00000000-0000-4000-8000-0000000000a1');
+-- Con la reserva pendiente ya creada (el seed está listo), se reemplazan precio y datos de cobro
+-- del seed por los de este test.
+delete from public.price_option;
+delete from public.payment_info;
 insert into public.price_option (id, business_id, kind, quantity, price_ars)
 values ('00000000-0000-4000-8000-000000000061', '00000000-0000-4000-8000-000000000001', 'single', 1, 5000);
 insert into public.payment_info (business_id, payment_key, holder_name, whatsapp)
@@ -42,6 +46,9 @@ insert into public.class_session_change (business_id, session_id, previous_start
   previous_capacity, new_starts_at, new_ends_at, new_capacity, changed_by)
 select business_id, id, starts_at, ends_at, capacity, starts_at, ends_at, capacity, '00000000-0000-4000-8000-0000000000a1'
 from public.class_session where business_id = '00000000-0000-4000-8000-000000000001' limit 1;
+-- Un día salteado lejos del horizonte de generación (no saca ninguna clase de las que se usan abajo).
+insert into public.class_session_skip (business_id, template_id, day)
+values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000021', current_date + 200);
 
 select set_config('t.session1', (select id::text from public.class_session
   where business_id = '00000000-0000-4000-8000-000000000001' order by starts_at limit 1), true),
@@ -196,7 +203,8 @@ select is(
   (select array_agg(c.relname::text order by c.relname) from pg_class c
    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
      and c.relname <> all (pg_temp.tenant_tables())),
-  array['app_setting',       -- configuración global (minutos para deshacer…), sin acceso desde el cliente
+  array['account_deletion_request', -- pedidos de baja de cuentas (no de un comercio), solo service role
+        'app_setting',       -- configuración global (minutos para deshacer…), sin acceso desde el cliente
         'business',          -- el propio comercio (su id es el tenant)
         'feedback',          -- por usuario (user_id), sin lectura desde el cliente
         'legal_acceptance',  -- por usuario (user_id), nunca compartida
@@ -307,7 +315,7 @@ select is(
   (select jsonb_object_agg(p.proname, pg_get_function_result(p.oid)) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname in
      ('get_public_business', 'get_public_prices', 'get_public_schedule', 'list_public_businesses')),
-  '{"get_public_prices": "TABLE(id uuid, kind price_kind, quantity integer, price_ars integer, validity_days integer, name text, conditions text, is_special boolean, people_per_class integer)", "get_public_business": "TABLE(name text, address text, contact_phone text, description text, logo_path text, is_staff boolean, is_paused boolean)", "get_public_schedule": "TABLE(session_id uuid, title text, starts_at timestamp with time zone, ends_at timestamp with time zone, capacity integer, spots_left integer, cancelled boolean, booked_by_me boolean, my_booking_status booking_status, instructor_name text, instructor_avatar_path text)", "list_public_businesses": "TABLE(slug text, name text, description text, address text, upcoming_classes integer, logo_path text)"}'::jsonb,
+  '{"get_public_prices": "TABLE(id uuid, kind price_kind, quantity integer, price_ars integer, validity_days integer, name text, conditions text, is_special boolean, people_per_class integer)", "get_public_business": "TABLE(name text, address text, contact_phone text, description text, logo_path text, is_staff boolean, is_paused boolean, bookings_open boolean, latitude numeric, longitude numeric)", "get_public_schedule": "TABLE(session_id uuid, title text, starts_at timestamp with time zone, ends_at timestamp with time zone, capacity integer, spots_left integer, cancelled boolean, booked_by_me boolean, my_booking_status booking_status, instructor_name text, instructor_avatar_path text)", "list_public_businesses": "TABLE(slug text, name text, description text, address text, upcoming_classes integer, logo_path text, latitude numeric, longitude numeric)"}'::jsonb,
   'columnas de las funciones públicas (sumar un campo sensible, ej. mail o user_id, rompe esto)');
 
 -- ===== 6. SQL injection

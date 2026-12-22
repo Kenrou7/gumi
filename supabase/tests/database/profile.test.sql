@@ -1,6 +1,6 @@
 -- Perfil, aceptación legal y rol: cada usuario solo toca lo suyo.
 begin;
-select plan(13);
+select plan(15);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -41,6 +41,12 @@ select throws_ok($$insert into public.legal_acceptance (user_id, kind, version)
   '42501', null, 'no registra aceptaciones de otro');
 select throws_ok($$update public.legal_acceptance set version = 'x'$$,
   '42501', null, 'la aceptación no se edita');
+select lives_ok($$insert into public.legal_acceptance (user_id, kind, version)
+  values ('00000000-0000-4000-8000-0000000000e1', 'health_data_pledge', '2026-12-21')$$,
+  'registra su compromiso de no cargar datos de salud');
+select throws_ok($$insert into public.legal_acceptance (user_id, kind, version)
+  values ('00000000-0000-4000-8000-0000000000e1', 'otra_cosa', '2026-12-21')$$,
+  '23514', null, 'no acepta tipos de aceptación desconocidos');
 
 select is(public.my_role(), 'alumno', 'sin comercio es alumno');
 

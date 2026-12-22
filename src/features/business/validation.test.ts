@@ -1,10 +1,16 @@
 import { slugify, validateBusinessProfile, validateSlug } from './validation';
 
-const valid = { name: 'Mi Estudio', address: '', contactPhone: '', description: '' };
+const valid = {
+  name: 'Mi Estudio',
+  address: '',
+  location: null,
+  contactPhone: '',
+  description: '',
+};
 
 describe('slugify', () => {
   it('drops accents and symbols', () => {
-    expect(slugify('  Estudio Ñandú Yoga! ')).toBe('estudio-nandu-yoga');
+    expect(slugify('  Taller Ñandú Alfarería! ')).toBe('taller-nandu-alfareria');
   });
 
   it('caps the length without leaving a trailing dash', () => {

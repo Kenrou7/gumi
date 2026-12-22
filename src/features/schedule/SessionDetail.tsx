@@ -8,15 +8,23 @@ import { IconButton } from '@/ui/IconButton';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import type { CalendarSession } from './calendarLogic';
+import { ConfirmChoice } from './ConfirmChoice';
 import { PanelModal } from './PanelModal';
+import { DeleteSteps } from './DeleteSteps';
 import { ScopeChoice } from './ScopeChoice';
 import { SessionEditForm } from './SessionEditForm';
-import { cancelSession, deleteSlot } from './scheduleApi';
+import { cancelSession, deleteSession, deleteSlot } from './scheduleApi';
 import { agendaCountIsStale, formatSessionStart, type Slot } from './scheduleLogic';
+import {
+  canOfferDelete,
+  deleteSessionErrorMessage,
+  firstDeleteStep,
+  isDeleteStep,
+  type DeleteStep,
+} from './sessionDeleteLogic';
 import { staleScheduleTime } from './sessionEditLogic';
 
-type Step =
-  'detail' | 'edit-scope' | 'edit-session' | 'delete-scope' | 'confirm-delete' | 'confirm-cancel';
+type Step = 'detail' | 'edit-scope' | 'edit-session' | 'confirm-cancel' | DeleteStep;
 
 type Props = {
   session: CalendarSession;
@@ -34,7 +42,7 @@ type Props = {
 
 /**
  * One class: occupancy, roster/attendance, and the teacher's actions. Cancelling it (holiday)
- * refunds the credits of the people booked.
+ * refunds the credits of the people booked; deleting it is only for classes nobody booked.
  */
 export function SessionDetail({
   session,
@@ -58,14 +66,20 @@ export function SessionDetail({
   const staleTime = staleScheduleTime(session, slot);
   const canEditSession = !cancelled && !started;
   const [suggested, setSuggested] = useState<string | undefined>();
+  const back = () => setStep('detail');
 
-  async function run(action: () => Promise<string>, failure: string) {
+  /** `explain` turns a known server error into its own message instead of the generic one. */
+  async function run(
+    action: () => Promise<string>,
+    failure: string,
+    explain?: (error: unknown) => string | null,
+  ) {
     setBusy(true);
     try {
       await onChanged(await action());
     } catch (error) {
       console.error(failure, error);
-      showToast(`${failure}. Probá de nuevo.`, 'error');
+      showToast(explain?.(error) ?? `${failure}. Probá de nuevo.`, 'error');
       setBusy(false);
     }
   }
@@ -76,6 +90,16 @@ export function SessionDetail({
       if (bookings === 0) return 'Cancelamos la clase.';
       return `Cancelamos la clase y ${bookings} ${bookings === 1 ? 'reserva' : 'reservas'}.`;
     }, 'No pudimos cancelar la clase');
+
+  const deleteThisClass = () =>
+    run(
+      async () => {
+        await deleteSession(getSupabase(), session.id);
+        return 'Borramos la clase.';
+      },
+      'No pudimos borrar la clase',
+      deleteSessionErrorMessage,
+    );
 
   const deleteSchedule = () =>
     run(async () => {
@@ -107,7 +131,7 @@ export function SessionDetail({
           session={session}
           suggestedTime={suggested}
           onSaved={onChanged}
-          onBack={() => setStep('detail')}
+          onBack={back}
           onDirtyChange={setDirty}
         />
       ) : null}
@@ -123,43 +147,36 @@ export function SessionDetail({
                 }
               : undefined
           }
+          thisClassBlocker={cancelled ? 'Esta clase está cancelada.' : 'Esta clase ya empezó.'}
           allWeeksEnabled={templateId !== null}
           onAllWeeks={() => templateId && onEditSchedule(templateId)}
-          onBack={() => setStep('detail')}
+          onBack={back}
         />
       ) : null}
 
-      {step === 'delete-scope' ? (
-        <ScopeChoice
-          title="Borrar el horario"
-          allWeeksEnabled={templateId !== null}
-          onAllWeeks={() => setStep('confirm-delete')}
-          onBack={() => setStep('detail')}
+      {isDeleteStep(step) ? (
+        <DeleteSteps
+          step={step}
+          session={session}
+          started={started}
+          busy={busy}
+          onStep={setStep}
+          onBack={back}
+          onDeleteSchedule={() => void deleteSchedule()}
+          onDeleteThisClass={() => void deleteThisClass()}
+          onCancelClass={() => void cancelClass()}
         />
-      ) : null}
-
-      {step === 'confirm-delete' ? (
-        <View className="gap-2">
-          <Text className="font-body text-caption text-inkSoft">
-            Se borra el horario semanal y las clases futuras que no tengan reservas.
-          </Text>
-          <View className="flex-row gap-2">
-            <Button label="Borrar horario" loading={busy} onPress={() => void deleteSchedule()} />
-            <Button label="Volver" variant="ghost" onPress={() => setStep('detail')} />
-          </View>
-        </View>
       ) : null}
 
       {step === 'confirm-cancel' ? (
-        <View className="gap-2">
-          <Text className="font-body text-caption text-inkSoft">
-            Se cancelan las reservas y se devuelven los créditos.
-          </Text>
-          <View className="flex-row gap-2">
-            <Button label="Cancelar clase" loading={busy} onPress={() => void cancelClass()} />
-            <Button label="Volver" variant="ghost" onPress={() => setStep('detail')} />
-          </View>
-        </View>
+        <ConfirmChoice
+          message="Se cancelan las reservas y se devuelven los créditos."
+          confirmLabel="Cancelar clase"
+          dismissLabel="Volver"
+          busy={busy}
+          onConfirm={() => void cancelClass()}
+          onDismiss={back}
+        />
       ) : null}
 
       {step === 'detail' ? (
@@ -184,11 +201,13 @@ export function SessionDetail({
           )}
           <View className="flex-row flex-wrap gap-2">
             <IconButton icon="pencil" label="Editar" onPress={() => setStep('edit-scope')} />
-            <IconButton
-              icon="trash-outline"
-              label="Borrar horario"
-              onPress={() => setStep('delete-scope')}
-            />
+            {canOfferDelete(session, started) ? (
+              <IconButton
+                icon="trash-outline"
+                label="Borrar clase"
+                onPress={() => setStep(firstDeleteStep(session))}
+              />
+            ) : null}
             {cancelled || started ? null : (
               <IconButton
                 icon="calendar-clear-outline"

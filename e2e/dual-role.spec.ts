@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
+import {
+  addSlot,
+  createBusiness,
+  onboard,
+  openBookings,
+  openBusinessSection,
+  reserveAndPay,
+} from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -17,6 +24,7 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await onboard(otherTeacher, 'Otro Profe');
     await createBusiness(otherTeacher, { name: `Otro ${RUN_ID}`, slug: OTHER_SLUG });
     await addSlot(otherTeacher, { title: 'Pilates ajeno', daysAhead: 3 });
+    await openBookings(otherTeacher);
   });
 
   await test.step('nuestro profe tiene su comercio y abre el link ajeno como alumno', async () => {
@@ -26,8 +34,8 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await addSlot(teacher, { title: 'Mi clase', daysAhead: 3 });
     await teacher.goto(`/${OTHER_SLUG}`);
     await expect(teacher.getByText('Pilates ajeno').first()).toBeVisible();
-    await teacher.getByRole('button', { name: 'Reservar' }).first().click();
-    // Without prices the class is booked right away (pending the other teacher's confirmation).
+    await reserveAndPay(teacher);
+    // The class is booked right away (pending the other teacher's confirmation of the payment).
     await expect(teacher.getByText(/Pendiente: tu profe/).first()).toBeVisible();
   });
 
@@ -110,13 +118,19 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await teacher.setViewportSize({ width: 1280, height: 800 });
   });
 
+  await test.step('el logo de Gumi arriba de la barra lateral lleva a la Agenda', async () => {
+    await teacher.getByRole('tab', { name: 'Ajustes' }).click();
+    await teacher.getByRole('link', { name: 'Gumi', exact: true }).click();
+    await expect(teacher).toHaveURL(/\/profe$/);
+  });
+
   await test.step('cerrar sesión vive solo en Perfil, y el nombre se edita ahí', async () => {
     await teacher.goto('/');
     await teacher.getByRole('tab', { name: 'Perfil' }).click();
-    await expect(teacher.getByLabel('Nombre y apellido')).toHaveCount(0);
+    await expect(teacher.getByLabel('Nombre y apellido', { exact: true })).toHaveCount(0);
     await teacher.getByRole('button', { name: 'Editar nombre y apellido' }).click();
-    await teacher.getByLabel('Nombre y apellido').fill('Dual Renombrada');
-    await teacher.getByRole('button', { name: 'Guardar nombre' }).click();
+    await teacher.getByLabel('Nombre y apellido', { exact: true }).fill('Dual Renombrada');
+    await teacher.getByRole('button', { name: 'Aceptar' }).click();
     await expect(teacher.getByText('Guardamos tu nombre.').first()).toBeVisible();
     await teacher.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
     await expect(teacher.getByRole('tab', { name: 'Perfil' })).toHaveCount(0);

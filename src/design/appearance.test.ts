@@ -4,8 +4,10 @@ import {
   APPEARANCE_KEY,
   loadAppearance,
   parseAppearance,
+  PRERENDERED_SCHEME,
   resolveScheme,
   saveAppearance,
+  schemeForRender,
 } from './appearance';
 import { paletteVars } from './colorVars';
 import { colors, darkColors } from './tokens';
@@ -34,6 +36,19 @@ describe('resolveScheme', () => {
   it('ignores the system once a choice is made', () => {
     expect(resolveScheme('dark', 'light')).toBe('dark');
     expect(resolveScheme('light', 'dark')).toBe('light');
+  });
+});
+
+describe('schemeForRender', () => {
+  it('matches the prerendered light HTML before hydrating, even on a dark device', () => {
+    expect(schemeForRender('system', 'dark', false)).toBe(PRERENDERED_SCHEME);
+    expect(schemeForRender('dark', 'dark', false)).toBe('light');
+  });
+
+  it('uses the real scheme once hydrated', () => {
+    expect(schemeForRender('system', 'dark', true)).toBe('dark');
+    expect(schemeForRender('dark', 'light', true)).toBe('dark');
+    expect(schemeForRender('light', 'dark', true)).toBe('light');
   });
 });
 

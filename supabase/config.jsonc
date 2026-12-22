@@ -500,6 +500,11 @@
     // },
   },
 
+  // business-map es pública: la página del comercio se ve sin sesión y un <img> no manda JWT.
+  "functions": {
+    "business-map": { "verify_jwt": false },
+  },
+
   "analytics": {
     "enabled": false,
     "port": 54327,

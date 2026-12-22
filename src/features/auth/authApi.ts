@@ -6,6 +6,7 @@ import {
   type LegalAcceptance,
 } from '@/features/legal/consent';
 import { LEGAL_DOCUMENT_KINDS } from '@/features/legal/documents';
+import { HEALTH_PLEDGE, hasCurrentHealthPledge } from '@/features/legal/healthPledge';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import type { AccessState, Role } from './accessState';
@@ -27,6 +28,33 @@ export async function sendLoginCode(client: TypedSupabaseClient, email: string):
     options: { shouldCreateUser: true },
   });
   throwIfError(error);
+}
+
+/**
+ * What GoTrue answers when the mail has no account (sign-ups are off for this call), or when that
+ * account already got a code a moment ago: only existing accounts hit the per-mail wait, so
+ * showing it would reveal who is registered too.
+ */
+const NEUTRAL_CODE_ERROR =
+  /signups? not allowed|otp_disabled|user not found|rate|seconds|too many|over_email_send_rate_limit/i;
+
+/**
+ * Sends the 6-digit code only to an existing account (the public Botón de baja). A mail without
+ * an account gets the same answer as one with it: the screen must not reveal who is registered.
+ */
+export async function sendExistingAccountCode(
+  client: TypedSupabaseClient,
+  email: string,
+): Promise<void> {
+  const { error } = await client.auth.signInWithOtp({
+    email: normalizeEmail(email),
+    options: { shouldCreateUser: false },
+  });
+  if (!error) return;
+  const detail = `${error.message} ${(error as { code?: string }).code ?? ''}`;
+  if (!NEUTRAL_CODE_ERROR.test(detail)) throw new Error(error.message);
+  // Not shown to the person (it would reveal the account), but never silent either.
+  console.warn('Botón de baja: el código no se mandó', detail);
 }
 
 export async function verifyLoginCode(
@@ -87,8 +115,12 @@ export async function loadAccessState(
       : [],
   );
   if (profile.data?.deactivated_at) return { status: 'deactivated' };
-  if (!profile.data || needsLegalAcceptance(accepted)) return { status: 'needsOnboarding' };
   const accountRole: Role = role.data === 'profe' ? 'profe' : 'alumno';
+  // Owners also pledge not to handle health data (asked again whenever the pledge changes).
+  const pledgeRequired = accountRole === 'profe' && !hasCurrentHealthPledge(acceptances.data ?? []);
+  if (!profile.data || needsLegalAcceptance(accepted) || pledgeRequired) {
+    return { status: 'needsOnboarding', hasProfile: Boolean(profile.data), pledgeRequired };
+  }
   return { status: 'ready', role: accountRole };
 }
 
@@ -105,15 +137,50 @@ export async function completeOnboarding(
     full_name: fullName.trim(),
   });
   throwIfError(profileError);
+  await saveAcceptances(client, legalRows(userId, now));
+}
 
-  const rows = acceptLegalDocuments(LEGAL_DOCUMENT_KINDS, now).map((acceptance) => ({
+type AcceptanceRow = { user_id: string; kind: string; version: string; accepted_at: string };
+
+async function saveAcceptances(client: TypedSupabaseClient, rows: AcceptanceRow[]): Promise<void> {
+  const { error } = await client
+    .from('legal_acceptance')
+    .upsert(rows, { onConflict: 'user_id,kind,version', ignoreDuplicates: true });
+  throwIfError(error);
+}
+
+function legalRows(userId: string, now: Date): AcceptanceRow[] {
+  return acceptLegalDocuments(LEGAL_DOCUMENT_KINDS, now).map((acceptance) => ({
     user_id: userId,
     kind: acceptance.kind,
     version: acceptance.version,
     accepted_at: acceptance.acceptedAt.toISOString(),
   }));
-  const { error: acceptanceError } = await client
-    .from('legal_acceptance')
-    .upsert(rows, { onConflict: 'user_id,kind,version', ignoreDuplicates: true });
-  throwIfError(acceptanceError);
+}
+
+/** Records the owner's pledge of not handling health data, with the current version and date. */
+export async function acceptHealthPledge(
+  client: TypedSupabaseClient,
+  userId: string,
+  now: Date = new Date(),
+): Promise<void> {
+  await saveAcceptances(client, [
+    {
+      user_id: userId,
+      kind: HEALTH_PLEDGE.kind,
+      version: HEALTH_PLEDGE.version,
+      accepted_at: now.toISOString(),
+    },
+  ]);
+}
+
+/** Someone who already has a profile accepts the updated texts (and the pledge, if they own a business). */
+export async function reacceptLegal(
+  client: TypedSupabaseClient,
+  userId: string,
+  { pledge }: { pledge: boolean },
+  now: Date = new Date(),
+): Promise<void> {
+  await saveAcceptances(client, legalRows(userId, now));
+  if (pledge) await acceptHealthPledge(client, userId, now);
 }

@@ -1,76 +1,67 @@
 import { Text, View } from 'react-native';
 
-import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
 
 import type { PriceOption } from './pricingApi';
-import { formatArs, packSummary, peopleLabel } from './pricingLogic';
+import { formatArs, peopleLabel } from './pricingLogic';
 
 type PackRowProps = {
   pack: PriceOption;
-  singlePrice: number | null;
+  /** "Ordenar" mode: the row shows move arrows instead of the "⋮" menu. */
+  ordering: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
-  onEdit: () => void;
-  onToggleActive: () => void;
+  onOpenMenu: () => void;
   onMove: (step: -1 | 1) => void;
 };
 
-/** One pack in the teacher's list, with its edit / activate / reorder actions. */
+/** One compact line per pack: name, classes, price (and people per class). Actions live in "⋮". */
 export function PackRow({
   pack,
-  singlePrice,
+  ordering,
   canMoveUp,
   canMoveDown,
-  onEdit,
-  onToggleActive,
+  onOpenMenu,
   onMove,
 }: PackRowProps) {
-  const title = `${pack.name} · ${pack.quantity} clases · ${formatArs(pack.priceArs)}`;
-  // Button labels carry the pack's name so every button in the list has a distinct accessible name.
-  const of = pack.name;
+  const people = peopleLabel(pack.peoplePerClass);
+  const summary = [`${pack.quantity} clases`, formatArs(pack.priceArs), people]
+    .filter(Boolean)
+    .join(' · ');
   return (
-    <View className="gap-2 self-stretch border-t-2 border-hairline pt-4">
-      <Text accessibilityLabel={title} className="font-bodyBold text-body text-ink">
-        {title}
-      </Text>
-      <Text className="font-body text-caption text-inkSoft">
-        {packSummary(singlePrice, pack.priceArs, pack.quantity)} · vence a los {pack.validityDays}{' '}
-        días
-      </Text>
-      {peopleLabel(pack.peoplePerClass) ? (
-        <Text className="font-body text-caption text-ink">
-          Pack especial · {peopleLabel(pack.peoplePerClass)}
-        </Text>
-      ) : null}
-      {pack.conditions ? (
-        <Text className="font-body text-caption text-ink">
-          Pack especial · Condiciones: {pack.conditions}
-        </Text>
-      ) : null}
-      <Text className="font-bodyStrong text-caption text-ink">
-        {pack.active ? 'Visible para tus alumnos' : 'Desactivado: tus alumnos no lo ven'}
-      </Text>
-      <View className="flex-row flex-wrap gap-2">
-        <IconButton icon="pencil" label={`Editar ${of}`} onPress={onEdit} />
-        <Button
-          label={`${pack.active ? 'Desactivar' : 'Activar'} ${of}`}
-          variant="secondary"
-          onPress={onToggleActive}
-        />
-        <Button
-          label={`Subir ${of}`}
-          variant="ghost"
-          disabled={!canMoveUp}
-          onPress={() => onMove(-1)}
-        />
-        <Button
-          label={`Bajar ${of}`}
-          variant="ghost"
-          disabled={!canMoveDown}
-          onPress={() => onMove(1)}
-        />
+    <View className="flex-row items-center gap-2 self-stretch border-t-2 border-hairline pt-3">
+      <View className="shrink grow gap-1">
+        <Text className="font-bodyBold text-body text-ink">{pack.name}</Text>
+        <Text className="font-body text-caption text-inkSoft">{summary}</Text>
+        {pack.active ? null : (
+          <Text className="font-bodyStrong text-caption text-ink">Desactivado</Text>
+        )}
       </View>
+      {ordering ? (
+        <View className="flex-row">
+          {/* Only the moves that exist are shown: a hidden arrow reads clearer than a disabled one. */}
+          {canMoveUp ? (
+            <IconButton
+              icon="arrow-up"
+              label={`Mover ${pack.name} más arriba`}
+              onPress={() => onMove(-1)}
+            />
+          ) : null}
+          {canMoveDown ? (
+            <IconButton
+              icon="arrow-down"
+              label={`Mover ${pack.name} más abajo`}
+              onPress={() => onMove(1)}
+            />
+          ) : null}
+        </View>
+      ) : (
+        <IconButton
+          icon="ellipsis-vertical"
+          label={`Más opciones de ${pack.name}`}
+          onPress={onOpenMenu}
+        />
+      )}
     </View>
   );
 }

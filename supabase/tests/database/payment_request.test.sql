@@ -2,6 +2,9 @@
 -- confirmar/rechazar en una transacción y permisos. Usa el seed (profe a1; Ana con 4 créditos,
 -- Beto sin créditos; comercio estudio-gumi).
 begin;
+-- El seed deja el comercio listo para reservar; este test parte sin precios ni datos de cobro.
+delete from public.price_option;
+delete from public.payment_info;
 select plan(41);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$

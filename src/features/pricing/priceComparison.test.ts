@@ -47,6 +47,26 @@ describe('buildPriceComparison', () => {
     expect(regular.map((r) => r.id)).toEqual(['s']);
     expect(specials[0]).toMatchObject({ conditions: 'Lunes a viernes', peoplePerClass: 2 });
   });
+  it('spells out the classes and the saving in pesos, for one person and for a couple', () => {
+    const { regular, specials } = buildPriceComparison([
+      single,
+      option({ id: 'p' }),
+      option({ id: 'c', isSpecial: true, priceArs: 200000, peoplePerClass: 2 }),
+    ]);
+    expect(regular[0]).toMatchObject({ classesText: '1 clase', valueText: '$ 30.000 por clase' });
+    expect(regular[1]).toMatchObject({
+      classesText: '4 clases',
+      valueText: '$ 27.500 por clase · ahorrás 8 % ($ 2.500 menos por clase)',
+    });
+    expect(specials[0]).toMatchObject({
+      classesText: '4 clases × 2 personas = 8 clases',
+      valueText: '$ 25.000 por clase por persona · ahorrás 17 % ($ 5.000 menos por clase)',
+    });
+  });
+  it('shows the per-class price but no saving without a single class', () => {
+    const { regular } = buildPriceComparison([option({ id: 'p' })]);
+    expect(regular[0]?.valueText).toBe('$ 27.500 por clase');
+  });
   it('is empty without prices', () => {
     expect(buildPriceComparison([])).toEqual({ regular: [], specials: [] });
   });

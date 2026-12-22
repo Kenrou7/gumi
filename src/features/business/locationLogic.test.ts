@@ -1,6 +1,39 @@
-import { locationAfterAddressEdit, locationStatus, readLocation } from './locationLogic';
+import {
+  canSuggest,
+  locationAfterAddressEdit,
+  locationStatus,
+  readLocation,
+  toLocationCandidate,
+} from './locationLogic';
 
 const point = { latitude: -34.60376, longitude: -58.38162 };
+
+describe('canSuggest', () => {
+  it('waits for a few letters', () => {
+    expect(canSuggest(' Co ')).toBe(false);
+    expect(canSuggest('Corr')).toBe(true);
+  });
+});
+
+describe('toLocationCandidate', () => {
+  it('joins street, number, city and state', () => {
+    expect(
+      toLocationCandidate({
+        ...point,
+        street: 'Avenida Corrientes',
+        housenumber: '1234',
+        city: 'Buenos Aires',
+        state: 'CABA',
+      }).label,
+    ).toBe('Avenida Corrientes 1234, Buenos Aires, CABA');
+  });
+
+  it('falls back to the place name and skips missing pieces', () => {
+    expect(toLocationCandidate({ ...point, name: 'Plaza Italia', state: 'CABA' }).label).toBe(
+      'Plaza Italia, CABA',
+    );
+  });
+});
 
 describe('locationAfterAddressEdit', () => {
   it('keeps the point when the address is the same (ignoring spaces)', () => {

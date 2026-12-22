@@ -10,6 +10,15 @@ const WEEKDAY_LABELS = [
 
 const APP_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
+/** Weekday and day of month of the day `days` from now, as class labels read ("martes 29"). */
+export function dayLabelInDays(days: number): string {
+  return new Intl.DateTimeFormat('es-AR', {
+    timeZone: APP_TIME_ZONE,
+    weekday: 'long',
+    day: 'numeric',
+  }).format(new Date(Date.now() + days * 24 * 3600 * 1000));
+}
+
 /** Spanish weekday name (as the schedule form shows it) of the day `days` from now in Buenos Aires. */
 export function weekdayLabelInDays(days: number): string {
   const target = new Date(Date.now() + days * 24 * 3600 * 1000);

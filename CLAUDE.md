@@ -24,6 +24,11 @@ El plan completo, las reglas de negocio y las fases están en `docs/PLAN.md`: le
 - Deploy y tokens: `docs/DEPLOY.md` lista qué secret/variable y qué permisos de cada token usa cada paso del Deploy. Si una carta suma un uso nuevo (comando, secret o permiso), actualizar ese archivo y avisar con `❓` qué hay que agregar **antes** de pushear; si algo deja de usarse, sacarlo del archivo y avisar en el `✅` qué permiso o secret se puede quitar (el sync de Auth falló días porque el token se había generado solo para Edge Functions).
 - `npm run check` (lint + typecheck + tests) tiene que pasar antes de cada commit.
 - E2E: `npm run check` NO corre el e2e de Playwright. Toda carta que toque pantallas o flujos corre `npm run e2e` (con `supabase start`) antes de cerrar y lo arregla si falla; el e2e bloquea el deploy. Si no se puede correr, decirlo en "Sin verificar".
+- Prueba real en dev (sin mocks): los unitarios y el e2e reemplazan las Edge Functions y los servicios externos por respuestas falsas, así que no ven permisos, secrets ni configuración de dev. Toda carta que suma o cambia una Edge Function, o una llamada a un servicio externo:
+  1. Suma su chequeo al smoke de dev (`scripts/smoke-dev.sh`, paso final del Deploy de `dev`, después de publicar): llama de verdad a lo desplegado con datos del seed (ej. `business-map?slug=gumi` → 200 e imagen) y deja el Deploy en rojo si la respuesta no es la esperada. Si el script todavía no existe, lo crea esa carta (actualizando `docs/DEPLOY.md`).
+  2. Antes del ✅, con el Deploy de `dev` terminado, la llama a mano en dev y pone en "Cómo probar" qué respondió. Sin respuesta correcta en dev no hay ✅; si falta algo que no puede resolver (un secret, un permiso), `❓`.
+  3. Si la pantalla esconde un elemento cuando falla (ej. una imagen que no carga), deja el error en la consola: nunca fallar en silencio.
+  (jisCNox7: el mapa pasó todo el CI con la función reemplazada y en dev respondía 500; la pantalla lo escondía y nadie se enteró hasta probarlo a mano.)
 - E2E, selectores: por rol y nombre accesible de las acciones (botones, pestañas, campos), nunca por títulos de sección; los pasos compartidos viven en `e2e/support/flows.ts`. Para esperar, esperar el estado (`expect`), nunca `waitForTimeout`.
 
 ## Criterios de Dani
@@ -40,13 +45,29 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 - Preferir íconos con descripción (tooltip + accessibilityLabel, `IconButton`) antes que palabras en las acciones de editar, borrar o cancelar; el texto queda para confirmaciones y acciones principales.
 - Cada flujo tiene que poder probarse de punta a punta con los datos de prueba (ej. el alumno de prueba ve clases del comercio); si no, la carta no está lista para testear.
 - Una cuenta puede estar en varios comercios como alumna: las pantallas de alumno parten de `get_my_businesses` (solo membresías propias, sin comercios donde es staff), nunca de "el último comercio" ni de una consulta a `membership` sin filtrar por `user_id` (7SYaZ8c0: Mis turnos mostraba un solo comercio).
-- Un ✅ solo vale con el CI del PR en verde. Las ramas `card/*` no tienen preview publicado (el Deploy solo publica `dev` y `main`): en el ✅ no pongas el link de `kanbot preview`; decí cómo probarlo en local y que se ve en dev.gumi.ar cuando pasa a To deploy. Un job opcional en rojo nunca debe frenar la web (7zRvHXuy: auth-config bloqueó la web y Ajustes no mostraba lo nuevo).
+- Un ✅ solo vale con el CI del PR en verde y, si la carta entró a `dev`, con el Deploy de `dev` publicado: decí que ya se ve en dev.gumi.ar. Las ramas `card/*` y `next` no tienen preview (el Deploy solo publica `dev` y `main`): nunca pongas el link de `kanbot preview`. Un job opcional en rojo nunca debe frenar la web (7zRvHXuy: auth-config bloqueó la web y Ajustes no mostraba lo nuevo).
 - Un ajuste se aplica al instante en las pantallas ya abiertas, sin recargar: las pestañas siguen montadas, así que todo ajuste guardado en el dispositivo avisa con `notifyPrefsChanged` (`src/lib/prefsChanged.ts`) y su hook recarga (D7n6BOqB: había que refrescar la página).
 
 - Un diálogo cuyo aviso habla de cancelar algo (ej. una reserva) no usa "Cancelar" para descartar: usa textos que dicen la acción ("Sí, dejar" / "No, quedarme"), porque "Cancelar" se leía como cancelar la reserva (M6ABe8oc).
 - Un selector de orden separa el criterio (créditos, nombre…) de la dirección (ascendente/descendente, un botón de ícono aparte); nunca una opción por cada combinación ("Más créditos"/"Menos créditos") (R857ce7p).
 
+- Un campo que busca algo externo (direcciones, lugares) sugiere mientras se escribe, sin botón de buscar, y se elige un servicio que permita ese uso; antes de proponerlo, leer su política (Nominatim prohíbe el autocompletado, Kr1GbRRd).
+
+- Ningún grupo de opciones se sale de la pantalla en 360 px con letra grande; si no entra, pasa a lista (`SegmentedControl` lo hace solo; en Ajustes, Recordatorio de clases se salía en un Moto Edge 50 Pro, XAyKov6N).
+
+- Ejemplos: barrio Barracas, actividad Alfarería. Todo placeholder, ayuda, galería o dato de prueba que ve el usuario usa esos dos, nunca otro barrio ni otra actividad (YmuKMd5q).
+
+- En todo menú o lista de opciones de la cuenta, Cerrar sesión es siempre la última opción; las acciones peligrosas (desactivar, eliminar) van juntas en una "Zona de peligro" marcada con borde y título, no sueltas entre las demás (pL4atq1v).
+- Un elemento con mucha información (packs, comercios, clases) se muestra en una fila compacta con lo esencial y un menú ⋮ con sus acciones; el detalle completo va en "Más detalles" (modal con las mismas acciones). Nunca toda la información a la vista (los packs se pidieron más compactos en varias cartas, PTH5gjYv).
+- Los datos se muestran fijos (sin inputs) y cada sección tiene un lápiz que abre un modal con sus campos editables; no hay formularios siempre abiertos (d5BhTPcc).
+- Todo campo de precio usa el componente de precio compartido: "$" adelante, "." de miles y "," decimal mientras se escribe; nunca un input numérico suelto (Aqxc8Sgf).
+- Un cambio visual se mira en una captura antes del ✅: lo de marca (logo, texto sobre una forma) va centrado en su espacio y no más grande de lo necesario (esgoosB7: el logo de la barra quedó corrido a la izquierda y ocupaba mucho).
+- Todo modal se cierra con un botón de ícono X arriba a la derecha (tooltip y `accessibilityLabel` "Cerrar"), nunca con un "Cerrar" de texto abajo de las acciones (pedido en el detalle de los packs).
+
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
 
-@~/.claude/skills/kanbot/rules/prod.md
+@~/.claude/skills/kanbot/rules/train.md
+
+- Una función que pide un permiso del navegador (ubicación, cámara) se prueba contra los headers reales (`Permissions-Policy` en `scripts/pages-headers-lib.cjs`): el e2e local no los tiene y no ve el bloqueo (N3njgPKO: la ubicación nunca pedía permiso en dev).
+- Todo archivo suelto que se sirve en la raíz (favicon, manifest, robots.txt…) necesita su regla en `_redirects` (`scripts/pages-redirects-lib.cjs`): en Pages la ruta `/:slug` de los comercios corre antes que los archivos y los pisa. Un cambio de marca/SEO se da por visto solo si el archivo se abre en dev.gumi.ar (6P7Jy3Kk: el favicon y el ícono se veían como una letra genérica).

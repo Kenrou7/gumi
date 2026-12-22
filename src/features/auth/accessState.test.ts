@@ -9,10 +9,21 @@ import {
   type AccessState,
 } from './accessState';
 
+const NEEDS_ONBOARDING: AccessState = {
+  status: 'needsOnboarding',
+  hasProfile: false,
+  pledgeRequired: false,
+};
+
 describe('isPublicRoute', () => {
   it('lets anyone stay on business links and Explorar', () => {
     expect(isPublicRoute(['(app)', '[slug]'])).toBe(true);
     expect(isPublicRoute(['(app)', 'explorar'])).toBe(true);
+  });
+
+  it('keeps the Botón de baja and de arrepentimiento open, with or without a session', () => {
+    expect(isPublicRoute(['baja'])).toBe(true);
+    expect(isPublicRoute(['arrepentimiento'])).toBe(true);
   });
 
   it('guards the rest', () => {
@@ -98,11 +109,17 @@ describe('destinationFor', () => {
   });
   it('keeps onboarding first: the pending link waits until the profile exists', () => {
     expect(
-      destinationFor({ status: 'needsOnboarding' }, '/bienvenida', {
+      destinationFor(NEEDS_ONBOARDING, '/bienvenida', {
         slug: 'estudio-gumi',
         sessionId: 's-1',
       }),
     ).toBe('/bienvenida');
+  });
+  it('sends whoever said "dar clases" at sign-up to create their business', () => {
+    expect(destinationFor(student, '/alumno', 'teach')).toBe('/comercio/nuevo');
+  });
+  it('ignores the teaching answer when the account already has a business', () => {
+    expect(destinationFor(teacher, '/profe', 'teach')).toBe('/profe');
   });
 });
 
@@ -110,16 +127,20 @@ describe('canCreateBusiness', () => {
   it('is open only to ready students (teachers already have a business)', () => {
     expect(canCreateBusiness(student)).toBe(true);
     expect(canCreateBusiness(teacher)).toBe(false);
-    expect(canCreateBusiness({ status: 'needsOnboarding' })).toBe(false);
+    expect(canCreateBusiness(NEEDS_ONBOARDING)).toBe(false);
     expect(canCreateBusiness({ status: 'signedOut' })).toBe(false);
   });
 });
 
 describe('canEnterArea', () => {
   it('blocks everything until the account is ready', () => {
-    for (const status of ['loading', 'signedOut', 'needsOnboarding'] as const) {
-      expect(canEnterArea({ status }, 'alumno')).toBe(false);
-      expect(canEnterArea({ status }, 'profe')).toBe(false);
+    for (const state of [
+      { status: 'loading' },
+      { status: 'signedOut' },
+      NEEDS_ONBOARDING,
+    ] as const) {
+      expect(canEnterArea(state, 'alumno')).toBe(false);
+      expect(canEnterArea(state, 'profe')).toBe(false);
     }
   });
 

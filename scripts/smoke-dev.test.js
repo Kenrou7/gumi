@@ -1,0 +1,131 @@
+// Runs scripts/smoke-dev.sh against a fake Supabase on localhost: the real dev run only happens in
+// the Deploy, so this checks that the script turns red on every kind of wrong answer.
+const http = require('node:http');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+
+const SCRIPT = path.join(__dirname, 'smoke-dev.sh');
+const PASSWORD = 'pw-de-prueba';
+const TOKEN = 'token-de-prueba';
+
+const json = (res, status, body) => {
+  res.writeHead(status, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(body));
+};
+
+// Answers like dev when everything is fine; `broken` swaps one route for a wrong answer.
+function fakeSupabase(broken = {}) {
+  return http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (chunk) => (raw += chunk));
+    req.on('end', () => {
+      const url = new URL(req.url, 'http://localhost');
+      const route = url.pathname.replace('/functions/v1/', '');
+      if (broken[route]) return broken[route](res, url, req);
+      const signedIn = req.headers.authorization === `Bearer ${TOKEN}`;
+      if (url.pathname === '/auth/v1/token') {
+        return JSON.parse(raw).password === PASSWORD
+          ? json(res, 200, { access_token: TOKEN })
+          : json(res, 400, { error: 'invalid_grant' });
+      }
+      if (route === 'business-map' && req.method === 'POST') {
+        if (!signedIn) return json(res, 401, { error: 'not_authenticated' });
+        res.writeHead(200, { 'Content-Type': 'image/png' });
+        return res.end(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+      }
+      if (route === 'business-map') {
+        if (url.searchParams.get('slug') !== 'gumi') return json(res, 404, { error: 'not_found' });
+        res.writeHead(200, { 'Content-Type': 'image/png' });
+        return res.end(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+      }
+      if (route === 'geocode-address' && signedIn) {
+        return json(res, 200, { suggestions: [{ latitude: -34.60372, longitude: -58.38159 }] });
+      }
+      return json(res, 401, { error: 'not_authenticated' });
+    });
+  });
+}
+
+async function runSmoke(broken, env = {}) {
+  const server = fakeSupabase(broken);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  try {
+    return await new Promise((resolve) => {
+      const child = spawn('bash', [SCRIPT], {
+        env: {
+          PATH: process.env.PATH,
+          SMOKE_SUPABASE_URL: `http://127.0.0.1:${port}`,
+          SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+          SEED_TEST_PASSWORD: PASSWORD,
+          ...env,
+        },
+      });
+      let output = '';
+      child.stdout.on('data', (chunk) => (output += chunk));
+      child.stderr.on('data', (chunk) => (output += chunk));
+      child.on('close', (code) => resolve({ code, output }));
+    });
+  } finally {
+    server.close();
+  }
+}
+
+describe('smoke-dev.sh', () => {
+  it('passes when every function answers as expected', async () => {
+    const { code, output } = await runSmoke();
+    expect(output).not.toContain('::error::');
+    expect(output).toContain('ok   geocode-address (con sesión de profe@gumi.test): 200');
+    expect(code).toBe(0);
+  });
+
+  it.each([
+    [
+      'the map answers 500',
+      { 'business-map': (res) => json(res, 500, { error: 'misconfigured' }) },
+    ],
+    [
+      'an unknown slug is not a not_found error',
+      { 'business-map': (res) => json(res, 404, { error: 'other' }) },
+    ],
+    [
+      'the map preview lets anyone in',
+      {
+        'business-map': (res, url, req) => {
+          // Everything as usual except the POST, which answers an image even without a session.
+          if (req.method !== 'POST' && url.searchParams.get('slug') !== 'gumi') {
+            return json(res, 404, { error: 'not_found' });
+          }
+          res.writeHead(200, { 'Content-Type': 'image/png' });
+          return res.end('x');
+        },
+      },
+    ],
+    [
+      'the geocoder finds nothing',
+      { 'geocode-address': (res) => json(res, 200, { suggestions: [] }) },
+    ],
+    [
+      'a function lets anyone in',
+      { 'delete-account': (res) => json(res, 400, { error: 'confirmation_required' }) },
+    ],
+    ['a function is not deployed', { 'copy-google-avatar': (res) => json(res, 404, {}) }],
+  ])('fails when %s', async (_reason, broken) => {
+    const { code, output } = await runSmoke(broken);
+    expect(output).toContain('::error::');
+    expect(code).not.toBe(0);
+  });
+
+  it('fails when the test account cannot sign in, without printing the password', async () => {
+    const { code, output } = await runSmoke({}, { SEED_TEST_PASSWORD: 'otra' });
+    expect(output).toContain('::error::login de profe@gumi.test');
+    expect(output).not.toContain('otra');
+    expect(code).not.toBe(0);
+  });
+
+  it('fails at once when a required variable is missing', async () => {
+    const { code, output } = await runSmoke({}, { SEED_TEST_PASSWORD: '' });
+    expect(output).toContain('Falta SEED_TEST_PASSWORD');
+    expect(code).not.toBe(0);
+  });
+});

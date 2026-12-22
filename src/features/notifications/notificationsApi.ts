@@ -13,12 +13,37 @@ export type AppNotification = {
   actorName: string | null;
   /** The student took it back right after booking (student_cancelled). */
   undone: boolean;
+  /** Credits added by hand (credits_granted). */
+  quantity: number | null;
+  /** The teacher's reason for adding credits, when there was one. */
+  note: string | null;
+  /** When the expiring pack stops being valid (credits_expiring). */
+  expiresAt: string | null;
   readAt: string | null;
   createdAt: string;
 };
 
 function throwIfError(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
+}
+
+type NoticeData = {
+  undone?: boolean;
+  quantity?: number;
+  note?: string | null;
+  expires_at?: string;
+};
+
+function extraFields(
+  raw: unknown,
+): Pick<AppNotification, 'undone' | 'quantity' | 'note' | 'expiresAt'> {
+  const data = (raw ?? {}) as NoticeData;
+  return {
+    undone: data.undone === true,
+    quantity: data.quantity ?? null,
+    note: data.note ?? null,
+    expiresAt: data.expires_at ?? null,
+  };
 }
 
 export async function loadNotifications(client: TypedSupabaseClient): Promise<AppNotification[]> {
@@ -31,7 +56,7 @@ export async function loadNotifications(client: TypedSupabaseClient): Promise<Ap
     sessionTitle: row.session_title,
     sessionStartsAt: row.session_starts_at,
     actorName: row.actor_name,
-    undone: (row.data as { undone?: boolean } | null)?.undone === true,
+    ...extraFields(row.data),
     readAt: row.read_at,
     createdAt: row.created_at,
   }));

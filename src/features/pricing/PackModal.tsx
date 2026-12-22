@@ -1,0 +1,135 @@
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { PanelModal } from '@/features/schedule/PanelModal';
+import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
+
+import { draftToValues, initialDraft, isDraftDirty } from './packDraft';
+import { PackForm } from './PackForm';
+import type { PackActions } from './PackMenu';
+import type { PackValues, PriceOption } from './pricingApi';
+import { formatArs, packSummary, peopleLabel, validatePack, type PackErrors } from './pricingLogic';
+
+export type PackModalMode = 'view' | 'edit';
+
+type PackModalProps = Pick<PackActions, 'onToggleActive' | 'onDelete'> & {
+  /** The pack to show or edit; null creates a new one. */
+  pack: PriceOption | null;
+  initialMode: PackModalMode;
+  /** Price of one single class, to show how much a pack saves; null when there is none. */
+  singlePrice: number | null;
+  onSave: (values: PackValues) => Promise<void>;
+  onClose: () => void;
+};
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="gap-1">
+      <Text className="font-bodyStrong text-small text-ink">{label}</Text>
+      <Text className="font-body text-body text-ink">{value}</Text>
+    </View>
+  );
+}
+
+function PackDetails({ pack, singlePrice }: { pack: PriceOption; singlePrice: number | null }) {
+  const people = peopleLabel(pack.peoplePerClass);
+  return (
+    <View className="gap-3">
+      <Detail label="Clases" value={String(pack.quantity)} />
+      <Detail label="Precio total" value={formatArs(pack.priceArs)} />
+      <Detail
+        label="Precio por clase"
+        value={packSummary(singlePrice, pack.priceArs, pack.quantity, pack.peoplePerClass)}
+      />
+      <Detail label="Vence a los" value={`${pack.validityDays} días`} />
+      {people ? <Detail label="Personas" value={people} /> : null}
+      {pack.conditions ? <Detail label="Condiciones" value={pack.conditions} /> : null}
+      <Detail
+        label="Estado"
+        value={pack.active ? 'Visible para tus alumnos' : 'Desactivado: tus alumnos no lo ven'}
+      />
+    </View>
+  );
+}
+
+/** One modal for a pack: its full detail with the actions, or its form (edit / new). */
+export function PackModal({
+  pack,
+  initialMode,
+  singlePrice,
+  onSave,
+  onToggleActive,
+  onDelete,
+  onClose,
+}: PackModalProps) {
+  const [mode, setMode] = useState<PackModalMode>(initialMode);
+  const [draft, setDraft] = useState(() => initialDraft(pack));
+  const [errors, setErrors] = useState<PackErrors>({});
+  const [busy, setBusy] = useState(false);
+  const editing = mode === 'edit';
+
+  async function submit() {
+    const found = validatePack(draft);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    setBusy(true);
+    try {
+      await onSave(draftToValues(draft));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function cancelEdit() {
+    // Editing from "Más detalles" goes back to the detail; opened straight in edit it just closes.
+    if (initialMode === 'view') {
+      setDraft(initialDraft(pack));
+      setErrors({});
+      setMode('view');
+    } else {
+      onClose();
+    }
+  }
+
+  const title = pack ? pack.name : 'Nuevo pack';
+  return (
+    <PanelModal
+      onClose={busy ? () => undefined : editing ? cancelEdit : onClose}
+      dirty={editing && isDraftDirty(draft, pack)}
+    >
+      <Text accessibilityRole="header" className="font-heading text-title text-ink">
+        {title}
+      </Text>
+      {editing || !pack ? (
+        <>
+          <PackForm draft={draft} errors={errors} onChange={setDraft} />
+          <View className="flex-row flex-wrap gap-2">
+            <Button label="Aceptar" loading={busy} onPress={() => void submit()} />
+            <Button label="Cancelar" variant="ghost" disabled={busy} onPress={cancelEdit} />
+          </View>
+        </>
+      ) : (
+        <>
+          <PackDetails pack={pack} singlePrice={singlePrice} />
+          <View className="flex-row flex-wrap items-center gap-2">
+            <IconButton
+              icon="pencil"
+              label={`Editar ${pack.name}`}
+              onPress={() => setMode('edit')}
+            />
+            <IconButton
+              icon={pack.active ? 'eye-off-outline' : 'eye-outline'}
+              label={`${pack.active ? 'Desactivar' : 'Activar'} ${pack.name}`}
+              onPress={onToggleActive}
+            />
+            {onDelete ? (
+              <IconButton icon="trash-outline" label={`Borrar ${pack.name}`} onPress={onDelete} />
+            ) : null}
+          </View>
+          <Button label="Cerrar" variant="ghost" onPress={onClose} />
+        </>
+      )}
+    </PanelModal>
+  );
+}

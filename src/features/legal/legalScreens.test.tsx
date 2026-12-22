@@ -10,12 +10,12 @@ jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 beforeEach(() => jest.clearAllMocks());
 
 describe('LegalDocumentScreen', () => {
-  it('shows the title, the version date and the draft notice', async () => {
+  it('shows the title and the version date, with no draft notice', async () => {
     await render(<LegalDocumentScreen kind="privacy" />);
 
     expect(screen.getByRole('header', { name: 'Política de privacidad' })).toBeTruthy();
-    expect(screen.getByText('Versión del 8 de diciembre de 2026')).toBeTruthy();
-    expect(screen.getByText('Borrador en revisión legal')).toBeTruthy();
+    expect(screen.getByText('Versión del 22 de diciembre de 2026')).toBeTruthy();
+    expect(screen.queryByText('Borrador en revisión legal')).toBeNull();
   });
 
   it('numbers the clauses', async () => {
@@ -51,7 +51,8 @@ function ControlledConsent(props: { error?: string; isUpdate?: boolean }) {
 }
 
 describe('LegalConsent', () => {
-  const SIGN_UP_LABEL = 'Leí y acepto: Términos y condiciones y Política de privacidad';
+  const SIGN_UP_LABEL =
+    'Soy mayor de 18 años, acepto los Términos y condiciones y autorizo el uso de mis datos de acuerdo a la Política de privacidad.';
 
   it('starts unchecked and toggles when pressed', async () => {
     await render(<ControlledConsent />);
@@ -66,8 +67,10 @@ describe('LegalConsent', () => {
     await render(<ControlledConsent />);
 
     await fireEvent.press(screen.getByRole('link', { name: 'Términos y condiciones' }));
-
     expect(mockRouter.push).toHaveBeenCalledWith('/terminos');
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Política de privacidad' }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/privacidad');
   });
 
   it('shows the error until the user accepts', async () => {
@@ -78,14 +81,13 @@ describe('LegalConsent', () => {
     expect(screen.queryByText('Tenés que aceptar para seguir.')).toBeNull();
   });
 
-  it('asks only for the updated document when re-accepting', async () => {
-    await render(<LegalConsent checked={false} onChange={() => {}} kinds={['privacy']} isUpdate />);
+  it('says the age and the new version in the re-acceptance', async () => {
+    await render(<LegalConsent checked={false} onChange={() => {}} isUpdate />);
 
     expect(
       screen.getByRole('checkbox', {
-        name: 'Leí y acepto la nueva versión de: Política de privacidad',
+        name: 'Soy mayor de 18 años, acepto la nueva versión de los Términos y condiciones y autorizo el uso de mis datos de acuerdo a la Política de privacidad.',
       }),
     ).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Términos y condiciones' })).toBeNull();
   });
 });

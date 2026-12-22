@@ -82,6 +82,8 @@ describe('pending bubble', () => {
     expect(totalPending(byRoute)).toBe(2);
     expect(totalPending({ ...byRoute, 'profe/alumnos': 3 })).toBe(5);
     expect(totalPending(pendingByRoute(0))).toBe(0);
+    expect(pendingByRoute(1, 2)['profe/comercio']).toBe(2);
+    expect(totalPending(pendingByRoute(1, 2))).toBe(3);
   });
 
   it('names an item with its count, nothing extra at zero', () => {

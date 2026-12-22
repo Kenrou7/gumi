@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { homeLogo } from '@/design/tokens';
+import { PublicDeletionLinks } from '@/features/account/PublicDeletionLinks';
 import { Button } from '@/ui/Button';
 import { GummyBlob } from '@/ui/GummyBlob';
 import { Screen } from '@/ui/Screen';
@@ -11,7 +12,7 @@ export function HomeScreen() {
   const router = useRouter();
 
   return (
-    <Screen>
+    <Screen pullToRefresh={false}>
       <View className="items-center gap-10 pt-8">
         {/* Fixed height: the blob is absolutely placed, so without it the tagline sits on top of it. */}
         <View className="items-center justify-center" style={{ height: homeLogo.area }}>
@@ -35,6 +36,7 @@ export function HomeScreen() {
           <TextLink standalone label="Términos y condiciones" href="/terminos" />
           <TextLink standalone label="Política de privacidad" href="/privacidad" />
         </View>
+        <PublicDeletionLinks />
       </View>
     </Screen>
   );

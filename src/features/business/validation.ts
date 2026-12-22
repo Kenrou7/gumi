@@ -1,3 +1,5 @@
+import type { Coordinates } from './locationLogic';
+
 export const NAME_MAX = 80;
 export const SLUG_MIN = 3;
 export const SLUG_MAX = 40;
@@ -7,7 +9,7 @@ export const ADDRESS_MAX = 200;
 const PHONE_PATTERN = /^\+?[0-9 ()-]{6,20}$/;
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** "Estudio Ñandú Yoga!" → "estudio-nandu-yoga": the suggested public link for a name. */
+/** "Taller Ñandú Alfarería!" → "taller-nandu-alfareria": the suggested public link for a name. */
 export function slugify(name: string): string {
   return name
     .normalize('NFD')
@@ -22,6 +24,8 @@ export function slugify(name: string): string {
 export type BusinessProfileInput = {
   name: string;
   address: string;
+  /** Confirmed point for `address`, or null (no address, or no suggestion picked yet). */
+  location: Coordinates | null;
   contactPhone: string;
   description: string;
 };

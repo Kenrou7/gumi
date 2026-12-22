@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
@@ -17,6 +18,9 @@ import { useUserId } from '@/features/auth/AuthProvider';
 import { loadMyBusiness } from '@/features/business/businessApi';
 import { ClassViewToggle } from '@/features/classView/ClassViewToggle';
 import { useViewMode } from '@/features/classView/viewMode';
+import { SETUP_PARAM, setupTarget } from '@/features/readiness/readinessLogic';
+import { SetupChecklist } from '@/features/readiness/SetupChecklist';
+import { useReadiness, useRefreshReadiness } from '@/features/readiness/useReadiness';
 import { SessionHistory } from '@/features/teacher/SessionHistory';
 import { queryKeys } from '@/lib/query/keys';
 import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
@@ -102,6 +106,11 @@ export function ScheduleScreen() {
   const [filter, setFilter] = useState<AgendaFilter>('all');
   const queryClient = useQueryClient();
   const invalidateBookings = useInvalidateBookings();
+  const readiness = useReadiness(userId !== null);
+  const refreshReadiness = useRefreshReadiness();
+  const router = useRouter();
+  const opensNewClass =
+    setupTarget(useLocalSearchParams<{ [SETUP_PARAM]?: string }>()[SETUP_PARAM]) === 'horario';
 
   const weekKey = visibleRange(date, weekStart).from.getTime();
 
@@ -115,6 +124,18 @@ export function ScheduleScreen() {
   const state = baseQuery.isError && !baseQuery.data ? 'failed' : null;
   const noBusiness = baseQuery.data === null;
   const businessId = base?.businessId;
+
+  // "?abrir=horario" (from the "Para abrir reservas" links): open the new-class form once the
+  // agenda is loaded, then drop the param so a reload or a later visit does not reopen it.
+  const [openedFromLink, setOpenedFromLink] = useState(false);
+  if (opensNewClass && businessId && !openedFromLink) {
+    setOpenedFromLink(true);
+    setEditor({ slot: null });
+  }
+  if (!opensNewClass && openedFromLink) setOpenedFromLink(false);
+  useEffect(() => {
+    if (openedFromLink) router.setParams({ [SETUP_PARAM]: undefined });
+  }, [openedFromLink, router]);
 
   const sessionsQuery = useLiveQuery({
     queryKey: queryKeys.weekSessions(userId ?? '', businessId ?? '', weekKey),
@@ -163,6 +184,7 @@ export function ScheduleScreen() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.scheduleBase(userId ?? '') }),
       invalidateBookings(),
+      refreshReadiness(),
     ]);
   }
 
@@ -207,6 +229,9 @@ export function ScheduleScreen() {
       ) : null}
       {base ? (
         <>
+          {readiness ? (
+            <SetupChecklist facts={readiness} onAddClass={() => setEditor({ slot: null })} />
+          ) : null}
           <NextClassCard businessId={base.businessId} onOpen={setSelected} />
           <Text accessibilityRole="header" className="font-heading text-title text-ink">
             Calendario

@@ -18,6 +18,18 @@ describe('listPublicBusinesses', () => {
           address: null,
           upcoming_classes: 3,
           logo_path: 'b/1.jpg',
+          latitude: null,
+          longitude: null,
+        },
+        {
+          slug: 'sur',
+          name: 'Sur',
+          description: '',
+          address: 'Salta 1',
+          upcoming_classes: 0,
+          logo_path: null,
+          latitude: -34.6,
+          longitude: -58.4,
         },
       ],
     });
@@ -29,6 +41,16 @@ describe('listPublicBusinesses', () => {
         address: '',
         upcomingClasses: 3,
         logoPath: 'b/1.jpg',
+        location: null,
+      },
+      {
+        slug: 'sur',
+        name: 'Sur',
+        description: '',
+        address: 'Salta 1',
+        upcomingClasses: 0,
+        logoPath: null,
+        location: { latitude: -34.6, longitude: -58.4 },
       },
     ]);
     expect(rpc).toHaveBeenCalledWith('list_public_businesses', {

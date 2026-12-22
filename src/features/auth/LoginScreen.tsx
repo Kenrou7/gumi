@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { PublicDeletionLinks } from '@/features/account/PublicDeletionLinks';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -15,18 +16,14 @@ import {
   signInWithPassword,
   verifyLoginCode,
 } from './authApi';
+import { codeErrorMessage } from './codeErrors';
 import { useSessionNotice } from './sessionNotice';
 import { isCompleteCode, isValidEmail, normalizeCode } from './validation';
 
 type Step = 'email' | 'code' | 'password';
 
 function friendlyError(error: unknown): string {
-  const message = error instanceof Error ? error.message : '';
-  if (/expired|invalid/i.test(message))
-    return 'El código no es correcto o ya venció. Pedí uno nuevo.';
-  if (/rate|seconds|too many/i.test(message))
-    return 'Esperá un momento antes de pedir otro código.';
-  return 'No pudimos completar el ingreso. Probá de nuevo.';
+  return codeErrorMessage(error, 'No pudimos completar el ingreso. Probá de nuevo.');
 }
 
 /** One message for any failed password sign-in: it never says whether the mail has an account. */
@@ -91,7 +88,7 @@ export function LoginScreen() {
   }
 
   return (
-    <Screen>
+    <Screen pullToRefresh={false}>
       <ScreenHeader
         title="Ingresá a Gumi"
         subtitle={
@@ -224,6 +221,7 @@ export function LoginScreen() {
           )}
         </View>
       ) : null}
+      <PublicDeletionLinks />
     </Screen>
   );
 }

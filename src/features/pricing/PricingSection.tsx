@@ -1,16 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { lastMissingIs } from '@/features/readiness/readinessLogic';
+import { useReadiness, useRefreshReadiness } from '@/features/readiness/useReadiness';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-import { TextField } from '@/ui/TextField';
+import { IconButton } from '@/ui/IconButton';
+import { PriceField } from '@/ui/PriceField';
 import { useToast } from '@/ui/toast/ToastProvider';
+import { useFocusRequest } from '@/ui/useFocusRequest';
 
-import { PackForm } from './PackForm';
+import { PackMenu } from './PackMenu';
+import { PackModal } from './PackModal';
 import { PackRow } from './PackRow';
 import {
+  deletePack,
   loadPriceOptions,
+  loadSoldOptionIds,
   priceErrorMessage,
   reorderPacks,
   savePack,
@@ -21,13 +29,33 @@ import {
 } from './pricingApi';
 import { moveItem, parseWholeNumber, validatePrice } from './pricingLogic';
 
+type PricingSectionProps = {
+  businessId: string;
+  /** Arriving from "Para abrir reservas": focus the single-class price once it is shown. */
+  focusRequested?: boolean;
+  onFocused?: () => void;
+};
+
+/** What is open over the list: a pack's menu, detail, edit form or delete question; or the new-pack form. */
+type OpenPanel = { kind: 'new' } | { kind: 'menu' | 'details' | 'edit' | 'delete'; id: string };
+
 /** "Precios" in Comercio: the single-class price and the list of packs. */
-export function PricingSection({ businessId }: { businessId: string }) {
+export function PricingSection({
+  businessId,
+  focusRequested = false,
+  onFocused = () => undefined,
+}: PricingSectionProps) {
   const showToast = useToast();
+  const singleRef = useFocusRequest(focusRequested, onFocused);
+  const readiness = useReadiness(true);
+  const refreshReadiness = useRefreshReadiness();
   const [options, setOptions] = useState<PriceOption[] | null>(null);
+  // Packs bought (or waiting for a payment): they are deactivated, never deleted.
+  const [soldIds, setSoldIds] = useState<Set<string>>(new Set());
   const [failed, setFailed] = useState(false);
-  // 'new' = adding a pack; an id = editing that pack; null = just the list.
-  const [editing, setEditing] = useState<'new' | string | null>(null);
+  const [open, setOpen] = useState<OpenPanel | null>(null);
+  // "Ordenar" mode: the rows show move arrows instead of the "⋮" menu.
+  const [ordering, setOrdering] = useState(false);
   // null = not typed yet: the field shows the saved price.
   const [typedSingle, setTypedSingle] = useState<string | null>(null);
   const [singleError, setSingleError] = useState<string | undefined>();
@@ -37,10 +65,17 @@ export function PricingSection({ businessId }: { businessId: string }) {
   const single = options?.find((o) => o.kind === 'single') ?? null;
   const packs = options?.filter((o) => o.kind === 'pack') ?? [];
   const singleText = typedSingle ?? (single ? String(single.priceArs) : '');
+  const openPack = open && open.kind !== 'new' ? packs.find((p) => p.id === open.id) : undefined;
+  const singlePrice = single?.active ? single.priceArs : null;
 
   const refresh = useCallback(async () => {
     try {
-      setOptions(await loadPriceOptions(getSupabase(), businessId));
+      const [loaded, sold] = await Promise.all([
+        loadPriceOptions(getSupabase(), businessId),
+        loadSoldOptionIds(getSupabase(), businessId),
+      ]);
+      setOptions(loaded);
+      setSoldIds(sold);
       setFailed(false);
     } catch (error) {
       console.error('No se pudieron leer los precios', error);
@@ -50,10 +85,14 @@ export function PricingSection({ businessId }: { businessId: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    loadPriceOptions(getSupabase(), businessId)
-      .then((loaded) => {
+    Promise.all([
+      loadPriceOptions(getSupabase(), businessId),
+      loadSoldOptionIds(getSupabase(), businessId),
+    ])
+      .then(([loaded, sold]) => {
         if (cancelled) return;
         setOptions(loaded);
+        setSoldIds(sold);
         setFailed(false);
       })
       .catch((error: unknown) => {
@@ -75,6 +114,7 @@ export function PricingSection({ businessId }: { businessId: string }) {
       return false;
     }
     await refresh();
+    void refreshReadiness();
     showToast(success, 'success');
     return true;
   }
@@ -98,17 +138,40 @@ export function PricingSection({ businessId }: { businessId: string }) {
   }
 
   async function submitPack(values: PackValues) {
-    const id = editing === 'new' ? null : editing;
+    const id = open && open.kind !== 'new' ? open.id : null;
     const saved = await run(
       () => savePack(getSupabase(), businessId, id, values),
       'Guardamos el pack.',
     );
-    if (saved) setEditing(null);
+    if (saved) setOpen(null);
+  }
+
+  function toggleActive(pack: PriceOption) {
+    void run(
+      () => setOptionActive(getSupabase(), pack.id, !pack.active),
+      pack.active ? 'Desactivamos el pack.' : 'Activamos el pack.',
+    );
+  }
+
+  async function confirmDelete(pack: PriceOption) {
+    await run(() => deletePack(getSupabase(), pack.id), 'Borramos el pack.');
+    // Closed either way: if it was sold meanwhile the toast says so and the list reloaded.
+    setOpen(null);
   }
 
   async function move(index: number, step: -1 | 1) {
     const ordered = moveItem(packs, index, step).map((p) => p.id);
     await run(() => reorderPacks(getSupabase(), businessId, ordered), 'Cambiamos el orden.');
+  }
+
+  /** Same actions in the "⋮" menu and in the detail modal; Borrar only for a pack never sold. */
+  function actionsFor(pack: PriceOption) {
+    return {
+      onDetails: () => setOpen({ kind: 'details', id: pack.id }),
+      onEdit: () => setOpen({ kind: 'edit', id: pack.id }),
+      onToggleActive: () => toggleActive(pack),
+      onDelete: soldIds.has(pack.id) ? null : () => setOpen({ kind: 'delete', id: pack.id }),
+    };
   }
 
   if (failed) {
@@ -129,14 +192,19 @@ export function PricingSection({ businessId }: { businessId: string }) {
       <Text className="font-body text-caption text-inkSoft">
         Lo que ven tus alumnos en la página de tu comercio. Los montos son en pesos argentinos.
       </Text>
-      <TextField
+      {lastMissingIs(readiness, 'price') ? (
+        <Text className="font-bodyBold text-caption text-ink">
+          Sin al menos un precio activo, tus alumnos no ven tus clases.
+        </Text>
+      ) : null}
+      <PriceField
+        ref={singleRef}
         label="Precio por clase suelta (en pesos)"
         hint="Lo que cuesta una clase sola."
         value={singleText}
         onChangeText={setTypedSingle}
         error={singleError}
-        keyboardType="number-pad"
-        maxLength={10}
+        maxDecimals={0}
       />
       <Button
         label="Guardar precio de la clase"
@@ -144,45 +212,81 @@ export function PricingSection({ businessId }: { businessId: string }) {
         loading={savingSingle}
         onPress={() => void submitSingle()}
       />
-      <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
-        Packs
-      </Text>
-      {packs.length === 0 && editing !== 'new' ? (
+      <View className="flex-row items-center justify-between gap-2">
+        <Text accessibilityRole="header" className="shrink font-bodyBold text-lead text-ink">
+          Packs
+        </Text>
+        {packs.length > 1 ? (
+          <IconButton
+            icon={ordering ? 'checkmark' : 'swap-vertical'}
+            label={ordering ? 'Terminar de ordenar los packs' : 'Ordenar los packs'}
+            onPress={() => setOrdering(!ordering)}
+          />
+        ) : null}
+      </View>
+      {packs.length === 0 ? (
         <Text className="font-body text-caption text-inkSoft">
           Todavía no cargaste packs. Ejemplo: 4 clases por $ 110.000.
         </Text>
       ) : null}
-      {packs.map((pack, index) =>
-        editing === pack.id ? (
-          <PackForm
-            key={pack.id}
-            pack={pack}
-            onSave={submitPack}
-            onCancel={() => setEditing(null)}
-          />
-        ) : (
-          <PackRow
-            key={pack.id}
-            pack={pack}
-            singlePrice={single?.active ? single.priceArs : null}
-            canMoveUp={index > 0}
-            canMoveDown={index < packs.length - 1}
-            onEdit={() => setEditing(pack.id)}
-            onToggleActive={() =>
-              void run(
-                () => setOptionActive(getSupabase(), pack.id, !pack.active),
-                pack.active ? 'Desactivamos el pack.' : 'Activamos el pack.',
-              )
-            }
-            onMove={(step) => void move(index, step)}
-          />
-        ),
-      )}
-      {editing === 'new' ? (
-        <PackForm pack={null} onSave={submitPack} onCancel={() => setEditing(null)} />
-      ) : (
-        <Button label="Agregar pack" variant="secondary" onPress={() => setEditing('new')} />
-      )}
+      {ordering ? (
+        <Text className="font-body text-caption text-inkSoft">
+          El orden es el que ven tus alumnos.
+        </Text>
+      ) : null}
+      {packs.map((pack, index) => (
+        <PackRow
+          key={pack.id}
+          pack={pack}
+          ordering={ordering}
+          canMoveUp={index > 0}
+          canMoveDown={index < packs.length - 1}
+          onOpenMenu={() => setOpen({ kind: 'menu', id: pack.id })}
+          onMove={(step) => void move(index, step)}
+        />
+      ))}
+      <Button label="Agregar pack" variant="secondary" onPress={() => setOpen({ kind: 'new' })} />
+
+      {open?.kind === 'new' ? (
+        <PackModal
+          pack={null}
+          initialMode="edit"
+          singlePrice={singlePrice}
+          onSave={submitPack}
+          onToggleActive={() => undefined}
+          onDelete={null}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
+      {open?.kind === 'menu' && openPack ? (
+        <PackMenu pack={openPack} onClose={() => setOpen(null)} {...actionsFor(openPack)} />
+      ) : null}
+      {(open?.kind === 'details' || open?.kind === 'edit') && openPack ? (
+        <PackModal
+          key={open.kind}
+          pack={openPack}
+          initialMode={open.kind === 'edit' ? 'edit' : 'view'}
+          singlePrice={singlePrice}
+          onSave={submitPack}
+          onToggleActive={() => toggleActive(openPack)}
+          onDelete={actionsFor(openPack).onDelete}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
+      {open?.kind === 'delete' && openPack ? (
+        <PanelModal onClose={() => setOpen(null)}>
+          <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
+            ¿Borrar {openPack.name}?
+          </Text>
+          <Text className="font-body text-body text-ink">
+            Se borra para siempre. Si solo querés que tus alumnos no lo vean, desactivalo.
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            <Button label="Aceptar" onPress={() => void confirmDelete(openPack)} />
+            <Button label="Cancelar" variant="ghost" onPress={() => setOpen(null)} />
+          </View>
+        </PanelModal>
+      ) : null}
     </Card>
   );
 }

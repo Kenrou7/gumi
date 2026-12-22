@@ -2,7 +2,15 @@ import type { ExploreBusiness } from './exploreApi';
 import { appendPage, flavorFor, upcomingClassesLabel } from './exploreLogic';
 
 function shop(slug: string): ExploreBusiness {
-  return { slug, name: slug, description: '', address: '', upcomingClasses: 0, logoPath: null };
+  return {
+    slug,
+    name: slug,
+    description: '',
+    address: '',
+    upcomingClasses: 0,
+    logoPath: null,
+    location: null,
+  };
 }
 
 describe('appendPage', () => {

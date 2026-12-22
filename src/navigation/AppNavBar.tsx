@@ -2,6 +2,8 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
 import type { ProfileBadge } from '@/features/account/accountApi';
 import type { AccessState } from '@/features/auth/accessState';
+import { missingSteps } from '@/features/readiness/readinessLogic';
+import { useReadiness } from '@/features/readiness/useReadiness';
 import { usePendingCount } from '@/features/teacher/usePendingCount';
 
 import { BottomNavBar } from './BottomNavBar';
@@ -19,6 +21,9 @@ import type { TabBarPosition } from './tabBarPlacement';
 import { useProfileBadge } from './useProfileBadge';
 
 /** What both bar shapes need to draw themselves. */
+/** Unknown yet counts as nothing missing: the bubble is only a hint. */
+const ALL_DONE = { hasClasses: true, hasPrice: true, hasPayment: true };
+
 export type NavBarModel = {
   nav: NavLayout;
   /** Route name of the screen in view. */
@@ -46,7 +51,8 @@ export function AppNavBar({ state, navigateToTab, insets, access, position }: Pr
   const current = state.routes[state.index]?.name ?? '';
   const ready = access.status === 'ready';
   const teacher = ready && access.role === 'profe';
-  const byRoute = pendingByRoute(usePendingCount(teacher));
+  const setupMissing = missingSteps(useReadiness(teacher) ?? ALL_DONE).length;
+  const byRoute = pendingByRoute(usePendingCount(teacher), setupMissing);
   const profile = useProfileBadge(current === PROFILE_ROUTE);
   if (!ready) return null;
 

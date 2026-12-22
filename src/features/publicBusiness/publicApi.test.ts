@@ -25,17 +25,23 @@ describe('loadPublicBusiness', () => {
           description: null,
           is_staff: true,
           is_paused: false,
+          bookings_open: true,
           logo_path: 'b/1.jpg',
+          latitude: -34.6,
+          longitude: -58.38,
         },
       ],
     });
     await expect(loadPublicBusiness(client, 'estudio')).resolves.toEqual({
       name: 'Estudio',
       address: '',
+      latitude: -34.6,
+      longitude: -58.38,
       contactPhone: '+54 11 5555',
       description: '',
       isStaff: true,
       logoPath: 'b/1.jpg',
+      bookingsOpen: true,
     });
     expect(rpc).toHaveBeenCalledWith('get_public_business', { p_slug: 'estudio' });
   });

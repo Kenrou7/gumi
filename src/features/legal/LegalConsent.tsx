@@ -1,68 +1,45 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Fragment } from 'react';
-import { Pressable, Text, View } from 'react-native';
-
-import { useColors } from '@/design/ThemeProvider';
 import { TextLink } from '@/ui/TextLink';
 
-import { LEGAL_DOCUMENT_KINDS, legalDocument } from './documents';
-import type { LegalDocumentKind } from './legalDocument';
+import { ConsentCheckbox } from './ConsentCheckbox';
+import { legalDocument } from './documents';
 
 type LegalConsentProps = {
   checked: boolean;
   onChange: (checked: boolean) => void;
-  /** Documents to accept: all of them at sign-up, only the updated ones afterwards. */
-  kinds?: readonly LegalDocumentKind[];
-  /** Re-acceptance after a document changed reads "la nueva versión de…". */
+  /** Re-acceptance after the texts changed reads "la nueva versión de…". */
   isUpdate?: boolean;
   error?: string;
 };
 
-/** Mandatory acceptance of the legal texts, with links to read each one first. */
-export function LegalConsent({
-  checked,
-  onChange,
-  kinds = LEGAL_DOCUMENT_KINDS,
-  isUpdate = false,
-  error,
-}: LegalConsentProps) {
-  const colors = useColors();
-  const documents = kinds.map(legalDocument);
-  const titles = documents.map((document) => document.title).join(' y ');
-  const lead = isUpdate ? 'Leí y acepto la nueva versión de: ' : 'Leí y acepto: ';
-  const box = checked ? 'border-raspberry bg-raspberry' : 'border-outline bg-surface';
+function termsLead(isUpdate: boolean): string {
+  return isUpdate
+    ? 'Soy mayor de 18 años, acepto la nueva versión de los '
+    : 'Soy mayor de 18 años, acepto los ';
+}
 
+const DATA_USE = ' y autorizo el uso de mis datos de acuerdo a la ';
+
+/** The plain sentence of the checkbox, also its accessible name. */
+export function legalConsentSentence(isUpdate: boolean): string {
+  return `${termsLead(isUpdate)}Términos y condiciones${DATA_USE}Política de privacidad.`;
+}
+
+/**
+ * Mandatory acceptance of both legal texts (always versioned together), with links to read them.
+ * One simple box, Mercado Libre style: the transfer abroad is consented in the privacy policy itself.
+ */
+export function LegalConsent({ checked, onChange, isUpdate = false, error }: LegalConsentProps) {
   return (
-    <View className="gap-1 self-stretch">
-      <View className="flex-row items-start gap-3">
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel={`${lead}${titles}`}
-          accessibilityState={{ checked }}
-          onPress={() => onChange(!checked)}
-          hitSlop={10}
-          className={`h-7 w-7 items-center justify-center rounded-check border-2 ${
-            error && !checked ? 'border-danger bg-surface' : box
-          }`}
-        >
-          {checked ? <Ionicons name="checkmark" size={20} color={colors.white} /> : null}
-        </Pressable>
-        <Text className="shrink font-body text-body text-ink">
-          {lead}
-          {documents.map((document, index) => (
-            <Fragment key={document.kind}>
-              {index > 0 ? ' y ' : null}
-              <TextLink label={document.title} href={document.path} />
-            </Fragment>
-          ))}
-          .
-        </Text>
-      </View>
-      {error && !checked ? (
-        <Text accessibilityRole="alert" className="pl-10 font-body text-small text-danger">
-          {error}
-        </Text>
-      ) : null}
-    </View>
+    <ConsentCheckbox
+      checked={checked}
+      onChange={onChange}
+      accessibilityLabel={legalConsentSentence(isUpdate)}
+      error={error}
+    >
+      {termsLead(isUpdate)}
+      <TextLink label="Términos y condiciones" href={legalDocument('terms').path} />
+      {DATA_USE}
+      <TextLink label="Política de privacidad" href={legalDocument('privacy').path} />.
+    </ConsentCheckbox>
   );
 }

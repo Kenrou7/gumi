@@ -3,6 +3,8 @@ export type LegalDocumentKind = 'terms' | 'privacy';
 export type LegalSection = {
   heading: string;
   paragraphs: readonly string[];
+  /** Shown in a framed box: clauses the law asks to be "destacadas" (e.g. transfer abroad). */
+  highlighted?: boolean;
 };
 
 /**
@@ -14,8 +16,6 @@ export type LegalDocument = {
   title: string;
   /** ISO date (YYYY-MM-DD) of the wording; doubles as the version identifier. */
   version: string;
-  /** Drafts show a visible notice until a lawyer reviews them. */
-  status: 'draft' | 'final';
   /** Route where the full text is published. */
   path: '/terminos' | '/privacidad';
   summary: string;
@@ -23,6 +23,9 @@ export type LegalDocument = {
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Leftovers that must never reach a user: placeholders, drafts, unfilled `{variables}`. */
+const LEFTOVERS = /\[a completar|\[a revisar|borrador|\{[A-Za-z]+\}/i;
 
 /** "2026-12-08" → "8 de diciembre de 2026". The version is a calendar date, not an instant. */
 export function formatLegalVersion(version: string): string {
@@ -48,6 +51,14 @@ export function assertValidLegalDocument(document: LegalDocument): LegalDocument
       problems.push(`section ${index + 1} has empty paragraphs`);
     }
   });
+  const lines = [
+    document.title,
+    document.summary,
+    ...document.sections.flatMap((section) => [section.heading, ...section.paragraphs]),
+  ];
+  if (lines.some((line) => LEFTOVERS.test(line))) {
+    problems.push('it has placeholder or draft text');
+  }
   if (problems.length > 0) {
     throw new Error(`Invalid legal document "${document.kind}": ${problems.join('; ')}`);
   }

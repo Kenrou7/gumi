@@ -5,14 +5,28 @@ import { useSessionIdentity, useUserId } from '@/features/auth/AuthProvider';
 import { getSupabase } from '@/lib/supabase/client';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
+import { EditableImage, type ImageOption } from '@/ui/EditableImage';
+import type { EditableImageTexts } from '@/ui/editableImageLogic';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { copyGoogleAvatar, loadAvatarPath, removeAvatar, uploadAvatar } from './avatarApi';
 import { loadProfileName } from './accountApi';
 import { avatarErrorMessage } from './avatarErrors';
+import { avatarUrl } from './avatarLogic';
 import { pickSquareAvatar } from './pickAvatar';
 
-/** Own profile photo: upload, change or remove. Without one, the initials show instead. */
+const PHOTO_SIZE = 88;
+
+const TEXTS: EditableImageTexts = {
+  openLabel: 'Tu foto de perfil, tocá para cambiarla',
+  uploadLabel: 'Subir foto',
+  changeLabel: 'Cambiar foto',
+  removeLabel: 'Quitar foto',
+  removeQuestion: '¿Quitar tu foto? Se van a ver tus iniciales.',
+  keepLabel: 'No, dejarla',
+};
+
+/** Own profile photo: tap it to change or remove it. Without one, the initials show instead. */
 export function AvatarSection() {
   const userId = useUserId();
   const showToast = useToast();
@@ -61,7 +75,11 @@ export function AvatarSection() {
       setConfirmingGoogle(false);
     } catch (cause) {
       console.error('No se pudo usar la foto de Google', cause);
-      showToast('No pudimos traer tu foto de Google. Probá de nuevo.', 'error');
+      const detail = cause instanceof Error ? cause.message.trim().slice(0, 120) : '';
+      showToast(
+        `No pudimos traer tu foto de Google. Probá de nuevo.${detail ? ` (Detalle: ${detail})` : ''}`,
+        'error',
+      );
     } finally {
       setBusy(false);
     }
@@ -87,41 +105,25 @@ export function AvatarSection() {
     }
   }
 
+  const base = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const googleOption: ImageOption[] = hasGoogle
+    ? [{ icon: 'logo-google', label: 'Usar mi foto de Google', onPress: askGooglePhoto }]
+    : [];
   return (
     <View className="gap-3">
-      <View className="flex-row items-center gap-4">
-        <Avatar fullName={name} path={path} size={72} />
-        <View className="flex-1 gap-1">
-          <Text className="font-bodyStrong text-body text-ink">Foto de perfil</Text>
-          <Text className="font-body text-small text-inkSoft">
-            La ve tu profe (y tus alumnos, si das clases).
-          </Text>
-        </View>
-      </View>
-      <View className="flex-row flex-wrap gap-2">
-        <Button
-          label={path ? 'Cambiar foto' : 'Subir foto'}
-          variant="secondary"
-          loading={busy}
-          onPress={() => void change()}
-        />
-        {path ? (
-          <Button
-            label="Quitar foto"
-            variant="ghost"
-            disabled={busy}
-            onPress={() => void remove()}
-          />
-        ) : null}
-        {hasGoogle && !confirmingGoogle ? (
-          <Button
-            label="Usar mi foto de Google"
-            variant="secondary"
-            disabled={busy}
-            onPress={askGooglePhoto}
-          />
-        ) : null}
-      </View>
+      <EditableImage
+        uri={path && base ? avatarUrl(base, path) : null}
+        title={name}
+        size={PHOTO_SIZE}
+        round
+        texts={TEXTS}
+        busy={busy}
+        onPick={() => void change()}
+        onRemove={() => void remove()}
+        extraOptions={googleOption}
+      >
+        <Avatar fullName={name} path={path} size={PHOTO_SIZE} />
+      </EditableImage>
       {confirmingGoogle ? (
         <View className="gap-2">
           <Text className="font-body text-body text-ink">

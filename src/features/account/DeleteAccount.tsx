@@ -9,10 +9,11 @@ import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
-import { deleteAccount } from './accountApi';
+import { deleteAccount, type DeletionReceipt } from './accountApi';
 import {
   DELETE_CONFIRMATION,
   deleteAccountErrorMessage,
+  deletionReceiptMessage,
   deletionWarning,
   isDeleteConfirmed,
 } from './accountLogic';
@@ -36,14 +37,16 @@ function DeleteForm() {
 
   async function confirm() {
     setBusy(true);
+    let receipt: DeletionReceipt;
     try {
-      await deleteAccount(getSupabase(), DELETE_CONFIRMATION);
+      receipt = await deleteAccount(getSupabase(), DELETE_CONFIRMATION);
     } catch (cause) {
       console.error('No se pudo eliminar la cuenta', cause);
       showToast(deleteAccountErrorMessage(cause), 'error');
       setBusy(false);
       return;
     }
+    showToast(deletionReceiptMessage(receipt), 'success');
     // The user no longer exists: only the local session is left to clear.
     const { error } = await getSupabase().auth.signOut({ scope: 'local' });
     if (error) console.error('No se pudo limpiar la sesión local', error);

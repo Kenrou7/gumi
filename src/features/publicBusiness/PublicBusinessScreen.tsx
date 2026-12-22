@@ -23,17 +23,18 @@ import { PanelModal } from '@/features/schedule/PanelModal';
 import { loadCheckoutPaymentInfo, type PaymentInfo } from '@/features/payment/paymentApi';
 import { loadPublicPrices, type PriceOption } from '@/features/pricing/pricingApi';
 import { PricesSheet } from '@/features/pricing/PricesSheet';
+import { SetupNotice } from '@/features/readiness/SetupNotice';
 import { PublicNavBar } from '@/features/shell/PublicNavBar';
 import { queryKeys } from '@/lib/query/keys';
 import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
 import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
-import { BusinessLogo } from '@/ui/BusinessLogo';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
+import { PageMeta } from '@/ui/PageMeta';
 import { Screen } from '@/ui/Screen';
-import { ScreenHeader } from '@/ui/ScreenHeader';
+import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { cancelBooking, loadMyBookings } from '@/features/myBookings/bookingsApi';
@@ -50,6 +51,9 @@ import {
   PAUSED_BUSINESS,
   type PublicBusiness,
 } from './publicApi';
+import { BusinessHeader } from './BusinessHeader';
+import { BusinessMap } from './BusinessMap';
+import { CreditsPill } from './CreditsPill';
 import { SessionCard } from './SessionCard';
 import { PublicCalendar } from './PublicCalendar';
 import { canBook, sessionStatus, type PublicSession } from './weekView';
@@ -237,17 +241,14 @@ export function BusinessSchedule({
   async function reserve(session: PublicSession) {
     try {
       // Booking makes the student a member of the business too (see book_session).
-      const { bookingId, status } = await bookSession(getSupabase(), session.id);
-      showToast(
-        status === 'confirmed'
-          ? '¡Reservado! Te descontamos 1 crédito.'
-          : 'Lugar guardado. Tu profe tiene que cargarte un pack para confirmarlo.',
-        'success',
+      // Reaching here means the shop has no prices, so only a student with credits can book
+      // (the database refuses the rest): it is always confirmed against a credit.
+      const { bookingId } = await bookSession(getSupabase(), session.id);
+      showToast('¡Reservado! Te descontamos 1 crédito.', 'success', {
         // A tap by mistake shouldn't cost a credit: it can be undone right away.
-        status === 'confirmed'
-          ? { label: 'Deshacer', onPress: () => void undo([bookingId]) }
-          : undefined,
-      );
+        label: 'Deshacer',
+        onPress: () => void undo([bookingId]),
+      });
     } catch (error) {
       console.error('No se pudo reservar', error);
       showToast(bookingErrorMessage(error), 'error');
@@ -360,10 +361,20 @@ export function BusinessSchedule({
   }
 
   const { business, sessions } = loaded;
+  if (!business.bookingsOpen) {
+    return (
+      <Screen top={top}>
+        <EmptyState
+          title="Este comercio todavía no abrió las reservas"
+          body={`${business.name} todavía no cargó sus precios y cómo cobrar. Volvé más adelante o mirá otros comercios.`}
+          action={{ label: 'Explorar comercios', onPress: () => router.replace('/explorar') }}
+        />
+      </Screen>
+    );
+  }
   const now = new Date();
   const days = groupByDay(sessions, now);
   const preview = business.isStaff;
-  const details = [business.address, business.contactPhone].filter((line) => line !== '');
   const hasPrices = loaded.prices.length > 0;
   // A class that filled up or started while it sat in the summary drops out of it.
   const selected = sessions
@@ -432,19 +443,13 @@ export function BusinessSchedule({
         ) : undefined
       }
     >
-      <View className="self-start">
-        <BusinessLogo name={business.name} slug={slug} path={business.logoPath} size={64} />
-      </View>
-      <ScreenHeader title={business.name} subtitle={business.description || undefined} />
-      {details.length > 0 ? (
-        <Card>
-          {details.map((line) => (
-            <Text key={line} selectable className="font-body text-body text-ink">
-              {line}
-            </Text>
-          ))}
-        </Card>
-      ) : null}
+      <PageMeta
+        title={`${business.name} · Gumi`}
+        description={`Mirá las clases de ${business.name} y reservá tu lugar.`}
+      />
+      <BusinessHeader slug={slug} business={business} preview={preview} />
+      <BusinessMap slug={slug} business={business} />
+      {preview ? <SetupNotice /> : null}
       {preview ? (
         <Card tone="highlight">
           <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
@@ -457,20 +462,15 @@ export function BusinessSchedule({
         </Card>
       ) : null}
       {hasPrices || (loaded.credits !== null && !preview) ? (
-        <View className="flex-row flex-wrap items-center gap-3">
-          {hasPrices ? (
-            <Button label="Ver precios" variant="secondary" onPress={() => setPricesOpen(true)} />
-          ) : null}
+        <View className="flex-row flex-wrap items-center gap-x-3">
           {loaded.credits !== null && !preview ? (
-            <Text
-              accessibilityLabel={`Tus créditos: ${loaded.credits}`}
-              className="font-bodyBold text-body text-ink"
-            >
-              Tus créditos: {loaded.credits}
-            </Text>
+            <CreditsPill
+              credits={loaded.credits}
+              onBuy={canBuy ? () => setView({ name: 'buy' }) : undefined}
+            />
           ) : null}
-          {canBuy ? (
-            <Button label="Comprar" variant="secondary" onPress={() => setView({ name: 'buy' })} />
+          {hasPrices ? (
+            <TextLink standalone label="Ver precios" onPress={() => setPricesOpen(true)} />
           ) : null}
         </View>
       ) : null}

@@ -6,6 +6,7 @@ import {
   pendingPaymentHint,
   pendingPaymentTitle,
   purchasableOptions,
+  purchaseChoiceText,
   upgradeLabel,
   whatsappUrl,
   type PricedOption,
@@ -250,6 +251,38 @@ describe('buying without booking', () => {
     const { common, specials } = purchasableOptions([single, free, couple, pack4]);
     expect(common).toEqual([single, pack4]);
     expect(specials).toEqual([couple]);
+  });
+
+  it('shows the classes a one-person pack includes and its saving against the single class', () => {
+    expect(purchaseChoiceText(pack4, all)).toEqual({
+      detail: '$ 110.000 · 4 clases',
+      notes: ['$ 27.500 por clase · ahorrás 8 % ($ 2.500 menos por clase)'],
+    });
+    expect(purchaseChoiceText(single, all)).toEqual({
+      detail: '$ 30.000 · una sola clase',
+      notes: [],
+    });
+  });
+
+  it('spells out classes × people in a couple pack, with its conditions', () => {
+    const fourForTwo: PricedOption = {
+      ...couple,
+      quantity: 4,
+      priceArs: 200000,
+      peoplePerClass: 2,
+      conditions: 'Solo de noche',
+    };
+    expect(purchaseChoiceText(fourForTwo, [single, fourForTwo])).toEqual({
+      detail: '$ 200.000 · 4 clases × 2 personas = 8 clases',
+      notes: [
+        '$ 25.000 por clase por persona · ahorrás 17 % ($ 5.000 menos por clase)',
+        'Condiciones: Solo de noche',
+      ],
+    });
+  });
+
+  it('shows no saving when there is no single class to compare with', () => {
+    expect(purchaseChoiceText(pack4, [pack4]).notes).toEqual(['$ 27.500 por clase']);
   });
 
   it('writes the receipt message without a class list when there are no classes', () => {

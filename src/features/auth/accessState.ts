@@ -7,7 +7,9 @@ export type Role = 'alumno' | 'profe';
 export type AccessState =
   | { status: 'loading' }
   | { status: 'signedOut' }
-  | { status: 'needsOnboarding' }
+  // Profile or legal texts missing/outdated. With a profile the person only re-accepts;
+  // `pledgeRequired` owners also pledge not to handle health data.
+  | { status: 'needsOnboarding'; hasProfile: boolean; pledgeRequired: boolean }
   // Paused by the person: the only way forward is to reactivate (or sign out).
   | { status: 'deactivated' }
   // `role` is what the account can do: a teacher also studies, with the same bar.
@@ -32,24 +34,35 @@ export function homePathFor(state: AccessState): Href | null {
 /** Query parameter that asks a business page to finish booking that class. */
 export const BOOK_PARAM = 'reservar';
 
+/** The business creation flow (outside the tabs). */
+export const CREATE_BUSINESS_PATH: Href = '/comercio/nuevo';
+
 /**
- * Where to send someone who just got their account ready: back to the business link they came
- * from, if any, carrying the class they tried to book.
+ * What the account was about to do before it got ready: book from a business link, or (`'teach'`)
+ * create its business, as answered at sign-up.
  */
-export function destinationFor(
-  state: AccessState,
-  home: Href,
-  pending: PendingBooking | null,
-): Href {
+export type PendingArrival = PendingBooking | 'teach' | null;
+
+/**
+ * Where to send someone who just got their account ready: to create their business if they said
+ * they give classes, or back to the business link they came from, carrying the class they tried
+ * to book.
+ */
+export function destinationFor(state: AccessState, home: Href, pending: PendingArrival): Href {
   if (state.status !== 'ready' || !pending) return home;
+  if (pending === 'teach') return canCreateBusiness(state) ? CREATE_BUSINESS_PATH : home;
   const page = `/${pending.slug}`;
   return (
     pending.sessionId ? `${page}?${BOOK_PARAM}=${encodeURIComponent(pending.sessionId)}` : page
   ) as Href;
 }
 
-/** Top-level routes anyone can open (business links, Explorar): never bounce them home. */
-const PUBLIC_SEGMENTS = new Set(['[slug]', 'explorar']);
+/**
+ * Top-level routes anyone can open (business links, Explorar, the Botón de baja and de
+ * arrepentimiento): never bounce them home. The baja pages sign in with the code and sign out
+ * after deleting, and must stay put to show the ticket.
+ */
+const PUBLIC_SEGMENTS = new Set(['[slug]', 'explorar', 'baja', 'arrepentimiento']);
 
 /** `segments` as given by `useSegments()`; layout groups like `(app)` don't count. */
 export function isPublicRoute(segments: readonly string[]): boolean {

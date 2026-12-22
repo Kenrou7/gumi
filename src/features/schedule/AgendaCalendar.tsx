@@ -18,8 +18,20 @@ import {
   type CalendarEvent,
   type CalendarMode,
   type CalendarSession,
+  toWallClock,
 } from './calendarLogic';
+import { CalendarDayHeader } from './CalendarDayHeader';
 import { FillBackground } from './FillBackground';
+import { NowLine } from './NowLine';
+import {
+  initialScrollMinutes,
+  isNowMarker,
+  showsNowLine,
+  visibleDays,
+  withNowMarker,
+  type NowMarker,
+} from './nowLogic';
+import { useNowWall } from './useNowWall';
 
 const HOUR_ROW_HEIGHT = 64;
 const CALENDAR_HEIGHT = 560;
@@ -70,33 +82,63 @@ export function AgendaCalendar({
   const theme = useMemo(() => themeFor(colors), [colors]);
   const events = useMemo(() => sessions.map(toCalendarEvent), [sessions]);
   const { minHour, maxHour } = useMemo(() => hourBounds(events), [events]);
+  const nowWall = useNowWall();
+  const days = useMemo(() => visibleDays(date, mode, weekStart), [date, mode, weekStart]);
+  const items = useMemo(
+    () => (showsNowLine(nowWall, days, minHour, maxHour) ? withNowMarker(events, nowWall) : events),
+    [events, nowWall, days, minHour, maxHour],
+  );
+  const rangeKey = `${mode}:${days[0]?.getTime() ?? 0}`;
+  const startsKey = events.map((event) => event.start.getTime()).join(',');
+  // Where the grid opens. "Now" is read only when the days, hours or classes change, never on the
+  // minute tick: the widget scrolls again whenever this number changes.
+  const scrollOffsetMinutes = useMemo(
+    () =>
+      initialScrollMinutes({
+        nowWall: toWallClock(new Date()),
+        days,
+        minHour,
+        maxHour,
+        starts: events.map((event) => event.start),
+      }),
+    // startsKey stands for events: a refetch with the same classes must not scroll the grid back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [days, minHour, maxHour, startsKey],
+  );
 
   return (
     <View className="overflow-hidden self-stretch rounded-card border border-hairline bg-surface">
-      <Calendar<CalendarEvent>
-        events={events}
+      <Calendar<CalendarEvent | NowMarker>
+        // A new day or week opens fresh, at its own starting point.
+        key={rangeKey}
+        events={items}
         date={date}
         mode={mode}
         height={CALENDAR_HEIGHT}
         hourRowHeight={HOUR_ROW_HEIGHT}
         minHour={minHour}
         maxHour={maxHour}
-        scrollOffsetMinutes={Math.max(0, 8 - minHour) * 60}
+        scrollOffsetMinutes={scrollOffsetMinutes}
         locale="es"
         ampm={false}
         weekStartsOn={weekStart}
         swipeEnabled={false}
         hideNowIndicator
         theme={theme}
+        renderHeader={CalendarDayHeader}
         onPressCell={onPressEmptyCell}
-        renderEvent={(event, touchable) => (
-          <EventBlock
-            key={touchable.key}
-            event={event}
-            style={touchable.style}
-            onPress={() => onPressSession(event.session)}
-          />
-        )}
+        renderEvent={(event, touchable) =>
+          isNowMarker(event) ? (
+            <NowLine key={touchable.key} style={touchable.style} nowWall={nowWall} />
+          ) : (
+            <EventBlock
+              key={touchable.key}
+              event={event}
+              style={touchable.style}
+              onPress={() => onPressSession(event.session)}
+            />
+          )
+        }
       />
     </View>
   );
@@ -140,7 +182,7 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
           <FillBackground booked={session.booked} capacity={session.capacity} />
         )}
         {/* One Text with line breaks (not sibling blocks): the browser then reads the block as
-            "Yoga 10:00 · 0/10", which the label starts with ("label in name", WCAG 2.5.3). The
+            "Alfarería 10:00 · 0/10", which the label starts with ("label in name", WCAG 2.5.3). The
             person icon sits after the occupancy, joined by a non-breaking space so it never
             wraps alone; it is decorative: the label spells out "N reservados de M lugares". */}
         <Text numberOfLines={4} className={`font-bodyStrong text-caption ${colorClass}`}>

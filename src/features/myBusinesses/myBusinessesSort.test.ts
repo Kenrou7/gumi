@@ -19,9 +19,14 @@ function shop(name: string, credits: number): MyBusiness {
     hasPrices: false,
     logoPath: null,
     address: null,
+    location: null,
     nextExpiry: null,
   };
 }
+
+const CLOSE = { latitude: -34.58, longitude: -58.42 };
+const FAR = { latitude: -34.92, longitude: -57.95 };
+const ORIGIN = { latitude: -34.6, longitude: -58.38 };
 
 const names = (list: MyBusiness[]) => list.map((b) => b.name);
 const shops = [
@@ -87,6 +92,34 @@ describe('sortMyBusinesses', () => {
   });
 });
 
+describe('sortMyBusinesses by distance', () => {
+  const located = [
+    { ...shop('Zen', 0), location: FAR },
+    shop('Sin punto', 0),
+    { ...shop('Árbol', 0), location: CLOSE },
+  ];
+  const nearest = (direction: 'asc' | 'desc', origin: typeof ORIGIN | null) =>
+    names(sortMyBusinesses(located, { field: 'nearest', direction }, origin));
+
+  it('puts the closest first and shops without a point last', () => {
+    expect(nearest('asc', ORIGIN)).toEqual(['Árbol', 'Zen', 'Sin punto']);
+  });
+
+  it('reverses to the farthest first, still leaving shops without a point last', () => {
+    expect(nearest('desc', ORIGIN)).toEqual(['Zen', 'Árbol', 'Sin punto']);
+  });
+
+  it('falls back to the name order while the position is unknown', () => {
+    expect(nearest('asc', null)).toEqual(['Árbol', 'Sin punto', 'Zen']);
+  });
+
+  it('is saved and read back', () => {
+    const sort: MyBusinessesSort = { field: 'nearest', direction: 'asc' };
+    expect(parseSort(serializeSort(sort))).toEqual(sort);
+    expect(directionLabel(sort)).toMatch(/más cercanos primero/);
+  });
+});
+
 describe('parseSort', () => {
   it('round-trips a saved order', () => {
     const sort: MyBusinessesSort = { field: 'name', direction: 'desc' };
@@ -102,7 +135,7 @@ describe('parseSort', () => {
   it('ignores anything else', () => {
     expect(parseSort(null)).toBeNull();
     expect(parseSort('nearest')).toBeNull();
-    expect(parseSort('{"field":"nearest","direction":"asc"}')).toBeNull();
+    expect(parseSort('{"field":"farthest","direction":"asc"}')).toBeNull();
     expect(parseSort('{"field":"name","direction":"up"}')).toBeNull();
     expect(parseSort('null')).toBeNull();
   });

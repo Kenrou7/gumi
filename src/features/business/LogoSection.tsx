@@ -1,14 +1,26 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 
 import { avatarErrorMessage } from '@/features/account/avatarErrors';
 import { pickSquareAvatar } from '@/features/account/pickAvatar';
 import { getSupabase } from '@/lib/supabase/client';
 import { BusinessLogo } from '@/ui/BusinessLogo';
-import { Button } from '@/ui/Button';
+import { EditableImage } from '@/ui/EditableImage';
+import type { EditableImageTexts } from '@/ui/editableImageLogic';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { removeLogo, uploadLogo } from './logoApi';
+import { logoUrl } from './logoLogic';
+
+const LOGO_SIZE = 88;
+
+const TEXTS: EditableImageTexts = {
+  openLabel: 'Logo del comercio, tocá para cambiarlo',
+  uploadLabel: 'Subir logo',
+  changeLabel: 'Cambiar logo',
+  removeLabel: 'Quitar logo',
+  removeQuestion: '¿Quitar el logo? Tus alumnos van a ver las iniciales del comercio.',
+  keepLabel: 'No, dejarlo',
+};
 
 type LogoSectionProps = {
   businessId: string;
@@ -18,7 +30,7 @@ type LogoSectionProps = {
   onChange: (path: string | null) => void;
 };
 
-/** The shop's logo: upload, change or remove. Without one, the initials show instead. */
+/** The shop's logo: tap it to change or remove it. Without one, the initials show instead. */
 export function LogoSection({ businessId, name, slug, path, onChange }: LogoSectionProps) {
   const showToast = useToast();
   const [busy, setBusy] = useState(false);
@@ -52,33 +64,18 @@ export function LogoSection({ businessId, name, slug, path, onChange }: LogoSect
     }
   }
 
+  const base = process.env.EXPO_PUBLIC_SUPABASE_URL;
   return (
-    <View className="gap-3">
-      <View className="flex-row items-center gap-4">
-        <BusinessLogo name={name} slug={slug} path={path} size={72} />
-        <View className="flex-1 gap-1">
-          <Text className="font-bodyStrong text-body text-ink">Logo</Text>
-          <Text className="font-body text-small text-inkSoft">
-            Lo ven tus alumnos en Explorar, Mis comercios y tu página.
-          </Text>
-        </View>
-      </View>
-      <View className="flex-row flex-wrap gap-2">
-        <Button
-          label={path ? 'Cambiar logo' : 'Subir logo'}
-          variant="secondary"
-          loading={busy}
-          onPress={() => void change()}
-        />
-        {path ? (
-          <Button
-            label="Quitar logo"
-            variant="ghost"
-            disabled={busy}
-            onPress={() => void remove()}
-          />
-        ) : null}
-      </View>
-    </View>
+    <EditableImage
+      uri={path && base ? logoUrl(base, path) : null}
+      title={name}
+      size={LOGO_SIZE}
+      texts={TEXTS}
+      busy={busy}
+      onPick={() => void change()}
+      onRemove={() => void remove()}
+    >
+      <BusinessLogo name={name} slug={slug} path={path} size={LOGO_SIZE} />
+    </EditableImage>
   );
 }

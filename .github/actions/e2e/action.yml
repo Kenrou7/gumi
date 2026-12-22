@@ -1,0 +1,74 @@
+name: e2e
+description: Local Supabase + pgTAP + Playwright. Shared by the CI (PRs and pushes) and the nightly run.
+
+inputs:
+  scope:
+    description: 'smoke (only the @smoke specs) or full (every spec)'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+    - run: npm ci
+      shell: bash
+    - uses: supabase/setup-cli@v1
+      with:
+        version: 3.5.0
+    - name: Start local Supabase
+      # Without the services the tests never touch (dashboard, logs, image transforms, pooler).
+      # Kept: auth, rest, storage, realtime, edge runtime and mailpit (the password spec reads the mail).
+      shell: bash
+      run: supabase start -x studio,imgproxy,logflare,vector,postgres-meta,supavisor
+    - name: Database tests (pgTAP, includes the privacy suite)
+      # Before the e2e: the tests roll back, and they expect the seed data without e2e leftovers.
+      shell: bash
+      run: npm run db:test
+    - name: Export the local Supabase endpoints for the tests
+      shell: bash
+      run: |
+        status="$(supabase status -o json)"
+        {
+          echo "E2E_SUPABASE_URL=$(jq -r .API_URL <<<"$status")"
+          echo "E2E_SUPABASE_PUBLISHABLE_KEY=$(jq -r .PUBLISHABLE_KEY <<<"$status")"
+          echo "E2E_SUPABASE_SECRET_KEY=$(jq -r .SECRET_KEY <<<"$status")"
+        } >> "$GITHUB_ENV"
+    - name: Playwright version
+      id: playwright
+      shell: bash
+      run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      id: browser
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+    - name: Chromium
+      shell: bash
+      run: |
+        if [ "${{ steps.browser.outputs.cache-hit }}" = "true" ]; then
+          # The browser is cached; only the system libraries are missing on a fresh runner.
+          npx playwright install-deps chromium
+        else
+          npx playwright install --with-deps chromium
+        fi
+    - name: Playwright
+      shell: bash
+      env:
+        SCOPE: ${{ inputs.scope }}
+      run: |
+        case "$SCOPE" in
+          smoke) npm run e2e:smoke ;;
+          full) npm run e2e ;;
+          *) echo "::error::scope desconocido: '$SCOPE'"; exit 1 ;;
+        esac
+    - uses: actions/upload-artifact@v4
+      if: failure()
+      with:
+        name: playwright-report
+        path: |
+          playwright-report/
+          test-results/
+        retention-days: 7

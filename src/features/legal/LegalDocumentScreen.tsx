@@ -7,7 +7,6 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { TextLink } from '@/ui/TextLink';
 
 import { legalDocument } from './documents';
-import { DraftNotice } from './DraftNotice';
 import { formatLegalVersion, type LegalDocumentKind } from './legalDocument';
 
 const OTHER_DOCUMENT: Record<LegalDocumentKind, LegalDocumentKind> = {
@@ -23,19 +22,25 @@ export function LegalDocumentScreen({ kind }: { kind: LegalDocumentKind }) {
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
-    <Screen>
+    <Screen pullToRefresh={false}>
       <Button label="Volver" variant="ghost" onPress={goBack} />
       <ScreenHeader
         title={document.title}
         subtitle={`Versión del ${formatLegalVersion(document.version)}`}
       />
-      {document.status === 'draft' ? <DraftNotice /> : null}
       <Text className="font-body text-lead text-ink">{document.summary}</Text>
 
       {/* Legal clauses are a real sequence, referenced by number in claims. */}
       <View className="gap-8 pt-2">
         {document.sections.map((section, index) => (
-          <View key={section.heading} className="gap-3">
+          <View
+            key={section.heading}
+            className={
+              section.highlighted
+                ? 'gap-3 rounded-card border-2 border-raspberry bg-raspberrySoft p-4'
+                : 'gap-3'
+            }
+          >
             <Text accessibilityRole="header" className="font-heading text-title text-ink">
               {`${index + 1}. ${section.heading}`}
             </Text>

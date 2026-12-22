@@ -5,6 +5,10 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
 import { FilterChips } from '@/features/explore/FilterChips';
+import { NearbyPrompt } from '@/features/nearby/NearbyPrompt';
+import { distanceLabel } from '@/features/nearby/nearbyLogic';
+import { useUserLocation } from '@/features/nearby/userLocation';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { BUY_PARAM } from '@/features/checkout/checkoutLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { useUserId } from '@/features/auth/AuthProvider';
@@ -17,16 +21,19 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
+import { MenuRow } from '@/ui/MenuRow';
 import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { leaveBusiness, loadCreditHistory, loadMyBusinesses } from './myBusinessesApi';
 import {
+  creditsLabel,
   deltaText,
   entryLabel,
   expiryLabel,
   filterMyBusinesses,
   leaveWarning,
+  showBuyLink,
   type CreditEntry,
   type MyBusiness,
 } from './myBusinessesLogic';
@@ -38,6 +45,8 @@ import {
   toggleDirection,
   useMyBusinessesSort,
 } from './myBusinessesSort';
+
+type IconName = keyof typeof Ionicons.glyphMap;
 
 function HistoryList({ slug }: { slug: string }) {
   const userId = useUserId() ?? '';
@@ -81,40 +90,72 @@ function HistoryList({ slug }: { slug: string }) {
   );
 }
 
-/** Big credits number + expiry, so the balance reads at a glance (the word never relies on color). */
-function CreditsBlock({ business }: { business: MyBusiness }) {
-  const colors = useColors();
+/** Credits and expiry as one text, so the number never gets cut: "3 créditos · vencen el 10/1". */
+function creditsLine(business: MyBusiness): string {
   const expiry = expiryLabel(business.nextExpiry, business.credits);
-  if (business.credits === 0) {
-    return (
-      <View className="flex-row items-center gap-2">
-        <Ionicons aria-hidden name="alert-circle-outline" size={22} color={colors.inkSoft} />
-        <Text className="font-bodyBold text-lead text-ink">Sin créditos</Text>
-      </View>
-    );
-  }
+  const credits = creditsLabel(business.credits);
+  return expiry ? `${credits} · ${expiry.toLowerCase()}` : credits;
+}
+
+function CaptionPart({ icon, text }: { icon: IconName; text: string }) {
+  const colors = useColors();
   return (
-    <View className="shrink gap-1">
-      <View className="flex-row items-baseline gap-2">
-        <Text className="font-heading text-headline text-ink">{business.credits}</Text>
-        <Text className="font-bodyBold text-body text-ink">
-          {business.credits === 1 ? 'crédito' : 'créditos'}
-        </Text>
-      </View>
-      {expiry ? <Text className="font-body text-small text-inkSoft">{expiry}</Text> : null}
+    <View className="flex-row items-center gap-1">
+      <Ionicons aria-hidden name={icon} size={14} color={colors.inkSoft} />
+      <Text className="shrink font-body text-caption text-inkSoft">{text}</Text>
     </View>
   );
 }
 
-type BusinessCardProps = { business: MyBusiness; onLeft: () => Promise<void> };
+function HistorySheet({ business, onClose }: { business: MyBusiness; onClose: () => void }) {
+  return (
+    <PanelModal onClose={onClose}>
+      <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
+        Movimientos de {business.name}
+      </Text>
+      <HistoryList slug={business.slug} />
+      <Button label="Cerrar" variant="ghost" onPress={onClose} />
+    </PanelModal>
+  );
+}
 
-function BusinessCard({ business, onLeft }: BusinessCardProps) {
+type LeaveSheetProps = {
+  business: MyBusiness;
+  busy: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+};
+
+function LeaveSheet({ business, busy, onConfirm, onClose }: LeaveSheetProps) {
+  return (
+    <PanelModal onClose={onClose}>
+      <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
+        ¿Dejar {business.name}?
+      </Text>
+      <Text className="font-body text-body text-ink">{leaveWarning(business)}</Text>
+      <View className="flex-row flex-wrap gap-2">
+        <Button label="Sí, dejar" loading={busy} onPress={onConfirm} />
+        <Button label="No, quedarme" variant="ghost" disabled={busy} onPress={onClose} />
+      </View>
+    </PanelModal>
+  );
+}
+
+type Sheet = 'menu' | 'history' | 'leave' | null;
+type BusinessCardProps = {
+  business: MyBusiness;
+  /** "a 1,2 km", or null when the position or the shop's point is unknown. */
+  distance: string | null;
+  onLeft: () => Promise<void>;
+};
+
+/** Two lines: logo, name and "⋮" on top; address, credits and (when low) "Comprar" below. */
+function BusinessCard({ business, distance, onLeft }: BusinessCardProps) {
   const router = useRouter();
-  const colors = useColors();
   const showToast = useToast();
-  const [showHistory, setShowHistory] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null);
   const [busy, setBusy] = useState(false);
+  const buyHref = `/${business.slug}?${BUY_PARAM}=1` as const;
 
   async function leave() {
     setBusy(true);
@@ -129,61 +170,75 @@ function BusinessCard({ business, onLeft }: BusinessCardProps) {
     }
   }
 
+  const choose = (next: () => void) => () => {
+    setSheet(null);
+    next();
+  };
+
   return (
     <Card>
-      <Pressable
-        accessibilityRole="link"
-        accessibilityHint="Abre la página del comercio"
-        onPress={() => router.push(`/${business.slug}`)}
-        className="min-h-touch flex-row items-center gap-3 rounded-card active:bg-sunken"
-      >
-        <BusinessLogo name={business.name} slug={business.slug} path={business.logoPath} />
-        <View className="shrink grow gap-1">
-          <Text className="font-heading text-lead text-ink">{business.name}</Text>
-          {business.address ? (
-            <View className="flex-row items-center gap-1">
-              <Ionicons aria-hidden name="location-outline" size={16} color={colors.inkSoft} />
-              <Text className="shrink font-body text-small text-inkSoft">{business.address}</Text>
-            </View>
-          ) : null}
-        </View>
-        <Ionicons aria-hidden name="chevron-forward" size={20} color={colors.outline} />
-      </Pressable>
-
-      <View className="flex-row flex-wrap items-center justify-between gap-3 rounded-card bg-sunken p-4">
-        <CreditsBlock business={business} />
-        {business.hasPrices ? (
-          <TextLink standalone label="Comprar" href={`/${business.slug}?${BUY_PARAM}=1`} />
-        ) : null}
-      </View>
-
-      <View className="flex-row items-center justify-end gap-1">
+      <View className="flex-row items-center gap-3">
+        <Pressable
+          accessibilityRole="link"
+          accessibilityHint="Abre la página del comercio"
+          onPress={() => router.push(`/${business.slug}`)}
+          className="min-h-touch shrink grow flex-row items-center gap-3 rounded-card active:bg-sunken"
+        >
+          <BusinessLogo
+            name={business.name}
+            slug={business.slug}
+            path={business.logoPath}
+            size={48}
+          />
+          <Text className="shrink font-heading text-lead text-ink">{business.name}</Text>
+        </Pressable>
         <IconButton
-          icon="receipt-outline"
-          label={showHistory ? 'Ocultar movimientos' : 'Ver movimientos'}
-          onPress={() => setShowHistory(!showHistory)}
-        />
-        <IconButton
-          icon="exit-outline"
-          label="Dejar este comercio"
-          onPress={() => setConfirming(true)}
-          disabled={confirming}
+          icon="ellipsis-vertical"
+          label={`Más opciones de ${business.name}`}
+          onPress={() => setSheet('menu')}
         />
       </View>
-      {showHistory ? <HistoryList slug={business.slug} /> : null}
-      {confirming ? (
-        <View className="gap-2">
-          <Text className="font-body text-caption text-ink">{leaveWarning(business)}</Text>
-          <View className="flex-row flex-wrap gap-2">
-            <Button label="Sí, dejar" loading={busy} onPress={() => void leave()} />
-            <Button
-              label="No, quedarme"
-              variant="ghost"
-              disabled={busy}
-              onPress={() => setConfirming(false)}
+      <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+        {business.address ? <CaptionPart icon="location-outline" text={business.address} /> : null}
+        {distance ? <CaptionPart icon="navigate-outline" text={distance} /> : null}
+        <CaptionPart icon="ticket-outline" text={creditsLine(business)} />
+        {showBuyLink(business) ? <TextLink standalone label="Comprar" href={buyHref} /> : null}
+      </View>
+
+      {sheet === 'menu' ? (
+        <PanelModal onClose={() => setSheet(null)}>
+          <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
+            {business.name}
+          </Text>
+          {business.hasPrices ? (
+            <MenuRow
+              icon="card-outline"
+              label="Comprar créditos"
+              onPress={choose(() => router.push(buyHref))}
             />
-          </View>
-        </View>
+          ) : null}
+          <MenuRow
+            icon="receipt-outline"
+            label="Ver movimientos"
+            onPress={choose(() => setSheet('history'))}
+          />
+          <MenuRow
+            icon="exit-outline"
+            label="Dejar este comercio"
+            onPress={choose(() => setSheet('leave'))}
+          />
+        </PanelModal>
+      ) : null}
+      {sheet === 'history' ? (
+        <HistorySheet business={business} onClose={() => setSheet(null)} />
+      ) : null}
+      {sheet === 'leave' ? (
+        <LeaveSheet
+          business={business}
+          busy={busy}
+          onConfirm={() => void leave()}
+          onClose={() => setSheet(null)}
+        />
       ) : null}
     </Card>
   );
@@ -193,6 +248,7 @@ function BusinessCard({ business, onLeft }: BusinessCardProps) {
 export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?: () => void }) {
   const userId = useUserId() ?? '';
   const [sort, setSort] = useMyBusinessesSort();
+  const { location: origin, request: requestLocation } = useUserLocation();
   const list = useLiveQuery({
     queryKey: queryKeys.myBusinesses(userId),
     enabled: userId !== '',
@@ -214,7 +270,7 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
   if (!businesses) {
     return <Text className="text-center font-body text-body text-inkSoft">Buscando…</Text>;
   }
-  const shown = sortMyBusinesses(filterMyBusinesses(businesses, query), sort);
+  const shown = sortMyBusinesses(filterMyBusinesses(businesses, query), sort, origin);
   if (shown.length === 0) {
     return query.trim() === '' ? (
       <EmptyState
@@ -234,7 +290,11 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
             label="Ordenar por"
             options={SORT_FIELDS}
             value={sort.field}
-            onChange={(field) => setSort({ field, direction: defaultDirection(field) })}
+            onChange={(field) => {
+              // Choosing "Más cerca" is the explicit ask for the position.
+              if (field === 'nearest' && !origin) requestLocation();
+              setSort({ field, direction: defaultDirection(field) });
+            }}
           />
         </View>
         <IconButton
@@ -243,8 +303,14 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
           onPress={() => setSort({ ...sort, direction: toggleDirection(sort.direction) })}
         />
       </View>
+      <NearbyPrompt />
       {shown.map((business) => (
-        <BusinessCard key={business.businessId} business={business} onLeft={invalidateBookings} />
+        <BusinessCard
+          key={business.businessId}
+          business={business}
+          distance={distanceLabel(origin, business)}
+          onLeft={invalidateBookings}
+        />
       ))}
     </View>
   );

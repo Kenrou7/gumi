@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createBusiness, onboard, openBusinessSection } from './support/flows';
+import { createBusiness, onboard, openBusinessSection, savePaymentInfo } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -11,7 +11,9 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
   browser,
 }) => {
   const teacher = await (await browser.newContext()).newPage();
-  const student = await (await browser.newContext()).newPage();
+  const student = await (
+    await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] })
+  ).newPage();
 
   await test.step('profe: comercio con precio de clase y datos de cobro', async () => {
     await signInAsNewUser(teacher, uniqueEmail('profe'), '/');
@@ -21,11 +23,12 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await teacher.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
     await teacher.getByRole('button', { name: 'Guardar precio de la clase' }).click();
     await expect(teacher.getByText('Guardamos el precio de la clase.')).toBeVisible();
-    await teacher.getByLabel('Alias o CBU/CVU').fill('gumi.comprar');
-    await teacher.getByLabel('Titular de la cuenta').fill('Profe Comprar');
-    await teacher.getByLabel('Celular de WhatsApp para comprobantes').fill('11 5555-1234');
-    await teacher.getByRole('button', { name: 'Guardar cómo te pagan' }).click();
-    await expect(teacher.getByText('Guardamos cómo te pagan.')).toBeVisible();
+    await teacher.getByRole('button', { name: 'Agregar pack' }).click();
+    await teacher.getByLabel('Cantidad de clases').fill('4');
+    await teacher.getByLabel('Precio total del pack (en pesos)').fill('110000');
+    await teacher.getByRole('button', { name: 'Aceptar' }).click();
+    await expect(teacher.getByText('Guardamos el pack.')).toBeVisible();
+    await savePaymentInfo(teacher, 'gumi.comprar', 'Profe Comprar');
   });
 
   await test.step('alumna: sin créditos compra una clase y ve cómo pagar', async () => {
@@ -33,11 +36,19 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await onboard(student, 'Ana Comprar');
     await student.goto(`/${SLUG}`);
     await student.getByRole('button', { name: 'Comprar', exact: true }).click();
-    await student.getByRole('radio', { name: /1 clase/ }).click();
+    // Each pack says how many classes it includes and how much it saves per class.
+    await expect(student.getByText('$ 110.000 · 4 clases')).toBeVisible();
+    await expect(
+      student.getByText('$ 27.500 por clase · ahorrás 8 % ($ 2.500 menos por clase)'),
+    ).toBeVisible();
+    await student.getByRole('radio', { name: /^1 clase/ }).click();
     await expect(student.getByLabel('Total a pagar: $ 30.000')).toBeVisible();
     await student.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
     await expect(student.getByLabel('Total a transferir: $ 30.000')).toBeVisible();
     await expect(student.getByText('gumi.comprar')).toBeVisible();
+    await student.getByRole('button', { name: 'Copiar alias' }).click();
+    await expect(student.getByText('Copiamos el alias.')).toBeVisible();
+    expect(await student.evaluate(() => navigator.clipboard.readText())).toBe('gumi.comprar');
     await student.getByRole('button', { name: 'Volver', exact: true }).click();
     // While pending she sees it and can't buy twice.
     await expect(student.getByText(/Compra pendiente: .* · 1 clase/)).toBeVisible();
@@ -61,7 +72,7 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await student.getByLabel('Buscar comercio').fill(RUN_ID);
     await student.getByRole('link', { name: 'Comprar', exact: true }).click();
     await expect(student.getByText(/Ahora tenés 1 crédito/)).toBeVisible();
-    await student.getByRole('radio', { name: /1 clase/ }).click();
+    await student.getByRole('radio', { name: /^1 clase/ }).click();
     await student.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
     await expect(student.getByLabel('Total a transferir: $ 30.000')).toBeVisible();
   });

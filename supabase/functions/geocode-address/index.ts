@@ -1,11 +1,13 @@
-// Busca las coordenadas de una dirección en Nominatim (OpenStreetMap). Solo para quien tiene sesión:
-// la política de uso de Nominatim pide un User-Agent propio y no permite uso masivo, así que la
-// consulta sale del servidor. El profe confirma el resultado; lo guardado queda en `business`.
+// Sugiere direcciones (con coordenadas) mientras el profe escribe. Usa el autocompletado de
+// Geoapify (datos de OpenStreetMap, plan gratis con clave): Nominatim prohíbe el autocompletado y
+// el Photon público rechaza (403) los pedidos desde servidores. La clave es el secret
+// GEOAPIFY_API_KEY de la función y nunca llega al cliente. Solo para quien tiene sesión. El profe
+// elige una sugerencia y lo guardado queda en `business`.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ADDRESS_MAX = 200;
-const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
-const USER_AGENT = 'Gumi-turnos/1.0 (geocodificacion de direcciones de comercios)';
+const GEOAPIFY_URL = 'https://api.geoapify.com/v1/geocode/autocomplete';
+const MAX_SUGGESTIONS = 5;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -25,13 +27,33 @@ function round5(value: number): number {
   return Math.round(value * 1e5) / 1e5;
 }
 
+type GeoapifyResult = {
+  lat?: number;
+  lon?: number;
+  name?: string;
+  street?: string;
+  housenumber?: string;
+  city?: string;
+  district?: string;
+  state?: string;
+};
+
+function toSuggestion(result: GeoapifyResult) {
+  const latitude = round5(Number(result.lat));
+  const longitude = round5(Number(result.lon));
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  const { name, street, housenumber, city, district, state } = result;
+  return { latitude, longitude, name, street, housenumber, city: city ?? district, state };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' });
 
   const url = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!url || !serviceKey) return reply(500, { error: 'misconfigured' });
+  const geoapifyKey = Deno.env.get('GEOAPIFY_API_KEY');
+  if (!url || !serviceKey || !geoapifyKey) return reply(500, { error: 'misconfigured' });
   const admin = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -47,27 +69,19 @@ Deno.serve(async (req) => {
   }
 
   const query = new URLSearchParams({
-    q: address,
-    format: 'jsonv2',
-    limit: '1',
-    countrycodes: 'ar',
-    'accept-language': 'es',
+    text: address,
+    filter: 'countrycode:ar',
+    lang: 'es',
+    limit: String(MAX_SUGGESTIONS),
+    format: 'json',
+    apiKey: geoapifyKey,
   });
-  const response = await fetch(`${NOMINATIM_URL}?${query}`, {
-    headers: { 'User-Agent': USER_AGENT },
-  });
+  const response = await fetch(`${GEOAPIFY_URL}?${query}`);
   if (!response.ok) {
-    console.error('nominatim failed', response.status);
+    console.error('geoapify failed', response.status);
     return reply(502, { error: 'geocoder_unavailable' });
   }
-  const results = (await response.json()) as { lat: string; lon: string; display_name: string }[];
-  const best = results[0];
-  if (!best) return reply(200, { found: false });
-
-  const latitude = round5(Number(best.lat));
-  const longitude = round5(Number(best.lon));
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-    return reply(502, { error: 'geocoder_unavailable' });
-  }
-  return reply(200, { found: true, latitude, longitude, label: best.display_name });
+  const { results = [] } = (await response.json()) as { results?: GeoapifyResult[] };
+  const suggestions = results.map(toSuggestion).filter((suggestion) => suggestion !== null);
+  return reply(200, { suggestions });
 });

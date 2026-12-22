@@ -1,4 +1,5 @@
 import { APP_TIME_ZONE } from '@/config/locale';
+import type { Coordinates } from '@/features/business/locationLogic';
 
 export type MyBusiness = {
   businessId: string;
@@ -10,6 +11,8 @@ export type MyBusiness = {
   hasPrices: boolean;
   logoPath: string | null;
   address: string | null;
+  /** Confirmed point of the address; null when the shop never confirmed one. */
+  location: Coordinates | null;
   /** When the soonest-expiring pack that still has credits runs out (ISO), if any. */
   nextExpiry: string | null;
 };
@@ -35,7 +38,7 @@ const REASON_LABELS: Record<LedgerReason, string> = {
   expiration: 'Créditos vencidos',
 };
 
-/** "Reserva · Yoga" / "Carga de créditos": what a movement was, with the class when it has one. */
+/** "Reserva · Alfarería" / "Carga de créditos": what a movement was, with the class when it has one. */
 export function entryLabel(entry: CreditEntry): string {
   const base = REASON_LABELS[entry.reason];
   return entry.sessionTitle ? `${base} · ${entry.sessionTitle}` : base;
@@ -62,6 +65,13 @@ export function expiryLabel(nextExpiry: string | null, credits: number): string 
   return `${credits === 1 ? 'Vence' : 'Vencen'} el ${day}`;
 }
 
+/** With this many credits or fewer "Comprar" shows on the card; with more it lives only in the ⋮ menu. */
+export const BUY_LINK_MAX_CREDITS = 1;
+
+export function showBuyLink(business: MyBusiness): boolean {
+  return business.hasPrices && business.credits <= BUY_LINK_MAX_CREDITS;
+}
+
 /** What the person loses by leaving, spelled out before they confirm. Never empty. */
 export function leaveWarning(business: MyBusiness): string {
   const lines: string[] = [];
@@ -81,7 +91,7 @@ export function leaveWarning(business: MyBusiness): string {
   return lines.join(' ');
 }
 
-/** Lowercase and without accents, so "Yóga" matches "yoga". */
+/** Lowercase and without accents, so "alfareria" matches "Alfarería". */
 function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }

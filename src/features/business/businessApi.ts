@@ -1,15 +1,11 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
-import { readLocation, type Coordinates } from './locationLogic';
+import { readLocation } from './locationLogic';
 import type { BusinessProfileInput } from './validation';
 
 export type BusinessSettings = BusinessProfileInput & { cancellationEnabled: boolean };
 /** What the owner edits in Mi comercio (new shops are listed in Explorar by default). */
-export type EditableBusiness = BusinessSettings & {
-  listedInExplore: boolean;
-  /** Confirmed point for `address`, or null (no address, or not confirmed yet). */
-  location: Coordinates | null;
-};
+export type EditableBusiness = BusinessSettings & { listedInExplore: boolean };
 export type Business = EditableBusiness & {
   id: string;
   slug: string;
@@ -42,6 +38,8 @@ export async function createBusiness(
     p_contact_phone: input.contactPhone,
     p_description: input.description,
     p_cancellation_enabled: input.cancellationEnabled,
+    p_latitude: input.location?.latitude,
+    p_longitude: input.location?.longitude,
   });
   throwIfError(error);
   if (!data) throw new Error('create_business returned no id');
