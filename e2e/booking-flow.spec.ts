@@ -169,8 +169,9 @@ test(
       // Reserved minutes ago: still inside the free-undo grace.
       await studentPage.getByRole('button', { name: 'Deshacer reserva' }).click();
       await studentPage.getByRole('button', { name: 'Sí, deshacer' }).click();
+      // An earlier identical toast may still be on screen: check the newest one.
       await expect(
-        studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.'),
+        studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.').last(),
       ).toBeVisible();
       await expect(row).toBeHidden();
       await expect(studentPage.getByText(/Te quedan 2 créditos en /)).toBeVisible();
@@ -195,7 +196,7 @@ test(
       await studentPage.getByRole('button', { name: 'Deshacer reserva' }).click();
       await studentPage.getByRole('button', { name: 'Sí, deshacer' }).click();
       await expect(
-        studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.'),
+        studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.').last(),
       ).toBeVisible();
       // Back to the classes: the freed spot and the credit show, and it can be booked again.
       await studentPage.getByRole('button', { name: 'Reservar clase' }).first().click();
