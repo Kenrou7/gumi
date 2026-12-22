@@ -64,6 +64,8 @@ Si una carta suma, cambia o deja de usar un secret, variable o comando que neces
 
 `db push` usa la contraseña de la base: no depende de los permisos del token.
 
+Las actions de terceros van fijadas por SHA de commit (con la versión en un comentario) y `wrangler` es una devDependency con versión exacta que corre con `npx --no-install`: un tag o una versión comprometida no corre con estos secrets. `.github/dependabot.yml` abre cada semana el PR que mueve los SHA; no usa secrets nuevos. Para subir `wrangler`, `npm install --save-dev --save-exact wrangler@<versión>`.
+
 ## `SUPABASE_ACCESS_TOKEN`
 
 Token personal con alcance (Supabase → Account → Access Tokens), limitado al proyecto de producción.
