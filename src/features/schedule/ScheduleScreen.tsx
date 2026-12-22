@@ -172,6 +172,8 @@ export function ScheduleScreen() {
   );
   const openTakenSession = taken?.sessions.find((s) => s.id === openTakenId);
   const openTakenBooking = taken?.bookings.find((b) => b.sessionId === openTakenId);
+  // Same as the student's Agenda: a cancelled booking must not leave its detail "armed".
+  if (openTakenId !== null && taken && !openTakenBooking) setOpenTakenId(null);
   const shownSessions = useMemo(
     () => applyAgendaFilter(mergeAgenda(sessions, weekTaken), filterShown ? filter : 'all'),
     [sessions, weekTaken, filter, filterShown],

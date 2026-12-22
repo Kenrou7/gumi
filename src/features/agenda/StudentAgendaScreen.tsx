@@ -71,6 +71,9 @@ export function StudentAgendaScreen() {
   // Once cancelled the booking drops out of the reload, which closes the detail.
   const openSession = taken?.sessions.find((s) => s.id === openId);
   const openBooking = taken?.bookings.find((b) => b.sessionId === openId);
+  // Forget the open class once its booking is gone: otherwise booking the same class again
+  // (from its page, without reloading) would pop the old detail open by itself.
+  if (openId !== null && taken && !openBooking) setOpenId(null);
 
   if (!taken) {
     const failed = query.isError;
