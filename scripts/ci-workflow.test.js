@@ -40,6 +40,24 @@ describe('ci workflow', () => {
     expect(jobBlock('check')).toContain('name: check');
   });
 
+  it('pins every third-party action to a commit SHA and runs wrangler from the lockfile', () => {
+    const dir = path.join(__dirname, '../.github');
+    const yml = [
+      ...fs.readdirSync(path.join(dir, 'workflows')).map((f) => path.join(dir, 'workflows', f)),
+      path.join(dir, 'actions/e2e/action.yml'),
+    ];
+    for (const file of yml) {
+      const text = fs.readFileSync(file, 'utf8');
+      for (const [, ref] of text.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)) {
+        if (ref.startsWith('./')) continue;
+        expect(`${path.basename(file)}: ${ref}`).toMatch(/@[0-9a-f]{40}$/);
+      }
+      expect(text).not.toMatch(/npx --yes|wrangler@/);
+    }
+    const pkg = require('../package.json');
+    expect(pkg.devDependencies.wrangler).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
   it('skips docs and agent notes on PRs', () => {
     expect(ci).toContain("- 'docs/**'");
     expect(ci).toContain("- '.agent/**'");

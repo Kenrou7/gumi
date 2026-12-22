@@ -9,13 +9,13 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with:
         node-version-file: .nvmrc
         cache: npm
     - run: npm ci
       shell: bash
-    - uses: supabase/setup-cli@v1
+    - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
       with:
         version: 3.5.0
     - name: Start local Supabase
@@ -40,7 +40,7 @@ runs:
       id: playwright
       shell: bash
       run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@v4
+    - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       id: browser
       with:
         path: ~/.cache/ms-playwright
@@ -64,7 +64,7 @@ runs:
           full) npm run e2e ;;
           *) echo "::error::scope desconocido: '$SCOPE'"; exit 1 ;;
         esac
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       if: failure()
       with:
         name: playwright-report
