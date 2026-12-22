@@ -196,7 +196,7 @@ test(
       await studentPage.getByRole('button', { name: 'Deshacer reserva' }).click();
       await studentPage.getByRole('button', { name: 'Sí, deshacer' }).click();
       await expect(
-        studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.'),
+        studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.').last(),
       ).toBeVisible();
       // Back to the classes: the freed spot and the credit show, and it can be booked again.
       await studentPage.getByRole('button', { name: 'Reservar clase' }).first().click();
