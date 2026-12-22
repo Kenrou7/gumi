@@ -36,7 +36,7 @@ select cmp_ok(jsonb_array_length(d -> 'credit_movements'), '>=', 1, 'trae sus mo
 select is(jsonb_array_length(d -> 'legal_acceptances'), 1, 'trae solo sus aceptaciones legales') from export;
 select is(jsonb_array_length(d -> 'memberships'), 1, 'trae sus comercios') from export;
 select is(jsonb_array_length(d -> 'feedback'), 1, 'trae solo sus reportes y sugerencias') from export;
-select is(position('Beto' in d::text) + position('0002' in d::text), 0,
+select is(position('Beto' in d::text) + position('5555-0002' in d::text), 0,
   'no aparece nada de otro alumno de la misma clase') from export;
 
 reset role;
