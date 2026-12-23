@@ -28,6 +28,12 @@ function fakeSupabase(broken = {}) {
           ? json(res, 200, { access_token: TOKEN })
           : json(res, 400, { error: 'invalid_grant' });
       }
+      if (url.pathname === '/api/7/envelope/') {
+        const authorized = (req.headers['x-sentry-auth'] ?? '').includes('sentry_key=clave');
+        return authorized && raw.includes('"environment":"smoke"')
+          ? json(res, 200, { id: 'abc' })
+          : json(res, 403, { detail: 'Invalid DSN' });
+      }
       if (route === 'business-map' && req.method === 'POST') {
         if (!signedIn) return json(res, 401, { error: 'not_authenticated' });
         res.writeHead(200, { 'Content-Type': 'image/png' });
@@ -58,6 +64,8 @@ async function runSmoke(broken, env = {}) {
           SMOKE_SUPABASE_URL: `http://127.0.0.1:${port}`,
           SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
           SEED_TEST_PASSWORD: PASSWORD,
+          // Sentry's envelope endpoint is served by the same fake.
+          SENTRY_DSN: `http://clave@127.0.0.1:${port}/7`,
           ...env,
         },
       });
@@ -110,6 +118,10 @@ describe('smoke-dev.sh', () => {
       { 'delete-account': (res) => json(res, 400, { error: 'confirmation_required' }) },
     ],
     ['a function is not deployed', { 'copy-google-avatar': (res) => json(res, 404, {}) }],
+    [
+      'Sentry rejects the test event',
+      { '/api/7/envelope/': (res) => json(res, 403, { detail: 'Invalid DSN' }) },
+    ],
   ])('fails when %s', async (_reason, broken) => {
     const { code, output } = await runSmoke(broken);
     expect(output).toContain('::error::');
@@ -121,6 +133,17 @@ describe('smoke-dev.sh', () => {
     expect(output).toContain('::error::login de profe@gumi.test');
     expect(output).not.toContain('otra');
     expect(code).not.toBe(0);
+  });
+
+  it('sends the test event to Sentry and fails when the DSN is wrong', async () => {
+    const ok = await runSmoke();
+    expect(ok.output).toContain('ok   sentry');
+    const wrongKey = await runSmoke({}, { SENTRY_DSN: 'http://otra@127.0.0.1:9/7' });
+    expect(wrongKey.output).toContain('::error::sentry');
+    expect(wrongKey.code).not.toBe(0);
+    const malformed = await runSmoke({}, { SENTRY_DSN: 'no-es-un-dsn' });
+    expect(malformed.output).toContain('::error::sentry: el DSN no tiene la forma');
+    expect(malformed.code).not.toBe(0);
   });
 
   it('fails at once when a required variable is missing', async () => {

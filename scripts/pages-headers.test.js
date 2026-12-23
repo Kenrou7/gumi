@@ -38,6 +38,17 @@ describe('buildCsp', () => {
     expect(csp).toContain("script-src 'self' 'sha256-x'");
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
   });
+  it('lets the browser send error reports to the Sentry host of the DSN, and only that', () => {
+    const withSentry = buildCsp({
+      supabaseUrl: 'https://abc.supabase.co',
+      scriptHashes: [],
+      sentryDsn: 'https://key@o1.ingest.de.sentry.io/42',
+    });
+    expect(withSentry).toContain(
+      "connect-src 'self' data: blob: https://abc.supabase.co https://o1.ingest.de.sentry.io;",
+    );
+    expect(csp).not.toContain('sentry');
+  });
   it('fails on an invalid Supabase URL', () => {
     expect(() => buildCsp({ supabaseUrl: 'nope', scriptHashes: [] })).toThrow();
   });

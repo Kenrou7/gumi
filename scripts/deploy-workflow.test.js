@@ -147,6 +147,21 @@ describe('deploy workflow', () => {
     expect(needsOf('web')).toBe('migrate');
   });
 
+  it('uploads the source maps with the Sentry token in that one step, never publishing them', () => {
+    const job = jobLines('web').join('\n');
+    expect(job).toContain('npm run build:web -- --source-maps');
+    expect(job.match(/secrets\.SENTRY_AUTH_TOKEN/g)).toHaveLength(1);
+    // The upload step comes before anything is published, and the script deletes the maps itself.
+    expect(job.indexOf('scripts/sentry-sourcemaps.sh')).toBeLessThan(job.indexOf('pages deploy'));
+    const script = fs.readFileSync(path.join(__dirname, 'sentry-sourcemaps.sh'), 'utf8');
+    expect(script).toContain('trap remove_maps EXIT');
+    expect(script).toContain('find "$dist" -name \'*.map\'');
+  });
+
+  it('gives the smoke the Sentry DSN to send its test event', () => {
+    expect(jobLines('smoke').join('\n')).toContain('vars.EXPO_PUBLIC_SENTRY_DSN');
+  });
+
   it('keeps the optional jobs independent of each other', () => {
     expect(needsOf('functions')).toBe('migrate');
     expect(needsOf('auth-config')).toBe('migrate');

@@ -23,9 +23,16 @@ function main(dist) {
     htmlFiles(dist).flatMap((file) => inlineScriptHashes(readFileSync(file, 'utf8'))),
   );
   const noindex = process.env.EXPO_PUBLIC_ENV === 'development';
-  const content = buildHeadersFile(buildCsp({ supabaseUrl, scriptHashes: [...hashes] }), {
-    noindex,
-  });
+  const content = buildHeadersFile(
+    buildCsp({
+      supabaseUrl,
+      scriptHashes: [...hashes],
+      sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN?.trim(),
+    }),
+    {
+      noindex,
+    },
+  );
   writeFileSync(join(dist, '_headers'), content);
   console.log(`_headers:\n${content}`);
 }
