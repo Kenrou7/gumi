@@ -15,6 +15,10 @@ const RUN_ID = Math.random().toString(36).slice(2, 8);
 const WITH_POINT = { slug: `e2e-llegar-${RUN_ID}`, name: `Llegar ${RUN_ID}` };
 const WITHOUT_ADDRESS = { slug: `e2e-sindir-${RUN_ID}`, name: `Sin dirección ${RUN_ID}` };
 const POINT = { latitude: -34.60372, longitude: -58.38159 };
+// The written address ("Calle Falsa 123, CABA" from the fake geocoder), never the bare point:
+// Google turns a point into the nearest address it knows, which can be another one (1VNhlEv2).
+const DIRECTIONS =
+  'https://www.google.com/maps/dir/?api=1&destination=Calle%20Falsa%20123%2C%20CABA%2C%20Argentina';
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -49,7 +53,7 @@ async function fakeMapImage(page: Page) {
 const openedUrls = (page: Page) =>
   page.evaluate(() => (window as unknown as { opened: string[] }).opened);
 
-test('Cómo llegar: con ubicación abre la navegación al punto exacto; sin dirección no se ofrece', async ({
+test('Cómo llegar: con ubicación abre la navegación a la dirección escrita; sin dirección no se ofrece', async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -73,16 +77,12 @@ test('Cómo llegar: con ubicación abre la navegación al punto exacto; sin dire
     await openBookings(other);
   });
 
-  await test.step('quien entra por el link ve la dirección como link a la navegación con las coordenadas', async () => {
+  await test.step('quien entra por el link ve la dirección como link a la navegación a esa dirección', async () => {
     const visitor = await (await browser.newContext()).newPage();
     await captureWindowOpen(visitor);
     await visitor.goto(`/${WITH_POINT.slug}`);
     await visitor.getByRole('link', { name: /^Cómo llegar a / }).click();
-    await expect
-      .poll(() => openedUrls(visitor))
-      .toEqual([
-        `https://www.google.com/maps/dir/?api=1&destination=${POINT.latitude},${POINT.longitude}`,
-      ]);
+    await expect.poll(() => openedUrls(visitor)).toEqual([DIRECTIONS]);
   });
 
   await test.step('lo mismo desde "Cómo llegar" del menú ⋮', async () => {
@@ -91,24 +91,16 @@ test('Cómo llegar: con ubicación abre la navegación al punto exacto; sin dire
     await visitor.goto(`/${WITH_POINT.slug}`);
     await visitor.getByRole('button', { name: 'Más opciones' }).click();
     await visitor.getByRole('button', { name: 'Cómo llegar' }).click();
-    await expect
-      .poll(() => openedUrls(visitor))
-      .toEqual([
-        `https://www.google.com/maps/dir/?api=1&destination=${POINT.latitude},${POINT.longitude}`,
-      ]);
+    await expect.poll(() => openedUrls(visitor)).toEqual([DIRECTIONS]);
   });
 
-  await test.step('el mapa chico es un botón que abre la navegación al mismo punto', async () => {
+  await test.step('el mapa chico es un botón que abre la navegación a la misma dirección', async () => {
     const visitor = await (await browser.newContext()).newPage();
     await captureWindowOpen(visitor);
     await fakeMapImage(visitor);
     await visitor.goto(`/${WITH_POINT.slug}`);
     await visitor.getByRole('button', { name: /^Mapa: .*Tocá para ver cómo llegar$/ }).click();
-    await expect
-      .poll(() => openedUrls(visitor))
-      .toEqual([
-        `https://www.google.com/maps/dir/?api=1&destination=${POINT.latitude},${POINT.longitude}`,
-      ]);
+    await expect.poll(() => openedUrls(visitor)).toEqual([DIRECTIONS]);
   });
 
   await test.step('sin dirección no hay mapa, ni link ni opción de llegar', async () => {
