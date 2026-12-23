@@ -58,9 +58,9 @@ Si una carta suma, cambia o deja de usar un secret, variable o comando que neces
 | Contraseña de las cuentas de prueba (solo dev, en cada Deploy) | `psql` vía `scripts/set-test-passwords.sh` | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST`, `SEED_TEST_PASSWORD` |
 | Datos de prueba (solo dev, a mano) | `psql … -f supabase/seed.sql` y `scripts/set-test-passwords.sh` | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST`, `SEED_TEST_PASSWORD` |
 | Edge Functions de Supabase | `supabase functions deploy --use-api` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` |
-| Prueba real de las Edge Functions (solo dev, después de publicarlas) | `scripts/smoke-dev.sh` (`curl` a las funciones y login de `profe@gumi.test`) | `SUPABASE_PROJECT_REF`, `SEED_TEST_PASSWORD`, vars `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL` |
+| Prueba real de las Edge Functions (solo dev, después de publicarlas) | `scripts/smoke-dev.sh` (`curl` a las funciones y login de `profe@gumi.test`) | `SUPABASE_PROJECT_REF`, `SEED_TEST_PASSWORD`, vars `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL`, `EXPO_PUBLIC_SENTRY_DSN` (evento de prueba a Sentry) |
 | Configuración de Auth de Supabase | `supabase config diff` y `supabase config push` (sube lo que declara `supabase/config.jsonc`: api, db, storage, auth) | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, `RESEND_API_KEY` (contraseña del SMTP de Resend), var `EXPO_PUBLIC_APP_URL` |
-| Web en Cloudflare Pages | build + `wrangler pages deploy` | `CLOUDFLARE_API_TOKEN`, vars `CLOUDFLARE_ACCOUNT_ID`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL`, `EXPO_PUBLIC_GOOGLE_AUTH_ENABLED`, `EXPO_PUBLIC_LEGAL_OWNER_NAME`, `EXPO_PUBLIC_LEGAL_TAX_ID`, `EXPO_PUBLIC_LEGAL_ADDRESS`, `EXPO_PUBLIC_LEGAL_EMAIL` (los cuatro obligatorios: sin alguno, el job falla) |
+| Web en Cloudflare Pages | build (con `--source-maps`) + `scripts/sentry-sourcemaps.sh` + `wrangler pages deploy` | `CLOUDFLARE_API_TOKEN`, secret `SENTRY_AUTH_TOKEN` (solo en el paso de source maps), vars `SENTRY_ORG`, `SENTRY_PROJECT`, `EXPO_PUBLIC_SENTRY_DSN` (opcional: sin ella la web no reporta errores), `CLOUDFLARE_ACCOUNT_ID`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL`, `EXPO_PUBLIC_GOOGLE_AUTH_ENABLED`, `EXPO_PUBLIC_LEGAL_OWNER_NAME`, `EXPO_PUBLIC_LEGAL_TAX_ID`, `EXPO_PUBLIC_LEGAL_ADDRESS`, `EXPO_PUBLIC_LEGAL_EMAIL` (los cuatro obligatorios: sin alguno, el job falla) |
 
 `db push` usa la contraseña de la base: no depende de los permisos del token.
 
@@ -98,6 +98,22 @@ Si se suma `supabase secrets set` al Deploy, hace falta Edge function secrets (R
 
 Esta lista se armó cruzando la tabla de permisos de la documentación de Supabase con los endpoints que usa cada comando.
 Si un paso falla con "Access denied" o "Missing required permission(s)", el mensaje dice qué falta: sumarlo acá y al token.
+
+## Sentry (reporte de errores, región UE)
+
+Un solo proyecto de Sentry en la región UE (`de.sentry.io`, host de ingesta `*.ingest.de.sentry.io`) para dev y producción: se separan por `environment` (`development` / `production`, sale de `EXPO_PUBLIC_ENV`; en local `local`) y cada reporte lleva el commit como `release` (`EXPO_PUBLIC_APP_COMMIT`). Todo se carga a nivel repo, no hace falta pisarlo en el Environment `development`.
+
+| Qué | Tipo | Lo usa |
+|---|---|---|
+| `EXPO_PUBLIC_SENTRY_DSN` | variable | build de la web (va en el bundle: es público por diseño), CSP (`connect-src` suma su host, `pages-headers.mjs`) y el smoke de dev (manda un evento de prueba) |
+| `SENTRY_AUTH_TOKEN` | secret | `sentry-cli sourcemaps upload`, solo en el paso "Source maps a Sentry" de la web |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | variables | el mismo paso |
+
+- **Permisos del token** (token de organización): alcanza con subir artifacts de source maps (`org:ci`, que Sentry le da a todo token de organización); no hace falta ningún permiso de lectura de issues ni de miembros. Si la subida falla por permisos, el Deploy avisa con un `warning` ("No se pudieron subir los source maps") y publica igual.
+- **Sin datos personales:** `sendDefaultPii: false`, el usuario va solo como id y `beforeSend` (`src/lib/monitoring/scrub.ts`) saca mails, teléfonos, tokens, cookies, cabeceras, query strings y lo que se escribió. Sin traces, replay ni feedback.
+- **Los mapas no se publican:** el build corre con `--source-maps` y `scripts/sentry-sourcemaps.sh` los sube y los borra de `dist/` (siempre, aunque la subida falle) antes de que Pages los vea. Sentry empareja mapa y código por *debug id* (lo agrega `getSentryExpoConfig` en `metro.config.js`).
+- **Smoke de dev:** `scripts/smoke-dev.sh` manda un evento de prueba (ambiente `smoke`, una sola huella: un único issue "ignorar") al DSN y falla si Sentry no lo acepta.
+- Si algún día se saca Sentry: borrar el secret y las variables de esta tabla.
 
 ## `RESEND_API_KEY`
 

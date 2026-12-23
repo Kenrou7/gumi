@@ -240,6 +240,7 @@ jobs:
       APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
       SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       SEED_TEST_PASSWORD: ${{ secrets.SEED_TEST_PASSWORD }}
+      SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -339,6 +340,9 @@ jobs:
       EXPO_PUBLIC_LEGAL_TAX_ID: ${{ vars.EXPO_PUBLIC_LEGAL_TAX_ID }}
       EXPO_PUBLIC_LEGAL_ADDRESS: ${{ vars.EXPO_PUBLIC_LEGAL_ADDRESS }}
       EXPO_PUBLIC_LEGAL_EMAIL: ${{ vars.EXPO_PUBLIC_LEGAL_EMAIL }}
+      # Reporte de errores (Sentry, región UE). Público por diseño: va en el bundle. Sin él la web
+      # funciona igual pero no reporta nada; también lo lee pages-headers.mjs para la CSP.
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
       # Shows the "Entorno de prueba" strip and the noindex rules in dev only.
       EXPO_PUBLIC_ENV: ${{ github.ref_name == 'dev' && 'development' || 'production' }}
       # The deployed commit: sent along with feedback reports so a bug maps to a version.
@@ -368,7 +372,16 @@ jobs:
             fi
           done
       - run: npm ci
-      - run: npm run build:web
+      - run: npm run build:web -- --source-maps
+      - name: Source maps a Sentry (y fuera de lo que se publica)
+        # El token solo está en este paso: no lo ve ningún otro (ni npm ci ni el build). Los mapas
+        # se borran de dist/ siempre; si la subida falla, avisa (warning) pero la web se publica igual.
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_RELEASE: ${{ github.sha }}
+        run: bash scripts/sentry-sourcemaps.sh dist
       - name: Fuentes fuera de node_modules (Pages no sube esas carpetas)
         run: node scripts/pages-vendor-assets.mjs dist
       - name: Marca y buscadores (íconos, vista previa, canonical, robots.txt, sitemap.xml)
