@@ -6,6 +6,7 @@ import {
   approveRequest,
   loadPendingRequests,
   loadRoster,
+  loadStudentContact,
   loadStudents,
 } from './teacherApi';
 
@@ -67,6 +68,23 @@ describe('teacherApi', () => {
     expect(await loadStudents(client, 'biz')).toEqual([
       { userId: 'u1', fullName: 'Ana', blocked: true, credits: 0, nextExpiry: null },
     ]);
+  });
+
+  it('reads a student contact, with empty values as null', async () => {
+    const { client, rpc } = fakeClient({ data: [{ phone: '', contact_email: 'ana@mail.com' }] });
+    expect(await loadStudentContact(client, 'biz', 'u1')).toEqual({
+      phone: null,
+      email: 'ana@mail.com',
+    });
+    expect(rpc).toHaveBeenCalledWith('get_student_contact', {
+      p_business_id: 'biz',
+      p_user_id: 'u1',
+    });
+  });
+
+  it('answers with no contact when the student is not found', async () => {
+    const { client } = fakeClient({ data: [] });
+    expect(await loadStudentContact(client, 'biz', 'u1')).toEqual({ phone: null, email: null });
   });
 
   it('sends the signed delta and reason', async () => {

@@ -123,6 +123,14 @@ test(
       await expect(teacherPage.getByText('2 créditos')).toBeVisible();
     });
 
+    await test.step('profe ve el contacto del alumno con el mail para escribirle', async () => {
+      await teacherPage.getByRole('button', { name: 'Ver contacto' }).click();
+      await expect(teacherPage.getByText(/^Mail: /)).toBeVisible();
+      await expect(teacherPage.getByRole('button', { name: 'Enviar mail' })).toBeVisible();
+      await teacherPage.getByRole('button', { name: 'Ocultar contacto' }).click();
+      await expect(teacherPage.getByText(/^Mail: /)).toHaveCount(0);
+    });
+
     await test.step('profe suma 1 crédito sin motivo y lo quita con motivo y confirmación', async () => {
       await teacherPage.getByRole('button', { name: 'Sumar créditos' }).click();
       await teacherPage.getByRole('button', { name: 'Sumar créditos' }).click();
