@@ -137,7 +137,7 @@ API key de Resend (con permiso de envío, dominio `gumi.ar` verificado). El job 
 
 ## `CLOUDFLARE_API_TOKEN`
 
-Token de Cloudflare con permiso de edición de Cloudflare Pages en la cuenta de `CLOUDFLARE_ACCOUNT_ID`.
+Token de Cloudflare con permiso de edición de Cloudflare Pages en la cuenta de `CLOUDFLARE_ACCOUNT_ID`. En el job de la web va solo en los pasos "Revisar configuración", "Crear el proyecto de Pages" y "Publicar" (junto con el account id), nunca en el `env:` del job: así no lo ven `npm ci` ni el build, que corren scripts de instalación de las dependencias.
 
 ## Dominio
 
