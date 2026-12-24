@@ -24,6 +24,23 @@ export type StudentOverview = {
   nextExpiry: string | null;
 };
 
+export type StudentContact = { phone: string | null; email: string | null };
+
+/** Phone and login mail of a student; the database only answers to the business staff. */
+export async function loadStudentContact(
+  client: TypedSupabaseClient,
+  businessId: string,
+  userId: string,
+): Promise<StudentContact> {
+  const { data, error } = await client.rpc('get_student_contact', {
+    p_business_id: businessId,
+    p_user_id: userId,
+  });
+  throwIfError(error);
+  const row = data?.[0];
+  return { phone: row?.phone || null, email: row?.contact_email || null };
+}
+
 export type RosterEntry = {
   bookingId: string;
   userId: string;
