@@ -85,13 +85,13 @@ jobs:
       SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
       APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # The commit CI approved, not whatever the branch points to now.
           ref: ${{ github.sha }}
       - name: Revisar a qué entorno apunta
         run: bash scripts/check-deploy-target.sh
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.5.0
       - name: Revisar configuración
@@ -131,7 +131,7 @@ jobs:
       SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
       APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Solo en dev
         run: |
           if [ "$DEPLOY_ENV" != "development" ]; then
@@ -172,7 +172,7 @@ jobs:
       APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
       SEED_TEST_PASSWORD: ${{ secrets.SEED_TEST_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
       - name: Revisar a qué entorno apunta
@@ -201,12 +201,12 @@ jobs:
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
       - name: Revisar a qué entorno apunta
         run: bash scripts/check-deploy-target.sh
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.5.0
       - name: Publicar Edge Functions
@@ -240,8 +240,11 @@ jobs:
       APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
       SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       SEED_TEST_PASSWORD: ${{ secrets.SEED_TEST_PASSWORD }}
+      SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+      POSTHOG_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_KEY }}
+      POSTHOG_HOST: ${{ vars.EXPO_PUBLIC_POSTHOG_HOST }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
       - name: Revisar a qué entorno apunta
@@ -272,12 +275,12 @@ jobs:
       # SMTP password (Resend API key) read by remotes.<env>.auth.email.smtp.
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
       - name: Revisar a qué entorno apunta
         run: bash scripts/check-deploy-target.sh
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.5.0
       - name: Revisar configuración
@@ -339,12 +342,19 @@ jobs:
       EXPO_PUBLIC_LEGAL_TAX_ID: ${{ vars.EXPO_PUBLIC_LEGAL_TAX_ID }}
       EXPO_PUBLIC_LEGAL_ADDRESS: ${{ vars.EXPO_PUBLIC_LEGAL_ADDRESS }}
       EXPO_PUBLIC_LEGAL_EMAIL: ${{ vars.EXPO_PUBLIC_LEGAL_EMAIL }}
+      # Reporte de errores (Sentry, región UE). Público por diseño: va en el bundle. Sin él la web
+      # funciona igual pero no reporta nada; también lo lee pages-headers.mjs para la CSP.
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+      # Analytics de uso (PostHog, región UE). La clave es pública por diseño: va en el bundle. Sin
+      # ellas la web funciona igual pero no mide nada; el host también lo lee pages-headers.mjs (CSP).
+      EXPO_PUBLIC_POSTHOG_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_KEY }}
+      EXPO_PUBLIC_POSTHOG_HOST: ${{ vars.EXPO_PUBLIC_POSTHOG_HOST }}
       # Shows the "Entorno de prueba" strip and the noindex rules in dev only.
       EXPO_PUBLIC_ENV: ${{ github.ref_name == 'dev' && 'development' || 'production' }}
       # The deployed commit: sent along with feedback reports so a bug maps to a version.
       EXPO_PUBLIC_APP_COMMIT: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
       - name: Revisar a qué entorno apunta
@@ -355,7 +365,7 @@ jobs:
             "https://${SUPABASE_PROJECT_REF}.supabase.co") ;;
             *) echo "::error::EXPO_PUBLIC_SUPABASE_URL no es el proyecto de Supabase de este entorno."; exit 1 ;;
           esac
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -368,7 +378,16 @@ jobs:
             fi
           done
       - run: npm ci
-      - run: npm run build:web
+      - run: npm run build:web -- --source-maps
+      - name: Source maps a Sentry (y fuera de lo que se publica)
+        # El token solo está en este paso: no lo ve ningún otro (ni npm ci ni el build). Los mapas
+        # se borran de dist/ siempre; si la subida falla, avisa (warning) pero la web se publica igual.
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_RELEASE: ${{ github.sha }}
+        run: bash scripts/sentry-sourcemaps.sh dist
       - name: Fuentes fuera de node_modules (Pages no sube esas carpetas)
         run: node scripts/pages-vendor-assets.mjs dist
       - name: Marca y buscadores (íconos, vista previa, canonical, robots.txt, sitemap.xml)
@@ -381,8 +400,8 @@ jobs:
         run: node scripts/pages-headers.mjs dist
       - name: Crear el proyecto de Pages si no existe
         run: |
-          if ! npx --yes wrangler@4 pages project list | grep -qw "$PAGES_PROJECT"; then
-            npx --yes wrangler@4 pages project create "$PAGES_PROJECT" --production-branch main
+          if ! npx --no-install wrangler pages project list | grep -qw "$PAGES_PROJECT"; then
+            npx --no-install wrangler pages project create "$PAGES_PROJECT" --production-branch main
           fi
       - name: Publicar
-        run: npx --yes wrangler@4 pages deploy dist --project-name "$PAGES_PROJECT" --branch "$PAGES_BRANCH" --commit-dirty=true
+        run: npx --no-install wrangler pages deploy dist --project-name "$PAGES_PROJECT" --branch "$PAGES_BRANCH" --commit-dirty=true

@@ -18,6 +18,9 @@ const PUBLIC_ROUTES = new Set([
   '/explorar',
   '/privacidad',
   '/terminos',
+  // Disposición 954/2025: los botones de baja y de arrepentimiento no pueden pedir ingresar.
+  '/baja',
+  '/arrepentimiento',
   '/dev/componentes',
   '/[slug]',
 ]);

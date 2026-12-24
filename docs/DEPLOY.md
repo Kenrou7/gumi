@@ -58,11 +58,13 @@ Si una carta suma, cambia o deja de usar un secret, variable o comando que neces
 | Contraseña de las cuentas de prueba (solo dev, en cada Deploy) | `psql` vía `scripts/set-test-passwords.sh` | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST`, `SEED_TEST_PASSWORD` |
 | Datos de prueba (solo dev, a mano) | `psql … -f supabase/seed.sql` y `scripts/set-test-passwords.sh` | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST`, `SEED_TEST_PASSWORD` |
 | Edge Functions de Supabase | `supabase functions deploy --use-api` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` |
-| Prueba real de las Edge Functions (solo dev, después de publicarlas) | `scripts/smoke-dev.sh` (`curl` a las funciones y login de `profe@gumi.test`) | `SUPABASE_PROJECT_REF`, `SEED_TEST_PASSWORD`, vars `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL` |
+| Prueba real de las Edge Functions (solo dev, después de publicarlas) | `scripts/smoke-dev.sh` (`curl` a las funciones y login de `profe@gumi.test`) | `SUPABASE_PROJECT_REF`, `SEED_TEST_PASSWORD`, vars `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL`, `EXPO_PUBLIC_SENTRY_DSN` (evento de prueba a Sentry), `EXPO_PUBLIC_POSTHOG_KEY` y `EXPO_PUBLIC_POSTHOG_HOST` (evento de prueba a PostHog; opcionales: sin ellas se saltea con un aviso) |
 | Configuración de Auth de Supabase | `supabase config diff` y `supabase config push` (sube lo que declara `supabase/config.jsonc`: api, db, storage, auth) | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, `RESEND_API_KEY` (contraseña del SMTP de Resend), var `EXPO_PUBLIC_APP_URL` |
-| Web en Cloudflare Pages | build + `wrangler pages deploy` | `CLOUDFLARE_API_TOKEN`, vars `CLOUDFLARE_ACCOUNT_ID`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL`, `EXPO_PUBLIC_GOOGLE_AUTH_ENABLED`, `EXPO_PUBLIC_LEGAL_OWNER_NAME`, `EXPO_PUBLIC_LEGAL_TAX_ID`, `EXPO_PUBLIC_LEGAL_ADDRESS`, `EXPO_PUBLIC_LEGAL_EMAIL` (los cuatro obligatorios: sin alguno, el job falla) |
+| Web en Cloudflare Pages | build (con `--source-maps`) + `scripts/sentry-sourcemaps.sh` + `wrangler pages deploy` | `CLOUDFLARE_API_TOKEN`, secret `SENTRY_AUTH_TOKEN` (solo en el paso de source maps), vars `SENTRY_ORG`, `SENTRY_PROJECT`, `EXPO_PUBLIC_SENTRY_DSN` (opcional: sin ella la web no reporta errores), `EXPO_PUBLIC_POSTHOG_KEY` y `EXPO_PUBLIC_POSTHOG_HOST` (opcionales: sin ellas la web no mide el uso), `CLOUDFLARE_ACCOUNT_ID`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL`, `EXPO_PUBLIC_GOOGLE_AUTH_ENABLED`, `EXPO_PUBLIC_LEGAL_OWNER_NAME`, `EXPO_PUBLIC_LEGAL_TAX_ID`, `EXPO_PUBLIC_LEGAL_ADDRESS`, `EXPO_PUBLIC_LEGAL_EMAIL` (los cuatro obligatorios: sin alguno, el job falla) |
 
 `db push` usa la contraseña de la base: no depende de los permisos del token.
+
+Las actions de terceros van fijadas por SHA de commit (con la versión en un comentario) y `wrangler` es una devDependency con versión exacta que corre con `npx --no-install`: un tag o una versión comprometida no corre con estos secrets. `.github/dependabot.yml` abre cada semana el PR que mueve los SHA; no usa secrets nuevos. Para subir `wrangler`, `npm install --save-dev --save-exact wrangler@<versión>`.
 
 ## `SUPABASE_ACCESS_TOKEN`
 
@@ -96,6 +98,38 @@ Si se suma `supabase secrets set` al Deploy, hace falta Edge function secrets (R
 
 Esta lista se armó cruzando la tabla de permisos de la documentación de Supabase con los endpoints que usa cada comando.
 Si un paso falla con "Access denied" o "Missing required permission(s)", el mensaje dice qué falta: sumarlo acá y al token.
+
+## Sentry (reporte de errores, región UE)
+
+Un solo proyecto de Sentry en la región UE (`de.sentry.io`, host de ingesta `*.ingest.de.sentry.io`) para dev y producción: se separan por `environment` (`development` / `production`, sale de `EXPO_PUBLIC_ENV`; en local `local`) y cada reporte lleva el commit como `release` (`EXPO_PUBLIC_APP_COMMIT`). Todo se carga a nivel repo, no hace falta pisarlo en el Environment `development`.
+
+| Qué | Tipo | Lo usa |
+|---|---|---|
+| `EXPO_PUBLIC_SENTRY_DSN` | variable | build de la web (va en el bundle: es público por diseño), CSP (`connect-src` suma su host, `pages-headers.mjs`) y el smoke de dev (manda un evento de prueba) |
+| `SENTRY_AUTH_TOKEN` | secret | `sentry-cli sourcemaps upload`, solo en el paso "Source maps a Sentry" de la web |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | variables | el mismo paso |
+
+- **Permisos del token** (token de organización): alcanza con subir artifacts de source maps (`org:ci`, que Sentry le da a todo token de organización); no hace falta ningún permiso de lectura de issues ni de miembros. Si la subida falla por permisos, el Deploy avisa con un `warning` ("No se pudieron subir los source maps") y publica igual.
+- **Sin datos personales:** `sendDefaultPii: false`, el usuario va solo como id y `beforeSend` (`src/lib/monitoring/scrub.ts`) saca mails, teléfonos, tokens, cookies, cabeceras, query strings y lo que se escribió. Sin traces, replay ni feedback.
+- **Los mapas no se publican:** el build corre con `--source-maps` y `scripts/sentry-sourcemaps.sh` los sube y los borra de `dist/` (siempre, aunque la subida falle) antes de que Pages los vea. Sentry empareja mapa y código por *debug id* (lo agrega `getSentryExpoConfig` en `metro.config.js`).
+- **Smoke de dev:** `scripts/smoke-dev.sh` manda un evento de prueba (ambiente `smoke`, una sola huella: un único issue "ignorar") al DSN y falla si Sentry no lo acepta.
+- Si algún día se saca Sentry: borrar el secret y las variables de esta tabla.
+
+## PostHog (analytics de uso, región UE)
+
+Un solo proyecto de PostHog en la nube UE para dev y producción (el plan gratis permite uno): los eventos llevan la propiedad `environment` (`development` / `production`, sale de `EXPO_PUBLIC_ENV`; en local `local`). Las dos variables van a nivel repo, no en el Environment `development`.
+
+| Qué | Tipo | Lo usa |
+|---|---|---|
+| `EXPO_PUBLIC_POSTHOG_KEY` | variable | build de la web (la clave del proyecto es pública por diseño: va en el bundle) y el smoke de dev |
+| `EXPO_PUBLIC_POSTHOG_HOST` | variable (`https://eu.i.posthog.com`) | build de la web, CSP (`connect-src` suma su origen, `pages-headers.mjs`) y el smoke de dev |
+
+- **Sin las variables** (local, CI, o si no se cargaron) PostHog no se inicia y no manda nada; el smoke avisa con un `warning` y sigue.
+- **Sin datos personales:** el usuario se identifica solo por id de cuenta; sin cookies (`localStorage`), sin grabación de sesiones, sin autocaptura (no manda lo que se ve ni se escribe), sin encuestas ni scripts remotos, y se sacan los `?query` y `#hash` de las URLs (`src/lib/analytics/events.ts`). Eventos: `$pageview` (cambios de ruta), `signed_in`, `booking_created` (`status`), `booking_cancelled`, `business_created`, `pack_created`.
+- **A cargo de quien administra PostHog:** dejar apagada la grabación de sesiones, activar "Discard client IP data" y, en Settings → Project → "Filter out internal and test users", filtrar `environment = development` para que dev no ensucie los números.
+- **Smoke de dev:** `scripts/smoke-dev.sh` manda un evento `smoke-dev` (ambiente `smoke`, sin perfil de persona) a `<host>/capture/` y falla si no responde 200.
+- En celulares todavía no se mide (falta el SDK de React Native).
+- Si algún día se saca PostHog: borrar las dos variables de esta tabla.
 
 ## `RESEND_API_KEY`
 

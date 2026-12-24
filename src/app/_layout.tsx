@@ -7,17 +7,33 @@ import {
   Figtree_700Bold,
 } from '@expo-google-fonts/figtree';
 import { useFonts } from 'expo-font';
+import { ErrorBoundary as DefaultErrorBoundary, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { MotionProvider } from '@/design/MotionProvider';
 import { ThemeProvider, useTheme } from '@/design/ThemeProvider';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { initAnalytics } from '@/lib/analytics/analytics';
+import { initMonitoring, reportError } from '@/lib/monitoring/sentry';
 import { QueryProvider } from '@/lib/query/QueryProvider';
 import { EnvironmentBanner } from '@/ui/EnvironmentBanner';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 import { useWebPageIdentity } from '@/ui/useWebPageIdentity';
+
+// Before anything renders, so errors while the app starts are reported too.
+initMonitoring();
+initAnalytics();
+
+/** A screen that crashes shows Expo Router's error screen; this also reports the crash. */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  useEffect(() => {
+    reportError(props.error);
+  }, [props.error]);
+  return <DefaultErrorBoundary {...props} />;
+}
 
 /** Dark icons over the light canvas, light icons over the dark one. */
 function ThemedStatusBar() {

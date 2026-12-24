@@ -1,30 +1,40 @@
 import { directionsUrl, whatsappUrl } from './businessLinks';
 
 describe('directionsUrl', () => {
-  const address = 'Montesquieu 746, Córdoba';
+  const address = 'Mafalda 865, Buenos Aires, CABA';
+  const point = { latitude: -34.62, longitude: -58.46 };
 
-  it('navigates to the exact point when there are coordinates', () => {
-    expect(directionsUrl({ address, latitude: -31.4201, longitude: -64.1888 })).toBe(
-      'https://www.google.com/maps/dir/?api=1&destination=-31.4201,-64.1888',
+  it('navigates to the written address, not to the point Google would re-address', () => {
+    // 1VNhlEv2: with destination=<lat>,<lng> Google showed another address than the shop's.
+    const url = directionsUrl({ address, ...point });
+    expect(url).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=Mafalda%20865%2C%20Buenos%20Aires%2C%20CABA%2C%20Argentina',
     );
+    expect(url).not.toContain('-34.62');
   });
 
   it('searches by address (encoded) without coordinates', () => {
     expect(directionsUrl({ address, latitude: null, longitude: null })).toBe(
-      'https://www.google.com/maps/search/?api=1&query=Montesquieu%20746%2C%20C%C3%B3rdoba',
+      'https://www.google.com/maps/search/?api=1&query=Mafalda%20865%2C%20Buenos%20Aires%2C%20CABA%2C%20Argentina',
     );
     expect(directionsUrl({ address: 'A&B #1/2?', latitude: null, longitude: null })).toBe(
-      'https://www.google.com/maps/search/?api=1&query=A%26B%20%231%2F2%3F',
+      'https://www.google.com/maps/search/?api=1&query=A%26B%20%231%2F2%3F%2C%20Argentina',
     );
   });
 
-  it('keeps a zero coordinate (zero is a value)', () => {
-    expect(directionsUrl({ address, latitude: 0, longitude: 0 })).toContain('destination=0,0');
+  it('does not repeat the country when the address already has it', () => {
+    expect(directionsUrl({ address: '  Montes de Oca 900, CABA, argentina ', ...point })).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=Montes%20de%20Oca%20900%2C%20CABA%2C%20argentina',
+    );
+  });
+
+  it('navigates even with a zero coordinate (zero is a value)', () => {
+    expect(directionsUrl({ address, latitude: 0, longitude: 0 })).toContain('/maps/dir/');
   });
 
   it('is null without an address, even with coordinates', () => {
     expect(directionsUrl({ address: '', latitude: null, longitude: null })).toBeNull();
-    expect(directionsUrl({ address: '   ', latitude: -31.4, longitude: -64.1 })).toBeNull();
+    expect(directionsUrl({ address: '   ', ...point })).toBeNull();
   });
 });
 

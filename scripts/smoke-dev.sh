@@ -10,6 +10,9 @@
 #   SEED_TEST_PASSWORD     contraseña de las cuentas de prueba del seed
 #   SMOKE_TEST_EMAIL       cuenta de prueba con la que se inicia sesión (por defecto profe@gumi.test)
 #   SMOKE_BUSINESS_SLUG    comercio de los datos de prueba con coordenadas (por defecto gumi)
+#   SENTRY_DSN             DSN del proyecto de Sentry (región UE): se le manda un evento de prueba
+#   POSTHOG_KEY, POSTHOG_HOST  clave y host de PostHog (región UE): se le manda un evento de prueba.
+#                          Opcionales: sin ellas el chequeo se saltea con un aviso (la web tampoco manda nada).
 set -euo pipefail
 
 if [ -n "${SMOKE_SUPABASE_URL:-}" ]; then
@@ -20,6 +23,7 @@ else
 fi
 : "${SUPABASE_PUBLISHABLE_KEY:?Falta SUPABASE_PUBLISHABLE_KEY}"
 : "${SEED_TEST_PASSWORD:?Falta SEED_TEST_PASSWORD}"
+: "${SENTRY_DSN:?Falta SENTRY_DSN (variable EXPO_PUBLIC_SENTRY_DSN)}"
 base="${supabase_url}/functions/v1"
 slug="${SMOKE_BUSINESS_SLUG:-gumi}"
 email="${SMOKE_TEST_EMAIL:-profe@gumi.test}"
@@ -94,6 +98,54 @@ if token="$(login)"; then
 else
   failed=1
 fi
+
+# Sentry: manda un evento de prueba por el mismo camino que usa la web (envelope del DSN) y espera
+# que el proyecto lo acepte; un DSN equivocado o un proyecto borrado se ve acá y no con un error real.
+# Va al ambiente "smoke" con huella fija: queda un solo issue, que se puede ignorar.
+# No usa `call`: el apikey de Supabase no tiene que viajar a Sentry.
+sentry_smoke() {
+  if [[ ! "$SENTRY_DSN" =~ ^(https?)://([^@/]+)@([^/]+)/([0-9]+)$ ]]; then
+    echo "::error::sentry: el DSN no tiene la forma https://<clave>@<host>/<proyecto>"
+    failed=1
+    return
+  fi
+  local scheme="${BASH_REMATCH[1]}" key="${BASH_REMATCH[2]}" host="${BASH_REMATCH[3]}" project="${BASH_REMATCH[4]}"
+  local event_id status envelope
+  event_id="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+  envelope="$(printf '{"event_id":"%s"}\n{"type":"event"}\n{"event_id":"%s","level":"info","platform":"javascript","environment":"smoke","fingerprint":["smoke-dev"],"message":"smoke-dev: prueba de reporte de errores (ignorar)"}\n' \
+    "$event_id" "$event_id")"
+  status="$(curl -sS --max-time 30 -o "$body_file" -w '%{http_code}' -X POST \
+    -H "X-Sentry-Auth: Sentry sentry_version=7, sentry_key=$key" \
+    -H 'Content-Type: application/x-sentry-envelope' \
+    --data-binary "$envelope" "$scheme://$host/api/$project/envelope/" || echo 000)"
+  if [ "$status" = 200 ] && jq -e '.id | type == "string"' "$body_file" >/dev/null 2>&1; then
+    echo "ok   sentry (evento de prueba en $host): 200 $(summary application/json)"
+  else
+    echo "::error::sentry ($host): respondió $status $(summary application/json), esperaba 200 con el id del evento"
+    failed=1
+  fi
+}
+sentry_smoke
+
+# PostHog: manda un evento de prueba al mismo endpoint que usa la web y espera que lo acepte. Va al
+# ambiente "smoke", sin perfil de persona. No usa `call` por lo mismo que Sentry.
+posthog_smoke() {
+  if [ -z "${POSTHOG_KEY:-}" ] || [ -z "${POSTHOG_HOST:-}" ]; then
+    echo "::warning::posthog: faltan las variables EXPO_PUBLIC_POSTHOG_KEY / EXPO_PUBLIC_POSTHOG_HOST: se saltea el chequeo (la web no manda analytics)"
+    return
+  fi
+  local status payload
+  payload="$(jq -nc --arg key "$POSTHOG_KEY" '{api_key: $key, event: "smoke-dev", distinct_id: "smoke-dev", properties: {environment: "smoke", "$process_person_profile": false}}')"
+  status="$(curl -sS --max-time 30 -o "$body_file" -w '%{http_code}' -X POST \
+    -H 'Content-Type: application/json' --data-binary "$payload" "${POSTHOG_HOST%/}/capture/" || echo 000)"
+  if [ "$status" = 200 ]; then
+    echo "ok   posthog (evento de prueba en ${POSTHOG_HOST%/}): 200 $(summary application/json)"
+  else
+    echo "::error::posthog (${POSTHOG_HOST%/}): respondió $status $(summary application/json), esperaba 200"
+    failed=1
+  fi
+}
+posthog_smoke
 
 # Solo sin sesión: con sesión escribirían (avatar) o borrarían la cuenta de prueba.
 for fn in copy-google-avatar delete-account; do
