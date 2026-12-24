@@ -45,6 +45,7 @@ test('desactivar la cuenta cancela reservas, cierra la sesión y se puede reacti
     await student.getByRole('tab', { name: 'Perfil' }).click();
     await student.getByRole('button', { name: 'Desactivar mi cuenta' }).click();
     await expect(student.getByText(/Se cancela tu reserva futura/)).toBeVisible();
+    await expect(student.getByText(/oculta para los comercios donde te sumaste/)).toBeVisible();
     await student.getByRole('button', { name: 'No, quedarme' }).click();
     await expect(student.getByRole('button', { name: 'Desactivar mi cuenta' })).toBeVisible();
   });

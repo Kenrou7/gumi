@@ -85,8 +85,9 @@ export function SettingsScreen() {
           onChange={setDefaultView}
         />
         <Text className="font-body text-caption text-inkSoft">
-          Cómo se abren las clases. “Automática”: calendario para profes, lista para alumnos. Al
-          cambiarla se olvida la vista que elegiste con el selector. Se guarda en este dispositivo.
+          Cómo se abren las clases. “Automática”: calendario en la agenda de tu comercio y lista en
+          las clases donde reservás. Al cambiarla se olvida la vista que elegiste con el selector.
+          Se guarda en este dispositivo.
         </Text>
         <SegmentedControl
           label="La semana empieza el"

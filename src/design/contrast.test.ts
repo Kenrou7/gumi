@@ -88,6 +88,10 @@ describe.each(SCHEMES)('%s palette accessibility (AA)', (_scheme, colors) => {
     expect(contrastRatio(colors.raspberry, colors[bg])).toBeGreaterThanOrEqual(AA.ui);
   });
 
+  it('danger zone border and warning icon on the card meet 3:1', () => {
+    expect(contrastRatio(colors.danger, colors.surface)).toBeGreaterThanOrEqual(AA.ui);
+  });
+
   it('input outline is visible against the surface (3:1)', () => {
     expect(contrastRatio(colors.outline, colors.surface)).toBeGreaterThanOrEqual(AA.ui);
   });
