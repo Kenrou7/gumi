@@ -20,11 +20,24 @@ export function stripUrl(value: unknown): unknown {
   return value.split(/[?#]/)[0];
 }
 
-/** `before_send` for PostHog: cleans every URL property of an event. */
-export function scrubUrls<T extends { properties?: Record<string, unknown> } | null>(event: T): T {
-  if (!event?.properties) return event;
+type Bag = Record<string, unknown>;
+type Scrubbable = { properties?: Bag; $set?: Bag; $set_once?: Bag } | null;
+
+function scrubBag(bag: Bag | undefined): void {
+  if (!bag) return;
   for (const key of URL_KEYS) {
-    if (key in event.properties) event.properties[key] = stripUrl(event.properties[key]);
+    if (key in bag) bag[key] = stripUrl(bag[key]);
   }
+}
+
+/**
+ * `before_send` for PostHog: cleans every URL property of an event. posthog-js also puts the
+ * `$initial_*` URLs in the top-level `$set` / `$set_once` (person profile), so those are cleaned too.
+ */
+export function scrubUrls<T extends Scrubbable>(event: T): T {
+  if (!event) return event;
+  scrubBag(event.properties);
+  scrubBag(event.$set);
+  scrubBag(event.$set_once);
   return event;
 }
