@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { Button } from './Button';
+import { DangerZone } from './DangerZone';
 import { EmptyState } from './EmptyState';
 import { QuantityStepper } from './QuantityStepper';
 import { ScreenHeader } from './ScreenHeader';
@@ -78,6 +79,22 @@ describe('ScreenHeader', () => {
 
     expect(screen.getByRole('header', { name: 'Agenda' })).toBeTruthy();
     expect(screen.getByText('Tus clases de la semana.')).toBeTruthy();
+  });
+});
+
+describe('DangerZone', () => {
+  it('says it in words, not only with the red border, and keeps its actions usable', async () => {
+    const onPress = jest.fn();
+    await render(
+      <DangerZone description="Son acciones serias.">
+        <Button label="Eliminar mi cuenta" onPress={onPress} />
+      </DangerZone>,
+    );
+
+    expect(screen.getByRole('header', { name: 'Zona de peligro' })).toBeTruthy();
+    expect(screen.getByText('Son acciones serias.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar mi cuenta' }));
+    expect(onPress).toHaveBeenCalled();
   });
 });
 

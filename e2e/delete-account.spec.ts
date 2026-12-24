@@ -52,6 +52,7 @@ test('eliminar la cuenta pide escribir ELIMINAR, borra al usuario y el profe ya 
     await student.getByRole('tab', { name: 'Perfil' }).click();
     await student.getByRole('button', { name: 'Eliminar mi cuenta' }).click();
     await expect(student.getByText(/Los créditos que no usaste se pierden/)).toBeVisible();
+    await expect(student.getByText(/Los comercios donde te sumaste siguen viendo/)).toBeVisible();
     await expect(student.getByText(/Se cancela tu reserva futura/)).toBeVisible();
     const confirm = student.getByRole('button', { name: 'Sí, eliminar mi cuenta' });
     await expect(confirm).toBeDisabled();

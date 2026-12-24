@@ -88,14 +88,14 @@ export function ContactSection() {
     <View className="gap-3">
       <Text className="font-bodyStrong text-small text-ink">Contacto</Text>
       <Text className="font-body text-caption text-inkSoft">
-        Es opcional. Lo ven solo los profes de los comercios donde te sumaste, junto con el mail con
-        el que ingresás. Los otros alumnos no lo ven.
+        Es opcional. Lo ven solo los comercios donde te sumaste, junto con el mail con el que
+        ingresás. Los otros alumnos no lo ven.
       </Text>
       {saved === null ? null : (
         <>
           <ReadField label="Teléfono" value={saved.phone} onEdit={startEditing} />
           {isTeacher && saved.staffPhone ? (
-            <ReadValue label="Teléfono como profe" value={saved.staffPhone} />
+            <ReadValue label="Teléfono del comercio" value={saved.staffPhone} />
           ) : null}
         </>
       )}
@@ -119,20 +119,20 @@ export function ContactSection() {
           {isTeacher ? (
             <>
               <SwitchRow
-                title="Usar otros datos de contacto como profe"
+                title="Usar otro teléfono para tu comercio"
                 detail={
                   form.useStaffPhone
-                    ? 'Como profe usás el teléfono de abajo.'
-                    : 'Como profe usás el mismo teléfono.'
+                    ? 'Tu comercio usa el teléfono de abajo.'
+                    : 'Tu comercio usa este mismo teléfono.'
                 }
-                accessibilityLabel="Usar otros datos de contacto como profe"
+                accessibilityLabel="Usar otro teléfono para tu comercio"
                 value={form.useStaffPhone}
                 onChange={(useStaffPhone) => setForm({ ...form, useStaffPhone })}
               />
               {form.useStaffPhone ? (
                 <TextField
-                  label="Teléfono como profe"
-                  hint="Por ejemplo, el del comercio."
+                  label="Teléfono del comercio"
+                  hint="Si es distinto del tuyo, por ejemplo el del local."
                   value={form.staffPhone}
                   onChangeText={(staffPhone) => setForm({ ...form, staffPhone })}
                   error={errors.staffPhone}

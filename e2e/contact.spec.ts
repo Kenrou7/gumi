@@ -13,7 +13,7 @@ test('guardar el teléfono en Perfil; el mail de contacto es el de ingreso', asy
   await test.step('no hay un segundo mail: se ve el de ingreso', async () => {
     await expect(page.getByLabel('Mail de contacto')).toHaveCount(0);
     await expect(page.getByText(email)).toBeVisible();
-    await expect(page.getByLabel('Usar otros datos de contacto como profe')).toHaveCount(0);
+    await expect(page.getByLabel('Usar otro teléfono para tu comercio')).toHaveCount(0);
   });
 
   await test.step('los datos se ven fijos, sin campos, hasta tocar el lápiz', async () => {

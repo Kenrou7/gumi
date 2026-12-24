@@ -96,7 +96,9 @@ export function googleLinkState(linkedProviders: string[]): GoogleLinkState {
 
 /** What pausing the account does, spelled out before the person confirms. Never empty. */
 export function deactivationWarning(upcomingBookings: number): string {
-  const lines = ['Tu cuenta queda oculta para los profes y se cierra tu sesión.'];
+  const lines = [
+    'Tu cuenta queda oculta para los comercios donde te sumaste y se cierra tu sesión.',
+  ];
   if (upcomingBookings > 0) {
     lines.push(
       upcomingBookings === 1
@@ -130,7 +132,7 @@ export function isDeleteConfirmed(typed: string): boolean {
 export function deletionWarning(upcomingBookings: number): string {
   const lines = [
     'Se borran tu nombre, mail, teléfono y foto. No se puede deshacer.',
-    'Tus profes siguen viendo las clases y los créditos del pasado como "Alumno eliminado".',
+    'Los comercios donde te sumaste siguen viendo las clases y los créditos del pasado como "Alumno eliminado".',
     'Los créditos que no usaste se pierden.',
   ];
   if (upcomingBookings > 0) {
