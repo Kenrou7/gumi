@@ -6,7 +6,7 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
   return {
     kind: 'privacy',
     title: 'Política de privacidad',
-    version: '2026-12-23',
+    version: '2026-12-24',
     path: '/privacidad',
     summary:
       'Qué datos tuyos guardamos, para qué los usamos, con quién los compartimos y cómo podés consultarlos, corregirlos o pedir que los borremos.',
@@ -88,6 +88,7 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
         heading: 'Cuánto tiempo los guardamos',
         paragraphs: [
           'Mientras tu cuenta esté activa. Si la desactivás, queda oculta y podés reactivarla cuando quieras. Si la eliminás desde Perfil, en el momento borramos tu nombre, mail, teléfono y foto; las reservas y movimientos de créditos que los comercios necesitan para su historial se conservan sin identificarte, como "Alumno eliminado", y los créditos sin usar se pierden. Se guardan solo por el plazo que exijan obligaciones legales o fiscales.',
+          'Los registros de pagos y de lo que se vendió (qué pack, a qué precio, en qué fecha) no se borran con la cuenta. Los pagos que le hacés a un comercio quedan con tu identidad anonimizada mientras el comercio esté activo, y cuando el comercio cierra se le ofrece descargarlos y después se borran o se anonimizan. Los pagos que un comercio le hace a Gumi por un plan se conservan 10 años desde el 31 de diciembre del año del pago, porque la ley fiscal lo exige, aunque se elimine la cuenta o el comercio (Ley 25.326, artículo 16). Nunca te pedimos datos fiscales como alumno.',
         ],
       },
       {

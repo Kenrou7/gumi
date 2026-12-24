@@ -14,7 +14,7 @@ describe('LegalDocumentScreen', () => {
     await render(<LegalDocumentScreen kind="privacy" />);
 
     expect(screen.getByRole('header', { name: 'Política de privacidad' })).toBeTruthy();
-    expect(screen.getByText('Versión del 23 de diciembre de 2026')).toBeTruthy();
+    expect(screen.getByText('Versión del 24 de diciembre de 2026')).toBeTruthy();
     expect(screen.queryByText('Borrador en revisión legal')).toBeNull();
   });
 
