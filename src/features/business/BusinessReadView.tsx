@@ -9,6 +9,7 @@ const EDITED_KEYS = [
   'description',
   'cancellationEnabled',
   'listedInExplore',
+  'requiresValidation',
 ] as const;
 
 /** Whether the modal's draft differs from what is saved (to ask before discarding). */
@@ -27,6 +28,10 @@ export function BusinessReadView({ business }: { business: EditableBusiness }) {
       <ReadValue
         label="Cancelar con 24 h"
         value={business.cancellationEnabled ? 'Permitido' : 'No se puede cancelar'}
+      />
+      <ReadValue
+        label="Validar cada reserva"
+        value={business.requiresValidation ? 'Sí, la confirmás vos' : 'No, se confirman solas'}
       />
       <ReadValue
         label="Aparecer en Explorar"

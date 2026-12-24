@@ -22,6 +22,7 @@ import {
   ContactFields,
   ExploreVisibilityField,
   NameField,
+  RequiresValidationField,
 } from './BusinessFields';
 import { BusinessReadView, hasBusinessChanges } from './BusinessReadView';
 import { LogoSection } from './LogoSection';
@@ -131,6 +132,10 @@ export function MyBusinessScreen() {
               <CancellationField
                 enabled={draft.cancellationEnabled}
                 onChange={(cancellationEnabled) => setDraft({ ...draft, cancellationEnabled })}
+              />
+              <RequiresValidationField
+                required={draft.requiresValidation}
+                onChange={(requiresValidation) => setDraft({ ...draft, requiresValidation })}
               />
               <ExploreVisibilityField
                 listed={draft.listedInExplore}

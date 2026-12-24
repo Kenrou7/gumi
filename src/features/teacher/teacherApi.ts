@@ -85,6 +85,15 @@ export async function approveRequest(
   throwIfError(error);
 }
 
+/** Confirms a pending booking with the student's own credits (shops that validate each one). */
+export async function validateRequest(
+  client: TypedSupabaseClient,
+  bookingId: string,
+): Promise<void> {
+  const { error } = await client.rpc('validate_booking', { p_booking_id: bookingId });
+  throwIfError(error);
+}
+
 export async function rejectRequest(client: TypedSupabaseClient, bookingId: string): Promise<void> {
   const { error } = await client.rpc('reject_pending_booking', { p_booking_id: bookingId });
   throwIfError(error);

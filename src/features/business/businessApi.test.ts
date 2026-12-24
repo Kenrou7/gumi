@@ -105,6 +105,7 @@ describe('loadMyBusiness', () => {
         cancellation_enabled: false,
         cancellation_hours: 24,
         listed_in_explore: false,
+        requires_validation: true,
         logo_path: null,
         paused_at: null,
         latitude: null,
@@ -121,6 +122,7 @@ describe('loadMyBusiness', () => {
       cancellationEnabled: false,
       cancellationHours: 24,
       listedInExplore: false,
+      requiresValidation: true,
       logoPath: null,
       pausedAt: null,
       location: null,
@@ -152,6 +154,7 @@ describe('updateBusiness', () => {
       name: '  Nuevo ',
       description: '  ',
       listedInExplore: false,
+      requiresValidation: true,
       location: { latitude: -34.60376, longitude: -58.38162 },
     });
     const update = calls.find((call) => call.fn === 'update');
@@ -162,6 +165,7 @@ describe('updateBusiness', () => {
       description: null,
       cancellation_enabled: true,
       listed_in_explore: false,
+      requires_validation: true,
       latitude: -34.60376,
       longitude: -58.38162,
     });

@@ -114,6 +114,9 @@ type BusinessScheduleProps = {
   openBuy?: boolean;
 };
 
+const VALIDATION_MESSAGE =
+  'Pedimos tu lugar. Queda pendiente hasta que tu profe lo confirme; recién ahí se descuenta el crédito.';
+
 const PENDING_MESSAGES = {
   alreadyBooked: 'Ya tenías un lugar en esa clase.',
   unavailable: 'La clase que elegiste ya no se puede reservar. Elegí otro horario.',
@@ -243,7 +246,11 @@ export function BusinessSchedule({
       // Booking makes the student a member of the business too (see book_session).
       // Reaching here means the shop has no prices, so only a student with credits can book
       // (the database refuses the rest): it is always confirmed against a credit.
-      const { bookingId } = await bookSession(getSupabase(), session.id);
+      const { bookingId, status } = await bookSession(getSupabase(), session.id);
+      if (status === 'pending') {
+        showToast(VALIDATION_MESSAGE, 'success');
+        return;
+      }
       showToast('¡Reservado! Te descontamos 1 crédito.', 'success', {
         // A tap by mistake shouldn't cost a credit: it can be undone right away.
         label: 'Deshacer',
@@ -283,6 +290,10 @@ export function BusinessSchedule({
       setBasket([]);
       if (result.requestId) {
         setView({ name: 'pay', requestId: result.requestId });
+      } else if (result.confirmed === 0) {
+        // The shop validates every booking: nothing was charged yet.
+        setView({ name: 'list' });
+        showToast(VALIDATION_MESSAGE, 'success');
       } else {
         setView({ name: 'list' });
         const undoIds = await undoableBookingIds(selected);

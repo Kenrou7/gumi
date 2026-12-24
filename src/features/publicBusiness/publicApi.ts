@@ -114,6 +114,8 @@ const BOOKING_ERRORS: Record<string, string> = {
   profile_required: 'Completá tu perfil antes de reservar.',
   staff_cannot_book: 'Sos profe de este comercio: anotá a tus alumnos desde la agenda.',
   business_not_ready: 'Este comercio todavía no abrió las reservas.',
+  validation_too_late:
+    'Falta muy poco para la clase y tu profe tiene que validar cada reserva. Probá con una clase más adelante.',
   no_credits_too_late:
     'No tenés créditos y falta muy poco para la clase: tu profe no llega a cargártelos. Probá con una clase más adelante.',
 };
