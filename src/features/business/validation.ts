@@ -3,7 +3,7 @@ import type { Coordinates } from './locationLogic';
 export const NAME_MAX = 80;
 export const SLUG_MIN = 3;
 export const SLUG_MAX = 40;
-export const DESCRIPTION_MAX = 280;
+export const DESCRIPTION_MAX = 500;
 export const ADDRESS_MAX = 200;
 /** Same pattern as the `contact_phone` check in the database. */
 const PHONE_PATTERN = /^\+?[0-9 ()-]{6,20}$/;
