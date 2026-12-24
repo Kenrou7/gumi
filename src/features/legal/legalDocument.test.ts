@@ -51,8 +51,8 @@ describe('published documents', () => {
 
   it('carry the same, latest version (everyone accepts again once)', () => {
     expect(LEGAL_DOCUMENT_KINDS.map((kind) => LEGAL_DOCUMENTS[kind].version)).toEqual([
-      '2026-12-23',
-      '2026-12-23',
+      '2026-12-24',
+      '2026-12-24',
     ]);
   });
 

@@ -39,6 +39,8 @@ values ('00000000-0000-4000-8000-000000000001', 'gumi.alias', 'Profe Gumi', '549
 insert into public.payment_request (id, business_id, user_id, total_ars, lines)
 values ('00000000-0000-4000-8000-000000000071', '00000000-0000-4000-8000-000000000001',
         '00000000-0000-4000-8000-0000000000b2', 5000, '[]');
+insert into public.payment (business_id, list_price_ars, amount_ars)
+values ('00000000-0000-4000-8000-000000000001', 5000, 5000);
 insert into public.staff_notification (business_id, kind, booking_id, user_id, session_id)
 select business_id, 'pending_booking', id, user_id, session_id from public.booking
 where id = '00000000-0000-4000-8000-000000000041';

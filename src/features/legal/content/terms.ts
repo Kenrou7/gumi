@@ -6,7 +6,7 @@ export function buildTerms(entity: LegalEntity): LegalDocument {
   return {
     kind: 'terms',
     title: 'Términos y condiciones',
-    version: '2026-12-23',
+    version: '2026-12-24',
     path: '/terminos',
     summary:
       'Las reglas para usar Gumi, tanto si ofrecés turnos como si los reservás. Si algo no queda claro, escribinos.',
@@ -96,6 +96,7 @@ export function buildTerms(entity: LegalEntity): LegalDocument {
         paragraphs: [
           'Podés dar de baja tu cuenta cuando quieras desde Perfil, con el botón "Eliminar mi cuenta". Al eliminarla se pierden los créditos que no usaste; eso no afecta los reclamos de reembolso que puedas hacerle al comercio.',
           'Lo que pasa con tus datos después de la baja está explicado en la Política de privacidad.',
+          'Si tenés un comercio, los registros de los pagos que le hiciste a Gumi por un plan (montos, fechas, descuentos y datos de facturación) se conservan 10 años desde el 31 de diciembre del año del pago, aunque elimines la cuenta o cierres el comercio, porque es una obligación fiscal de Gumi. Un comercio con pagos registrados no se borra: se archiva. Antes del cierre podés descargar los pagos de tus clientes; después se borran o se anonimizan.',
         ],
       },
       {

@@ -3,6 +3,37 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      account_deletion_request: {
+        Row: {
+          closed_at: string | null;
+          created_at: string;
+          email_sent: boolean;
+          id: number;
+          source: string;
+          status: string;
+          ticket: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          created_at?: string;
+          email_sent?: boolean;
+          id?: never;
+          source: string;
+          status?: string;
+          ticket?: never;
+        };
+        Update: {
+          closed_at?: string | null;
+          created_at?: string;
+          email_sent?: boolean;
+          id?: never;
+          source?: string;
+          status?: string;
+          ticket?: never;
+        };
+        Relationships: [];
+      };
       app_setting: {
         Row: {
           int_value: number;
@@ -666,6 +697,128 @@ export type Database = {
           },
         ];
       };
+      payment: {
+        Row: {
+          amount_ars: number;
+          annual_discount_ars: number;
+          business_id: string;
+          created_at: string;
+          currency: string;
+          id: string;
+          list_price_ars: number;
+          mp_payment_id: string | null;
+          mp_preapproval_id: string | null;
+          paid_at: string | null;
+          promo_code: string | null;
+          promo_discount_ars: number;
+          retain_until: string;
+          status: Database['public']['Enums']['payment_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_ars: number;
+          annual_discount_ars?: number;
+          business_id: string;
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          list_price_ars: number;
+          mp_payment_id?: string | null;
+          mp_preapproval_id?: string | null;
+          paid_at?: string | null;
+          promo_code?: string | null;
+          promo_discount_ars?: number;
+          retain_until: string;
+          status?: Database['public']['Enums']['payment_status'];
+        };
+        Update: {
+          amount_ars?: number;
+          annual_discount_ars?: number;
+          business_id?: string;
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          list_price_ars?: number;
+          mp_payment_id?: string | null;
+          mp_preapproval_id?: string | null;
+          paid_at?: string | null;
+          promo_code?: string | null;
+          promo_discount_ars?: number;
+          retain_until?: string;
+          status?: Database['public']['Enums']['payment_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payment_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      payment_event: {
+        Row: {
+          amount_ars: number | null;
+          business_id: string;
+          created_at: string;
+          id: string;
+          kind: Database['public']['Enums']['payment_event_kind'];
+          payment_id: string | null;
+          payment_request_id: string | null;
+          reason: string | null;
+          status_from: string | null;
+          status_to: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_ars?: number | null;
+          business_id: string;
+          created_at?: string;
+          id?: string;
+          kind: Database['public']['Enums']['payment_event_kind'];
+          payment_id?: string | null;
+          payment_request_id?: string | null;
+          reason?: string | null;
+          status_from?: string | null;
+          status_to?: string | null;
+        };
+        Update: {
+          amount_ars?: number | null;
+          business_id?: string;
+          created_at?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['payment_event_kind'];
+          payment_id?: string | null;
+          payment_request_id?: string | null;
+          reason?: string | null;
+          status_from?: string | null;
+          status_to?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payment_event_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payment_event_payment_id_fkey';
+            columns: ['payment_id'];
+            isOneToOne: false;
+            referencedRelation: 'payment';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payment_event_payment_request_id_fkey';
+            columns: ['payment_request_id'];
+            isOneToOne: false;
+            referencedRelation: 'payment_request';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       payment_info: {
         Row: {
           business_id: string;
@@ -744,13 +897,6 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'business';
             referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'payment_request_business_id_user_id_fkey';
-            columns: ['business_id', 'user_id'];
-            isOneToOne: false;
-            referencedRelation: 'membership';
-            referencedColumns: ['business_id', 'user_id'];
           },
         ];
       };
@@ -838,6 +984,70 @@ export type Database = {
             columns: ['business_id'];
             isOneToOne: false;
             referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      price_option_version: {
+        Row: {
+          active: boolean;
+          business_id: string;
+          conditions: string | null;
+          id: string;
+          kind: Database['public']['Enums']['price_kind'];
+          name: string | null;
+          option_id: string;
+          people_per_class: number;
+          price_ars: number;
+          quantity: number;
+          valid_from: string;
+          valid_to: string | null;
+          validity_days: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active: boolean;
+          business_id: string;
+          conditions?: string | null;
+          id?: string;
+          kind: Database['public']['Enums']['price_kind'];
+          name?: string | null;
+          option_id: string;
+          people_per_class: number;
+          price_ars: number;
+          quantity: number;
+          valid_from?: string;
+          valid_to?: string | null;
+          validity_days?: number | null;
+        };
+        Update: {
+          active?: boolean;
+          business_id?: string;
+          conditions?: string | null;
+          id?: string;
+          kind?: Database['public']['Enums']['price_kind'];
+          name?: string | null;
+          option_id?: string;
+          people_per_class?: number;
+          price_ars?: number;
+          quantity?: number;
+          valid_from?: string;
+          valid_to?: string | null;
+          validity_days?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'price_option_version_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'price_option_version_option_id_fkey';
+            columns: ['option_id'];
+            isOneToOne: false;
+            referencedRelation: 'price_option';
             referencedColumns: ['id'];
           },
         ];
@@ -1380,7 +1590,10 @@ export type Database = {
         | 'credits_granted'
         | 'new_student'
         | 'class_full';
+      payment_event_kind: 'created' | 'status_changed' | 'refund' | 'chargeback';
       payment_request_status: 'pending' | 'confirmed' | 'rejected';
+      payment_status:
+        'pending' | 'approved' | 'rejected' | 'refunded' | 'partially_refunded' | 'charged_back';
       price_kind: 'single' | 'pack';
       session_status: 'scheduled' | 'cancelled';
       staff_notification_kind: 'pending_booking';
@@ -1520,7 +1733,16 @@ export const Constants = {
         'new_student',
         'class_full',
       ],
+      payment_event_kind: ['created', 'status_changed', 'refund', 'chargeback'],
       payment_request_status: ['pending', 'confirmed', 'rejected'],
+      payment_status: [
+        'pending',
+        'approved',
+        'rejected',
+        'refunded',
+        'partially_refunded',
+        'charged_back',
+      ],
       price_kind: ['single', 'pack'],
       session_status: ['scheduled', 'cancelled'],
       staff_notification_kind: ['pending_booking'],

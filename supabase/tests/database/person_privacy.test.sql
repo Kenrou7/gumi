@@ -33,6 +33,8 @@ end $$;
 -- Funciones security definer de public.
 create function pg_temp.reviewed_functions() returns text[] language sql as $$
   select array[
+    'payment_event_apply_refund', 'payment_log_event', 'payment_request_log_event',
+    'payment_request_stamp_versions', 'price_option_record_version',  -- triggers de pagos/packs: sin datos de personas
     'add_over_capacity', 'adjust_credits', 'anonymize_user', 'approve_pending_booking', 'assert_staff', 'book_session',
     'cancel_booking', 'cancel_class_session', 'class_template_resync', 'confirm_payment_request',
     'booking_guard_deactivated', 'booking_undo_minutes', 'cancel_future_bookings', 'create_business', 'create_credit_purchase', 'create_payment_request', 'deactivate_my_account',
