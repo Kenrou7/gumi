@@ -8,6 +8,7 @@ import {
   loadRoster,
   loadStudentContact,
   loadStudents,
+  validateRequest,
 } from './teacherApi';
 
 function fakeClient(result: { data?: unknown; error?: { message: string } | null }) {
@@ -59,6 +60,14 @@ describe('teacherApi', () => {
       p_days: 30,
       p_people: 2,
     });
+  });
+
+  it('validates a booking with the student credits and surfaces errors', async () => {
+    const { client, rpc } = fakeClient({});
+    await validateRequest(client, 'b1');
+    expect(rpc).toHaveBeenCalledWith('validate_booking', { p_booking_id: 'b1' });
+    const failing = fakeClient({ error: { message: 'no_credits' } });
+    await expect(validateRequest(failing.client, 'b1')).rejects.toThrow('no_credits');
   });
 
   it('flags blocked students and keeps a null expiry', async () => {

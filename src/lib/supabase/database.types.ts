@@ -136,6 +136,7 @@ export type Database = {
           name: string;
           owner_id: string;
           paused_at: string | null;
+          requires_validation: boolean;
           slug: string;
           timezone: string;
         };
@@ -156,6 +157,7 @@ export type Database = {
           name: string;
           owner_id: string;
           paused_at?: string | null;
+          requires_validation?: boolean;
           slug: string;
           timezone?: string;
         };
@@ -175,6 +177,7 @@ export type Database = {
           name?: string;
           owner_id?: string;
           paused_at?: string | null;
+          requires_validation?: boolean;
           slug?: string;
           timezone?: string;
         };
@@ -1566,6 +1569,7 @@ export type Database = {
       };
       set_business_paused: { Args: { p_business_id: string; p_paused: boolean }; Returns: number };
       student_can_book: { Args: { p_business_id: string; p_user_id: string }; Returns: boolean };
+      validate_booking: { Args: { p_booking_id: string }; Returns: undefined };
     };
     Enums: {
       booking_status: 'pending' | 'confirmed' | 'cancelled' | 'attended' | 'no_show';

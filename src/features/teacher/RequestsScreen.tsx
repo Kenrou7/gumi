@@ -77,7 +77,7 @@ export function RequestsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Solicitudes" subtitle="Alumnos que reservaron sin créditos." />
+      <ScreenHeader title="Solicitudes" subtitle="Reservas que esperan tu confirmación." />
       {state.status === 'failed' ? (
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar las solicitudes.</Text>

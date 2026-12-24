@@ -6,7 +6,11 @@ import type { BusinessProfileInput } from './validation';
 
 export type BusinessSettings = BusinessProfileInput & { cancellationEnabled: boolean };
 /** What the owner edits in Mi comercio (new shops are listed in Explorar by default). */
-export type EditableBusiness = BusinessSettings & { listedInExplore: boolean };
+export type EditableBusiness = BusinessSettings & {
+  listedInExplore: boolean;
+  /** Every booking waits for the teacher to confirm it (shops with a secretary). */
+  requiresValidation: boolean;
+};
 export type Business = EditableBusiness & {
   id: string;
   slug: string;
@@ -56,7 +60,7 @@ export async function loadMyBusiness(
   const { data, error } = await client
     .from('business')
     .select(
-      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours, listed_in_explore, logo_path, paused_at, latitude, longitude',
+      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours, listed_in_explore, requires_validation, logo_path, paused_at, latitude, longitude',
     )
     .eq('owner_id', userId)
     .maybeSingle();
@@ -73,6 +77,7 @@ export async function loadMyBusiness(
     cancellationHours: data.cancellation_hours,
     logoPath: data.logo_path,
     listedInExplore: data.listed_in_explore,
+    requiresValidation: data.requires_validation,
     pausedAt: data.paused_at,
     location: readLocation(data.latitude, data.longitude),
   };
@@ -92,6 +97,7 @@ export async function updateBusiness(
       description: input.description.trim() || null,
       cancellation_enabled: input.cancellationEnabled,
       listed_in_explore: input.listedInExplore,
+      requires_validation: input.requiresValidation,
       latitude: input.location?.latitude ?? null,
       longitude: input.location?.longitude ?? null,
     })

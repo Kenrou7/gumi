@@ -76,6 +76,25 @@ export function CancellationField({ enabled, onChange }: CancellationFieldProps)
   );
 }
 
+type ValidationFieldProps = { required: boolean; onChange: (required: boolean) => void };
+
+/** Shops with a secretary: every booking waits for the teacher, even if the student has credits. */
+export function RequiresValidationField({ required, onChange }: ValidationFieldProps) {
+  return (
+    <SwitchRow
+      title="Validar cada reserva"
+      detail={
+        required
+          ? 'Cada reserva queda pendiente hasta que la confirmes en Solicitudes.'
+          : 'Las reservas con créditos se confirman solas.'
+      }
+      accessibilityLabel="Validar cada reserva"
+      value={required}
+      onChange={onChange}
+    />
+  );
+}
+
 type ExploreFieldProps = { listed: boolean; onChange: (listed: boolean) => void };
 
 /** Whether the shop shows up in Explorar. Its link and QR keep working either way. */
