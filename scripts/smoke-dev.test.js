@@ -34,6 +34,12 @@ function fakeSupabase(broken = {}) {
           ? json(res, 200, { id: 'abc' })
           : json(res, 403, { detail: 'Invalid DSN' });
       }
+      if (url.pathname === '/capture/') {
+        const event = JSON.parse(raw);
+        return event.api_key === 'phc_clave' && event.properties.environment === 'smoke'
+          ? json(res, 200, { status: 'Ok' })
+          : json(res, 401, { type: 'authentication_error' });
+      }
       if (route === 'business-map' && req.method === 'POST') {
         if (!signedIn) return json(res, 401, { error: 'not_authenticated' });
         res.writeHead(200, { 'Content-Type': 'image/png' });
@@ -66,6 +72,9 @@ async function runSmoke(broken, env = {}) {
           SEED_TEST_PASSWORD: PASSWORD,
           // Sentry's envelope endpoint is served by the same fake.
           SENTRY_DSN: `http://clave@127.0.0.1:${port}/7`,
+          // PostHog's capture endpoint too.
+          POSTHOG_KEY: 'phc_clave',
+          POSTHOG_HOST: `http://127.0.0.1:${port}`,
           ...env,
         },
       });
@@ -144,6 +153,17 @@ describe('smoke-dev.sh', () => {
     const malformed = await runSmoke({}, { SENTRY_DSN: 'no-es-un-dsn' });
     expect(malformed.output).toContain('::error::sentry: el DSN no tiene la forma');
     expect(malformed.code).not.toBe(0);
+  });
+
+  it('sends the test event to PostHog, fails on a wrong key and skips with a warning when unset', async () => {
+    const ok = await runSmoke();
+    expect(ok.output).toContain('ok   posthog');
+    const wrongKey = await runSmoke({}, { POSTHOG_KEY: 'phc_otra' });
+    expect(wrongKey.output).toContain('::error::posthog');
+    expect(wrongKey.code).not.toBe(0);
+    const unset = await runSmoke({}, { POSTHOG_KEY: '', POSTHOG_HOST: '' });
+    expect(unset.output).toContain('::warning::posthog');
+    expect(unset.code).toBe(0);
   });
 
   it('fails at once when a required variable is missing', async () => {

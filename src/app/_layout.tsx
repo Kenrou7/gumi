@@ -16,6 +16,7 @@ import { MotionProvider } from '@/design/MotionProvider';
 import { ThemeProvider, useTheme } from '@/design/ThemeProvider';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { initAnalytics } from '@/lib/analytics/analytics';
 import { initMonitoring, reportError } from '@/lib/monitoring/sentry';
 import { QueryProvider } from '@/lib/query/QueryProvider';
 import { EnvironmentBanner } from '@/ui/EnvironmentBanner';
@@ -24,6 +25,7 @@ import { useWebPageIdentity } from '@/ui/useWebPageIdentity';
 
 // Before anything renders, so errors while the app starts are reported too.
 initMonitoring();
+initAnalytics();
 
 /** A screen that crashes shows Expo Router's error screen; this also reports the crash. */
 export function ErrorBoundary(props: ErrorBoundaryProps) {

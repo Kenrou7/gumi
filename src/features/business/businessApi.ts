@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics/analytics';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import { readLocation } from './locationLogic';
@@ -43,6 +44,7 @@ export async function createBusiness(
   });
   throwIfError(error);
   if (!data) throw new Error('create_business returned no id');
+  track({ name: 'business_created' });
   return data;
 }
 

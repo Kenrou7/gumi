@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics/analytics';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 export type PriceOption = {
@@ -129,6 +130,7 @@ export async function savePack(
     : client.from('price_option').insert({ business_id: businessId, kind: 'pack', ...columns });
   const { error } = await query;
   throwIfError(error);
+  if (!existingId) track({ name: 'pack_created' });
 }
 
 export async function setOptionActive(

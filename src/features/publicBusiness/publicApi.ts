@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics/analytics';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import type { PublicSession } from './weekView';
@@ -91,6 +92,7 @@ export async function bookSession(
   if (!row || (status !== 'pending' && status !== 'confirmed')) {
     throw new Error('unexpected booking status');
   }
+  track({ name: 'booking_created', properties: { status } });
   return { bookingId: row.booking_id, status };
 }
 

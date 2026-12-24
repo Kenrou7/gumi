@@ -11,6 +11,8 @@
 #   SMOKE_TEST_EMAIL       cuenta de prueba con la que se inicia sesión (por defecto profe@gumi.test)
 #   SMOKE_BUSINESS_SLUG    comercio de los datos de prueba con coordenadas (por defecto gumi)
 #   SENTRY_DSN             DSN del proyecto de Sentry (región UE): se le manda un evento de prueba
+#   POSTHOG_KEY, POSTHOG_HOST  clave y host de PostHog (región UE): se le manda un evento de prueba.
+#                          Opcionales: sin ellas el chequeo se saltea con un aviso (la web tampoco manda nada).
 set -euo pipefail
 
 if [ -n "${SMOKE_SUPABASE_URL:-}" ]; then
@@ -124,6 +126,26 @@ sentry_smoke() {
   fi
 }
 sentry_smoke
+
+# PostHog: manda un evento de prueba al mismo endpoint que usa la web y espera que lo acepte. Va al
+# ambiente "smoke", sin perfil de persona. No usa `call` por lo mismo que Sentry.
+posthog_smoke() {
+  if [ -z "${POSTHOG_KEY:-}" ] || [ -z "${POSTHOG_HOST:-}" ]; then
+    echo "::warning::posthog: faltan las variables EXPO_PUBLIC_POSTHOG_KEY / EXPO_PUBLIC_POSTHOG_HOST: se saltea el chequeo (la web no manda analytics)"
+    return
+  fi
+  local status payload
+  payload="$(jq -nc --arg key "$POSTHOG_KEY" '{api_key: $key, event: "smoke-dev", distinct_id: "smoke-dev", properties: {environment: "smoke", "$process_person_profile": false}}')"
+  status="$(curl -sS --max-time 30 -o "$body_file" -w '%{http_code}' -X POST \
+    -H 'Content-Type: application/json' --data-binary "$payload" "${POSTHOG_HOST%/}/capture/" || echo 000)"
+  if [ "$status" = 200 ]; then
+    echo "ok   posthog (evento de prueba en ${POSTHOG_HOST%/}): 200 $(summary application/json)"
+  else
+    echo "::error::posthog (${POSTHOG_HOST%/}): respondió $status $(summary application/json), esperaba 200"
+    failed=1
+  fi
+}
+posthog_smoke
 
 # Solo sin sesión: con sesión escribirían (avatar) o borrarían la cuenta de prueba.
 for fn in copy-google-avatar delete-account; do

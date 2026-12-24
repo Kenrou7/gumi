@@ -28,6 +28,7 @@ function main(dist) {
       supabaseUrl,
       scriptHashes: [...hashes],
       sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN?.trim(),
+      posthogHost: process.env.EXPO_PUBLIC_POSTHOG_HOST?.trim(),
     }),
     {
       noindex,
