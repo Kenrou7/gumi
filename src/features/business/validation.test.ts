@@ -48,8 +48,13 @@ describe('validateBusinessProfile', () => {
     expect(validateBusinessProfile({ ...valid, contactPhone: '+54 11 5555-1234' })).toEqual({});
   });
 
+  it('accepts a description of exactly 500 characters', () => {
+    const description = 'x'.repeat(500);
+    expect(validateBusinessProfile({ ...valid, description }).description).toBeUndefined();
+  });
+
   it('bounds the description', () => {
-    const description = 'x'.repeat(281);
+    const description = 'x'.repeat(501);
     expect(validateBusinessProfile({ ...valid, description }).description).toBeDefined();
   });
 });
