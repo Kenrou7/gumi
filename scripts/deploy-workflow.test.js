@@ -158,6 +158,19 @@ describe('deploy workflow', () => {
     expect(script).toContain('find "$dist" -name \'*.map\'');
   });
 
+  it('keeps the Cloudflare token out of npm ci and the build: only the steps that use it', () => {
+    const job = jobLines('web').join('\n');
+    const afterBuild = job.indexOf('Revisar configuración');
+    // Not in the job-level env (the part before `steps:`)...
+    expect(job.slice(0, job.indexOf('    steps:'))).not.toContain('CLOUDFLARE');
+    // ...and every use comes after setup, before nothing that installs or builds.
+    expect(job.indexOf('CLOUDFLARE_API_TOKEN')).toBeGreaterThan(afterBuild);
+    const install = job.slice(job.indexOf('- run: npm ci'), job.indexOf('Source maps a Sentry'));
+    expect(install).toContain('npm run build:web');
+    expect(install).not.toContain('CLOUDFLARE');
+    expect(job.match(/secrets\.CLOUDFLARE_API_TOKEN/g)).toHaveLength(3);
+  });
+
   it('gives the smoke the Sentry DSN to send its test event', () => {
     expect(jobLines('smoke').join('\n')).toContain('vars.EXPO_PUBLIC_SENTRY_DSN');
   });

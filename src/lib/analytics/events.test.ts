@@ -21,6 +21,23 @@ describe('scrubUrls', () => {
       n: 1,
     });
   });
+  it('cleans $set and $set_once (person profile URLs)', () => {
+    const event = scrubUrls({
+      properties: {},
+      $set: { $current_url: 'https://gumi.ar/x?a=1#h' },
+      $set_once: {
+        $initial_current_url: 'https://dev.gumi.ar/?x=secreto',
+        $initial_referrer: 'https://a.b/?q=1',
+        other: 'y',
+      },
+    });
+    expect(event.$set).toEqual({ $current_url: 'https://gumi.ar/x' });
+    expect(event.$set_once).toEqual({
+      $initial_current_url: 'https://dev.gumi.ar/',
+      $initial_referrer: 'https://a.b/',
+      other: 'y',
+    });
+  });
   it('passes through events without properties', () => {
     expect(scrubUrls(null)).toBeNull();
     expect(scrubUrls({})).toEqual({});
