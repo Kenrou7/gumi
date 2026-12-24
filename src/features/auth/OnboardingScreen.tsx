@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { copyGoogleAvatar } from '@/features/account/avatarApi';
+import { LegalExitOptions } from '@/features/account/LegalExitOptions';
 import { HealthPledgeConsent } from '@/features/legal/HealthPledgeConsent';
 import { LegalConsent } from '@/features/legal/LegalConsent';
 import { getSupabase } from '@/lib/supabase/client';
@@ -128,12 +129,15 @@ export function OnboardingScreen() {
           />
         ) : null}
         {reaccepting ? (
-          <Button
-            label="Aceptar y seguir"
-            block
-            loading={busy !== null}
-            onPress={() => void reaccept()}
-          />
+          <>
+            <Button
+              label="Aceptar y seguir"
+              block
+              loading={busy !== null}
+              onPress={() => void reaccept()}
+            />
+            <LegalExitOptions />
+          </>
         ) : (
           <View className="gap-3 self-stretch">
             <Text accessibilityRole="header" className="font-bodyStrong text-body text-ink">
