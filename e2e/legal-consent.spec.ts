@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { onboard } from './support/flows';
 import { adminClient, signInAgain, signInAsNewUser, uniqueEmail, userIdOf } from './support/users';
@@ -45,4 +45,36 @@ test('quien aceptó una versión vieja vuelve a aceptar la nueva al entrar', asy
   await page.getByRole('checkbox', { name: UPDATE_CONSENT }).click();
   await page.getByRole('button', { name: 'Aceptar y seguir' }).click();
   await expect(page.getByRole('tab', { name: 'Perfil' })).toBeVisible();
+});
+
+/** Signs up, then moves the acceptances back so the next sign-in asks for the new texts. */
+async function signInWithOldAcceptance(page: Page, prefix: string) {
+  const email = uniqueEmail(prefix);
+  await signInAsNewUser(page, email, '/');
+  await onboard(page, 'Alumna Alfarería');
+  const { error } = await adminClient()
+    .from('legal_acceptance')
+    .update({ version: '2026-12-08' })
+    .eq('user_id', await userIdOf(email))
+    .in('kind', ['terms', 'privacy']);
+  expect(error).toBeNull();
+  await signInAgain(page, email, '/');
+  await expect(page.getByText('Actualizamos los textos')).toBeVisible();
+}
+
+test('sin aceptar los textos nuevos igual se descargan los datos', async ({ page }) => {
+  await signInWithOldAcceptance(page, 'sin-aceptar-datos');
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar mis datos' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^mis-datos-gumi-/);
+});
+
+test('sin aceptar los textos nuevos igual se elimina la cuenta', async ({ page }) => {
+  await signInWithOldAcceptance(page, 'sin-aceptar-baja');
+
+  await page.getByRole('button', { name: 'Eliminar mi cuenta' }).click();
+  await page.getByLabel('Para confirmar, escribí ELIMINAR').fill('ELIMINAR');
+  await page.getByRole('button', { name: 'Sí, eliminar mi cuenta' }).click();
+  await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible();
 });

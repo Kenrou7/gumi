@@ -10,7 +10,18 @@ function inlineScriptHashes(html) {
     .map((code) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`);
 }
 
-function buildCsp({ supabaseUrl, scriptHashes }) {
+// The Sentry DSN is https://<key>@<host>/<project>: error reports go to its host (EU region).
+// No DSN means no reporting, so nothing extra is allowed.
+function sentryOrigin(sentryDsn) {
+  return sentryDsn ? [new URL(sentryDsn).origin] : [];
+}
+
+// Usage analytics (PostHog, EU region) go to the configured host. No host means no analytics.
+function posthogOrigin(posthogHost) {
+  return posthogHost ? [new URL(posthogHost).origin] : [];
+}
+
+function buildCsp({ supabaseUrl, scriptHashes, sentryDsn, posthogHost }) {
   const origin = new URL(supabaseUrl).origin;
   const directives = {
     'default-src': ["'self'"],
@@ -20,7 +31,14 @@ function buildCsp({ supabaseUrl, scriptHashes }) {
     'img-src': ["'self'", 'data:', 'blob:', origin],
     'font-src': ["'self'", 'data:'],
     // data:/blob: so the avatar picker can read back the image it just resized in the browser.
-    'connect-src': ["'self'", 'data:', 'blob:', origin],
+    'connect-src': [
+      "'self'",
+      'data:',
+      'blob:',
+      origin,
+      ...sentryOrigin(sentryDsn),
+      ...posthogOrigin(posthogHost),
+    ],
     'frame-ancestors': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],

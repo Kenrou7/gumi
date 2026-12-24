@@ -6,7 +6,7 @@ export function buildTerms(entity: LegalEntity): LegalDocument {
   return {
     kind: 'terms',
     title: 'Términos y condiciones',
-    version: '2026-12-22',
+    version: '2026-12-23',
     path: '/terminos',
     summary:
       'Las reglas para usar Gumi, tanto si ofrecés turnos como si los reservás. Si algo no queda claro, escribinos.',
@@ -88,7 +88,7 @@ export function buildTerms(entity: LegalEntity): LegalDocument {
         heading: 'Cambios en estos términos',
         paragraphs: [
           'Si cambiamos estos términos, publicamos la nueva versión con su fecha y te pedimos que la aceptes de nuevo la próxima vez que entres. Hasta que la aceptes, no vas a poder seguir usando tu cuenta.',
-          'Si no aceptás la nueva versión, podés dar de baja tu cuenta y descargar tus datos sin costo. Los cambios no se aplican hacia atrás.',
+          'Si no aceptás la nueva versión, igual podés descargar tus datos o eliminar tu cuenta sin costo, desde la misma pantalla donde te pedimos aceptar y sin aceptar nada. Los cambios no se aplican hacia atrás.',
         ],
       },
       {

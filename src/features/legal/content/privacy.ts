@@ -6,7 +6,7 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
   return {
     kind: 'privacy',
     title: 'Política de privacidad',
-    version: '2026-12-22',
+    version: '2026-12-23',
     path: '/privacidad',
     summary:
       'Qué datos tuyos guardamos, para qué los usamos, con quién los compartimos y cómo podés consultarlos, corregirlos o pedir que los borremos.',

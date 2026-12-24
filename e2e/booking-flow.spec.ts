@@ -169,11 +169,46 @@ test(
       // Reserved minutes ago: still inside the free-undo grace.
       await studentPage.getByRole('button', { name: 'Deshacer reserva' }).click();
       await studentPage.getByRole('button', { name: 'Sí, deshacer' }).click();
+      // An earlier identical toast may still be on screen: check the newest one.
       await expect(
-        studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.'),
+        studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.').last(),
       ).toBeVisible();
       await expect(row).toBeHidden();
       await expect(studentPage.getByText(/Te quedan 2 créditos en /)).toBeVisible();
+    });
+
+    await test.step('sin recargar: reservar, cancelar en la Agenda y volver a las clases la deja libre, con el crédito de vuelta (HzN6pSEi)', async () => {
+      await studentPage.getByRole('button', { name: 'Reservar clase' }).first().click();
+      await expect(studentPage.getByText('Tus créditos: 2')).toBeVisible();
+      await studentPage.getByRole('button', { name: 'Reservar', exact: true }).first().click();
+      await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
+      await studentPage.getByRole('button', { name: 'Confirmar reserva' }).click();
+      await expect(studentPage.getByText('¡Reservado! Te descontamos 1 crédito.')).toBeVisible();
+      await expect(studentPage.getByText('Tus créditos: 1')).toBeVisible();
+      // Back to the Agenda inside the app (no reload) and cancel the class just booked.
+      await studentPage.goBack();
+      await expect(studentPage.getByRole('button', { name: 'Semana siguiente' })).toBeVisible();
+      const booked = studentPage.getByRole('button', { name: /^Ver detalle: Yoga B/ });
+      if (!(await booked.isVisible())) {
+        await studentPage.getByRole('button', { name: 'Semana siguiente' }).click();
+      }
+      await booked.click();
+      await studentPage.getByRole('button', { name: 'Deshacer reserva' }).click();
+      await studentPage.getByRole('button', { name: 'Sí, deshacer' }).click();
+      await expect(
+        studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.').last(),
+      ).toBeVisible();
+      // Back to the classes: the freed spot and the credit show, and it can be booked again.
+      await studentPage.getByRole('button', { name: 'Reservar clase' }).first().click();
+      await expect(studentPage.getByText('Tus créditos: 2')).toBeVisible();
+      await expect(studentPage.getByRole('button', { name: 'Deshacer reserva' })).toHaveCount(0);
+      await studentPage.getByRole('button', { name: 'Reservar', exact: true }).first().click();
+      await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
+      await studentPage.getByRole('button', { name: 'Confirmar reserva' }).click();
+      await expect(studentPage.getByText('Tus créditos: 1')).toBeVisible();
+      // Leave it as found (2 credits); the previous notice may still be on screen: take the newest.
+      await studentPage.getByRole('button', { name: 'Deshacer', exact: true }).last().click();
+      await expect(studentPage.getByText('Tus créditos: 2')).toBeVisible();
     });
 
     await test.step('alumno reserva y toca "Deshacer" en el aviso: el crédito vuelve', async () => {

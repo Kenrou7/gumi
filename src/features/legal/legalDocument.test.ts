@@ -51,8 +51,8 @@ describe('published documents', () => {
 
   it('carry the same, latest version (everyone accepts again once)', () => {
     expect(LEGAL_DOCUMENT_KINDS.map((kind) => LEGAL_DOCUMENTS[kind].version)).toEqual([
-      '2026-12-22',
-      '2026-12-22',
+      '2026-12-23',
+      '2026-12-23',
     ]);
   });
 
@@ -150,7 +150,7 @@ describe('published wording', () => {
 
   it('terms: suspension with notice and review, rejection of changes and unused credits', () => {
     expect(text('terms')).toMatch(/podés pedirnos que lo revisemos/);
-    expect(text('terms')).toMatch(/descargar tus datos sin costo/);
+    expect(text('terms')).toMatch(/descargar tus datos o eliminar tu cuenta sin costo/);
     expect(text('terms')).toMatch(/no se aplican hacia atrás/);
     expect(text('terms')).toMatch(/se pierden los créditos que no usaste/);
     expect(text('terms')).toMatch(/artículo 25/);
