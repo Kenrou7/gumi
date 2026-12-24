@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { setAnalyticsUser, track } from '@/lib/analytics/analytics';
 import { reportError, setMonitoringUser } from '@/lib/monitoring/sentry';
 import { getSupabase } from '@/lib/supabase/client';
 
@@ -75,11 +76,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Error reports carry the account id and nothing else about the person.
   useEffect(() => {
     setMonitoringUser(userId);
+    setAnalyticsUser(userId);
   }, [userId]);
 
   useEffect(() => {
     // The persisted session (localStorage / AsyncStorage) restores asynchronously.
-    const { data } = client.auth.onAuthStateChange((_event, session) => {
+    // A restored session (page load) is not a sign-in; Supabase may repeat SIGNED_IN on tab focus.
+    let lastUserId: string | null = null;
+    const { data } = client.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session && session.user.id !== lastUserId) {
+        track({ name: 'signed_in' });
+      }
+      lastUserId = session?.user.id ?? null;
       // Never await Supabase calls in here (deadlocks the auth lock): just record the session.
       setSessionState({ loaded: true, session });
     });

@@ -241,6 +241,8 @@ jobs:
       SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       SEED_TEST_PASSWORD: ${{ secrets.SEED_TEST_PASSWORD }}
       SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+      POSTHOG_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_KEY }}
+      POSTHOG_HOST: ${{ vars.EXPO_PUBLIC_POSTHOG_HOST }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -343,6 +345,10 @@ jobs:
       # Reporte de errores (Sentry, región UE). Público por diseño: va en el bundle. Sin él la web
       # funciona igual pero no reporta nada; también lo lee pages-headers.mjs para la CSP.
       EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+      # Analytics de uso (PostHog, región UE). La clave es pública por diseño: va en el bundle. Sin
+      # ellas la web funciona igual pero no mide nada; el host también lo lee pages-headers.mjs (CSP).
+      EXPO_PUBLIC_POSTHOG_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_KEY }}
+      EXPO_PUBLIC_POSTHOG_HOST: ${{ vars.EXPO_PUBLIC_POSTHOG_HOST }}
       # Shows the "Entorno de prueba" strip and the noindex rules in dev only.
       EXPO_PUBLIC_ENV: ${{ github.ref_name == 'dev' && 'development' || 'production' }}
       # The deployed commit: sent along with feedback reports so a bug maps to a version.

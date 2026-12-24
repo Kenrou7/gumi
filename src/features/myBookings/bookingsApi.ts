@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics/analytics';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import type { MyBooking } from './bookingsLogic';
@@ -50,4 +51,5 @@ export async function setBookingSeats(
 export async function cancelBooking(client: TypedSupabaseClient, bookingId: string): Promise<void> {
   const { error } = await client.rpc('cancel_booking', { p_booking_id: bookingId });
   throwIfError(error);
+  track({ name: 'booking_cancelled' });
 }

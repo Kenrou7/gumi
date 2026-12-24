@@ -49,6 +49,17 @@ describe('buildCsp', () => {
     );
     expect(csp).not.toContain('sentry');
   });
+  it('lets the browser send usage events to the PostHog host, and only that', () => {
+    const withPosthog = buildCsp({
+      supabaseUrl: 'https://abc.supabase.co',
+      scriptHashes: [],
+      posthogHost: 'https://eu.i.posthog.com',
+    });
+    expect(withPosthog).toContain(
+      "connect-src 'self' data: blob: https://abc.supabase.co https://eu.i.posthog.com;",
+    );
+    expect(csp).not.toContain('posthog');
+  });
   it('fails on an invalid Supabase URL', () => {
     expect(() => buildCsp({ supabaseUrl: 'nope', scriptHashes: [] })).toThrow();
   });

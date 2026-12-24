@@ -162,6 +162,14 @@ describe('deploy workflow', () => {
     expect(jobLines('smoke').join('\n')).toContain('vars.EXPO_PUBLIC_SENTRY_DSN');
   });
 
+  it('gives the web build and the smoke the PostHog key and host', () => {
+    for (const job of ['web', 'smoke']) {
+      const lines = jobLines(job).join('\n');
+      expect(lines).toContain('vars.EXPO_PUBLIC_POSTHOG_KEY');
+      expect(lines).toContain('vars.EXPO_PUBLIC_POSTHOG_HOST');
+    }
+  });
+
   it('keeps the optional jobs independent of each other', () => {
     expect(needsOf('functions')).toBe('migrate');
     expect(needsOf('auth-config')).toBe('migrate');
