@@ -233,7 +233,7 @@ jobs:
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       github.ref == 'refs/heads/dev')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     environment: development
     env:
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
@@ -243,6 +243,8 @@ jobs:
       SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
       POSTHOG_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_KEY }}
       POSTHOG_HOST: ${{ vars.EXPO_PUBLIC_POSTHOG_HOST }}
+      TEST_INBOX_USER: ${{ vars.TEST_INBOX_USER }}
+      TEST_INBOX_APP_PASSWORD: ${{ secrets.TEST_INBOX_APP_PASSWORD }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -251,6 +253,19 @@ jobs:
         run: bash scripts/check-deploy-target.sh
       - name: Llamar a las Edge Functions de dev
         run: bash scripts/smoke-dev.sh
+      # Cambio de mail de punta a punta con Resend y una casilla Gmail real. Corre aunque el paso
+      # anterior falle, para ver los dos problemas en la misma corrida.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: success() || failure()
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependencias
+        if: success() || failure()
+        run: npm ci --ignore-scripts
+      - name: Cambio de mail con mails reales
+        if: success() || failure()
+        run: node scripts/smoke-email-change.mjs
 
   auth-config:
     name: Configuración de Auth de Supabase
