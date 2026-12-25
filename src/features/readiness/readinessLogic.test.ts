@@ -16,9 +16,9 @@ describe('readinessLogic', () => {
     const steps = readinessSteps(none, CLASE);
     expect(steps.map((s) => s.id)).toEqual(['classes', 'price', 'payment']);
     expect(steps.map((s) => s.href)).toEqual([
-      '/profe?abrir=horario',
-      '/profe/comercio?abrir=precio',
-      '/profe/comercio?abrir=cobro',
+      '/comercio?abrir=horario',
+      '/comercio/datos?abrir=precio',
+      '/comercio/datos?abrir=cobro',
     ]);
   });
 

@@ -33,8 +33,8 @@ describe('SetupChecklist', () => {
     await fireEvent.press(screen.getByRole('link', { name: /Cargar datos de cobro/ }));
 
     expect(mockPush.mock.calls).toEqual([
-      ['/profe/comercio?abrir=precio'],
-      ['/profe/comercio?abrir=cobro'],
+      ['/comercio/datos?abrir=precio'],
+      ['/comercio/datos?abrir=cobro'],
     ]);
   });
 

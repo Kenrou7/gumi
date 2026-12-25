@@ -17,6 +17,7 @@ describe('buildRedirects', () => {
     dir('assets'),
     dir('_expo'),
     dir('profe'),
+    dir('comercio'),
   ]);
 
   it('gives each static file its own rule so the business catch-all does not serve it', () => {
@@ -28,6 +29,8 @@ describe('buildRedirects', () => {
   it('keeps real pages and folders, and skips the business route and config files', () => {
     expect(rules).toContain('/terminos  /terminos  200');
     expect(rules).toContain('/profe  /profe  200');
+    // The business screens live under /comercio: it must not fall into /:slug.
+    expect(rules).toContain('/comercio  /comercio  200');
     expect(rules.join('\n')).not.toMatch(/\[slug\]\.html|_redirects|\(app\)|assets|_expo|index/);
   });
 

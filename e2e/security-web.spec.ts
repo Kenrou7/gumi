@@ -60,7 +60,7 @@ function trackRowsLeaked(page: Page): string[] {
 
 test('la lista de rutas privadas sale de src/app y no está vacía', () => {
   expect(privateRoutes.length).toBeGreaterThanOrEqual(6);
-  expect(privateRoutes).toContain('/profe/solicitudes');
+  expect(privateRoutes).toContain('/comercio/solicitudes');
   expect(privateRoutes).toContain('/comercio/nuevo');
 });
 
@@ -107,11 +107,17 @@ test.describe('XSS: lo que escribe un profe se muestra como texto', () => {
 });
 
 test.describe('alumno en rutas del profe', () => {
-  test('un alumno sin comercio que abre /profe no ve datos de profe', async ({ page }) => {
+  test('un alumno sin comercio que abre /comercio no ve datos del comercio', async ({ page }) => {
     const leaks = trackRowsLeaked(page);
     await signInAsNewUser(page, uniqueEmail('alumno'), '/');
     await onboard(page, 'Alumna Curiosa');
-    for (const route of ['/profe', '/profe/alumnos', '/profe/solicitudes', '/ajustes']) {
+    for (const route of [
+      '/comercio',
+      '/comercio/clientes',
+      '/comercio/solicitudes',
+      '/profe',
+      '/ajustes',
+    ]) {
       await page.goto(route);
       await expect(page.getByRole('button', { name: 'Agregar horario' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Confirmar pago' })).toHaveCount(0);
@@ -140,7 +146,7 @@ test.describe('profe de otro comercio', () => {
     await expect(other.getByText(/Así te ven tus (alumnos|clientes)/)).toHaveCount(0);
     await expect(other.getByRole('button', { name: 'Agregar horario' })).toHaveCount(0);
     // Its own teacher area lists only its own business.
-    await other.goto('/profe');
+    await other.goto('/comercio');
     await expect(other.getByText(`Real ${RUN_ID}`)).toHaveCount(0);
   });
 });

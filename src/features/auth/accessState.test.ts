@@ -54,20 +54,20 @@ describe('homeChangeTarget', () => {
 
   it('stays on Perfil when the home changes', () => {
     expect(homeChangeTarget(ready('alumno'), ['(app)', 'perfil'], '/alumno')).toBeNull();
-    expect(homeChangeTarget(ready('profe'), ['(app)', 'perfil'], '/profe')).toBeNull();
+    expect(homeChangeTarget(ready('profe'), ['(app)', 'perfil'], '/comercio')).toBeNull();
   });
 
   it('stays on Ajustes when the home changes, for either role', () => {
-    expect(homeChangeTarget(ready('profe'), ['(app)', 'ajustes'], '/profe')).toBeNull();
+    expect(homeChangeTarget(ready('profe'), ['(app)', 'ajustes'], '/comercio')).toBeNull();
     expect(homeChangeTarget(ready('alumno'), ['(app)', 'ajustes'], '/alumno')).toBeNull();
   });
 
   it('lets the old role-folder addresses redirect on their own', () => {
-    expect(homeChangeTarget(ready('profe'), ['(app)', 'profe', 'perfil'], '/profe')).toBeNull();
+    expect(homeChangeTarget(ready('profe'), ['(app)', 'profe', 'perfil'], '/comercio')).toBeNull();
   });
 
   it('goes home from any other screen', () => {
-    expect(homeChangeTarget(ready('alumno'), ['(app)', 'profe', 'alumnos'], '/alumno')).toBe(
+    expect(homeChangeTarget(ready('alumno'), ['(app)', 'comercio', 'clientes'], '/alumno')).toBe(
       '/alumno',
     );
   });
@@ -87,7 +87,7 @@ describe('homePathFor', () => {
     [{ status: 'needsOnboarding' }, '/bienvenida'],
     [{ status: 'deactivated' }, '/reactivar'],
     [student, '/alumno'],
-    [teacher, '/profe'],
+    [teacher, '/comercio'],
   ] as [AccessState, string | null][])('%j -> %s', (state, path) => {
     expect(homePathFor(state)).toBe(path);
   });
@@ -119,7 +119,7 @@ describe('destinationFor', () => {
     expect(destinationFor(student, '/alumno', 'teach')).toBe('/comercio/nuevo');
   });
   it('ignores the teaching answer when the account already has a business', () => {
-    expect(destinationFor(teacher, '/profe', 'teach')).toBe('/profe');
+    expect(destinationFor(teacher, '/comercio', 'teach')).toBe('/comercio');
   });
 });
 

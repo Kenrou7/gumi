@@ -82,8 +82,8 @@ export function notificationText(n: AppNotification): string {
 
 /** Screen a notice opens: the teacher's requests, or the agenda of the account's side. */
 export function notificationHref(kind: NotificationKind, access: AccessState): Href | null {
-  if (kind === 'new_request') return '/profe/solicitudes';
-  if (kind === 'new_student') return '/profe/alumnos';
+  if (kind === 'new_request') return '/comercio/solicitudes';
+  if (kind === 'new_student') return '/comercio/clientes';
   return homePathFor(access);
 }
 

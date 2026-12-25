@@ -28,7 +28,7 @@ test('la vista por defecto y el inicio de semana se eligen en Ajustes y se recue
   await page.reload();
   await expect(page.getByRole('radio', { name: 'Lista' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Domingo' })).toBeChecked();
-  await page.goto('/profe');
+  await page.goto('/comercio');
   await expect(page.getByRole('radio', { name: 'Lista' })).toBeChecked();
   // The week now starts one day earlier, so the label changes.
   await expect(weekLabel).not.toHaveText(mondayWeek);

@@ -220,7 +220,7 @@ describe('googleLinkErrorMessage', () => {
 
 describe('teacher block', () => {
   it('sends the teacher to Datos del comercio, not to the app settings', () => {
-    expect(TEACHER_BUSINESS_HREF).toBe('/profe/comercio');
+    expect(TEACHER_BUSINESS_HREF).toBe('/comercio/datos');
     expect(teacherBlockedMessage('desactivar')).toBe(
       'Para desactivar tu cuenta primero tenés que pausar tu comercio.',
     );

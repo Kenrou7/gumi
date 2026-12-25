@@ -16,7 +16,7 @@ export type ReadinessStep = {
   title: string;
   done: boolean;
   /** Where the teacher sets it up, with the form already open. */
-  href: `/profe?abrir=${SetupTarget}` | `/profe/comercio?abrir=${SetupTarget}`;
+  href: `/comercio?abrir=${SetupTarget}` | `/comercio/datos?abrir=${SetupTarget}`;
   /** The link text that leads there. */
   action: string;
   /** Where the link goes, for screen readers and the mouse tooltip. */
@@ -29,7 +29,7 @@ export function readinessSteps(facts: ReadinessFacts, word: Word): ReadinessStep
       id: 'classes',
       title: `${capitalize(word.plural)} en la agenda`,
       done: facts.hasClasses,
-      href: '/profe?abrir=horario',
+      href: '/comercio?abrir=horario',
       action: 'Cargar horarios',
       destination: `Abre el formulario para crear ${phrase('{una/un} {word}', word)}`,
     },
@@ -37,7 +37,7 @@ export function readinessSteps(facts: ReadinessFacts, word: Word): ReadinessStep
       id: 'price',
       title: phrase('Al menos un precio ({word} {suelta/suelto} o pack)', word),
       done: facts.hasPrice,
-      href: '/profe/comercio?abrir=precio',
+      href: '/comercio/datos?abrir=precio',
       action: 'Cargar precios',
       destination: phrase('Lleva a Precios, al precio por {word} {suelta/suelto}', word),
     },
@@ -45,7 +45,7 @@ export function readinessSteps(facts: ReadinessFacts, word: Word): ReadinessStep
       id: 'payment',
       title: 'Datos de cobro (alias o CBU)',
       done: facts.hasPayment,
-      href: '/profe/comercio?abrir=cobro',
+      href: '/comercio/datos?abrir=cobro',
       action: 'Cargar datos de cobro',
       destination: 'Lleva a Cómo te pagan, al alias o CBU',
     },

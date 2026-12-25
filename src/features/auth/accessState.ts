@@ -27,7 +27,7 @@ export function homePathFor(state: AccessState): Href | null {
     case 'deactivated':
       return '/reactivar';
     case 'ready':
-      return state.role === 'profe' ? '/profe' : '/alumno';
+      return state.role === 'profe' ? '/comercio' : '/alumno';
   }
 }
 
