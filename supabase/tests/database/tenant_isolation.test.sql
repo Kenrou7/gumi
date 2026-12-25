@@ -174,6 +174,7 @@ create function pg_temp.member_rpcs() returns text[] language sql as $$
     'set_booking_seats',       -- el alumno suma acompañante a lo suyo; la RPC valida que sea el dueño de la reserva
     'ensure_class_sessions',   -- staff o alumno activo del comercio (solo genera la grilla)
     'get_payment_info',        -- devuelve filas solo a miembros activos/staff; si no, vacío (se prueba aparte)
+    'get_business_vocabulary', -- palabras del comercio (clase/alumnos…), públicas como la página; sin datos de personas
     'is_business_staff',       -- predicados: devuelven boolean, no datos
     'is_business_member',
     'is_session_instructor'
@@ -211,7 +212,8 @@ select is(
         'feedback',          -- por usuario (user_id), sin lectura desde el cliente
         'legal_acceptance',  -- por usuario (user_id), nunca compartida
         'plan',              -- catálogo público de planes y límites: lo ven todos los logueados
-        'profile']::text[],  -- por usuario (user_id)
+        'profile',           -- por usuario (user_id)
+        'vocabulary_option']::text[], -- catálogo del menú de palabras (clase, turno…): lo ven todos los logueados
   'las únicas tablas sin business_id son las clasificadas a mano');
 
 -- El test no es vacío: todas las tablas con tenant tienen datos del comercio A.
