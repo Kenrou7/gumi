@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
+import { LEGAL_DOCUMENT_KINDS, LEGAL_DOCUMENTS } from '../src/features/legal/documents';
 import { addSlot, createBusiness, onboard, openBookings } from './support/flows';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_URL } from './support/env';
 import { createSession, signInAsNewUser, uniqueEmail } from './support/users';
@@ -20,6 +21,15 @@ async function bookAsOtherStudent() {
     .from('profile')
     .upsert({ user_id: session.user.id, full_name: BOOKED_STUDENT });
   if (profile.error) throw profile.error;
+  // Like a real account, it accepted the current texts (the database refuses bookings otherwise).
+  const accepted = await admin.from('legal_acceptance').insert(
+    LEGAL_DOCUMENT_KINDS.map((kind) => ({
+      user_id: session.user.id,
+      kind,
+      version: LEGAL_DOCUMENTS[kind].version,
+    })),
+  );
+  if (accepted.error) throw accepted.error;
 
   const student = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, options);
   const signedIn = await student.auth.setSession(session);

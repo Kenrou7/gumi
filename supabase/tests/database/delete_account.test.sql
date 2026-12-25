@@ -19,7 +19,9 @@ end $$;
 
 insert into public.profile (user_id, full_name, phone, avatar_path) values
   (:ana, 'Ana Alumna', '+54 9 11 5555-1234', :ana || '/123.jpg'), (:beto, 'Beto', null, null), (:teacher, 'Profe', null, null);
-insert into public.legal_acceptance (user_id, kind, version) values (:ana, 'terms', 'test');
+insert into public.legal_acceptance (user_id, kind, version)
+  select p.user_id, c.kind, c.version from public.profile p cross join public.legal_current_version c
+  on conflict do nothing;
 
 insert into public.class_session (id, business_id, instructor_id, title, starts_at, ends_at, capacity) values
   (:s_future, :biz, :instr, 'Futura', now() + interval '3 days', now() + interval '3 days 1 hour', 5),

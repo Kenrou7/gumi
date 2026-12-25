@@ -133,11 +133,7 @@ describe('loadAccessState', () => {
       profile: { data: null },
       legal_acceptance: { data: currentAcceptances },
     });
-    expect(await loadAccessState(client, 'u1')).toEqual({
-      status: 'needsOnboarding',
-      hasProfile: false,
-      pledgeRequired: false,
-    });
+    expect(await loadAccessState(client, 'u1')).toEqual({ status: 'needsOnboarding' });
   });
 
   it('is deactivated when the profile says so, before anything else', async () => {
@@ -148,27 +144,27 @@ describe('loadAccessState', () => {
     expect(await loadAccessState(client, 'u1')).toEqual({ status: 'deactivated' });
   });
 
-  it('needs onboarding when the legal documents were never accepted', async () => {
+  it('stays ready, with the legal modal pending, when the documents were never accepted', async () => {
     const { client } = fakeClient({
       profile: { data: { user_id: 'u1' } },
       legal_acceptance: { data: [] },
     });
     expect(await loadAccessState(client, 'u1')).toEqual({
-      status: 'needsOnboarding',
-      hasProfile: true,
-      pledgeRequired: false,
+      status: 'ready',
+      role: 'alumno',
+      legalPending: { pledgeRequired: false },
     });
   });
 
-  it('needs onboarding when only an old document version was accepted', async () => {
+  it('is pending when only an old document version was accepted', async () => {
     const { client } = fakeClient({
       profile: { data: { user_id: 'u1' } },
       legal_acceptance: { data: currentAcceptances.map((row) => ({ ...row, version: 'vieja' })) },
     });
     expect(await loadAccessState(client, 'u1')).toEqual({
-      status: 'needsOnboarding',
-      hasProfile: true,
-      pledgeRequired: false,
+      status: 'ready',
+      role: 'alumno',
+      legalPending: { pledgeRequired: false },
     });
   });
 
@@ -178,9 +174,9 @@ describe('loadAccessState', () => {
       { data: 'profe' },
     );
     expect(await loadAccessState(client, 'u1')).toEqual({
-      status: 'needsOnboarding',
-      hasProfile: true,
-      pledgeRequired: true,
+      status: 'ready',
+      role: 'profe',
+      legalPending: { pledgeRequired: true },
     });
   });
 
@@ -193,7 +189,9 @@ describe('loadAccessState', () => {
       },
       { data: 'profe' },
     );
-    expect(await loadAccessState(client, 'u1')).toMatchObject({ pledgeRequired: true });
+    expect(await loadAccessState(client, 'u1')).toMatchObject({
+      legalPending: { pledgeRequired: true },
+    });
   });
 
   it('is ready as a student without any pledge', async () => {

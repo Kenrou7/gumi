@@ -90,6 +90,9 @@ reset role;
 insert into auth.users (instance_id, id, aud, role, email)
 values ('00000000-0000-0000-0000-000000000000', :carla, 'authenticated', 'authenticated', 'carla@gumi.test');
 insert into public.profile (user_id, full_name) values (:carla, 'Carla Nueva');
+insert into public.legal_acceptance (user_id, kind, version)
+  select p.user_id, c.kind, c.version from public.profile p cross join public.legal_current_version c
+  on conflict do nothing;
 select pg_temp.login(:carla);
 select throws_ok($$select * from public.book_session('00000000-0000-4000-8000-0000000000e1', 2)$$,
   'P0001', 'no_pack_for_seats', 'sin pack para varias personas no se reservan dos lugares');

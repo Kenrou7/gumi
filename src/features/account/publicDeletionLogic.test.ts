@@ -12,9 +12,7 @@ describe('hasAccountSession', () => {
   it('goes to confirming for any signed-in state', () => {
     expect(hasAccountSession({ status: 'ready', role: 'alumno' })).toBe(true);
     expect(hasAccountSession({ status: 'deactivated' })).toBe(true);
-    expect(
-      hasAccountSession({ status: 'needsOnboarding', hasProfile: false, pledgeRequired: false }),
-    ).toBe(true);
+    expect(hasAccountSession({ status: 'needsOnboarding' })).toBe(true);
   });
 
   it('asks for the mail and the code otherwise', () => {

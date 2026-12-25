@@ -37,7 +37,7 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'payment_request_stamp_versions', 'price_option_record_version',  -- triggers de pagos/packs: sin datos de personas
     'add_over_capacity', 'adjust_credits', 'anonymize_user', 'approve_pending_booking', 'assert_staff', 'book_session',
     'cancel_booking', 'cancel_class_session', 'class_template_resync', 'confirm_payment_request',
-    'booking_guard_deactivated', 'booking_undo_minutes', 'cancel_future_bookings', 'create_business', 'create_credit_purchase', 'create_payment_request', 'deactivate_my_account',
+    'booking_guard_deactivated', 'legal_acceptance_guard', 'booking_undo_minutes', 'cancel_future_bookings', 'create_business', 'create_credit_purchase', 'create_payment_request', 'deactivate_my_account',
     'create_notification', 'get_my_notifications', 'get_unread_notification_count', 'mark_all_notifications_read',
     'mark_notification_read', 'notify_booking_inserted', 'notify_booking_status_changed', 'notify_session_changed',
     'purge_old_notifications', 'notify_credits_granted', 'notify_new_student', 'notify_class_full',

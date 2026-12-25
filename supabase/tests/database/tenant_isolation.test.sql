@@ -211,6 +211,7 @@ select is(
         'business',          -- el propio comercio (su id es el tenant)
         'feedback',          -- por usuario (user_id), sin lectura desde el cliente
         'legal_acceptance',  -- por usuario (user_id), nunca compartida
+        'legal_current_version', -- versión vigente de términos y privacidad: global, la ven todos los logueados
         'plan',              -- catálogo público de planes y límites: lo ven todos los logueados
         'profile',           -- por usuario (user_id)
         'vocabulary_option']::text[], -- catálogo del menú de palabras (clase, turno…): lo ven todos los logueados

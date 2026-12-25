@@ -48,7 +48,7 @@ test('quien aceptó una versión vieja vuelve a aceptar la nueva al entrar', asy
 });
 
 /** Signs up, then moves the acceptances back so the next sign-in asks for the new texts. */
-async function signInWithOldAcceptance(page: Page, prefix: string) {
+async function signInWithOldAcceptance(page: Page, prefix: string, path = '/') {
   const email = uniqueEmail(prefix);
   await signInAsNewUser(page, email, '/');
   await onboard(page, 'Alumna Alfarería');
@@ -58,12 +58,31 @@ async function signInWithOldAcceptance(page: Page, prefix: string) {
     .eq('user_id', await userIdOf(email))
     .in('kind', ['terms', 'privacy']);
   expect(error).toBeNull();
-  await signInAgain(page, email, '/');
+  await signInAgain(page, email, path);
   await expect(page.getByText('Actualizamos los textos')).toBeVisible();
 }
 
+test('en una pantalla pública los textos nuevos se aceptan en un modal y se sigue ahí', async ({
+  page,
+}) => {
+  await signInWithOldAcceptance(page, 'modal-publico', '/explorar');
+  // La pantalla de abajo sigue montada con sus datos.
+  const search = page.getByLabel('Buscar comercio');
+  await search.fill('Barracas');
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Actualizamos los textos')).toBeVisible();
+
+  await page.getByRole('checkbox', { name: UPDATE_CONSENT }).click();
+  await page.getByRole('button', { name: 'Aceptar y seguir' }).click();
+  await expect(page.getByText('Actualizamos los textos')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/explorar/);
+  await expect(search).toHaveValue('Barracas');
+});
+
 test('sin aceptar los textos nuevos igual se descargan los datos', async ({ page }) => {
   await signInWithOldAcceptance(page, 'sin-aceptar-datos');
+  await page.getByRole('link', { name: 'No estoy de acuerdo' }).click();
 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Descargar mis datos' }).click();
@@ -72,6 +91,7 @@ test('sin aceptar los textos nuevos igual se descargan los datos', async ({ page
 
 test('sin aceptar los textos nuevos igual se elimina la cuenta', async ({ page }) => {
   await signInWithOldAcceptance(page, 'sin-aceptar-baja');
+  await page.getByRole('link', { name: 'No estoy de acuerdo' }).click();
 
   await page.getByRole('button', { name: 'Eliminar mi cuenta' }).click();
   await page.getByLabel('Para confirmar, escribí ELIMINAR').fill('ELIMINAR');

@@ -64,6 +64,8 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 - Un cambio visual se mira en una captura antes del ✅: lo de marca (logo, texto sobre una forma) va centrado en su espacio y no más grande de lo necesario (esgoosB7: el logo de la barra quedó corrido a la izquierda y ocupaba mucho).
 - Todo modal se cierra con un botón de ícono X arriba a la derecha (tooltip y `accessibilityLabel` "Cerrar"), nunca con un "Cerrar" de texto abajo de las acciones (pedido en el detalle de los packs).
 
+- Lo obligatorio que aparece con la cuenta ya en uso (textos legales nuevos) va como modal que no se cierra sobre la pantalla actual, nunca como redirección a otra ruta: las rutas públicas la saltaban y la persona perdía lo que estaba haciendo (12lNjZAb). La salida de quien no acepta (descargar, darse de baja) queda a la vista pero secundaria, sin estilo de peligro. Lo que la UI exige, la base también (`legal_acceptance_guard`); subir la versión de un texto legal pide actualizar `legal_current_version` en una migración (lo verifica `legalVersionSync.test.ts`).
+
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
 
