@@ -1,3 +1,4 @@
+import { phrase, type Word } from '@/features/vocabulary/vocabulary';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import type { ClassRef, PlanLine } from './checkoutLogic';
@@ -153,18 +154,18 @@ const PAYMENT_ERRORS: Record<string, string> = {
   business_not_ready: 'Este comercio todavía no abrió las reservas.',
   invalid_lines: 'Los precios cambiaron. Revisá el resumen y probá de nuevo.',
   payment_not_needed: 'Tus créditos alcanzan: no hace falta pagar. Revisá el resumen.',
-  payment_required: 'Elegí cómo pagar las clases que no cubren tus créditos.',
-  invalid_sessions: 'Revisá las clases que elegiste y probá de nuevo.',
+  payment_required: 'Elegí cómo pagar l{a/o} {word} que no cubren tus créditos.',
+  invalid_sessions: 'Revisá l{a/o} {word} que elegiste y probá de nuevo.',
   purchase_pending:
     'Ya tenés una compra pendiente de confirmar. Esperá a que tu profe la confirme.',
   request_not_found: 'No encontramos ese pedido.',
   not_pending: 'Ese pedido ya estaba resuelto.',
-  nothing_pending: 'Las clases de este pedido ya se liberaron: no hay nada para confirmar.',
+  nothing_pending: 'L{a/o} {word} de este pedido ya se liberaron: no hay nada para confirmar.',
 };
 
 /** Spanish message for a failed payment-request call; falls back to `fallback`. */
-export function paymentErrorMessage(error: unknown, fallback: string): string {
+export function paymentErrorMessage(error: unknown, fallback: string, word: Word): string {
   const message = error instanceof Error ? error.message : '';
   const code = Object.keys(PAYMENT_ERRORS).find((key) => message.includes(key));
-  return (code && PAYMENT_ERRORS[code]) || fallback;
+  return (code && phrase(PAYMENT_ERRORS[code] ?? fallback, word, 2)) || fallback;
 }

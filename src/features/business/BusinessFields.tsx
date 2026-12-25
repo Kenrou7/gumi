@@ -1,6 +1,8 @@
 import { Switch, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
+import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { TextField } from '@/ui/TextField';
 
 import { AddressField } from './AddressField';
@@ -32,12 +34,13 @@ export function NameField({ value, onChange, errors }: FieldsProps) {
 
 /** Address, WhatsApp and short description (all optional). */
 export function ContactFields({ value, onChange, errors }: FieldsProps) {
+  const { booker } = useOwnVocabulary();
   return (
     <>
       <AddressField value={value} onChange={onChange} errors={errors} />
       <TextField
         label="Teléfono / WhatsApp de contacto"
-        hint="Opcional. Lo van a ver tus alumnos."
+        hint={phrase('Opcional. Lo van a ver tus {word}.', booker, 2)}
         value={value.contactPhone}
         onChangeText={(contactPhone) => onChange({ ...value, contactPhone })}
         error={errors.contactPhone}

@@ -1,3 +1,4 @@
+import { phrase, type Word } from '@/features/vocabulary/vocabulary';
 import { track } from '@/lib/analytics/analytics';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
@@ -103,26 +104,31 @@ export async function loadMyCredits(client: TypedSupabaseClient, slug: string): 
   return data ?? 0;
 }
 
+// Templates: `phrase` fills in the shop's word ({word}) and `{booker}` its word for who books.
 const BOOKING_ERRORS: Record<string, string> = {
-  session_full: 'La clase se llenó. Probá con otro horario.',
-  already_booked: 'Ya tenés un lugar en esta clase.',
-  session_past: 'Esa clase ya pasó.',
-  session_cancelled: 'Esa clase fue cancelada.',
-  session_not_found: 'No encontramos esa clase.',
+  session_full: '{La/El} {word} se llenó. Probá con otro horario.',
+  already_booked: 'Ya tenés un lugar en est{a/e} {word}.',
+  session_past: '{Esa/Ese} {word} ya pasó.',
+  session_cancelled: '{Esa/Ese} {word} fue cancelad{a/o}.',
+  session_not_found: 'No encontramos {esa/ese} {word}.',
   membership_blocked: 'Este comercio no acepta reservas tuyas. Hablá con tu profe.',
-  member_limit_reached: 'Este comercio no tiene más lugares para alumnos nuevos.',
+  member_limit_reached: 'Este comercio no tiene más lugares para {booker} nuevos.',
   profile_required: 'Completá tu perfil antes de reservar.',
-  staff_cannot_book: 'Sos profe de este comercio: anotá a tus alumnos desde la agenda.',
+  staff_cannot_book: 'Sos profe de este comercio: anotá a tus {booker} desde la agenda.',
   business_not_ready: 'Este comercio todavía no abrió las reservas.',
   validation_too_late:
-    'Falta muy poco para la clase y tu profe tiene que validar cada reserva. Probá con una clase más adelante.',
+    'Falta muy poco para {la/el} {word} y tu profe tiene que validar cada reserva. Probá con {una/un} {word} más adelante.',
   no_credits_too_late:
-    'No tenés créditos y falta muy poco para la clase: tu profe no llega a cargártelos. Probá con una clase más adelante.',
+    'No tenés créditos y falta muy poco para {la/el} {word}: tu profe no llega a cargártelos. Probá con {una/un} {word} más adelante.',
 };
 
 /** Spanish message for a failed book_session call (RPC error codes arrive in the message). */
-export function bookingErrorMessage(error: unknown): string {
+export function bookingErrorMessage(
+  error: unknown,
+  words: { bookable: Word; booker: Word },
+): string {
   const message = error instanceof Error ? error.message : '';
   const code = Object.keys(BOOKING_ERRORS).find((key) => message.includes(key));
-  return (code && BOOKING_ERRORS[code]) || 'No pudimos reservar. Probá de nuevo.';
+  const template = (code && BOOKING_ERRORS[code]) || 'No pudimos reservar. Probá de nuevo.';
+  return phrase(template.replaceAll('{booker}', words.booker.plural), words.bookable);
 }

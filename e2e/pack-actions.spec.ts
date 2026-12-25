@@ -17,7 +17,7 @@ test('packs: fila compacta, detalle, editar, desactivar y borrar desde el menú 
   await test.step('un pack nuevo se agrega desde un modal y queda en una fila compacta', async () => {
     await page.getByRole('button', { name: 'Agregar pack' }).click();
     await page.getByLabel('Nombre del pack').fill('Promo Barracas');
-    await page.getByLabel('Cantidad de clases').fill('4');
+    await page.getByLabel(/^Cantidad de \S+$/).fill('4');
     await page.getByLabel('Precio total del pack (en pesos)').fill('110000');
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page.getByText('Guardamos el pack.')).toBeVisible();
@@ -39,7 +39,7 @@ test('packs: fila compacta, detalle, editar, desactivar y borrar desde el menú 
   await test.step('"Editar pack" del menú abre directo el formulario', async () => {
     await page.getByRole('button', { name: 'Más opciones de Promo Alfarería' }).click();
     await page.getByRole('button', { name: 'Editar Promo Alfarería' }).click();
-    await page.getByLabel('Cantidad de clases').fill('8');
+    await page.getByLabel(/^Cantidad de \S+$/).fill('8');
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page.getByText('8 clases · $ 110.000')).toBeVisible();
   });

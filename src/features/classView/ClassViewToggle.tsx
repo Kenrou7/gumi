@@ -17,7 +17,7 @@ export function ClassViewToggle({
 }) {
   return (
     <SegmentedControl
-      label="Cómo ver las clases"
+      label="Cómo ver las reservas"
       options={OPTIONS}
       value={value}
       onChange={onChange}

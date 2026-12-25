@@ -42,7 +42,7 @@ describe('notificationText', () => {
 
   it('still reads well when the class is gone', () => {
     const text = notificationText({ ...base, sessionTitle: null, sessionStartsAt: null });
-    expect(text).toBe('Tu reserva se confirmó: la clase.');
+    expect(text).toBe('Tu reserva se confirmó: la reserva.');
   });
 });
 

@@ -1,3 +1,4 @@
+import { phrase, type Word } from '@/features/vocabulary/vocabulary';
 export const DEFAULT_PACK_DAYS = 30;
 export const DEFAULT_PACK_QUANTITY = 4;
 const MAX_CREDITS = 500;
@@ -74,21 +75,22 @@ export function removalConfirmation(name: string, quantity: number, balance: num
   return `¿Quitarle ${creditsLabel(quantity)} a ${name}? ${remaining}`;
 }
 
+// Templates: `phrase` fills in the word of what is booked (clase, turno, sesión…).
 const TEACHER_ERRORS: Record<string, string> = {
   not_pending: 'Esa solicitud ya estaba resuelta.',
-  session_past: 'Esa clase ya pasó.',
-  session_cancelled: 'Esa clase fue cancelada.',
-  already_booked: 'Esa persona ya tiene lugar en la clase.',
+  session_past: '{Esa/Ese} {word} ya pasó.',
+  session_cancelled: '{Esa/Ese} {word} fue cancelad{a/o}.',
+  already_booked: 'Esa persona ya tiene lugar en {la/el} {word}.',
   no_credits: 'No tiene créditos. Cargale un pack primero.',
   insufficient_credits: 'No tiene tantos créditos para restar.',
-  not_a_member: 'Esa persona no es alumna de tu comercio.',
-  session_not_started: 'La asistencia se marca cuando empieza la clase.',
+  not_a_member: 'Esa persona no está en tu comercio.',
+  session_not_started: 'La asistencia se marca cuando empieza {la/el} {word}.',
   not_markable: 'Esa reserva no se puede marcar.',
 };
 
-export function describeTeacherError(error: unknown): string {
+export function describeTeacherError(error: unknown, word: Word): string {
   const message = error instanceof Error ? error.message : '';
-  return TEACHER_ERRORS[message] ?? 'No pudimos hacerlo. Probá de nuevo.';
+  return phrase(TEACHER_ERRORS[message] ?? 'No pudimos hacerlo. Probá de nuevo.', word);
 }
 
 type RosterStatus = 'pending' | 'confirmed' | 'attended' | 'no_show';
@@ -180,12 +182,12 @@ export function approvalOptions(
   }));
 }
 
-/** What is loaded when the teacher doesn't pick: the single class, else the first price, else 1 credit. */
+/** What is loaded when the teacher doesn't pick: the single price, else the first price, else 1 credit. */
 export function defaultApproval(options: ApprovalOption[]): ApprovalOption {
   return (
     options[0] ?? {
       id: 'default',
-      label: 'Clase suelta',
+      label: 'Un crédito',
       quantity: 1,
       days: DEFAULT_PACK_DAYS,
       people: 1,
@@ -194,9 +196,10 @@ export function defaultApproval(options: ApprovalOption[]): ApprovalOption {
 }
 
 /** "Al aprobar le cargás 1 crédito (vence en 30 días) y se confirma esta clase." */
-export function approvalSummary(pack: PackInput): string {
+export function approvalSummary(pack: PackInput, word: Word): string {
   const days = pack.days === 1 ? '1 día' : `${pack.days} días`;
-  return `Al aprobar le cargás ${creditsLabel(pack.quantity)} (vence en ${days}) y se confirma esta clase.`;
+  const credits = `${creditsLabel(pack.quantity)} (vence en ${days})`;
+  return phrase(`Al aprobar le cargás ${credits} y se confirma est{a/e} {word}.`, word);
 }
 
 /** "Tiene 0 créditos" / "Tiene 1 crédito". */

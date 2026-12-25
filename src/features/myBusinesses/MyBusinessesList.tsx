@@ -275,7 +275,7 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
     return query.trim() === '' ? (
       <EmptyState
         title="Todavía no tenés comercios"
-        body="Cuando reserves tu primera clase, el comercio aparece acá con tus créditos."
+        body="Cuando hagas tu primera reserva, el comercio aparece acá con tus créditos."
         action={onSeeAll ? { label: 'Ver todos', onPress: onSeeAll } : undefined}
       />
     ) : (

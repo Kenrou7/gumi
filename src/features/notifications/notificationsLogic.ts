@@ -30,7 +30,7 @@ export function iconFor(kind: NotificationKind): IconName {
 
 /** The class in words: "Alfarería (lun 14 dic 18:00)"; falls back when the class is unknown. */
 function classLabel(n: AppNotification): string {
-  const title = n.sessionTitle ?? 'la clase';
+  const title = n.sessionTitle ?? 'la reserva';
   return n.sessionStartsAt ? `${title} (${formatSessionStart(n.sessionStartsAt)})` : title;
 }
 
@@ -47,7 +47,7 @@ function dayLabel(iso: string): string {
 /** One sentence per notice, written for whoever receives it. */
 export function notificationText(n: AppNotification): string {
   const where = classLabel(n);
-  const who = n.actorName ?? 'Un alumno';
+  const who = n.actorName ?? 'Alguien';
   switch (n.kind) {
     case 'booking_confirmed':
       return `Tu reserva se confirmó: ${where}.`;
@@ -70,7 +70,7 @@ export function notificationText(n: AppNotification): string {
     case 'credits_granted':
       return `${n.businessName} te cargó ${creditsLabel(n.quantity)}${n.note ? `: ${n.note}` : '.'}`;
     case 'new_student':
-      return `${n.actorName ?? 'Un alumno'} se sumó a ${n.businessName}.`;
+      return `${n.actorName ?? 'Alguien'} se sumó a ${n.businessName}.`;
     case 'class_full':
       return `Se llenó ${where}.`;
     case 'student_cancelled':

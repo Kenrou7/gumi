@@ -1,5 +1,6 @@
 import { classesLabel, formatArs, packSummary, peopleLabel } from '@/features/pricing/pricingLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
+import { capitalize, phrase, wordFor, type Word } from '@/features/vocabulary/vocabulary';
 
 /** Query param that opens a shop's page straight on "Comprar créditos" (from Mis comercios). */
 export const BUY_PARAM = 'comprar';
@@ -20,9 +21,9 @@ export type PricedOption = {
 };
 
 /** "2 personas por clase · Condiciones: Solo de noche" for a special pack's detail line. */
-export function specialDetail(option: PricedOption): string {
+export function specialDetail(option: PricedOption, word: Word): string {
   const parts = [
-    peopleLabel(option.peoplePerClass ?? 1),
+    peopleLabel(option.peoplePerClass ?? 1, word),
     option.conditions ? `Condiciones: ${option.conditions}` : null,
   ];
   return parts.filter((part) => part !== null).join(' · ');
@@ -190,11 +191,12 @@ export function computeCheckout(input: {
 /** "pack de 2 + 1 clase", "2 packs de 4", "3 clases". */
 export function describePlanLines(
   lines: Pick<PlanLine, 'kind' | 'quantity' | 'count' | 'name'>[],
+  word: Word,
 ): string {
   return lines
     .map((line) => {
       if (line.name) return line.count === 1 ? line.name : `${line.count} × ${line.name}`;
-      if (line.kind === 'single') return line.count === 1 ? '1 clase' : `${line.count} clases`;
+      if (line.kind === 'single') return `${line.count} ${wordFor(word, line.count)}`;
       return line.count === 1
         ? `pack de ${line.quantity}`
         : `${line.count} packs de ${line.quantity}`;
@@ -203,29 +205,38 @@ export function describePlanLines(
 }
 
 /** What one unit of an option is called: "1 clase", "pack de 4" or a special pack's own name. */
-export function describeOption(option: PricedOption): string {
-  return describePlanLines([
-    {
-      kind: option.kind,
-      quantity: option.quantity,
-      count: 1,
-      name: option.isSpecial ? option.name : undefined,
-    },
-  ]);
+export function describeOption(option: PricedOption, word: Word): string {
+  return describePlanLines(
+    [
+      {
+        kind: option.kind,
+        quantity: option.quantity,
+        count: 1,
+        name: option.isSpecial ? option.name : undefined,
+      },
+    ],
+    word,
+  );
 }
 
 /** What one buyable option shows: total and classes included, then per-class price and saving. */
 export type ChoiceText = { detail: string; notes: string[] };
 
 /** Lines for an option in "Comprar créditos"; the saving compares against the single class, if any. */
-export function purchaseChoiceText(option: PricedOption, options: PricedOption[]): ChoiceText {
+export function purchaseChoiceText(
+  option: PricedOption,
+  options: PricedOption[],
+  word: Word,
+): ChoiceText {
   const total = formatArs(option.priceArs);
-  if (option.kind === 'single') return { detail: `${total} · una sola clase`, notes: [] };
+  if (option.kind === 'single') {
+    return { detail: `${total} · ${phrase('{una/un} {sola/solo} {word}', word)}`, notes: [] };
+  }
   const people = option.peoplePerClass ?? 1;
   const singlePrice = options.find((o) => o.kind === 'single')?.priceArs ?? null;
-  const notes = [packSummary(singlePrice, option.priceArs, option.quantity, people)];
+  const notes = [packSummary(singlePrice, option.priceArs, option.quantity, people, word)];
   if (option.conditions) notes.push(`Condiciones: ${option.conditions}`);
-  return { detail: `${total} · ${classesLabel(option.quantity, people)}`, notes };
+  return { detail: `${total} · ${classesLabel(option.quantity, people, word)}`, notes };
 }
 
 /** The options a student can buy on their own (no classes picked): common first, specials after. */
@@ -240,11 +251,11 @@ export function purchasableOptions(options: PricedOption[]): {
   };
 }
 
-export function upgradeLabel(upgrade: PlanUpgrade): string {
+export function upgradeLabel(upgrade: PlanUpgrade, word: Word): string {
   const quantity = upgrade.plan.credits;
   return upgrade.extraArs === 0
-    ? `Llevás ${quantity} clases al mismo precio`
-    : `Por ${formatArs(upgrade.extraArs)} más llevás ${quantity} clases`;
+    ? `Llevás ${quantity} ${word.plural} al mismo precio`
+    : `Por ${formatArs(upgrade.extraArs)} más llevás ${quantity} ${word.plural}`;
 }
 
 export type ClassRef = { title: string; startsAt: string };
@@ -255,14 +266,15 @@ export function buildReceiptMessage(input: {
   total: number;
   lines: Pick<PlanLine, 'kind' | 'quantity' | 'count' | 'name'>[];
   classes: ClassRef[];
+  word: Word;
 }): string {
-  const intro = `Hola, soy ${input.studentName}. Te mando el comprobante de la transferencia por ${formatArs(input.total)} (${describePlanLines(input.lines)}).`;
+  const intro = `Hola, soy ${input.studentName}. Te mando el comprobante de la transferencia por ${formatArs(input.total)} (${describePlanLines(input.lines, input.word)}).`;
   // A purchase without bookings has no classes to list.
   if (input.classes.length === 0) return intro;
   const classes = input.classes
     .map((c) => `• ${c.title}, ${formatSessionStart(c.startsAt)}`)
     .join('\n');
-  return [intro, 'Clases que reservé:', classes].join('\n');
+  return [intro, `${capitalize(input.word.plural)} que reservé:`, classes].join('\n');
 }
 
 /** Headline of the compact pending-payment notice: a class booking or a credit purchase. */
@@ -270,10 +282,11 @@ export function pendingPaymentTitle(request: {
   classes: unknown[];
   totalArs: number;
   lines: Pick<PlanLine, 'kind' | 'quantity' | 'count' | 'name'>[];
+  word: Word;
 }): string {
   const total = formatArs(request.totalArs);
   return request.classes.length === 0
-    ? `Compra pendiente: ${total} · ${describePlanLines(request.lines)}`
+    ? `Compra pendiente: ${total} · ${describePlanLines(request.lines, request.word)}`
     : `Pago pendiente: ${total}`;
 }
 

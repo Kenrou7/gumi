@@ -20,6 +20,8 @@ import { ClassViewToggle } from '@/features/classView/ClassViewToggle';
 import { useViewMode } from '@/features/classView/viewMode';
 import { SETUP_PARAM, setupTarget } from '@/features/readiness/readinessLogic';
 import { SetupChecklist } from '@/features/readiness/SetupChecklist';
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { useReadiness, useRefreshReadiness } from '@/features/readiness/useReadiness';
 import { SessionHistory } from '@/features/teacher/SessionHistory';
 import { queryKeys } from '@/lib/query/keys';
@@ -41,7 +43,7 @@ import { DefaultCapacityCard } from './DefaultCapacityCard';
 import { NextClassCard } from './NextClassCard';
 import { PanelModal } from './PanelModal';
 import { SessionDetail } from './SessionDetail';
-import { SessionList } from './SessionList';
+import { SessionList, emptyWeek } from './SessionList';
 import { SlotForm } from './SlotForm';
 import {
   cellToSlotDefaults,
@@ -124,6 +126,8 @@ export function ScheduleScreen() {
   const state = baseQuery.isError && !baseQuery.data ? 'failed' : null;
   const noBusiness = baseQuery.data === null;
   const businessId = base?.businessId;
+  const vocabulary = useBusinessVocabulary(businessId);
+  const subtitle = phrase('Tus horarios y {word}.', vocabulary.bookable, 2);
 
   // "?abrir=horario" (from the "Para abrir reservas" links): open the new-class form once the
   // agenda is loaded, then drop the param so a reload or a later visit does not reopen it.
@@ -152,8 +156,13 @@ export function ScheduleScreen() {
   const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
   const sessionsError = sessionsQuery.isError ? sessionsQuery.errorUpdatedAt : 0;
   useEffect(() => {
-    if (sessionsError) showToast('No pudimos cargar las clases de esta semana.', 'error');
-  }, [sessionsError, showToast]);
+    if (sessionsError) {
+      showToast(
+        phrase('No pudimos cargar l{a/o} {word} de esta semana.', vocabulary.bookable, 2),
+        'error',
+      );
+    }
+  }, [sessionsError, showToast, vocabulary.bookable]);
 
   // The classes this teacher takes as a student elsewhere; a failure just leaves them out.
   const taken = useLiveQuery({
@@ -211,7 +220,7 @@ export function ScheduleScreen() {
   if (state === 'failed') {
     return (
       <Screen>
-        <ScreenHeader title="Agenda" subtitle="Tus horarios y clases." />
+        <ScreenHeader title="Agenda" subtitle={subtitle} />
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar tu agenda.</Text>
           <Button label="Reintentar" variant="secondary" onPress={() => void baseQuery.refetch()} />
@@ -222,7 +231,7 @@ export function ScheduleScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Agenda" subtitle="Tus horarios y clases." />
+      <ScreenHeader title="Agenda" subtitle={subtitle} />
       {noBusiness ? (
         <EmptyState
           title="Todavía no tenés comercio"
@@ -232,7 +241,11 @@ export function ScheduleScreen() {
       {base ? (
         <>
           {readiness ? (
-            <SetupChecklist facts={readiness} onAddClass={() => setEditor({ slot: null })} />
+            <SetupChecklist
+              facts={readiness}
+              vocabulary={vocabulary}
+              onAddClass={() => setEditor({ slot: null })}
+            />
           ) : null}
           <NextClassCard businessId={base.businessId} onOpen={setSelected} />
           <Text accessibilityRole="header" className="font-heading text-title text-ink">
@@ -260,7 +273,12 @@ export function ScheduleScreen() {
               }
             />
           ) : (
-            <SessionList sessions={shownSessions} now={new Date()} onPressSession={openSession} />
+            <SessionList
+              sessions={shownSessions}
+              now={new Date()}
+              empty={emptyWeek(vocabulary.bookable)}
+              onPressSession={openSession}
+            />
           )}
           {base.slots.length === 0 ? (
             <Text className="font-body text-body text-inkSoft">

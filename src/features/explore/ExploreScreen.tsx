@@ -109,7 +109,7 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
 
   return (
     <Screen top={top}>
-      <ScreenHeader title="Comercios" subtitle="Encontrá comercios y reservá tu clase." />
+      <ScreenHeader title="Comercios" subtitle="Encontrá comercios y hacé tu reserva." />
       {/* Above the filters, so both "Todos" and "Mis comercios" show it. */}
       <TeachPrompt />
       <TextField

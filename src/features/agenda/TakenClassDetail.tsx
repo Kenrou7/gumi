@@ -24,7 +24,7 @@ export function TakenClassDetail({
   return (
     <PanelModal onClose={onClose}>
       <Text accessibilityRole="header" className="font-heading text-title text-ink">
-        Tu clase
+        Tu reserva
       </Text>
       <BookingCard
         booking={booking}

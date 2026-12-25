@@ -30,10 +30,7 @@ export function CompanionEditor({ booking, onSaved }: Props) {
     setBusy(true);
     try {
       await setBookingSeats(getSupabase(), booking.bookingId, nextSeats, nextName);
-      showToast(
-        nextSeats > 1 ? 'Listo, guardamos con quién vas.' : 'Vas solo/a a esta clase.',
-        'success',
-      );
+      showToast(nextSeats > 1 ? 'Listo, guardamos con quién vas.' : 'Vas solo/a.', 'success');
       setEditing(false);
       await onSaved();
     } catch (error) {
@@ -52,7 +49,7 @@ export function CompanionEditor({ booking, onSaved }: Props) {
           <Button
             label={current ? 'Cambiar acompañante' : 'Sumar acompañante'}
             variant="secondary"
-            accessibilityHint="Tu pack deja ir a más de una persona por clase"
+            accessibilityHint="Tu pack deja ir a más de una persona"
             onPress={() => setEditing(true)}
           />
           {current ? (
@@ -85,7 +82,7 @@ export function CompanionEditor({ booking, onSaved }: Props) {
             ? 'Nombres de quienes van con vos (opcional)'
             : 'Nombre de tu acompañante (opcional)'
         }
-        hint="Tu profe lo ve en la lista de la clase. Tu crédito es el mismo."
+        hint="Tu profe lo ve en la lista. Tu crédito es el mismo."
         value={name}
         onChangeText={setName}
         maxLength={MAX_COMPANION_LENGTH}

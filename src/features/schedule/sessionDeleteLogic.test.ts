@@ -9,6 +9,8 @@ import {
   thisClassDeleteStep,
 } from './sessionDeleteLogic';
 
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
+
 const weekly: CalendarSession = {
   id: 's1',
   templateId: 't1',
@@ -50,8 +52,8 @@ it('isDeleteStep tells the delete steps from the rest of the panel', () => {
 
 describe('what can be deleted', () => {
   it('a started class cannot be deleted on its own', () => {
-    expect(thisClassDeleteBlocker(true)).toMatch(/ya empezó/);
-    expect(thisClassDeleteBlocker(false)).toBeNull();
+    expect(thisClassDeleteBlocker(true, CLASE)).toMatch(/ya empezó/);
+    expect(thisClassDeleteBlocker(false, CLASE)).toBeNull();
   });
 
   it('hides the trash only for a started class without a schedule', () => {
@@ -68,9 +70,9 @@ describe('texts', () => {
   });
 
   it('translates known server errors and leaves the rest unknown', () => {
-    expect(deleteSessionErrorMessage(new Error('session_has_bookings'))).toMatch(/reservas/);
-    expect(deleteSessionErrorMessage(new Error('session_started'))).toMatch(/ya empezó/);
-    expect(deleteSessionErrorMessage(new Error('boom'))).toBeNull();
-    expect(deleteSessionErrorMessage('nope')).toBeNull();
+    expect(deleteSessionErrorMessage(new Error('session_has_bookings'), CLASE)).toMatch(/reservas/);
+    expect(deleteSessionErrorMessage(new Error('session_started'), CLASE)).toMatch(/ya empezó/);
+    expect(deleteSessionErrorMessage(new Error('boom'), CLASE)).toBeNull();
+    expect(deleteSessionErrorMessage('nope', CLASE)).toBeNull();
   });
 });

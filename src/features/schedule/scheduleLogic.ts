@@ -52,7 +52,7 @@ function parsePositiveInt(raw: string): number | null {
 export function validateSlot(draft: SlotDraft): SlotErrors {
   const errors: SlotErrors = {};
   const title = draft.title.trim();
-  if (title.length === 0) errors.title = 'Poné un nombre para la clase.';
+  if (title.length === 0) errors.title = 'Poné un nombre para el horario.';
   else if (title.length > TITLE_MAX) errors.title = `Máximo ${TITLE_MAX} caracteres.`;
   if (normalizeTime(draft.startTime) === null) errors.startTime = 'Usá el formato 18:30.';
   const duration = parsePositiveInt(draft.durationMinutes);

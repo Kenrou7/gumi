@@ -38,7 +38,7 @@ test('una alumna en dos comercios ve los turnos de ambos y elige cuál ver en Cl
   await test.step('Agenda junta las clases de los dos comercios, con "Pendiente"', async () => {
     await student.getByRole('tab', { name: 'Agenda' }).click();
     // Both classes are three days ahead: they can fall in this week or the next one.
-    await expect(student.getByRole('button', { name: 'Reservar clase' })).toBeVisible();
+    await expect(student.getByRole('button', { name: 'Nueva reserva' })).toBeVisible();
     const first = student.getByRole('button', {
       name: new RegExp(`^Ver detalle: ${SHOPS[0]?.title}`),
     });

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
@@ -55,6 +56,7 @@ function PriceChoice({ option, selected, onPress }: ChoiceProps) {
  */
 export function PendingActions({ bookingId, fullName, options, credits, onResolved }: Props) {
   const showToast = useToast();
+  const { bookable } = useOwnVocabulary();
   const [pickedId, setPickedId] = useState<string | null>(null);
   const selected = options.find((option) => option.id === pickedId) ?? defaultApproval(options);
   const [editing, setEditing] = useState(false);
@@ -75,7 +77,7 @@ export function PendingActions({ bookingId, fullName, options, credits, onResolv
       await onResolved(doneMessage);
     } catch (error) {
       console.error('No se pudo resolver la solicitud', error);
-      showToast(describeTeacherError(error), 'error');
+      showToast(describeTeacherError(error, bookable), 'error');
     } finally {
       setBusy(false);
     }
@@ -167,7 +169,7 @@ export function PendingActions({ bookingId, fullName, options, credits, onResolv
         </View>
       ) : null}
       <Text className="font-body text-caption text-inkSoft">
-        {pack ? approvalSummary(pack) : 'Poné cuántos créditos y cuántos días.'}
+        {pack ? approvalSummary(pack, bookable) : 'Poné cuántos créditos y cuántos días.'}
       </Text>
       <View className="flex-row gap-2">
         <Button label="Aprobar" loading={busy} onPress={approve} />

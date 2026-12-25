@@ -6,12 +6,14 @@ import {
   setupTarget,
 } from './readinessLogic';
 
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
+
 const none = { hasClasses: false, hasPrice: false, hasPayment: false };
 const all = { hasClasses: true, hasPrice: true, hasPayment: true };
 
 describe('readinessLogic', () => {
   it('lists the three steps, each leading to the form that completes it', () => {
-    const steps = readinessSteps(none);
+    const steps = readinessSteps(none, CLASE);
     expect(steps.map((s) => s.id)).toEqual(['classes', 'price', 'payment']);
     expect(steps.map((s) => s.href)).toEqual([
       '/profe?abrir=horario',
@@ -29,15 +31,15 @@ describe('readinessLogic', () => {
 
   it('has nothing missing when all is loaded', () => {
     expect(missingSteps(all)).toEqual([]);
-    expect(missingSentence(all)).toBe('');
+    expect(missingSentence(all, CLASE)).toBe('');
   });
 
   it('says what is missing like a sentence', () => {
-    expect(missingSentence({ ...all, hasPayment: false })).toBe('cargar los datos de cobro');
-    expect(missingSentence({ ...all, hasPrice: false, hasPayment: false })).toBe(
+    expect(missingSentence({ ...all, hasPayment: false }, CLASE)).toBe('cargar los datos de cobro');
+    expect(missingSentence({ ...all, hasPrice: false, hasPayment: false }, CLASE)).toBe(
       'cargar al menos un precio y los datos de cobro',
     );
-    expect(missingSentence(none)).toBe(
+    expect(missingSentence(none, CLASE)).toBe(
       'cargar clases en la agenda, al menos un precio y los datos de cobro',
     );
   });

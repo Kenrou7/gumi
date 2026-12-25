@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { FillBar } from '@/features/schedule/FillBar';
+import { phrase, type Word } from '@/features/vocabulary/vocabulary';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { StatusChip } from '@/ui/StatusChip';
@@ -15,6 +16,8 @@ type Props = {
   selected?: boolean;
   /** A teacher looking at their own page: show the class, never the book button. */
   preview?: boolean;
+  /** What the shop calls this class ("clase", "turno"…). */
+  word: Word;
   onBook: () => void;
 };
 
@@ -25,6 +28,7 @@ export function SessionCard({
   busy,
   selected = false,
   preview = false,
+  word,
   onBook,
 }: Props) {
   const status = sessionStatus(session, now);
@@ -65,8 +69,10 @@ export function SessionCard({
       </View>
       {status === 'pending' ? (
         <Text className="font-body text-caption text-inkSoft">
-          Pendiente: tu profe tiene que confirmar tu pago o cargarte un pack. Si no se resuelve, el
-          lugar se libera 2 h antes de la clase.
+          {phrase(
+            'Pendiente: tu profe tiene que confirmar tu pago o cargarte un pack. Si no se resuelve, el lugar se libera 2 h antes de{ la/l} {word}.',
+            word,
+          )}
         </Text>
       ) : null}
       {canBook(status) && !preview ? (

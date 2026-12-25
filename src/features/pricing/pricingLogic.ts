@@ -1,3 +1,5 @@
+import { phrase, wordFor, type Word } from '@/features/vocabulary/vocabulary';
+
 export const PACK_MIN_QUANTITY = 2;
 export const PACK_MAX_QUANTITY = 100;
 export const DEFAULT_VALIDITY_DAYS = 30;
@@ -20,8 +22,8 @@ export function formatArs(amount: number): string {
 }
 
 /** "2 personas por clase" for a couple/group pack, null for an ordinary one. */
-export function peopleLabel(peoplePerClass: number): string | null {
-  return peoplePerClass > 1 ? `${peoplePerClass} personas por clase` : null;
+export function peopleLabel(peoplePerClass: number, word: Word): string | null {
+  return peoplePerClass > 1 ? `${peoplePerClass} personas por ${word.singular}` : null;
 }
 
 /** What each class costs per person inside a pack, in whole pesos. 4 classes × 2 people = 8 class-seats. */
@@ -30,8 +32,8 @@ export function pricePerClass(totalPrice: number, quantity: number, peoplePerCla
 }
 
 /** "por clase", or "por clase por persona" in a couple/group pack so the price isn't misread. */
-export function perClassLabel(peoplePerClass: number): string {
-  return peoplePerClass > 1 ? 'por clase por persona' : 'por clase';
+export function perClassLabel(peoplePerClass: number, word: Word): string {
+  return peoplePerClass > 1 ? `por ${word.singular} por persona` : `por ${word.singular}`;
 }
 
 /** Whole-number % saved per class-seat versus the single price; null when there is nothing to show. */
@@ -58,14 +60,14 @@ export function savingsPerClass(
   return singlePrice - pricePerClass(totalPrice, quantity, peoplePerClass);
 }
 
-function classCount(count: number): string {
-  return `${count} ${count === 1 ? 'clase' : 'clases'}`;
+function classCount(count: number, word: Word): string {
+  return `${count} ${wordFor(word, count)}`;
 }
 
 /** "4 clases", or "4 clases × 2 personas = 8 clases" in a couple/group pack. */
-export function classesLabel(quantity: number, peoplePerClass = 1): string {
-  if (peoplePerClass <= 1) return classCount(quantity);
-  return `${classCount(quantity)} × ${peoplePerClass} personas = ${classCount(quantity * peoplePerClass)}`;
+export function classesLabel(quantity: number, peoplePerClass: number, word: Word): string {
+  if (peoplePerClass <= 1) return classCount(quantity, word);
+  return `${classCount(quantity, word)} × ${peoplePerClass} personas = ${classCount(quantity * peoplePerClass, word)}`;
 }
 
 /** "$ 27.500 por clase · ahorrás 8 % ($ 2.500 menos por clase)" (the saving only when there is one). */
@@ -73,14 +75,15 @@ export function packSummary(
   singlePrice: number | null,
   totalPrice: number,
   quantity: number,
-  peoplePerClass = 1,
+  peoplePerClass: number,
+  word: Word,
 ): string {
   const price = formatArs(pricePerClass(totalPrice, quantity, peoplePerClass));
-  const perClass = `${price} ${perClassLabel(peoplePerClass)}`;
+  const perClass = `${price} ${perClassLabel(peoplePerClass, word)}`;
   const saved = savingsPercent(singlePrice, totalPrice, quantity, peoplePerClass);
   const savedArs = savingsPerClass(singlePrice, totalPrice, quantity, peoplePerClass);
   if (saved === null || savedArs === null) return perClass;
-  return `${perClass} · ahorrás ${saved} % (${formatArs(savedArs)} menos por clase)`;
+  return `${perClass} · ahorrás ${saved} % (${formatArs(savedArs)} menos por ${word.singular})`;
 }
 
 /** Digits only → integer, or null when empty / not a whole number. */
@@ -107,11 +110,11 @@ export function validatePrice(text: string): string | undefined {
 }
 
 /** Form checks for a pack. An empty name falls back to "Pack de n"; two packs may share a size. */
-export function validatePack(draft: PackDraft): PackErrors {
+export function validatePack(draft: PackDraft, word: Word): PackErrors {
   const errors: PackErrors = {};
   const quantity = parseWholeNumber(draft.quantity);
   if (quantity === null || quantity < PACK_MIN_QUANTITY || quantity > PACK_MAX_QUANTITY) {
-    errors.quantity = `Un pack tiene entre ${PACK_MIN_QUANTITY} y ${PACK_MAX_QUANTITY} clases.`;
+    errors.quantity = `Un pack tiene entre ${PACK_MIN_QUANTITY} y ${PACK_MAX_QUANTITY} ${word.plural}.`;
   }
   if (draft.name.trim().length > MAX_NAME_LENGTH) {
     errors.name = `El nombre tiene hasta ${MAX_NAME_LENGTH} caracteres.`;
@@ -121,7 +124,10 @@ export function validatePack(draft: PackDraft): PackErrors {
   }
   const people = parseWholeNumber(draft.peoplePerClass);
   if (people === null || people < 1 || people > MAX_PEOPLE_PER_CLASS) {
-    errors.peoplePerClass = `Las personas por clase van de 1 a ${MAX_PEOPLE_PER_CLASS}.`;
+    errors.peoplePerClass = phrase(
+      `Las personas por {word} van de 1 a ${MAX_PEOPLE_PER_CLASS}.`,
+      word,
+    );
   }
   const price = validatePrice(draft.price);
   if (price) errors.price = price;

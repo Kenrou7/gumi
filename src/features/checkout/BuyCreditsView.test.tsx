@@ -7,6 +7,8 @@ import { ToastProvider } from '@/ui/toast/ToastProvider';
 import { BuyCreditsView } from './BuyCreditsView';
 import type { PricedOption } from './checkoutLogic';
 
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
+
 const OPTIONS: PricedOption[] = [
   { id: 'single', kind: 'single', quantity: 1, priceArs: 30000 },
   { id: 'pack4', kind: 'pack', quantity: 4, priceArs: 110000 },
@@ -32,6 +34,7 @@ async function renderBuy(paymentInfo: PaymentInfo | null = INFO) {
   await render(
     <ToastProvider>
       <BuyCreditsView
+        word={CLASE}
         credits={3}
         options={OPTIONS}
         paymentInfo={paymentInfo}

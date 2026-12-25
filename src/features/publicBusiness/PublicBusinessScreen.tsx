@@ -261,7 +261,7 @@ export function BusinessSchedule({
       });
     } catch (error) {
       console.error('No se pudo reservar', error);
-      showToast(bookingErrorMessage(error), 'error');
+      showToast(bookingErrorMessage(error, vocabulary), 'error');
     }
   }
 
@@ -308,7 +308,10 @@ export function BusinessSchedule({
       }
     } catch (error) {
       console.error('No se pudo reservar', error);
-      showToast(paymentErrorMessage(error, bookingErrorMessage(error)), 'error');
+      showToast(
+        paymentErrorMessage(error, bookingErrorMessage(error, vocabulary), vocabulary.bookable),
+        'error',
+      );
     } finally {
       // Credits, free spots and open payments changed (or the class just filled up): refresh.
       await refreshPage();
@@ -326,7 +329,14 @@ export function BusinessSchedule({
       setView({ name: 'pay', requestId });
     } catch (error) {
       console.error('No se pudo armar la compra', error);
-      showToast(paymentErrorMessage(error, 'No pudimos armar la compra. Probá de nuevo.'), 'error');
+      showToast(
+        paymentErrorMessage(
+          error,
+          'No pudimos armar la compra. Probá de nuevo.',
+          vocabulary.bookable,
+        ),
+        'error',
+      );
     } finally {
       await refreshPage();
       booking.current = false;
@@ -410,13 +420,18 @@ export function BusinessSchedule({
           credits={loaded.credits ?? 0}
           options={loaded.prices}
           paymentInfo={loaded.paymentInfo}
+          word={vocabulary.bookable}
           busy={checkoutBusy}
           onConfirm={(plan) => void confirmCheckout(selected, plan)}
           onBack={() => setView({ name: 'list' })}
           onShowPrices={() => setPricesOpen(true)}
         />
         {pricesOpen ? (
-          <PricesSheet prices={loaded.prices} onClose={() => setPricesOpen(false)} />
+          <PricesSheet
+            prices={loaded.prices}
+            word={vocabulary.bookable}
+            onClose={() => setPricesOpen(false)}
+          />
         ) : null}
       </Screen>
     );
@@ -428,6 +443,7 @@ export function BusinessSchedule({
           credits={loaded.credits ?? 0}
           options={loaded.prices}
           paymentInfo={loaded.paymentInfo}
+          word={vocabulary.bookable}
           busy={checkoutBusy}
           onConfirm={(option) => void confirmPurchase(option)}
           onBack={() => setView({ name: 'list' })}
@@ -438,7 +454,11 @@ export function BusinessSchedule({
   if (openPayment) {
     return (
       <Screen top={top}>
-        <PaymentView request={openPayment} onBack={() => setView({ name: 'list' })} />
+        <PaymentView
+          request={openPayment}
+          word={vocabulary.bookable}
+          onBack={() => setView({ name: 'list' })}
+        />
       </Screen>
     );
   }
@@ -489,18 +509,28 @@ export function BusinessSchedule({
         </View>
       ) : null}
       {pricesOpen && hasPrices ? (
-        <PricesSheet prices={loaded.prices} onClose={() => setPricesOpen(false)} />
+        <PricesSheet
+          prices={loaded.prices}
+          word={vocabulary.bookable}
+          onClose={() => setPricesOpen(false)}
+        />
       ) : null}
       {(preview ? [] : loaded.payments).map((payment) => (
         <PendingPaymentNotice
           key={payment.requestId}
           request={payment}
+          word={vocabulary.bookable}
           onShowDetail={() => setDetailId(payment.requestId)}
         />
       ))}
       {detailPayment ? (
         <PanelModal onClose={() => setDetailId(null)}>
-          <PaymentView request={detailPayment} inModal onBack={() => setDetailId(null)} />
+          <PaymentView
+            request={detailPayment}
+            word={vocabulary.bookable}
+            inModal
+            onBack={() => setDetailId(null)}
+          />
         </PanelModal>
       ) : null}
       <Text accessibilityRole="header" className="font-heading text-title text-ink">
@@ -521,6 +551,7 @@ export function BusinessSchedule({
           busyId={bookingId}
           selectedIds={selectedIds}
           preview={preview}
+          word={vocabulary.bookable}
           onBook={(session) => void book(session)}
         />
       ) : null}
@@ -539,6 +570,7 @@ export function BusinessSchedule({
                     busy={bookingId === session.id}
                     selected={selectedIds.has(session.id)}
                     preview={preview}
+                    word={vocabulary.bookable}
                     onBook={() => void book(session)}
                   />
                 ))}

@@ -1,6 +1,7 @@
 import { Linking, Text, View } from 'react-native';
 
 import { formatArs } from '@/features/pricing/pricingLogic';
+import { capitalize, phrase, type Word } from '@/features/vocabulary/vocabulary';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -13,13 +14,15 @@ import { CopyableAlias } from './CopyableAlias';
 
 type Props = {
   request: OpenPaymentRequest;
+  /** What the shop sells ("clases", "sesiones"…). */
+  word: Word;
   onBack: () => void;
   /** Inside the detail modal: a plain heading and a "Cerrar" button instead of the page header. */
   inModal?: boolean;
 };
 
 /** How to pay: total, alias (copy button), holder, and a WhatsApp message to send the receipt. */
-export function PaymentView({ request, onBack, inModal = false }: Props) {
+export function PaymentView({ request, word, onBack, inModal = false }: Props) {
   const showToast = useToast();
 
   async function sendReceipt() {
@@ -28,6 +31,7 @@ export function PaymentView({ request, onBack, inModal = false }: Props) {
       total: request.totalArs,
       lines: request.lines,
       classes: request.classes,
+      word,
     });
     try {
       await Linking.openURL(whatsappUrl(request.whatsapp, message));
@@ -68,7 +72,7 @@ export function PaymentView({ request, onBack, inModal = false }: Props) {
           {formatArs(request.totalArs)}
         </Text>
         <Text className="font-body text-caption text-inkSoft">
-          {describePlanLines(request.lines)}
+          {describePlanLines(request.lines, word)}
         </Text>
       </Card>
       <Card>
@@ -89,7 +93,7 @@ export function PaymentView({ request, onBack, inModal = false }: Props) {
       {purchaseOnly ? null : (
         <Card>
           <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
-            Clases reservadas
+            {`${capitalize(word.plural)} reservad${word.gender === 'f' ? 'as' : 'os'}`}
           </Text>
           {request.classes.map((c) => (
             <Text key={`${c.title}-${c.startsAt}`} className="font-body text-body text-ink">
@@ -100,7 +104,13 @@ export function PaymentView({ request, onBack, inModal = false }: Props) {
       )}
       <Button label="Mandar comprobante por WhatsApp" onPress={() => void sendReceipt()} />
       <Button
-        label={inModal ? 'Cerrar' : purchaseOnly ? 'Volver' : 'Volver a las clases'}
+        label={
+          inModal
+            ? 'Cerrar'
+            : purchaseOnly
+              ? 'Volver'
+              : `Volver a ${phrase('l{a/o}', word, 2)} ${word.plural}`
+        }
         variant="ghost"
         onPress={onBack}
       />

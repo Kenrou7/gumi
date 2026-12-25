@@ -12,6 +12,8 @@ import {
   type PricedOption,
 } from './checkoutLogic';
 
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
+
 const single: PricedOption = { id: 's', kind: 'single', quantity: 1, priceArs: 30000 };
 const pack2: PricedOption = { id: 'p2', kind: 'pack', quantity: 2, priceArs: 59000 };
 const pack4: PricedOption = { id: 'p4', kind: 'pack', quantity: 4, priceArs: 110000 };
@@ -57,7 +59,7 @@ describe('computeCheckout · cheapest combination', () => {
   it('repeats a pack when that is the cheapest way (5 classes → 4 + 1)', () => {
     const result = computeCheckout({ classCount: 5, credits: 0, options: all });
     expect(result.recommended?.total).toBe(140000);
-    expect(describePlanLines(result.recommended?.lines ?? [])).toBe('pack de 4 + 1 clase');
+    expect(describePlanLines(result.recommended?.lines ?? [], CLASE)).toBe('pack de 4 + 1 clase');
   });
 
   it('stacks the same pack more than once (8 classes with only a 4-pack and singles)', () => {
@@ -170,35 +172,41 @@ describe('computeCheckout · special packs', () => {
   });
 
   it('names a special pack in the text', () => {
-    expect(describePlanLines([{ kind: 'pack', quantity: 4, count: 1, name: 'Promo verano' }])).toBe(
-      'Promo verano',
-    );
-    expect(describePlanLines([{ kind: 'pack', quantity: 4, count: 2, name: 'Promo verano' }])).toBe(
-      '2 × Promo verano',
-    );
+    expect(
+      describePlanLines([{ kind: 'pack', quantity: 4, count: 1, name: 'Promo verano' }], CLASE),
+    ).toBe('Promo verano');
+    expect(
+      describePlanLines([{ kind: 'pack', quantity: 4, count: 2, name: 'Promo verano' }], CLASE),
+    ).toBe('2 × Promo verano');
   });
 });
 
 describe('texts', () => {
   it('describes a purchase', () => {
     expect(
-      describePlanLines([
-        { kind: 'pack', quantity: 2, count: 1 },
-        { kind: 'single', quantity: 1, count: 1 },
-      ]),
+      describePlanLines(
+        [
+          { kind: 'pack', quantity: 2, count: 1 },
+          { kind: 'single', quantity: 1, count: 1 },
+        ],
+        CLASE,
+      ),
     ).toBe('pack de 2 + 1 clase');
-    expect(describePlanLines([{ kind: 'pack', quantity: 4, count: 2 }])).toBe('2 packs de 4');
-    expect(describePlanLines([{ kind: 'single', quantity: 1, count: 3 }])).toBe('3 clases');
+    expect(describePlanLines([{ kind: 'pack', quantity: 4, count: 2 }], CLASE)).toBe(
+      '2 packs de 4',
+    );
+    expect(describePlanLines([{ kind: 'single', quantity: 1, count: 3 }], CLASE)).toBe('3 clases');
   });
 
   it('labels an upgrade', () => {
     const plan = { lines: [], total: 110000, credits: 4 };
-    expect(upgradeLabel({ plan, extraArs: 21000 })).toBe('Por $ 21.000 más llevás 4 clases');
-    expect(upgradeLabel({ plan, extraArs: 0 })).toBe('Llevás 4 clases al mismo precio');
+    expect(upgradeLabel({ plan, extraArs: 21000 }, CLASE)).toBe('Por $ 21.000 más llevás 4 clases');
+    expect(upgradeLabel({ plan, extraArs: 0 }, CLASE)).toBe('Llevás 4 clases al mismo precio');
   });
 
   it('writes the receipt message with the classes and the total', () => {
     const message = buildReceiptMessage({
+      word: CLASE,
       studentName: 'Ana',
       total: 89000,
       lines: [
@@ -216,10 +224,12 @@ describe('texts', () => {
   it('writes the pending-payment notice for a booking and for a credit purchase', () => {
     const lines = [{ kind: 'pack' as const, quantity: 4, count: 1 }];
     const booking = { classes: [{}], totalArs: 110000, lines };
-    expect(pendingPaymentTitle(booking)).toBe('Pago pendiente: $ 110.000');
+    expect(pendingPaymentTitle({ ...booking, word: CLASE })).toBe('Pago pendiente: $ 110.000');
     expect(pendingPaymentHint(booking)).toBe('Tu lugar está guardado hasta que tu profe confirme.');
     const purchase = { classes: [], totalArs: 110000, lines };
-    expect(pendingPaymentTitle(purchase)).toBe('Compra pendiente: $ 110.000 · pack de 4');
+    expect(pendingPaymentTitle({ ...purchase, word: CLASE })).toBe(
+      'Compra pendiente: $ 110.000 · pack de 4',
+    );
     expect(pendingPaymentHint(purchase)).toBe('Los créditos se suman cuando tu profe confirme.');
   });
 
@@ -241,9 +251,9 @@ describe('buying without booking', () => {
   };
 
   it('names an option by its kind, or by its own name when special', () => {
-    expect(describeOption(single)).toBe('1 clase');
-    expect(describeOption(pack4)).toBe('pack de 4');
-    expect(describeOption(couple)).toBe('Pack Pareja');
+    expect(describeOption(single, CLASE)).toBe('1 clase');
+    expect(describeOption(pack4, CLASE)).toBe('pack de 4');
+    expect(describeOption(couple, CLASE)).toBe('Pack Pareja');
   });
 
   it('splits common and special options and drops unpriced ones', () => {
@@ -254,11 +264,11 @@ describe('buying without booking', () => {
   });
 
   it('shows the classes a one-person pack includes and its saving against the single class', () => {
-    expect(purchaseChoiceText(pack4, all)).toEqual({
+    expect(purchaseChoiceText(pack4, all, CLASE)).toEqual({
       detail: '$ 110.000 · 4 clases',
       notes: ['$ 27.500 por clase · ahorrás 8 % ($ 2.500 menos por clase)'],
     });
-    expect(purchaseChoiceText(single, all)).toEqual({
+    expect(purchaseChoiceText(single, all, CLASE)).toEqual({
       detail: '$ 30.000 · una sola clase',
       notes: [],
     });
@@ -272,7 +282,7 @@ describe('buying without booking', () => {
       peoplePerClass: 2,
       conditions: 'Solo de noche',
     };
-    expect(purchaseChoiceText(fourForTwo, [single, fourForTwo])).toEqual({
+    expect(purchaseChoiceText(fourForTwo, [single, fourForTwo], CLASE)).toEqual({
       detail: '$ 200.000 · 4 clases × 2 personas = 8 clases',
       notes: [
         '$ 25.000 por clase por persona · ahorrás 17 % ($ 5.000 menos por clase)',
@@ -282,11 +292,12 @@ describe('buying without booking', () => {
   });
 
   it('shows no saving when there is no single class to compare with', () => {
-    expect(purchaseChoiceText(pack4, [pack4]).notes).toEqual(['$ 27.500 por clase']);
+    expect(purchaseChoiceText(pack4, [pack4], CLASE).notes).toEqual(['$ 27.500 por clase']);
   });
 
   it('writes the receipt message without a class list when there are no classes', () => {
     const message = buildReceiptMessage({
+      word: CLASE,
       studentName: 'Ana',
       total: 110000,
       lines: [{ kind: 'pack', quantity: 4, count: 1 }],

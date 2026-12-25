@@ -10,6 +10,7 @@ import {
 import { describePlanLines } from '@/features/checkout/checkoutLogic';
 import { formatArs } from '@/features/pricing/pricingLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
+import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
@@ -25,6 +26,7 @@ type Props = {
 /** A student's transfer waiting for the teacher: confirm it (credits + bookings) or reject it. */
 export function PaymentRequestCard({ request, onResolved }: Props) {
   const showToast = useToast();
+  const { bookable } = useOwnVocabulary();
   const [busy, setBusy] = useState(false);
   const purchaseOnly = request.classes.length === 0;
 
@@ -35,7 +37,10 @@ export function PaymentRequestCard({ request, onResolved }: Props) {
       await onResolved(doneMessage);
     } catch (error) {
       console.error('No se pudo resolver el pago', error);
-      showToast(paymentErrorMessage(error, 'No pudimos hacerlo. Probá de nuevo.'), 'error');
+      showToast(
+        paymentErrorMessage(error, 'No pudimos hacerlo. Probá de nuevo.', bookable),
+        'error',
+      );
     } finally {
       setBusy(false);
     }
@@ -49,7 +54,8 @@ export function PaymentRequestCard({ request, onResolved }: Props) {
       </View>
       <View className="gap-1">
         <Text className="font-body text-body text-ink">
-          Esperando pago: {formatArs(request.totalArs)} · {describePlanLines(request.lines)}
+          Esperando pago: {formatArs(request.totalArs)} ·{' '}
+          {describePlanLines(request.lines, bookable)}
         </Text>
         {request.classes.map((c) => (
           <Text key={`${c.title}-${c.startsAt}`} className="font-body text-small text-inkSoft">
@@ -59,7 +65,7 @@ export function PaymentRequestCard({ request, onResolved }: Props) {
       </View>
       <Text className="font-body text-caption text-inkSoft">
         {purchaseOnly
-          ? 'Es una compra de créditos, sin clases reservadas. Al confirmar se cargan los créditos.'
+          ? `Es una compra de créditos, sin ${bookable.plural} reservad${bookable.gender === 'f' ? 'as' : 'os'}. Al confirmar se cargan los créditos.`
           : 'Al confirmar se cargan los créditos comprados y se confirman las reservas.'}
       </Text>
       <View className="flex-row flex-wrap gap-2">

@@ -1,6 +1,6 @@
-import { DEFAULT_BOOKER, NEUTRAL_BOOKING, sameWord, type Gender, type Word } from './vocabulary';
+import { DEFAULT_BOOKER, NEUTRAL_BOOKING, type Gender, type Word } from './vocabulary';
 
-/** A row of `get_business_vocabulary`: who books ('booker') or one activity's word. */
+/** A row of `get_business_vocabulary`: who books, the shop's word, or one activity's word. */
 export type VocabularyRow = {
   kind: string;
   id: string;
@@ -14,10 +14,7 @@ export type BusinessVocabulary = {
   booker: Word;
   /** The word of each activity, by activity id. */
   activities: ReadonlyMap<string, Word>;
-  /**
-   * What is booked, when the screen is not about one activity (packs, the shop's page): the
-   * shared word if every activity uses the same one, or the neutral "reserva" if they differ.
-   */
+  /** What is booked, when the screen is not about one activity (packs, prices, the shop's page). */
   bookable: Word;
 };
 
@@ -38,13 +35,11 @@ export function buildVocabulary(rows: readonly VocabularyRow[]): BusinessVocabul
   for (const row of rows) {
     if (row.kind === 'activity') activities.set(row.id, toWord(row));
   }
-  const words = [...activities.values()];
-  const [first] = words;
-  const shared = first !== undefined && words.every((word) => sameWord(word, first));
+  const bookableRow = rows.find((row) => row.kind === 'bookable');
   return {
     booker: bookerRow ? toWord(bookerRow) : DEFAULT_BOOKER,
     activities,
-    bookable: shared ? first : NEUTRAL_BOOKING,
+    bookable: bookableRow ? toWord(bookableRow) : NEUTRAL_BOOKING,
   };
 }
 

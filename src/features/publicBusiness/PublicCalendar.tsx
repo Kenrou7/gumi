@@ -6,6 +6,7 @@ import { AgendaCalendar } from '@/features/schedule/AgendaCalendar';
 import { CalendarNav } from '@/features/schedule/CalendarNav';
 import { modeForWidth, shiftDate, toWallClock } from '@/features/schedule/calendarLogic';
 import { PanelModal } from '@/features/schedule/PanelModal';
+import type { Word } from '@/features/vocabulary/vocabulary';
 import { Button } from '@/ui/Button';
 
 import { SessionCard } from './SessionCard';
@@ -17,6 +18,8 @@ type Props = {
   busyId: string | null;
   selectedIds: Set<string>;
   preview: boolean;
+  /** What the shop calls its classes ("clases", "turnos"…). */
+  word: Word;
   onBook: (session: PublicSession) => void;
 };
 
@@ -26,7 +29,15 @@ function today(): Date {
 }
 
 /** The shop's classes on the day/week grid; tapping one opens the same card the list shows. */
-export function PublicCalendar({ sessions, now, busyId, selectedIds, preview, onBook }: Props) {
+export function PublicCalendar({
+  sessions,
+  now,
+  busyId,
+  selectedIds,
+  preview,
+  word,
+  onBook,
+}: Props) {
   const { width } = useWindowDimensions();
   const mode = modeForWidth(width);
   const [weekStart] = useWeekStart();
@@ -64,6 +75,7 @@ export function PublicCalendar({ sessions, now, busyId, selectedIds, preview, on
             busy={busyId === open.id}
             selected={selectedIds.has(open.id)}
             preview={preview}
+            word={word}
             onBook={() => {
               onBook(open);
               setOpenId(null);

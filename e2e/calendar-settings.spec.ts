@@ -49,14 +49,14 @@ test('cambiar la vista o el inicio de semana en Ajustes se ve en la Agenda sin r
   await page.getByRole('tab', { name: 'Ajustes' }).click();
   // The Agenda stays mounted behind Ajustes and has its own "Lista" radio: scope by group.
   await page
-    .getByRole('radiogroup', { name: 'Vista por defecto de las clases' })
+    .getByRole('radiogroup', { name: 'Vista por defecto de las reservas' })
     .getByRole('radio', { name: 'Lista' })
     .click();
   await page.getByRole('radio', { name: 'Domingo' }).click();
   await page.getByRole('tab', { name: 'Agenda' }).click();
 
   await expect(
-    page.getByRole('radiogroup', { name: 'Cómo ver las clases' }).getByRole('radio', {
+    page.getByRole('radiogroup', { name: 'Cómo ver las reservas' }).getByRole('radio', {
       name: 'Lista',
     }),
   ).toBeChecked();

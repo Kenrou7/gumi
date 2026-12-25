@@ -1,7 +1,7 @@
 -- Vocabulario por comercio (7jiF5TQF): palabras de lo que se reserva (actividad) y de quienes
 -- reservan (comercio), con validación en la base y valores neutros por defecto.
 begin;
-select plan(16);
+select plan(22);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -55,6 +55,22 @@ select is(public.get_or_create_activity(:biz, ' Sesión ', 'sesiones', 'f'), pub
   'normaliza y devuelve la misma actividad');
 select throws_ok($$select public.get_or_create_activity('00000000-0000-4000-8000-000000000001', 'sesión1', 'sesiones', 'f')$$,
   'P0001', 'invalid_word', 'rechaza palabras inválidas');
+
+-- set_business_bookable_word: la palabra del comercio entero.
+select pg_temp.login(:ana);
+select throws_ok($$select public.set_business_bookable_word('00000000-0000-4000-8000-000000000001', 'sesión', 'sesiones', 'f')$$,
+  '42501', 'forbidden', 'una alumna no cambia la palabra del comercio');
+select pg_temp.login(:teacher);
+select throws_ok($$select public.set_business_bookable_word('00000000-0000-4000-8000-000000000001', 'sesión1', 'sesiones', 'f')$$,
+  'P0001', 'invalid_word', 'rechaza palabras inválidas');
+select public.set_business_bookable_word(:biz, ' Sesión ', 'sesiones', 'f');
+select is((select bookable_plural from public.business where id = :biz), 'sesiones', 'guarda la palabra del comercio');
+select is((select count(*)::int from public.class_template t join public.activity a on a.id = t.activity_id
+  where t.business_id = :biz and a.singular <> 'sesión'), 0, 'todos los horarios pasan a la palabra nueva');
+select is((select count(*)::int from public.class_session s join public.activity a on a.id = s.activity_id
+  where s.business_id = :biz and s.starts_at > now() and a.singular <> 'sesión'), 0, 'y sus sesiones futuras');
+select ok(exists (select 1 from public.get_business_vocabulary(:biz) v where v.kind = 'bookable' and v.plural = 'sesiones'),
+  'el vocabulario devuelve la palabra del comercio');
 
 select * from finish();
 rollback;

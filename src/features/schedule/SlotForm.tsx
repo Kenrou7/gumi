@@ -10,6 +10,7 @@ import { WordPicker } from '@/features/vocabulary/WordPicker';
 import {
   DEFAULT_BOOKABLE,
   NEUTRAL_BOOKING,
+  capitalize,
   sameWord,
   validateWord,
   type Word,
@@ -68,10 +69,17 @@ export function SlotForm({
 }: Props) {
   const showToast = useToast();
   const invalidateVocabulary = useInvalidateVocabulary();
-  const [draft, setDraft] = useState<SlotDraft>(
-    slot ? slotToDraft(slot) : { ...EMPTY_SLOT, ...initial },
-  );
   const vocabulary = useBusinessVocabulary(businessId);
+  // A new schedule is named after what the shop books ("Turno", "Sesión"…) until the owner types.
+  const [draft, setDraft] = useState<SlotDraft>(() =>
+    slot
+      ? slotToDraft(slot)
+      : {
+          ...EMPTY_SLOT,
+          title: capitalize(initialBookable(null, vocabulary).singular),
+          ...initial,
+        },
+  );
   // What is booked here: the slot's own word, else the shop's shared one, else the neutral "turno".
   const [word, setWord] = useState<Word>(() => initialBookable(slot, vocabulary));
   const [wordChanged, setWordChanged] = useState(false);

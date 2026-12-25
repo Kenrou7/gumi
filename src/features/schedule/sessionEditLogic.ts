@@ -1,3 +1,5 @@
+import { phrase, type Word } from '@/features/vocabulary/vocabulary';
+
 import { fromWallClock, toWallClock, type CalendarSession } from './calendarLogic';
 import { CAPACITY_MAX, DURATION_MAX, normalizeTime, type Slot } from './scheduleLogic';
 
@@ -54,6 +56,7 @@ export function validateSessionDraft(
   draft: SessionDraft,
   booked: number,
   now: number,
+  word: Word,
 ): SessionDraftErrors {
   const errors: SessionDraftErrors = {};
   if (normalizeTime(draft.startTime) === null) errors.startTime = 'Usá el formato 18:30.';
@@ -61,7 +64,8 @@ export function validateSessionDraft(
   if (start === null) errors.date = 'Usá el formato 15/12/2026 con una fecha real.';
   else if (errors.startTime === undefined) {
     const full = draftStart(draft);
-    if (full && full.getTime() <= now) errors.date = 'La clase tiene que quedar a futuro.';
+    if (full && full.getTime() <= now)
+      errors.date = phrase('{La/El} {word} tiene que quedar a futuro.', word);
   }
   const duration = parsePositiveInt(draft.durationMinutes);
   if (duration === null || duration < 1 || duration > DURATION_MAX) {
@@ -86,18 +90,20 @@ export function staleScheduleTime(session: CalendarSession, slot: Slot | undefin
   return current === slot.startTime ? null : slot.startTime;
 }
 
+// Templates: `phrase` fills in the word of the class (clase, turno, sesión…).
 const SERVER_MESSAGES: Record<string, string> = {
-  session_cancelled: 'La clase está cancelada.',
-  session_started: 'La clase ya empezó.',
-  start_in_past: 'La clase tiene que quedar a futuro.',
+  session_cancelled: '{La/El} {word} está cancelad{a/o}.',
+  session_started: '{La/El} {word} ya empezó.',
+  start_in_past: '{La/El} {word} tiene que quedar a futuro.',
   invalid_duration: `La duración tiene que ser entre 1 y ${DURATION_MAX} minutos.`,
   invalid_capacity: `El cupo tiene que ser entre 1 y ${CAPACITY_MAX} lugares.`,
   capacity_below_booked: 'El cupo no puede ser menor a las reservas que ya hay.',
-  session_conflict: 'Ya hay una clase de este horario en ese momento.',
+  session_conflict: 'Ya hay {una/un} {word} de este horario en ese momento.',
 };
 
 /** Spanish text for a known server error, or null if it is unexpected. */
-export function rescheduleErrorMessage(error: unknown): string | null {
+export function rescheduleErrorMessage(error: unknown, word: Word): string | null {
   const message = error instanceof Error ? error.message : '';
-  return SERVER_MESSAGES[message] ?? null;
+  const template = SERVER_MESSAGES[message];
+  return template === undefined ? null : phrase(template, word);
 }

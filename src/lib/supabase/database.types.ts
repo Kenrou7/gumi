@@ -158,6 +158,9 @@ export type Database = {
       business: {
         Row: {
           address: string | null;
+          bookable_gender: string;
+          bookable_plural: string;
+          bookable_singular: string;
           booker_gender: string;
           booker_plural: string;
           booker_singular: string;
@@ -184,6 +187,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           address?: string | null;
+          bookable_gender?: string;
+          bookable_plural?: string;
+          bookable_singular?: string;
           booker_gender?: string;
           booker_plural?: string;
           booker_singular?: string;
@@ -209,6 +215,9 @@ export type Database = {
         };
         Update: {
           address?: string | null;
+          bookable_gender?: string;
+          bookable_plural?: string;
+          bookable_singular?: string;
           booker_gender?: string;
           booker_plural?: string;
           booker_singular?: string;
@@ -1732,6 +1741,10 @@ export type Database = {
       search_key: { Args: { p_text: string }; Returns: string };
       set_booking_seats: {
         Args: { p_booking_id: string; p_companion?: string; p_seats: number };
+        Returns: undefined;
+      };
+      set_business_bookable_word: {
+        Args: { p_business_id: string; p_gender: string; p_plural: string; p_singular: string };
         Returns: undefined;
       };
       set_business_paused: { Args: { p_business_id: string; p_paused: boolean }; Returns: number };
