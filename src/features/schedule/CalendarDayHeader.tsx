@@ -1,6 +1,9 @@
+import { useContext } from 'react';
 import { Text, View } from 'react-native';
 import { HOUR_GUIDE_WIDTH, type CalendarHeaderProps } from 'react-native-big-calendar';
 
+import { ClosedPeriodsContext } from './closedDaysContext';
+import { closedPeriodOn } from './closedDaysLogic';
 import { isSameDay, type CalendarEvent } from './calendarLogic';
 import type { NowMarker } from './nowLogic';
 import { useNowWall } from './useNowWall';
@@ -16,11 +19,13 @@ type Props = CalendarHeaderProps<CalendarEvent | NowMarker>;
  */
 export function CalendarDayHeader({ dateRange, cellHeight }: Props) {
   const nowWall = useNowWall();
+  const closedPeriods = useContext(ClosedPeriodsContext);
   return (
     <View className="flex-row border-b border-hairline">
       <View style={{ width: HOUR_GUIDE_WIDTH }} />
       {dateRange.map((day) => {
         const isToday = isSameDay(day.toDate(), nowWall);
+        const closed = closedPeriodOn(closedPeriods, day.format('YYYY-MM-DD'));
         return (
           <View
             key={day.toString()}
@@ -43,6 +48,16 @@ export function CalendarDayHeader({ dateRange, cellHeight }: Props) {
                 {day.format('D')}
               </Text>
             </View>
+            {closed ? (
+              // Text, not only a colour: "Cerrado" plus the reason when there is one.
+              <Text
+                accessibilityLabel={`Cerrado${closed.reason ? `: ${closed.reason}` : ''}`}
+                numberOfLines={2}
+                className="px-1 text-center font-bodyBold text-caption text-danger"
+              >
+                {closed.reason ? `Cerrado · ${closed.reason}` : 'Cerrado'}
+              </Text>
+            ) : null}
           </View>
         );
       })}

@@ -19,6 +19,9 @@ export const queryKeys = {
   /** The teacher's classes of one week (`weekStartMs` is the visible week's first instant). */
   weekSessions: (userId: string, businessId: string, weekStartMs: number) =>
     ['account', userId, 'week-sessions', businessId, weekStartMs] as const,
+  /** Closed days (holidays, vacations) that have not ended yet. */
+  closedPeriods: (userId: string, businessId: string) =>
+    ['account', userId, 'closed-periods', businessId] as const,
   weekSessionsAll: (userId: string) => ['account', userId, 'week-sessions'] as const,
   /** Next-class card of the teacher's agenda. */
   nextClass: (userId: string) => ['account', userId, 'next-class'] as const,

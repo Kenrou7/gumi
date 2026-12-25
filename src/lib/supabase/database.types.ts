@@ -248,6 +248,7 @@ export type Database = {
           activity_id: string;
           business_id: string;
           capacity: number;
+          closed_period_id: string | null;
           created_at: string;
           ends_at: string;
           id: string;
@@ -264,6 +265,7 @@ export type Database = {
           activity_id: string;
           business_id: string;
           capacity: number;
+          closed_period_id?: string | null;
           created_at?: string;
           ends_at: string;
           id?: string;
@@ -279,6 +281,7 @@ export type Database = {
           activity_id?: string;
           business_id?: string;
           capacity?: number;
+          closed_period_id?: string | null;
           created_at?: string;
           ends_at?: string;
           id?: string;
@@ -303,6 +306,13 @@ export type Database = {
             columns: ['business_id'];
             isOneToOne: false;
             referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'class_session_closed_period_id_fkey';
+            columns: ['closed_period_id'];
+            isOneToOne: false;
+            referencedRelation: 'closed_period';
             referencedColumns: ['id'];
           },
           {
@@ -478,6 +488,42 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'instructor';
             referencedColumns: ['id', 'business_id'];
+          },
+        ];
+      };
+      closed_period: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          from_day: string;
+          id: string;
+          reason: string | null;
+          to_day: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          from_day: string;
+          id?: string;
+          reason?: string | null;
+          to_day: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          from_day?: string;
+          id?: string;
+          reason?: string | null;
+          to_day?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'closed_period_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -681,6 +727,22 @@ export type Database = {
           accepted_at?: string;
           kind?: string;
           user_id?: string;
+          version?: string;
+        };
+        Relationships: [];
+      };
+      legal_current_version: {
+        Row: {
+          kind: string;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          kind: string;
+          version: string;
+        };
+        Update: {
+          kind?: string;
           version?: string;
         };
         Relationships: [];
@@ -1362,6 +1424,10 @@ export type Database = {
         Args: { p_booking_id: string; p_days?: number; p_people?: number; p_quantity: number };
         Returns: undefined;
       };
+      assert_closable_range: {
+        Args: { p_business_id: string; p_from: string; p_to: string };
+        Returns: undefined;
+      };
       assert_staff: { Args: { p_business_id: string }; Returns: string };
       book_session: {
         Args: { p_companion?: string; p_seats?: number; p_session_id: string };
@@ -1377,6 +1443,18 @@ export type Database = {
       cancel_future_bookings: {
         Args: { p_business_id?: string; p_note: string; p_user_id: string };
         Returns: number;
+      };
+      cancel_session_core: {
+        Args: { p_period_id?: string; p_session_id: string; p_uid: string };
+        Returns: number;
+      };
+      close_days: {
+        Args: { p_business_id: string; p_from: string; p_reason?: string; p_to: string };
+        Returns: {
+          bookings: number;
+          period_id: string;
+          sessions: number;
+        }[];
       };
       confirm_payment_request: { Args: { p_request_id: string }; Returns: undefined };
       create_business: {
@@ -1415,6 +1493,7 @@ export type Database = {
       deactivate_my_account: { Args: Record<PropertyKey, never>; Returns: number };
       default_activity_id: { Args: { p_business_id: string }; Returns: string };
       delete_class_session: { Args: { p_session_id: string }; Returns: undefined };
+      delete_closed_period: { Args: { p_period_id: string }; Returns: number };
       delete_price_option: { Args: { p_option_id: string }; Returns: undefined };
       ensure_class_sessions: { Args: { p_business_id: string }; Returns: number };
       ensure_student_membership: { Args: { p_business_id: string }; Returns: undefined };
@@ -1719,6 +1798,13 @@ export type Database = {
         Returns: string;
       };
       notify_expiring_credit_packs: { Args: Record<PropertyKey, never>; Returns: number };
+      preview_close_days: {
+        Args: { p_business_id: string; p_from: string; p_to: string };
+        Returns: {
+          bookings: number;
+          sessions: number;
+        }[];
+      };
       price_option_is_sold: { Args: { p_id: string }; Returns: boolean };
       purge_old_notifications: { Args: Record<PropertyKey, never>; Returns: number };
       reactivate_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };

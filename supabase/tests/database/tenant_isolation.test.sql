@@ -51,6 +51,9 @@ from public.class_session where business_id = '00000000-0000-4000-8000-000000000
 -- Un día salteado lejos del horizonte de generación (no saca ninguna clase de las que se usan abajo).
 insert into public.class_session_skip (business_id, template_id, day)
 values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000021', current_date + 200);
+insert into public.closed_period (id, business_id, from_day, to_day, reason)
+values ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-000000000001',
+        current_date + 300, current_date + 301, 'Vacaciones');
 
 select set_config('t.session1', (select id::text from public.class_session
   where business_id = '00000000-0000-4000-8000-000000000001' order by starts_at limit 1), true),
@@ -141,6 +144,7 @@ create function pg_temp.probe_arg(p_name text, p_type text) returns text languag
     when p_name = 'p_request_id' then quote_literal('00000000-0000-4000-8000-000000000071') || '::uuid'
     when p_name = 'p_ids' then format('array[%L]::uuid[]', '00000000-0000-4000-8000-000000000061')
     when p_name = 'p_user_id' then quote_literal('00000000-0000-4000-8000-0000000000b1') || '::uuid'
+    when p_name = 'p_period_id' then quote_literal('00000000-0000-4000-8000-0000000000e1') || '::uuid'
     when p_name = 'p_option_id' then quote_literal('00000000-0000-4000-8000-0000000000c1') || '::uuid'
     when p_name = 'p_slug' then quote_literal('estudio-gumi')
     else 'null::' || p_type
@@ -186,7 +190,7 @@ create function pg_temp.id_rpcs() returns table (oid oid, proname name) language
   from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prokind = 'f'
     and has_function_privilege('authenticated', p.oid, 'execute')
-    and p.proargnames && array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids']
+    and p.proargnames && array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_period_id']
 $$;
 
 -- RPC de id que fallaron al llamarlas como el usuario actual (esperado: 42501).
@@ -312,7 +316,7 @@ select is(
   (select array_agg(distinct p.proname::text order by p.proname::text) from pg_proc p, unnest(p.proargnames, p.proargtypes::oid[]) a(n, t)
    where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
      and a.t in ('uuid'::regtype::oid, 'uuid[]'::regtype::oid)
-     and a.n <> all (array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_user_id', 'p_option_id', 'p_notification_id'])),
+     and a.n <> all (array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_user_id', 'p_option_id', 'p_notification_id', 'p_period_id'])),
   null::text[], 'toda RPC con ids usa parámetros que el test sabe probar (si no, sumarlos a probe_arg)');
 
 -- ===== 5. Funciones públicas: columnas que devuelven (snapshot; sumar un campo obliga a revisarlo)

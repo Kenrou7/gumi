@@ -53,6 +53,8 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'reactivate_my_account', 'reject_payment_request', 'reject_pending_booking', 'release_stale_pending_bookings',
     'reorder_price_options', 'delete_price_option', 'get_sold_price_option_ids', 'price_option_is_sold',
     'reschedule_class_session', 'set_booking_seats', 'delete_class_session',
+    -- cerrar días: solo cuentas de clases y reservas, sin identidades; staff del comercio
+    'cancel_session_core', 'assert_closable_range', 'preview_close_days', 'close_days', 'delete_closed_period',
     'forbid_booking_when_paused', 'has_active_business', 'set_business_paused',
     'business_booking_ready', 'validate_booking', 'student_can_book', 'forbid_pending_booking_when_not_ready',
     -- vocabulario del comercio (7jiF5TQF): solo palabras, ningún dato de personas
