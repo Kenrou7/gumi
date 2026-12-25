@@ -73,6 +73,11 @@ from pack;
 insert into public.price_option (business_id, kind, quantity, price_ars)
 values ('00000000-0000-4000-8000-000000000001', 'single', 1, 5000);
 
+-- Servicios de ejemplo (carta iB1PEd7G).
+insert into public.service (business_id, name, duration_minutes, price_ars)
+values ('00000000-0000-4000-8000-000000000001', 'Alfarería inicial', 90, 55000),
+       ('00000000-0000-4000-8000-000000000001', 'Torno de alfarería', 60, 65000);
+
 insert into public.payment_info (business_id, payment_key, holder_name, whatsapp)
 values ('00000000-0000-4000-8000-000000000001', 'gumi.estudio', 'Profe Gumi', '5491155551234');
 

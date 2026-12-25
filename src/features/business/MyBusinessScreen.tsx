@@ -8,6 +8,7 @@ import { getSupabase } from '@/lib/supabase/client';
 import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
 import { PricingSection } from '@/features/pricing/PricingSection';
 import { BusinessQrCard } from '@/features/publicBusiness/BusinessQrCard';
+import { ServicesSection } from '@/features/services/ServicesSection';
 import { BookerWordSection } from '@/features/vocabulary/BookerWordSection';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -154,6 +155,7 @@ export function MyBusinessScreen() {
           onFocused={clearTarget}
         />
       ) : null}
+      {business ? <ServicesSection businessId={business.id} /> : null}
       {business ? (
         <PaymentInfoSection
           businessId={business.id}

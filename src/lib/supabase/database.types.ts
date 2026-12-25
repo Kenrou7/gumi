@@ -175,7 +175,9 @@ export type Database = {
           name: string;
           owner_id: string;
           paused_at: string | null;
+          prep_minutes: number;
           requires_validation: boolean;
+          slot_step_minutes: number;
           slug: string;
           timezone: string;
         };
@@ -199,7 +201,9 @@ export type Database = {
           name: string;
           owner_id: string;
           paused_at?: string | null;
+          prep_minutes?: number;
           requires_validation?: boolean;
+          slot_step_minutes?: number;
           slug: string;
           timezone?: string;
         };
@@ -222,7 +226,9 @@ export type Database = {
           name?: string;
           owner_id?: string;
           paused_at?: string | null;
+          prep_minutes?: number;
           requires_validation?: boolean;
+          slot_step_minutes?: number;
           slug?: string;
           timezone?: string;
         };
@@ -1156,6 +1162,48 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      service: {
+        Row: {
+          active: boolean;
+          business_id: string;
+          created_at: string;
+          duration_minutes: number;
+          id: string;
+          name: string;
+          position: number;
+          price_ars: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          business_id: string;
+          created_at?: string;
+          duration_minutes: number;
+          id?: string;
+          name: string;
+          position?: number;
+          price_ars: number;
+        };
+        Update: {
+          active?: boolean;
+          business_id?: string;
+          created_at?: string;
+          duration_minutes?: number;
+          id?: string;
+          name?: string;
+          position?: number;
+          price_ars?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'service_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       staff_notification: {
         Row: {
