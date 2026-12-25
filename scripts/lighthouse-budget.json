@@ -1,0 +1,20 @@
+{
+  "pages": {
+    "portada": {
+      "path": "/",
+      "minimums": { "performance": 49, "accessibility": 100, "best-practices": 100, "seo": 91 }
+    },
+    "comercio": {
+      "path": "/estudio-gumi",
+      "minimums": { "performance": 31, "accessibility": 100, "best-practices": 96, "seo": 91 }
+    },
+    "explorar": {
+      "path": "/explorar",
+      "minimums": { "performance": 37, "accessibility": 100, "best-practices": 100, "seo": 82 }
+    },
+    "ingresar": {
+      "path": "/ingresar",
+      "minimums": { "performance": 50, "accessibility": 100, "best-practices": 100, "seo": 91 }
+    }
+  }
+}
