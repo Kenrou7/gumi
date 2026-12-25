@@ -171,6 +171,17 @@ describe('deploy workflow', () => {
     expect(job.match(/secrets\.CLOUDFLARE_API_TOKEN/g)).toHaveLength(3);
   });
 
+  it('runs the real email-change check in the smoke, even when the Edge Function step fails', () => {
+    const job = jobLines('smoke').join('\n');
+    expect(job).toContain('node scripts/smoke-email-change.mjs');
+    expect(job).toContain('vars.TEST_INBOX_USER');
+    expect(job).toContain('secrets.TEST_INBOX_APP_PASSWORD');
+    // Dev only (the job already is), and installed without running package scripts.
+    expect(job).toContain('npm ci --ignore-scripts');
+    const step = job.slice(job.indexOf('Cambio de mail con mails reales'));
+    expect(step).toContain('success() || failure()');
+  });
+
   it('gives the smoke the Sentry DSN to send its test event', () => {
     expect(jobLines('smoke').join('\n')).toContain('vars.EXPO_PUBLIC_SENTRY_DSN');
   });
