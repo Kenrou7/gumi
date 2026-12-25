@@ -30,9 +30,9 @@ test('el profe nuevo completa cada paso desde su link y la lista se va achicando
   await test.step('la página pública del profe avisa lo que falta y su link abre el alta', async () => {
     await teacher.goto(`/${SLUG}`);
     await teacher.getByRole('link', { name: 'Cargar horarios' }).click();
-    await expect(teacher.getByLabel('Nombre de la clase')).toBeVisible();
+    await expect(teacher.getByLabel('Nombre del horario')).toBeVisible();
     await teacher.getByRole('button', { name: 'Cancelar' }).click();
-    await expect(teacher.getByLabel('Nombre de la clase')).toHaveCount(0);
+    await expect(teacher.getByLabel('Nombre del horario')).toHaveCount(0);
   });
 
   await test.step('desde la checklist se crea la primera clase', async () => {

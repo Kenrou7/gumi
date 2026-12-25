@@ -8,6 +8,7 @@ import { getSupabase } from '@/lib/supabase/client';
 import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
 import { PricingSection } from '@/features/pricing/PricingSection';
 import { BusinessQrCard } from '@/features/publicBusiness/BusinessQrCard';
+import { BookerWordSection } from '@/features/vocabulary/BookerWordSection';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EditModal } from '@/ui/EditModal';
@@ -145,6 +146,7 @@ export function MyBusinessScreen() {
           ) : null}
         </Card>
       ) : null}
+      {business ? <BookerWordSection businessId={business.id} /> : null}
       {business ? (
         <PricingSection
           businessId={business.id}

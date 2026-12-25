@@ -25,7 +25,7 @@ select is(
    where n.nspname = 'public' and p.prokind = 'f'
      and has_function_privilege('anon', p.oid, 'execute')
      and p.proname <> 'touch_updated_at'),
-  array['get_public_business', 'get_public_prices', 'get_public_schedule', 'list_public_businesses'],
+  array['get_business_vocabulary', 'get_business_vocabulary_by_slug', 'get_public_business', 'get_public_prices', 'get_public_schedule', 'list_public_businesses'],
   'anon solo puede ejecutar las funciones públicas');
 
 select is(

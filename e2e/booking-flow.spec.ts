@@ -82,7 +82,7 @@ test(
       await expect(studentPage.getByText('Yoga A').first()).toBeVisible();
       await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
       await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
-      await expect(studentPage.getByText('2 clases elegidas')).toBeVisible();
+      await expect(studentPage.getByText('2 turnos elegidos')).toBeVisible();
       await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
       // Cheapest: two single classes; the 4-pack is offered for $ 50.000 more.
       await expect(studentPage.getByLabel('Total a pagar: $ 60.000')).toBeVisible();

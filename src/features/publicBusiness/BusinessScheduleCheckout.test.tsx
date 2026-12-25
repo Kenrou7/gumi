@@ -127,7 +127,7 @@ describe('BusinessSchedule: reservar con precios', () => {
     await fireEvent.press(reservar[0]!);
     await fireEvent.press((await screen.findAllByRole('button', { name: 'Reservar' }))[0]!);
     await fireEvent.press((await screen.findAllByRole('button', { name: 'Reservar' }))[0]!);
-    expect(await screen.findByText('3 clases elegidas')).toBeTruthy();
+    expect(await screen.findByText('3 reservas elegidas')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Revisar mi reserva' }));
     // 3 classes: pack of 2 + 1 single = $ 89.000; the 4-pack is $ 21.000 more.

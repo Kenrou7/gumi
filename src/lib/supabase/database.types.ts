@@ -34,6 +34,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      activity: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          gender: string;
+          id: string;
+          plural: string;
+          singular: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          gender: string;
+          id?: string;
+          plural: string;
+          singular: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          gender?: string;
+          id?: string;
+          plural?: string;
+          singular?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'activity_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       app_setting: {
         Row: {
           int_value: number;
@@ -122,6 +158,9 @@ export type Database = {
       business: {
         Row: {
           address: string | null;
+          booker_gender: string;
+          booker_plural: string;
+          booker_singular: string;
           cancellation_enabled: boolean;
           cancellation_hours: number;
           contact_phone: string | null;
@@ -143,6 +182,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           address?: string | null;
+          booker_gender?: string;
+          booker_plural?: string;
+          booker_singular?: string;
           cancellation_enabled?: boolean;
           cancellation_hours?: number;
           contact_phone?: string | null;
@@ -163,6 +205,9 @@ export type Database = {
         };
         Update: {
           address?: string | null;
+          booker_gender?: string;
+          booker_plural?: string;
+          booker_singular?: string;
           cancellation_enabled?: boolean;
           cancellation_hours?: number;
           contact_phone?: string | null;
@@ -185,6 +230,7 @@ export type Database = {
       };
       class_session: {
         Row: {
+          activity_id: string;
           business_id: string;
           capacity: number;
           created_at: string;
@@ -200,6 +246,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          activity_id: string;
           business_id: string;
           capacity: number;
           created_at?: string;
@@ -214,6 +261,7 @@ export type Database = {
           title: string;
         };
         Update: {
+          activity_id?: string;
           business_id?: string;
           capacity?: number;
           created_at?: string;
@@ -228,6 +276,13 @@ export type Database = {
           title?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'class_session_activity_fk';
+            columns: ['activity_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'activity';
+            referencedColumns: ['id', 'business_id'];
+          },
           {
             foreignKeyName: 'class_session_business_id_fkey';
             columns: ['business_id'];
@@ -349,6 +404,7 @@ export type Database = {
       class_template: {
         Row: {
           active: boolean;
+          activity_id: string;
           business_id: string;
           capacity: number | null;
           created_at: string;
@@ -362,6 +418,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           active?: boolean;
+          activity_id: string;
           business_id: string;
           capacity?: number | null;
           created_at?: string;
@@ -374,6 +431,7 @@ export type Database = {
         };
         Update: {
           active?: boolean;
+          activity_id?: string;
           business_id?: string;
           capacity?: number | null;
           created_at?: string;
@@ -385,6 +443,13 @@ export type Database = {
           weekday?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: 'class_template_activity_fk';
+            columns: ['activity_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'activity';
+            referencedColumns: ['id', 'business_id'];
+          },
           {
             foreignKeyName: 'class_template_business_id_fkey';
             columns: ['business_id'];
@@ -1188,6 +1253,34 @@ export type Database = {
           },
         ];
       };
+      vocabulary_option: {
+        Row: {
+          gender: string;
+          id: string;
+          kind: string;
+          plural: string;
+          position: number;
+          singular: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          gender: string;
+          id?: string;
+          kind: string;
+          plural: string;
+          position?: number;
+          singular: string;
+        };
+        Update: {
+          gender?: string;
+          id?: string;
+          kind?: string;
+          plural?: string;
+          position?: number;
+          singular?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -1263,6 +1356,7 @@ export type Database = {
         }[];
       };
       deactivate_my_account: { Args: Record<PropertyKey, never>; Returns: number };
+      default_activity_id: { Args: { p_business_id: string }; Returns: string };
       delete_class_session: { Args: { p_session_id: string }; Returns: undefined };
       delete_price_option: { Args: { p_option_id: string }; Returns: undefined };
       ensure_class_sessions: { Args: { p_business_id: string }; Returns: number };
@@ -1271,6 +1365,26 @@ export type Database = {
       generate_class_sessions: {
         Args: { p_business_id: string; p_weeks?: number };
         Returns: number;
+      };
+      get_business_vocabulary: {
+        Args: { p_business_id: string };
+        Returns: {
+          gender: string;
+          id: string;
+          kind: string;
+          plural: string;
+          singular: string;
+        }[];
+      };
+      get_business_vocabulary_by_slug: {
+        Args: { p_slug: string };
+        Returns: {
+          gender: string;
+          id: string;
+          kind: string;
+          plural: string;
+          singular: string;
+        }[];
       };
       get_checkout_payment_info: {
         Args: { p_slug: string };
@@ -1361,6 +1475,10 @@ export type Database = {
           total_ars: number;
           whatsapp: string;
         }[];
+      };
+      get_or_create_activity: {
+        Args: { p_business_id: string; p_gender: string; p_plural: string; p_singular: string };
+        Returns: string;
       };
       get_payment_info: {
         Args: { p_business_id: string };
@@ -1519,6 +1637,7 @@ export type Database = {
       is_reserved_slug: { Args: { p_slug: string }; Returns: boolean };
       is_session_instructor: { Args: { p_session_id: string }; Returns: boolean };
       is_slug_available: { Args: { p_slug: string }; Returns: boolean };
+      is_valid_vocab_word: { Args: { p_word: string }; Returns: boolean };
       join_business: { Args: { p_slug: string }; Returns: string };
       leave_business: { Args: { p_slug: string }; Returns: undefined };
       list_public_businesses: {

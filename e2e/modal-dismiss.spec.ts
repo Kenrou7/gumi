@@ -12,7 +12,7 @@ test('un modal se cierra al tocar afuera; con cambios sin guardar pide confirmac
   await onboard(page, 'Profe Modal');
   await createBusiness(page, { name: `Modal ${RUN_ID}`, slug: `e2e-modal-${RUN_ID}` });
 
-  const nameField = page.getByLabel('Nombre de la clase');
+  const nameField = page.getByLabel('Nombre del horario');
   const openForm = async () => {
     await page.getByRole('button', { name: 'Agregar horario' }).first().click();
     await expect(nameField).toBeVisible();
