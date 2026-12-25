@@ -104,6 +104,8 @@ async function mailsTo(to) {
 async function findMail(mailbox, to, subject) {
   const lock = await imap.getMailboxLock(mailbox);
   try {
+    // El servidor avisa de mails nuevos solo si se le pregunta: sin esto la lista queda vieja.
+    await imap.noop();
     // El asunto se filtra acá y no en la búsqueda IMAP: Gmail busca por palabras y se confunde con acentos.
     const match = (await mailsTo(to)).find((mail) =>
       (mail.envelope.subject ?? '').toLowerCase().includes(subject.toLowerCase()),
@@ -121,7 +123,8 @@ async function recentSubjects(mailbox) {
   try {
     const subjects = [];
     for await (const message of imap.fetch('1:*', { envelope: true })) {
-      subjects.push(message.envelope.subject ?? '(sin asunto)');
+      const to = (message.envelope.to ?? []).map((person) => person.address).join(',');
+      subjects.push(`${message.envelope.subject ?? '(sin asunto)'} → ${to}`);
     }
     return subjects.slice(-5);
   } finally {
