@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { withQueries } from '@/lib/query/testing';
 
@@ -23,7 +23,9 @@ let latest: Word;
 
 function Harness({ initial }: { initial: Word }) {
   const [word, setWord] = useState(initial);
-  latest = word;
+  useEffect(() => {
+    latest = word;
+  }, [word]);
   return (
     <WordPicker
       kind="bookable"
