@@ -5,7 +5,7 @@
 -- alguien decida quién la ve (y la pruebe acá o en roster_privacy.test.sql).
 --   npm run db:test
 begin;
-select plan(17);
+select plan(20);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -251,6 +251,21 @@ select is(
      and a.mode in ('t', 'o', 'b')
      and a.name in ('user_id', 'full_name', 'email', 'phone', 'avatar_path', 'student_name')),
   '{}'::text[], 'las funciones públicas no devuelven datos de alumnos');
+
+-- ===== 7. Contacto (nombre, mail y teléfono): solo el staff del comercio y solo de sus miembros
+-- Es lo que avisa la pantalla de reserva ("El comercio va a ver tu nombre, mail y teléfono").
+select pg_temp.login(:teacher);
+select is(
+  (select count(*)::int from public.get_student_contact(:biz, :beto) where phone is not null and contact_email is not null),
+  1, 'el profe del comercio ve el mail y el teléfono de un miembro');
+select is(pg_temp.probe(format('select * from public.get_student_contact(%L, %L)', :biz, :owner_b)),
+  'empty', 'el profe del comercio no ve el contacto de quien no es miembro');
+select pg_temp.logout();
+
+select pg_temp.login(:owner_b);
+select is(pg_temp.probe(format('select * from public.get_student_contact(%L, %L)', :biz, :beto)),
+  '42501', 'el profe de otro comercio no ve el contacto, aunque conozca el id');
+select pg_temp.logout();
 
 select * from finish();
 rollback;
