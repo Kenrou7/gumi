@@ -28,6 +28,8 @@ export type TakenInfo = {
 export type CalendarSession = {
   id: string;
   templateId: string | null;
+  /** The word of this class (clase, sesión…); absent on classes the account only takes. */
+  activityId?: string;
   title: string;
   startsAt: string;
   endsAt: string;

@@ -1,3 +1,5 @@
+import { phrase, type Word } from '@/features/vocabulary/vocabulary';
+
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -22,6 +24,8 @@ type Props = {
   session: CalendarSession;
   /** Prefill the hour (e.g. the schedule's new hour for a class that kept the old one). */
   suggestedTime?: string;
+  /** What the shop calls this class ("clase", "sesión"…). */
+  word: Word;
   onSaved: (message: string) => Promise<void>;
   onBack: () => void;
   /** Lets the modal ask before closing over unsaved edits. */
@@ -29,7 +33,14 @@ type Props = {
 };
 
 /** "Solo esta clase": date, hour, duration and capacity of one class. Bookings stay in it. */
-export function SessionEditForm({ session, suggestedTime, onSaved, onBack, onDirtyChange }: Props) {
+export function SessionEditForm({
+  session,
+  word,
+  suggestedTime,
+  onSaved,
+  onBack,
+  onDirtyChange,
+}: Props) {
   const showToast = useToast();
   const [draft, setDraft] = useState<SessionDraft>(() => ({
     ...sessionToDraft(session),
@@ -40,7 +51,7 @@ export function SessionEditForm({ session, suggestedTime, onSaved, onBack, onDir
   const [busy, setBusy] = useState(false);
 
   async function save() {
-    const found = validateSessionDraft(draft, session.booked, Date.now());
+    const found = validateSessionDraft(draft, session.booked, Date.now(), word);
     setErrors(found);
     const startsAt = draftStart(draft);
     if (Object.keys(found).length > 0 || !startsAt) return;
@@ -51,11 +62,14 @@ export function SessionEditForm({ session, suggestedTime, onSaved, onBack, onDir
         durationMinutes: Number(draft.durationMinutes),
         capacity: Number(draft.capacity),
       });
-      await onSaved('Guardamos el cambio de esta clase.');
+      await onSaved(phrase('Guardamos el cambio de est{a/e} {word}.', word));
     } catch (error) {
-      const known = rescheduleErrorMessage(error);
-      if (!known) console.error('No se pudo cambiar la clase', error);
-      showToast(known ?? 'No pudimos cambiar la clase. Probá de nuevo.', 'error');
+      const known = rescheduleErrorMessage(error, word);
+      if (!known) console.error('No se pudo cambiar el horario', error);
+      showToast(
+        known ?? phrase('No pudimos cambiar {la/el} {word}. Probá de nuevo.', word),
+        'error',
+      );
       setBusy(false);
     }
   }
@@ -63,7 +77,7 @@ export function SessionEditForm({ session, suggestedTime, onSaved, onBack, onDir
   return (
     <View className="gap-3 self-stretch">
       <Text accessibilityRole="header" className="font-bodyBold text-body text-ink">
-        Solo esta clase
+        {phrase('Solo est{a/e} {word}', word)}
       </Text>
       <Text className="font-body text-caption text-inkSoft">
         El horario semanal no cambia. Las reservas se mantienen y, si alguien ya no puede venir,

@@ -2,6 +2,8 @@ import { Text } from 'react-native';
 
 import { businessUrl } from '@/config/links';
 import { canDownloadFiles, downloadTextFile } from '@/features/calendar/downloadIcs';
+import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { useToast } from '@/ui/toast/ToastProvider';
@@ -11,6 +13,7 @@ import { QrCode } from './QrCode';
 
 /** The teacher's shareable link and QR: students scan it, see the schedule and sign up. */
 export function BusinessQrCard({ slug }: { slug: string }) {
+  const { booker } = useOwnVocabulary();
   const showToast = useToast();
   const url = businessUrl(slug);
 
@@ -29,7 +32,11 @@ export function BusinessQrCard({ slug }: { slug: string }) {
         Tu link y tu QR
       </Text>
       <Text className="font-body text-body text-inkSoft">
-        Pegalo en tu local o mandalo por WhatsApp: tus alumnos ven los horarios y se suman.
+        {phrase(
+          'Pegalo en tu local o mandalo por WhatsApp: tus {word} ven los horarios y se suman.',
+          booker,
+          2,
+        )}
       </Text>
       <QrCode value={url} label={`Código QR de ${url}`} />
       <Text selectable className="text-center font-bodyStrong text-body text-ink">

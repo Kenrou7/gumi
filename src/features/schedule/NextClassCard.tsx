@@ -1,6 +1,8 @@
 import { Text, View } from 'react-native';
 
 import { useUserId } from '@/features/auth/AuthProvider';
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { queryKeys } from '@/lib/query/keys';
 import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
@@ -41,6 +43,7 @@ async function loadNextClass(businessId: string): Promise<CalendarSession | null
 /** The next class of the day with who is coming, so the teacher doesn't have to tap anything. */
 export function NextClassCard({ businessId, onOpen }: Props) {
   const userId = useUserId() ?? '';
+  const { bookable } = useBusinessVocabulary(businessId);
   // A failure just hides the card; the week's calendar shows the error itself.
   const { data: next } = useLiveQuery({
     queryKey: queryKeys.nextClass(userId),
@@ -55,7 +58,7 @@ export function NextClassCard({ businessId, onOpen }: Props) {
   return (
     <Card tone="highlight">
       <Text accessibilityRole="header" className="font-bodyBold text-small text-raspberry">
-        Próxima clase de hoy
+        {phrase('Próxim{a/o} {word} de hoy', bookable)}
       </Text>
       <View className="gap-1">
         <Text className="font-heading text-title text-ink">

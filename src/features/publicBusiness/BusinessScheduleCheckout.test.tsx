@@ -63,6 +63,14 @@ function answerRpc(credits: number) {
           data: [sessionRow('A', 0), sessionRow('B', 1), sessionRow('C', 2)],
           error: null,
         });
+      case 'get_business_vocabulary_by_slug':
+        return Promise.resolve({
+          data: [
+            { kind: 'bookable', id: 'b', singular: 'clase', plural: 'clases', gender: 'f' },
+            { kind: 'booker', id: 'b', singular: 'alumno', plural: 'alumnos', gender: 'm' },
+          ],
+          error: null,
+        });
       case 'get_public_prices':
         return Promise.resolve({ data: PRICES, error: null });
       case 'get_my_credits':
@@ -127,7 +135,7 @@ describe('BusinessSchedule: reservar con precios', () => {
     await fireEvent.press(reservar[0]!);
     await fireEvent.press((await screen.findAllByRole('button', { name: 'Reservar' }))[0]!);
     await fireEvent.press((await screen.findAllByRole('button', { name: 'Reservar' }))[0]!);
-    expect(await screen.findByText('3 reservas elegidas')).toBeTruthy();
+    expect(await screen.findByText('3 clases elegidas')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Revisar mi reserva' }));
     // 3 classes: pack of 2 + 1 single = $ 89.000; the 4-pack is $ 21.000 more.

@@ -138,7 +138,9 @@ export async function loadSessionsInRange(
 ): Promise<CalendarSession[]> {
   const { data, error } = await client
     .from('class_session')
-    .select('id, template_id, title, starts_at, ends_at, capacity, status, original_starts_at')
+    .select(
+      'id, template_id, activity_id, title, starts_at, ends_at, capacity, status, original_starts_at',
+    )
     .eq('business_id', businessId)
     .gte('starts_at', from.toISOString())
     .lt('starts_at', to.toISOString())
@@ -155,6 +157,7 @@ export async function loadSessionsInRange(
     return {
       id: row.id,
       templateId: row.template_id,
+      activityId: row.activity_id,
       title: row.title,
       startsAt: row.starts_at,
       endsAt: row.ends_at,

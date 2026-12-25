@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -14,6 +16,7 @@ type Props = { businessId: string; initial: number; onSaved: () => Promise<void>
 /** One capacity for every class; each schedule slot can override it. */
 export function DefaultCapacityCard({ businessId, initial, onSaved }: Props) {
   const showToast = useToast();
+  const { bookable } = useBusinessVocabulary(businessId);
   const [value, setValue] = useState(String(initial));
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
@@ -38,7 +41,7 @@ export function DefaultCapacityCard({ businessId, initial, onSaved }: Props) {
     <Card>
       <TextField
         label="Cupo por defecto"
-        hint="Lugares de cada clase. Cada horario puede tener el suyo."
+        hint={phrase('Lugares de cada {word}. Cada horario puede tener el suyo.', bookable)}
         value={value}
         onChangeText={setValue}
         error={error}

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
 import { getSupabase } from '@/lib/supabase/client';
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EditModal } from '@/ui/EditModal';
@@ -40,6 +42,7 @@ export function PaymentInfoSection({
   onFocused = () => undefined,
 }: PaymentInfoSectionProps) {
   const showToast = useToast();
+  const { booker, bookable } = useBusinessVocabulary(businessId);
   const keyRef = useFocusRequest(focusRequested, onFocused);
   const readiness = useReadiness(true);
   const refreshReadiness = useRefreshReadiness();
@@ -121,12 +124,16 @@ export function PaymentInfoSection({
     <Card>
       <SectionHeader title="Cómo te pagan" editLabel="Editar cómo te pagan" onEdit={openEditor} />
       <Text className="font-body text-caption text-inkSoft">
-        Solo lo ven tus alumnos cuando van a pagar, no aparece en la página pública. Sin estos datos
-        no podés ofrecer pago por transferencia.
+        {phrase(
+          'Solo lo ven tus {word} cuando van a pagar, no aparece en la página pública.',
+          booker,
+          2,
+        )}{' '}
+        Sin estos datos no podés ofrecer pago por transferencia.
       </Text>
       {lastMissingIs(readiness, 'payment') ? (
         <Text className="font-bodyBold text-caption text-ink">
-          Sin los datos de cobro, tus alumnos no ven tus clases.
+          {`Sin los datos de cobro, tus ${booker.plural} no ven tus ${bookable.plural}.`}
         </Text>
       ) : null}
       <ReadValue label="Alias o CBU/CVU" value={saved.paymentKey} />
@@ -154,7 +161,7 @@ export function PaymentInfoSection({
           />
           <TextField
             label="Titular de la cuenta"
-            hint="Para que el alumno verifique a quién le transfiere."
+            hint={phrase('Para que {el/la} {word} verifique a quién le transfiere.', booker)}
             value={draft.holderName}
             onChangeText={(holderName) => change({ holderName })}
             error={errors.holderName}

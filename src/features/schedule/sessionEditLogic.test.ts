@@ -9,6 +9,8 @@ import {
   type SessionDraft,
 } from './sessionEditLogic';
 
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
+
 // Monday 14 Dec 2026, 18:30 in Buenos Aires (UTC-3), one hour long.
 const session: CalendarSession = {
   id: 's1',
@@ -51,26 +53,32 @@ describe('sessionToDraft / draftStart', () => {
 
 describe('validateSessionDraft', () => {
   it('accepts a valid future change', () => {
-    expect(validateSessionDraft(draft, 3, NOW)).toEqual({});
+    expect(validateSessionDraft(draft, 3, NOW, CLASE)).toEqual({});
   });
 
   it('accepts a capacity equal to the bookings but not below', () => {
-    expect(validateSessionDraft({ ...draft, capacity: '3' }, 3, NOW)).toEqual({});
-    expect(validateSessionDraft({ ...draft, capacity: '2' }, 3, NOW).capacity).toMatch(
+    expect(validateSessionDraft({ ...draft, capacity: '3' }, 3, NOW, CLASE)).toEqual({});
+    expect(validateSessionDraft({ ...draft, capacity: '2' }, 3, NOW, CLASE).capacity).toMatch(
       /3 reservas/,
     );
   });
 
   it('rejects the past, bad dates and out-of-range numbers', () => {
-    expect(validateSessionDraft({ ...draft, date: '01/12/2026' }, 0, NOW).date).toMatch(/futuro/);
-    expect(validateSessionDraft({ ...draft, date: '31/02/2026' }, 0, NOW).date).toMatch(
+    expect(validateSessionDraft({ ...draft, date: '01/12/2026' }, 0, NOW, CLASE).date).toMatch(
+      /futuro/,
+    );
+    expect(validateSessionDraft({ ...draft, date: '31/02/2026' }, 0, NOW, CLASE).date).toMatch(
       /fecha real/,
     );
-    expect(validateSessionDraft({ ...draft, startTime: '9' }, 0, NOW).startTime).toBeDefined();
     expect(
-      validateSessionDraft({ ...draft, durationMinutes: '0' }, 0, NOW).durationMinutes,
+      validateSessionDraft({ ...draft, startTime: '9' }, 0, NOW, CLASE).startTime,
     ).toBeDefined();
-    expect(validateSessionDraft({ ...draft, capacity: '501' }, 0, NOW).capacity).toBeDefined();
+    expect(
+      validateSessionDraft({ ...draft, durationMinutes: '0' }, 0, NOW, CLASE).durationMinutes,
+    ).toBeDefined();
+    expect(
+      validateSessionDraft({ ...draft, capacity: '501' }, 0, NOW, CLASE).capacity,
+    ).toBeDefined();
   });
 });
 
@@ -99,8 +107,8 @@ describe('staleScheduleTime', () => {
 
 describe('rescheduleErrorMessage', () => {
   it('translates known server errors and ignores unknown ones', () => {
-    expect(rescheduleErrorMessage(new Error('capacity_below_booked'))).toMatch(/reservas/);
-    expect(rescheduleErrorMessage(new Error('boom'))).toBeNull();
-    expect(rescheduleErrorMessage('x')).toBeNull();
+    expect(rescheduleErrorMessage(new Error('capacity_below_booked'), CLASE)).toMatch(/reservas/);
+    expect(rescheduleErrorMessage(new Error('boom'), CLASE)).toBeNull();
+    expect(rescheduleErrorMessage('x', CLASE)).toBeNull();
   });
 });

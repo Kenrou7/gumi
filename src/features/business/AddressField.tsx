@@ -105,7 +105,7 @@ export function AddressField({ value, onChange, errors }: Props) {
         <Text className="font-body text-caption text-inkSoft">
           {status === 'confirmed'
             ? 'Ubicación confirmada.'
-            : 'Sin ubicación: elegí una sugerencia para ver el mapa y mostrar la distancia a tus alumnos.'}
+            : 'Sin ubicación: elegí una sugerencia para ver el mapa y mostrar la distancia.'}
         </Text>
       )}
       {value.location && status === 'confirmed' ? (

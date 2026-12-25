@@ -4,12 +4,13 @@ import { Text, View } from 'react-native';
 import { PanelModal } from '@/features/schedule/PanelModal';
 import { notifyPrefsChanged } from '@/lib/prefsChanged';
 import { getSupabase } from '@/lib/supabase/client';
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { setBusinessPaused } from './businessApi';
-import { PAUSE_WARNING, pausedMessage } from './pauseLogic';
+import { pauseWarning, pausedMessage } from './pauseLogic';
 
 type Props = {
   businessId: string;
@@ -20,6 +21,7 @@ type Props = {
 /** Pause or reactivate the business. Pausing is also the way out for a teacher leaving the app. */
 export function PauseSection({ businessId, paused, onChange }: Props) {
   const showToast = useToast();
+  const { booker } = useBusinessVocabulary(businessId);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -60,8 +62,8 @@ export function PauseSection({ businessId, paused, onChange }: Props) {
       ) : (
         <>
           <Text className="font-body text-body text-inkSoft">
-            Si querés dejar de dar clases un tiempo (o desactivar o eliminar tu cuenta), pausalo
-            primero.
+            Si querés dejar de recibir reservas un tiempo (o desactivar o eliminar tu cuenta),
+            pausalo primero.
           </Text>
           <Button label="Pausar comercio" variant="secondary" onPress={() => setConfirming(true)} />
         </>
@@ -71,7 +73,7 @@ export function PauseSection({ businessId, paused, onChange }: Props) {
           <Text accessibilityRole="header" className="font-heading text-title text-ink">
             ¿Pausar tu comercio?
           </Text>
-          <Text className="font-body text-body text-ink">{PAUSE_WARNING}</Text>
+          <Text className="font-body text-body text-ink">{pauseWarning(booker)}</Text>
           <View className="flex-row flex-wrap gap-2">
             <Button label="Sí, pausar" loading={busy} onPress={() => void apply(true)} />
             <Button

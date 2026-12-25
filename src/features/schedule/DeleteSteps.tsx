@@ -1,3 +1,5 @@
+import { phrase, type Word } from '@/features/vocabulary/vocabulary';
+
 import type { CalendarSession } from './calendarLogic';
 import { ConfirmChoice } from './ConfirmChoice';
 import { ScopeChoice } from './ScopeChoice';
@@ -11,6 +13,8 @@ import {
 type Props = {
   step: DeleteStep;
   session: CalendarSession;
+  word: Word;
+  booker: Word;
   started: boolean;
   busy: boolean;
   onStep: (step: DeleteStep) => void;
@@ -27,6 +31,8 @@ type Props = {
 export function DeleteSteps({
   step,
   session,
+  word,
+  booker,
   started,
   busy,
   onStep,
@@ -35,13 +41,14 @@ export function DeleteSteps({
   onDeleteThisClass,
   onCancelClass,
 }: Props) {
-  const blocker = thisClassDeleteBlocker(started);
+  const blocker = thisClassDeleteBlocker(started, word);
   const weekly = session.templateId !== null;
 
   switch (step) {
     case 'delete-scope':
       return (
         <ScopeChoice
+          word={word}
           title="Borrar"
           onThisClass={blocker ? undefined : () => onStep(thisClassDeleteStep(session))}
           thisClassBlocker={blocker ?? undefined}
@@ -53,7 +60,7 @@ export function DeleteSteps({
     case 'confirm-delete-schedule':
       return (
         <ConfirmChoice
-          message="Se borra el horario semanal y las clases futuras que no tengan reservas."
+          message={`Se borra el horario semanal y ${phrase('l{a/o} {word} futur{a/o} que no tengan reservas', word, 2)}.`}
           confirmLabel="Sí, borrar el horario"
           dismissLabel="No, dejarlo"
           busy={busy}
@@ -66,11 +73,11 @@ export function DeleteSteps({
         <ConfirmChoice
           message={
             weekly
-              ? '¿Borrar esta clase? Las otras semanas del horario no cambian.'
-              : '¿Borrar esta clase?'
+              ? phrase('¿Borrar est{a/e} {word}? Las otras semanas del horario no cambian.', word)
+              : phrase('¿Borrar est{a/e} {word}?', word)
           }
           confirmLabel="Sí, borrar"
-          dismissLabel="No, dejarla"
+          dismissLabel={`No, dejar${phrase('{la/lo}', word)}`}
           busy={busy}
           onConfirm={onDeleteThisClass}
           onDismiss={onBack}
@@ -79,9 +86,9 @@ export function DeleteSteps({
     case 'offer-cancel':
       return (
         <ConfirmChoice
-          message={`Esta clase tiene ${placesLabel(session.booked)}, así que no se puede borrar. Podés cancelarla: se devuelven los créditos y les avisamos a los alumnos.`}
-          confirmLabel="Sí, cancelarla"
-          dismissLabel="No, dejarla"
+          message={`${phrase('Est{a/e} {word}', word)} tiene ${placesLabel(session.booked)}, así que no se puede borrar. Podés cancelar${phrase('{la/lo}', word)}: se devuelven los créditos y les avisamos a tus ${booker.plural}.`}
+          confirmLabel={`Sí, cancelar${phrase('{la/lo}', word)}`}
+          dismissLabel={`No, dejar${phrase('{la/lo}', word)}`}
           busy={busy}
           onConfirm={onCancelClass}
           onDismiss={onBack}
