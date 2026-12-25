@@ -80,13 +80,22 @@ async function readBody(uid) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-/** Mails to `to` in the selected mailbox, newest first, with their envelope. */
+const RECENT_MAILS = 50;
+
+/**
+ * Mails to `to` among the latest ones of the selected mailbox, newest first, with their envelope.
+ * Filtered here and not with an IMAP/Gmail search: Gmail's search does not match `+alias` addresses.
+ */
 async function mailsTo(to) {
-  const uids = await imap.search({ gmraw: `to:${to}` }, { uid: true });
-  if (!uids.length) return [];
+  const total = imap.mailbox.exists;
+  if (!total) return [];
   const found = [];
-  for await (const message of imap.fetch(uids, { uid: true, envelope: true }, { uid: true })) {
-    found.push({ uid: message.uid, envelope: message.envelope });
+  const range = `${Math.max(1, total - RECENT_MAILS + 1)}:*`;
+  for await (const message of imap.fetch(range, { uid: true, envelope: true })) {
+    const recipients = (message.envelope.to ?? []).map((person) => person.address?.toLowerCase());
+    if (recipients.includes(to.toLowerCase())) {
+      found.push({ uid: message.uid, envelope: message.envelope });
+    }
   }
   return found.sort((a, b) => b.uid - a.uid);
 }
