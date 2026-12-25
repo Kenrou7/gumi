@@ -2,6 +2,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { useColors } from '@/design/ThemeProvider';
+import { LegalUpdateModal } from '@/features/legal/LegalUpdateModal';
 import { takePendingBooking } from '@/features/publicBusiness/pendingBusiness';
 
 import {
@@ -22,7 +23,6 @@ import { takeTeachIntent } from './teachIntent';
  * access state changes (signed in, signed out, onboarding done) it moves you to your home.
  */
 export function AuthGate() {
-  const colors = useColors();
   const { access } = useAuth();
   const router = useRouter();
   const home = homePathFor(access);
@@ -77,6 +77,19 @@ export function AuthGate() {
   // The session is still being restored: render nothing instead of flashing the login.
   if (home === null) return null;
 
+  return (
+    <>
+      <AppStack />
+      {access.status === 'ready' && access.legalPending ? (
+        <LegalUpdateModal pledgeRequired={access.legalPending.pledgeRequired} />
+      ) : null}
+    </>
+  );
+}
+
+function AppStack() {
+  const colors = useColors();
+  const { access } = useAuth();
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
       <Stack.Protected guard={access.status === 'signedOut'}>

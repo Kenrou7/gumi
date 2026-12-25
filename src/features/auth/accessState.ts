@@ -7,13 +7,14 @@ export type Role = 'alumno' | 'profe';
 export type AccessState =
   | { status: 'loading' }
   | { status: 'signedOut' }
-  // Profile or legal texts missing/outdated. With a profile the person only re-accepts;
-  // `pledgeRequired` owners also pledge not to handle health data.
-  | { status: 'needsOnboarding'; hasProfile: boolean; pledgeRequired: boolean }
+  // No profile yet: first sign-in (name and acceptance of the legal texts).
+  | { status: 'needsOnboarding' }
   // Paused by the person: the only way forward is to reactivate (or sign out).
   | { status: 'deactivated' }
   // `role` is what the account can do: a teacher also studies, with the same bar.
-  | { status: 'ready'; role: Role };
+  // `legalPending`: the legal texts changed since the person accepted. They keep their screen and
+  // see a modal that can't be dismissed (`pledgeRequired`: owners also pledge about health data).
+  | { status: 'ready'; role: Role; legalPending?: { pledgeRequired: boolean } };
 
 /** Where a person belongs right now. `null` while we still don't know. */
 export function homePathFor(state: AccessState): Href | null {

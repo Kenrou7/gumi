@@ -9,11 +9,7 @@ import {
   type AccessState,
 } from './accessState';
 
-const NEEDS_ONBOARDING: AccessState = {
-  status: 'needsOnboarding',
-  hasProfile: false,
-  pledgeRequired: false,
-};
+const NEEDS_ONBOARDING: AccessState = { status: 'needsOnboarding' };
 
 describe('isPublicRoute', () => {
   it('lets anyone stay on business links and Explorar', () => {

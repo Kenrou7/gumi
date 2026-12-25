@@ -118,8 +118,9 @@ export async function loadAccessState(
   const accountRole: Role = role.data === 'profe' ? 'profe' : 'alumno';
   // Owners also pledge not to handle health data (asked again whenever the pledge changes).
   const pledgeRequired = accountRole === 'profe' && !hasCurrentHealthPledge(acceptances.data ?? []);
-  if (!profile.data || needsLegalAcceptance(accepted) || pledgeRequired) {
-    return { status: 'needsOnboarding', hasProfile: Boolean(profile.data), pledgeRequired };
+  if (!profile.data) return { status: 'needsOnboarding' };
+  if (needsLegalAcceptance(accepted) || pledgeRequired) {
+    return { status: 'ready', role: accountRole, legalPending: { pledgeRequired } };
   }
   return { status: 'ready', role: accountRole };
 }
