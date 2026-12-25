@@ -24,7 +24,7 @@ export async function onboard(page: Page, fullName: string) {
 }
 
 /** The screens grouped under "Mi comercio" in the teacher's bar. */
-export const BUSINESS_SECTIONS = ['Solicitudes', 'Alumnos', 'Datos del comercio'] as const;
+export const BUSINESS_SECTIONS = ['Solicitudes', 'Clientes', 'Datos del comercio'] as const;
 export type BusinessSection = (typeof BUSINESS_SECTIONS)[number];
 
 /**

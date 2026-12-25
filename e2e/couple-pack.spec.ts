@@ -79,7 +79,7 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await studentPage.goto('/');
     // The class is three days ahead: this week or the next one.
     const row = studentPage.getByRole('button', { name: /^Ver detalle: Yoga pareja/ });
-    await expect(studentPage.getByRole('button', { name: 'Reservar clase' })).toBeVisible();
+    await expect(studentPage.getByRole('button', { name: 'Nueva reserva' })).toBeVisible();
     if (!(await row.isVisible())) {
       await studentPage.getByRole('button', { name: 'Semana siguiente' }).click();
     }

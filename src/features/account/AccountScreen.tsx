@@ -153,7 +153,7 @@ export function AccountScreen() {
         <Card>
           <Text className="font-bodyStrong text-body text-ink">¿Das clases?</Text>
           <Text className="font-body text-body text-inkSoft">
-            Creá tu comercio y dejá que tus alumnos reserven turno.
+            Creá tu comercio y dejá que reserven.
           </Text>
           <Button
             label="Crear mi comercio"

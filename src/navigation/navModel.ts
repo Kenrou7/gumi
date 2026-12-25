@@ -33,6 +33,8 @@ export const PROFILE: NavItem = { route: PROFILE_ROUTE, title: 'Perfil', icon: '
 export const SETTINGS: NavItem = { route: SETTINGS_ROUTE, title: 'Ajustes', icon: 'settings' };
 
 export const REQUESTS_ROUTE = 'profe/solicitudes';
+/** The teacher's list of whoever books: its title is the business's own word. */
+export const BOOKERS_ROUTE = 'profe/alumnos';
 
 /** What a teacher runs: grouped under "Mi comercio" so the bar stays short. */
 export const BUSINESS_GROUP = {
@@ -42,7 +44,7 @@ export const BUSINESS_GROUP = {
   icon: 'storefront' as IconName,
   items: [
     { route: REQUESTS_ROUTE, title: 'Solicitudes', icon: 'mail' },
-    { route: 'profe/alumnos', title: 'Alumnos', icon: 'people' },
+    { route: BOOKERS_ROUTE, title: 'Clientes', icon: 'people' },
     { route: 'profe/comercio', title: 'Datos del comercio', icon: 'information-circle' },
   ] satisfies NavItem[],
 };
@@ -63,6 +65,17 @@ export function navFor(role: Role): NavLayout {
     return { main: [TEACHER_HOME, EXPLORE], business: BUSINESS_GROUP.items };
   }
   return { main: [STUDENT_HOME, EXPLORE], business: null };
+}
+
+/** The same bar with the bookers' item named in the business's word ("Clientes", "Alumnos"…). */
+export function withBookersTitle(layout: NavLayout, title: string): NavLayout {
+  if (!layout.business) return layout;
+  return {
+    ...layout,
+    business: layout.business.map((item) =>
+      item.route === BOOKERS_ROUTE ? { ...item, title } : item,
+    ),
+  };
 }
 
 /** Every route the bar can open, once, for declaring the navigator's screens. */

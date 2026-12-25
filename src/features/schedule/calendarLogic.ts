@@ -233,8 +233,7 @@ export function eventAccessibilityLabel(event: CalendarEvent): string {
     event.start,
   );
   if (session.taken) {
-    const verb =
-      session.taken.status === 'confirmed' ? 'Vas a esta clase' : 'Tu lugar está pendiente';
+    const verb = session.taken.status === 'confirmed' ? 'Tenés lugar' : 'Tu lugar está pendiente';
     return `${session.title} ${time} · ${takenStatusLabel(session.taken)}. ${verb}, ${day} a las ${time}, en ${session.taken.businessName}`;
   }
   const state =

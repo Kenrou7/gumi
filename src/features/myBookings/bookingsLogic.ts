@@ -32,10 +32,10 @@ export function companionText(booking: Pick<MyBooking, 'seats' | 'companionName'
 }
 
 const SEATS_ERRORS: Record<string, string> = {
-  session_full: 'No quedan lugares para sumar a alguien más en esta clase.',
-  seats_not_allowed: 'Tu pack no alcanza para tantas personas por clase.',
+  session_full: 'No quedan lugares para sumar a alguien más.',
+  seats_not_allowed: 'Tu pack no alcanza para tantas personas.',
   not_confirmed: 'Primero tiene que confirmarse tu turno.',
-  session_past: 'Esa clase ya empezó.',
+  session_past: 'Esa reserva ya empezó.',
   booking_not_found: 'No encontramos ese turno.',
   invalid_seats: 'Revisá la cantidad de personas y el nombre.',
 };
@@ -120,7 +120,7 @@ export function historyLabel(booking: MyBooking): string {
 const CANCEL_ERRORS: Record<string, string> = {
   cancellation_too_late: 'Ya pasó el plazo para cancelar este turno.',
   cancellation_disabled: 'Este comercio no permite cancelar turnos.',
-  session_past: 'Esa clase ya empezó.',
+  session_past: 'Esa reserva ya empezó.',
   booking_not_cancellable: 'Ese turno ya estaba cancelado.',
   booking_not_found: 'No encontramos ese turno.',
 };

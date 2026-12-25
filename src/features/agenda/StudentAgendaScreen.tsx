@@ -36,8 +36,8 @@ function today(): Date {
 }
 
 const WEEK_EMPTY = {
-  title: 'No tenés clases en esta semana',
-  body: 'Probá con otra semana o reservá una clase.',
+  title: 'No tenés reservas en esta semana',
+  body: 'Probá con otra semana o hacé una reserva.',
 };
 
 /** Student's Agenda: the classes booked (confirmed and pending) in every shop they belong to. */
@@ -80,21 +80,21 @@ export function StudentAgendaScreen() {
     return (
       <SectionPlaceholder
         title="Agenda"
-        subtitle="Tus clases reservadas."
+        subtitle="Tus reservas."
         emptyTitle={failed ? 'No pudimos cargar tu agenda' : 'Cargando tu agenda'}
         emptyBody={failed ? 'Revisá tu conexión y volvé a entrar.' : 'Un momento…'}
       />
     );
   }
 
-  const header = <ScreenHeader title="Agenda" subtitle="Tus clases reservadas." />;
+  const header = <ScreenHeader title="Agenda" subtitle="Tus reservas." />;
   if (taken.sessions.length === 0) {
     return (
       <Screen>
         {header}
         <Card>
           <EmptyState
-            title="Todavía no reservaste clases"
+            title="Todavía no hiciste reservas"
             body="Cuando reserves, las vas a ver acá, con su día y horario."
           />
           <View className="items-center">

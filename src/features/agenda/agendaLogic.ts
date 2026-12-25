@@ -69,7 +69,7 @@ export type ReserveTarget =
   | { kind: 'business'; slug: string }
   | { kind: 'choose'; businesses: Pick<MyBusiness, 'slug' | 'name'>[] };
 
-/** Where "Reservar clase" goes: straight to the only shop, a picker for several, or Comercios. */
+/** Where "Nueva reserva" goes: straight to the only shop, a picker for several, or Comercios. */
 export function reserveTarget(businesses: Pick<MyBusiness, 'slug' | 'name'>[]): ReserveTarget {
   if (businesses.length === 0) return { kind: 'explore' };
   const [only] = businesses;

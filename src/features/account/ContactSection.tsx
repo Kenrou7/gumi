@@ -89,7 +89,7 @@ export function ContactSection() {
       <Text className="font-bodyStrong text-small text-ink">Contacto</Text>
       <Text className="font-body text-caption text-inkSoft">
         Es opcional. Lo ven solo los comercios donde te sumaste, junto con el mail con el que
-        ingresás. Los otros alumnos no lo ven.
+        ingresás. Los demás no lo ven.
       </Text>
       {saved === null ? null : (
         <>

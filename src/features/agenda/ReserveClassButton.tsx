@@ -36,7 +36,7 @@ export function ReserveClassButton({ businesses, primary = true }: Props) {
   return (
     <View className="gap-3 self-start">
       <Button
-        label="Reservar clase"
+        label="Nueva reserva"
         variant={primary ? 'primary' : 'secondary'}
         onPress={() => void press()}
       />

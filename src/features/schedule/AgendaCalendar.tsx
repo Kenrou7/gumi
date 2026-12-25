@@ -167,7 +167,7 @@ function EventBlock({ event, style, onPress }: EventBlockProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={eventAccessibilityLabel(event)}
-      accessibilityHint="Abre el detalle de la clase"
+      accessibilityHint="Abre el detalle"
       onPress={onPress}
       // The library positions the block; we only add a minimum touch height.
       style={[style as object, { minHeight: MIN_TOUCH }]}

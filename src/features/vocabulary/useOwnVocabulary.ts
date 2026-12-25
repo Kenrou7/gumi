@@ -9,13 +9,14 @@ import { useBusinessVocabulary } from './useBusinessVocabulary';
 
 /**
  * The words of the signed-in teacher's own business, for the screens of that business (prices,
- * packs, agenda, notices) that do not already know its id. Neutral words until they load.
+ * packs, agenda, notices) that do not already know its id. Neutral words until they load; with
+ * `enabled` false (an account without a business) nothing is fetched.
  */
-export function useOwnVocabulary(): BusinessVocabulary {
+export function useOwnVocabulary(enabled = true): BusinessVocabulary {
   const userId = useUserId();
   const { data: businessId } = useQuery({
     queryKey: ['account', userId ?? 'anonymous', 'vocabulary-own-business'],
-    enabled: userId !== null,
+    enabled: enabled && userId !== null,
     staleTime: 60_000,
     queryFn: async () => (await loadMyBusiness(getSupabase(), userId ?? ''))?.id ?? null,
   });

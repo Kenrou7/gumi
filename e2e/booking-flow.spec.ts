@@ -118,7 +118,7 @@ test(
       await expect(teacherPage.getByText(/Esperando pago: \$ 110\.000 · pack de 4/)).toBeVisible();
       await teacherPage.getByRole('button', { name: 'Confirmar pago' }).click();
       await expect(teacherPage.getByText('Confirmamos el pago de Alumno E2E.')).toBeVisible();
-      await openBusinessSection(teacherPage, 'Alumnos');
+      await openBusinessSection(teacherPage, 'Clientes');
       // 4 bought, 2 spent on the confirmed bookings.
       await expect(teacherPage.getByText('2 créditos')).toBeVisible();
     });
@@ -165,7 +165,7 @@ test(
       await studentPage.goto('/');
       await studentPage.getByRole('tab', { name: 'Agenda' }).click();
       // Yoga B (the confirmed one) is four days ahead: this week or the next one.
-      await expect(studentPage.getByRole('button', { name: 'Reservar clase' })).toBeVisible();
+      await expect(studentPage.getByRole('button', { name: 'Nueva reserva' })).toBeVisible();
       const row = studentPage.getByRole('button', { name: /^Ver detalle: Yoga B/ });
       if (!(await row.isVisible())) {
         await studentPage.getByRole('button', { name: 'Semana siguiente' }).click();
@@ -186,7 +186,7 @@ test(
     });
 
     await test.step('sin recargar: reservar, cancelar en la Agenda y volver a las clases la deja libre, con el crédito de vuelta (HzN6pSEi)', async () => {
-      await studentPage.getByRole('button', { name: 'Reservar clase' }).first().click();
+      await studentPage.getByRole('button', { name: 'Nueva reserva' }).first().click();
       await expect(studentPage.getByText('Tus créditos: 2')).toBeVisible();
       await studentPage.getByRole('button', { name: 'Reservar', exact: true }).first().click();
       await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
@@ -207,7 +207,7 @@ test(
         studentPage.getByText('Cancelamos tu turno y te devolvimos el crédito.').last(),
       ).toBeVisible();
       // Back to the classes: the freed spot and the credit show, and it can be booked again.
-      await studentPage.getByRole('button', { name: 'Reservar clase' }).first().click();
+      await studentPage.getByRole('button', { name: 'Nueva reserva' }).first().click();
       await expect(studentPage.getByText('Tus créditos: 2')).toBeVisible();
       await expect(studentPage.getByRole('button', { name: 'Deshacer reserva' })).toHaveCount(0);
       await studentPage.getByRole('button', { name: 'Reservar', exact: true }).first().click();

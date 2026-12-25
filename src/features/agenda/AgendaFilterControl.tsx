@@ -12,7 +12,7 @@ export function AgendaFilterControl({
 }) {
   return (
     <SegmentedControl
-      label="Qué clases ver"
+      label="Qué reservas ver"
       options={AGENDA_FILTER_OPTIONS}
       value={value}
       onChange={onChange}
