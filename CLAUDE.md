@@ -71,3 +71,5 @@ Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de ce
 
 - Una función que pide un permiso del navegador (ubicación, cámara) se prueba contra los headers reales (`Permissions-Policy` en `scripts/pages-headers-lib.cjs`): el e2e local no los tiene y no ve el bloqueo (N3njgPKO: la ubicación nunca pedía permiso en dev).
 - Todo archivo suelto que se sirve en la raíz (favicon, manifest, robots.txt…) necesita su regla en `_redirects` (`scripts/pages-redirects-lib.cjs`): en Pages la ruta `/:slug` de los comercios corre antes que los archivos y los pisa. Un cambio de marca/SEO se da por visto solo si el archivo se abre en dev.gumi.ar (6P7Jy3Kk: el favicon y el ícono se veían como una letra genérica).
+
+- Vocabulario por comercio (7jiF5TQF): lo que se reserva (clase/turno/sesión…) es de cada actividad y quienes reservan (alumnos/clientes/pacientes) de cada comercio; por defecto "turno" y "clientes". Todo texto nuevo de una pantalla de comercio usa esas palabras con `phrase()` (`src/features/vocabulary`) y `useBusinessVocabulary`; nunca "clase"/"alumno" fijos. Las pantallas que mezclan comercios usan "reserva".

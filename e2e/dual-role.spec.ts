@@ -41,7 +41,7 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
 
   await test.step('su propio comercio: vista previa sin Reservar y fuera de Explorar', async () => {
     await teacher.goto(`/e2e-dual-${RUN_ID}`);
-    await expect(teacher.getByText('Así te ven tus alumnos')).toBeVisible();
+    await expect(teacher.getByText(/Así te ven tus (alumnos|clientes)/)).toBeVisible();
     await expect(teacher.getByRole('button', { name: 'Reservar' })).toHaveCount(0);
     await teacher.goto('/explorar');
     // Explorar pages 20 shops ordered by name: search so a crowded local DB doesn't hide ours.

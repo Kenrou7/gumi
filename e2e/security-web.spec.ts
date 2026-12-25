@@ -137,7 +137,7 @@ test.describe('profe de otro comercio', () => {
     await createBusiness(other, { name: `Intruso ${RUN_ID}`, slug: `e2e-intruso-${RUN_ID}` });
 
     await other.goto(`/e2e-real-${RUN_ID}`);
-    await expect(other.getByText('Así te ven tus alumnos')).toHaveCount(0);
+    await expect(other.getByText(/Así te ven tus (alumnos|clientes)/)).toHaveCount(0);
     await expect(other.getByRole('button', { name: 'Agregar horario' })).toHaveCount(0);
     // Its own teacher area lists only its own business.
     await other.goto('/profe');

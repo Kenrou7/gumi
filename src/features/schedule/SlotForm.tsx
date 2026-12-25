@@ -132,7 +132,7 @@ export function SlotForm({
         })}
       </View>
       <TextField
-        label="Nombre de la clase"
+        label="Nombre del horario"
         value={draft.title}
         onChangeText={(title) => setDraft({ ...draft, title })}
         error={errors.title}
