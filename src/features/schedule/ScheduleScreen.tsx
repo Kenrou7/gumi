@@ -38,6 +38,9 @@ import { useToast } from '@/ui/toast/ToastProvider';
 import { useWeekStart } from '@/features/calendar/calendarPrefs';
 
 import { AgendaCalendar } from './AgendaCalendar';
+import { ClosedDays } from './ClosedDays';
+import { loadClosedPeriods } from './closedDaysApi';
+import { ClosedPeriodsContext } from './closedDaysContext';
 import { CalendarNav } from './CalendarNav';
 import { DefaultCapacityCard } from './DefaultCapacityCard';
 import { NextClassCard } from './NextClassCard';
@@ -83,6 +86,12 @@ async function loadBase(userId: string): Promise<Base | null> {
     loadSlots(client, business.id),
   ]);
   return { businessId: business.id, instructorId, defaultCapacity, slots };
+}
+
+/** "YYYY-MM-DD" of a wall-clock date (Buenos Aires fields). */
+function dayIso(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 function today(): Date {
@@ -154,6 +163,14 @@ export function ScheduleScreen() {
       ),
   });
   const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
+
+  const closedQuery = useQuery({
+    queryKey: queryKeys.closedPeriods(userId ?? '', businessId ?? ''),
+    enabled: userId !== null && businessId !== undefined,
+    queryFn: () => loadClosedPeriods(getSupabase(), businessId ?? '', dayIso(today())),
+  });
+  if (closedQuery.isError) console.error('No pudimos cargar los días cerrados', closedQuery.error);
+  const closedPeriods = useMemo(() => closedQuery.data ?? [], [closedQuery.data]);
   const sessionsError = sessionsQuery.isError ? sessionsQuery.errorUpdatedAt : 0;
   useEffect(() => {
     if (sessionsError) {
@@ -194,6 +211,9 @@ export function ScheduleScreen() {
     showToast(message, 'success');
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.scheduleBase(userId ?? '') }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.closedPeriods(userId ?? '', businessId ?? ''),
+      }),
       invalidateBookings(),
       refreshReadiness(),
     ]);
@@ -261,25 +281,27 @@ export function ScheduleScreen() {
             onNext={() => setDate(shiftDate(date, navMode, 1))}
             onToday={() => setDate(today())}
           />
-          {view === 'calendar' ? (
-            <AgendaCalendar
-              sessions={shownSessions}
-              date={date}
-              mode={mode}
-              weekStart={weekStart}
-              onPressSession={openSession}
-              onPressEmptyCell={(wall) =>
-                setEditor({ slot: null, initial: cellToSlotDefaults(wall) })
-              }
-            />
-          ) : (
-            <SessionList
-              sessions={shownSessions}
-              now={new Date()}
-              empty={emptyWeek(vocabulary.bookable)}
-              onPressSession={openSession}
-            />
-          )}
+          <ClosedPeriodsContext.Provider value={closedPeriods}>
+            {view === 'calendar' ? (
+              <AgendaCalendar
+                sessions={shownSessions}
+                date={date}
+                mode={mode}
+                weekStart={weekStart}
+                onPressSession={openSession}
+                onPressEmptyCell={(wall) =>
+                  setEditor({ slot: null, initial: cellToSlotDefaults(wall) })
+                }
+              />
+            ) : (
+              <SessionList
+                sessions={shownSessions}
+                now={new Date()}
+                empty={emptyWeek(vocabulary.bookable)}
+                onPressSession={openSession}
+              />
+            )}
+          </ClosedPeriodsContext.Provider>
           {base.slots.length === 0 ? (
             <Text className="font-body text-body text-inkSoft">
               {view === 'calendar'
@@ -294,6 +316,14 @@ export function ScheduleScreen() {
               onPress={() => setEditor({ slot: null })}
             />
           </View>
+
+          <ClosedDays
+            businessId={base.businessId}
+            vocabulary={vocabulary}
+            todayIso={dayIso(today())}
+            periods={closedPeriods}
+            onChanged={afterChange}
+          />
 
           {taken ? <TakenExtras taken={taken} showPrevious={view === 'list'} /> : null}
 

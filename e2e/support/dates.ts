@@ -19,6 +19,16 @@ export function dayLabelInDays(days: number): string {
   }).format(new Date(Date.now() + days * 24 * 3600 * 1000));
 }
 
+/** "DD/MM/AAAA" of the day `days` from now in Buenos Aires, as date fields are typed. */
+export function dateFieldInDays(days: number): string {
+  return new Intl.DateTimeFormat('es-AR', {
+    timeZone: APP_TIME_ZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(Date.now() + days * 24 * 3600 * 1000));
+}
+
 /** Spanish weekday name (as the schedule form shows it) of the day `days` from now in Buenos Aires. */
 export function weekdayLabelInDays(days: number): string {
   const target = new Date(Date.now() + days * 24 * 3600 * 1000);
