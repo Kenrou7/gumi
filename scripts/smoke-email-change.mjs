@@ -30,7 +30,10 @@ const supabaseUrl = process.env.SMOKE_SUPABASE_URL
 const publishableKey = need('SUPABASE_PUBLISHABLE_KEY');
 const inbox = need('TEST_INBOX_USER');
 const appPassword = need('TEST_INBOX_APP_PASSWORD');
+// El repo es público y los logs también: ni la contraseña ni la casilla pueden verse.
 console.log(`::add-mask::${appPassword}`);
+console.log(`::add-mask::${inbox}`);
+console.log(`::add-mask::${inbox.split('@')[0]}`);
 
 const run = process.env.GITHUB_RUN_ID ?? String(Date.now());
 const oldEmail = aliasOf(inbox, `dev1-${run}`);
@@ -77,14 +80,41 @@ async function readBody(uid) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-/** The first mail to `to` with `subject` in `mailbox`, or null. */
+/** Mails to `to` in the selected mailbox, newest first, with their envelope. */
+async function mailsTo(to) {
+  const uids = await imap.search({ gmraw: `to:${to}` }, { uid: true });
+  if (!uids.length) return [];
+  const found = [];
+  for await (const message of imap.fetch(uids, { uid: true, envelope: true }, { uid: true })) {
+    found.push({ uid: message.uid, envelope: message.envelope });
+  }
+  return found.sort((a, b) => b.uid - a.uid);
+}
+
+/** The newest mail to `to` whose subject contains `subject` in `mailbox`, or null. */
 async function findMail(mailbox, to, subject) {
   const lock = await imap.getMailboxLock(mailbox);
   try {
-    const uids = await imap.search({ header: { to }, subject }, { uid: true });
-    if (!uids.length) return null;
-    const { envelope } = await imap.fetchOne(String(uids[0]), { envelope: true }, { uid: true });
-    return { text: await readBody(uids[0]), from: envelope.from?.[0]?.name ?? '' };
+    // El asunto se filtra acá y no en la búsqueda IMAP: Gmail busca por palabras y se confunde con acentos.
+    const match = (await mailsTo(to)).find((mail) =>
+      (mail.envelope.subject ?? '').toLowerCase().includes(subject.toLowerCase()),
+    );
+    if (!match) return null;
+    return { text: await readBody(match.uid), from: match.envelope.from?.[0]?.name ?? '' };
+  } finally {
+    lock.release();
+  }
+}
+
+/** Latest subjects of a mailbox (no addresses: the log is public), to see where a mail went. */
+async function recentSubjects(mailbox) {
+  const lock = await imap.getMailboxLock(mailbox);
+  try {
+    const subjects = [];
+    for await (const message of imap.fetch('1:*', { envelope: true })) {
+      subjects.push(message.envelope.subject ?? '(sin asunto)');
+    }
+    return subjects.slice(-5);
   } finally {
     lock.release();
   }
@@ -100,6 +130,12 @@ async function waitForMail(to, subject) {
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
   const spam = await findMail('[Gmail]/Spam', to, subject).catch(() => null);
+  if (!spam) {
+    for (const mailbox of ['INBOX', '[Gmail]/Spam']) {
+      const subjects = await recentSubjects(mailbox).catch(() => ['(no se pudo leer)']);
+      console.error(`Últimos asuntos en ${mailbox}: ${JSON.stringify(subjects)}`);
+    }
+  }
   throw new Error(
     spam
       ? `el mail "${subject}" a ${to} cayó en Spam, no en la bandeja de entrada`
@@ -113,7 +149,7 @@ async function cleanUp(addresses) {
   const lock = await imap.getMailboxLock('INBOX');
   try {
     for (const to of addresses) {
-      const uids = await imap.search({ header: { to } }, { uid: true });
+      const uids = (await mailsTo(to)).map((mail) => mail.uid);
       if (!uids.length) continue;
       if (trash) await imap.messageMove(uids, trash, { uid: true });
       else await imap.messageDelete(uids, { uid: true });
@@ -139,7 +175,7 @@ async function deleteAccount(token) {
 }
 
 async function checkEmailChange() {
-  console.log(`Alias de esta corrida: ${oldEmail} → ${newEmail}`);
+  console.log(`Corrida ${run}: cambio de mail entre dos alias de la casilla de prueba`);
   let token;
   try {
     await auth('POST', '/otp', { email: oldEmail, create_user: true });
