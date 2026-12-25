@@ -185,10 +185,12 @@ describe('approvalOptions', () => {
 
 describe('approvalSummary and balanceLabel', () => {
   it('words what approving loads', () => {
-    expect(approvalSummary({ quantity: 1, days: 30 })).toBe(
+    expect(approvalSummary({ quantity: 1, days: 30 }, CLASE)).toBe(
       'Al aprobar le cargás 1 crédito (vence en 30 días) y se confirma esta clase.',
     );
-    expect(approvalSummary({ quantity: 4, days: 1 })).toContain('4 créditos (vence en 1 día)');
+    expect(approvalSummary({ quantity: 4, days: 1 }, CLASE)).toContain(
+      '4 créditos (vence en 1 día)',
+    );
   });
 
   it('shows the balance', () => {

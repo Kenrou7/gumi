@@ -169,7 +169,7 @@ export function PendingActions({ bookingId, fullName, options, credits, onResolv
         </View>
       ) : null}
       <Text className="font-body text-caption text-inkSoft">
-        {pack ? approvalSummary(pack) : 'Poné cuántos créditos y cuántos días.'}
+        {pack ? approvalSummary(pack, bookable) : 'Poné cuántos créditos y cuántos días.'}
       </Text>
       <View className="flex-row gap-2">
         <Button label="Aprobar" loading={busy} onPress={approve} />

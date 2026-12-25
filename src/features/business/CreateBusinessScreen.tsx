@@ -6,6 +6,7 @@ import { businessUrl } from '@/config/links';
 import { acceptHealthPledge } from '@/features/auth/authApi';
 import { useAuth, useUserId } from '@/features/auth/AuthProvider';
 import { HealthPledgeConsent } from '@/features/legal/HealthPledgeConsent';
+import { DEFAULT_BOOKER } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -122,7 +123,7 @@ export function CreateBusinessScreen() {
               hint={
                 slugError
                   ? undefined
-                  : `${businessUrl(slug || '…').replace(/^https?:\/\//, '')} · lo comparten tus alumnos.`
+                  : `${businessUrl(slug || '…').replace(/^https?:\/\//, '')} · lo comparten tus ${DEFAULT_BOOKER.plural}.`
               }
               value={slug}
               onChangeText={(text) => setTypedSlug(slugify(text))}

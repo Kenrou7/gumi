@@ -182,12 +182,12 @@ export function approvalOptions(
   }));
 }
 
-/** What is loaded when the teacher doesn't pick: the single class, else the first price, else 1 credit. */
+/** What is loaded when the teacher doesn't pick: the single price, else the first price, else 1 credit. */
 export function defaultApproval(options: ApprovalOption[]): ApprovalOption {
   return (
     options[0] ?? {
       id: 'default',
-      label: 'Clase suelta',
+      label: 'Un crédito',
       quantity: 1,
       days: DEFAULT_PACK_DAYS,
       people: 1,
@@ -196,9 +196,10 @@ export function defaultApproval(options: ApprovalOption[]): ApprovalOption {
 }
 
 /** "Al aprobar le cargás 1 crédito (vence en 30 días) y se confirma esta clase." */
-export function approvalSummary(pack: PackInput): string {
+export function approvalSummary(pack: PackInput, word: Word): string {
   const days = pack.days === 1 ? '1 día' : `${pack.days} días`;
-  return `Al aprobar le cargás ${creditsLabel(pack.quantity)} (vence en ${days}) y se confirma esta clase.`;
+  const credits = `${creditsLabel(pack.quantity)} (vence en ${days})`;
+  return phrase(`Al aprobar le cargás ${credits} y se confirma est{a/e} {word}.`, word);
 }
 
 /** "Tiene 0 créditos" / "Tiene 1 crédito". */
