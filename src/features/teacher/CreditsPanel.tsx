@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { QuantityStepper } from '@/ui/QuantityStepper';
@@ -45,6 +46,7 @@ function useAdjustment(
   doneMessage: (confirmed: ConfirmedBooking[]) => string,
 ) {
   const showToast = useToast();
+  const { bookable } = useOwnVocabulary();
   const [busy, setBusy] = useState(false);
 
   async function run(delta: number, note: string, days: number) {
@@ -61,7 +63,7 @@ function useAdjustment(
       await onDone();
     } catch (error) {
       console.error('No se pudo ajustar los créditos', error);
-      showToast(describeTeacherError(error), 'error');
+      showToast(describeTeacherError(error, bookable), 'error');
       setBusy(false);
     }
   }

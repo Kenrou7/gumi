@@ -62,7 +62,7 @@ export function RosterPanel({
   open,
 }: Props) {
   const showToast = useToast();
-  const { booker } = useBusinessVocabulary(businessId);
+  const { booker, bookable } = useBusinessVocabulary(businessId);
   // Latest callback in a ref so a new function identity doesn't reload the roster.
   const onLoadedRef = useRef(onLoaded);
   useEffect(() => {
@@ -111,8 +111,8 @@ export function RosterPanel({
       await reload();
       onChanged?.();
     } catch (error) {
-      console.error('No se pudo actualizar la clase', error);
-      showToast(describeTeacherError(error), 'error');
+      console.error('No se pudo actualizar la lista', error);
+      showToast(describeTeacherError(error, bookable), 'error');
     } finally {
       setBusy(false);
     }
@@ -201,7 +201,7 @@ export function RosterPanel({
           label={phrase('Anotar a {una/un} {word}', booker)}
           variant="ghost"
           onPress={() => void startAdding()}
-          accessibilityHint="Funciona aunque la clase esté llena"
+          accessibilityHint={phrase('Funciona aunque {la/el} {word} esté {llena/lleno}', bookable)}
         />
       ) : null}
       {adding ? (

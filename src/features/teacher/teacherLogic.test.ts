@@ -14,6 +14,8 @@ import {
   validateRemoveCredits,
 } from './teacherLogic';
 
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
+
 describe('rosterStatusLabels', () => {
   it('marks pending, confirmed and over-capacity bookings', () => {
     const entries = [
@@ -113,9 +115,11 @@ describe('removalConfirmation', () => {
 
 describe('describeTeacherError', () => {
   it('maps known codes and falls back', () => {
-    expect(describeTeacherError(new Error('insufficient_credits'))).toMatch(/no tiene tantos/i);
-    expect(describeTeacherError(new Error('boom'))).toMatch(/probá de nuevo/i);
-    expect(describeTeacherError('x')).toMatch(/probá de nuevo/i);
+    expect(describeTeacherError(new Error('insufficient_credits'), CLASE)).toMatch(
+      /no tiene tantos/i,
+    );
+    expect(describeTeacherError(new Error('boom'), CLASE)).toMatch(/probá de nuevo/i);
+    expect(describeTeacherError('x', CLASE)).toMatch(/probá de nuevo/i);
   });
 });
 

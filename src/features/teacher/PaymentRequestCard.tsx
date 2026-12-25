@@ -37,7 +37,10 @@ export function PaymentRequestCard({ request, onResolved }: Props) {
       await onResolved(doneMessage);
     } catch (error) {
       console.error('No se pudo resolver el pago', error);
-      showToast(paymentErrorMessage(error, 'No pudimos hacerlo. Probá de nuevo.'), 'error');
+      showToast(
+        paymentErrorMessage(error, 'No pudimos hacerlo. Probá de nuevo.', bookable),
+        'error',
+      );
     } finally {
       setBusy(false);
     }

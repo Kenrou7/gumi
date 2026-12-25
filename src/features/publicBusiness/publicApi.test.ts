@@ -138,6 +138,11 @@ describe('loadMyCredits', () => {
   });
 });
 
+const WORDS = {
+  bookable: { singular: 'clase', plural: 'clases', gender: 'f' },
+  booker: { singular: 'alumno', plural: 'alumnos', gender: 'm' },
+} as const;
+
 describe('bookingErrorMessage', () => {
   it.each([
     ['session_full', /se llenó/],
@@ -150,11 +155,11 @@ describe('bookingErrorMessage', () => {
     ['profile_required', /Completá tu perfil/],
     ['staff_cannot_book', /Sos profe/],
   ])('explains %s', (code, expected) => {
-    expect(bookingErrorMessage(new Error(code))).toMatch(expected);
+    expect(bookingErrorMessage(new Error(code), WORDS)).toMatch(expected);
   });
 
   it('falls back to a generic message', () => {
-    expect(bookingErrorMessage(new Error('???'))).toMatch(/No pudimos reservar/);
-    expect(bookingErrorMessage('x')).toMatch(/No pudimos reservar/);
+    expect(bookingErrorMessage(new Error('???'), WORDS)).toMatch(/No pudimos reservar/);
+    expect(bookingErrorMessage('x', WORDS)).toMatch(/No pudimos reservar/);
   });
 });

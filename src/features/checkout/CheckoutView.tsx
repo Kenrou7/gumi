@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 
 import type { PaymentInfo } from '@/features/payment/paymentApi';
 import { formatArs } from '@/features/pricing/pricingLogic';
-import { wordFor, type Word } from '@/features/vocabulary/vocabulary';
+import { phrase, wordFor, type Word } from '@/features/vocabulary/vocabulary';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -84,7 +84,7 @@ export function CheckoutView({
           </Text>
           <Text className="font-body text-caption text-inkSoft">
             {needsPayment
-              ? `Te faltan ${checkout.toBuy} ${checkout.toBuy === 1 ? 'clase' : 'clases'} por pagar.`
+              ? `Te faltan ${checkout.toBuy} ${wordFor(word, checkout.toBuy)} por pagar.`
               : 'No tenés que pagar nada.'}
           </Text>
         </Card>
@@ -140,9 +140,8 @@ export function CheckoutView({
           ) : null}
           {plan && plan.credits > checkout.toBuy ? (
             <Text className="font-body text-caption text-inkSoft">
-              Las {plan.credits - checkout.toBuy}{' '}
-              {plan.credits - checkout.toBuy === 1 ? 'clase' : 'clases'} que sobran quedan como
-              créditos para tus próximas reservas.
+              Las {plan.credits - checkout.toBuy} {wordFor(word, plan.credits - checkout.toBuy)} que
+              sobran quedan como créditos para tus próximas reservas.
             </Text>
           ) : null}
         </Card>
@@ -157,8 +156,10 @@ export function CheckoutView({
         </Text>
         {needsPayment ? (
           <Text className="font-body text-caption text-inkSoft">
-            Tu lugar queda guardado hasta que tu profe confirme la transferencia. Si no se resuelve,
-            se libera 2 h antes de la clase.
+            {phrase(
+              'Tu lugar queda guardado hasta que tu profe confirme la transferencia. Si no se resuelve, se libera 2 h antes de{ la/l} {word}.',
+              word,
+            )}
           </Text>
         ) : null}
         <Button
@@ -167,7 +168,12 @@ export function CheckoutView({
           disabled={!canConfirm}
           onPress={() => onConfirm(needsPayment ? plan : null)}
         />
-        <Button label="Volver a las clases" variant="ghost" disabled={busy} onPress={onBack} />
+        <Button
+          label={`Volver a ${phrase('l{a/o}', word, 2)} ${word.plural}`}
+          variant="ghost"
+          disabled={busy}
+          onPress={onBack}
+        />
       </Card>
     </>
   );

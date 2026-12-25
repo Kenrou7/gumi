@@ -1,7 +1,7 @@
 import { Linking, Text, View } from 'react-native';
 
 import { formatArs } from '@/features/pricing/pricingLogic';
-import type { Word } from '@/features/vocabulary/vocabulary';
+import { capitalize, phrase, type Word } from '@/features/vocabulary/vocabulary';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -93,7 +93,7 @@ export function PaymentView({ request, word, onBack, inModal = false }: Props) {
       {purchaseOnly ? null : (
         <Card>
           <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
-            Clases reservadas
+            {`${capitalize(word.plural)} reservad${word.gender === 'f' ? 'as' : 'os'}`}
           </Text>
           {request.classes.map((c) => (
             <Text key={`${c.title}-${c.startsAt}`} className="font-body text-body text-ink">
@@ -104,7 +104,13 @@ export function PaymentView({ request, word, onBack, inModal = false }: Props) {
       )}
       <Button label="Mandar comprobante por WhatsApp" onPress={() => void sendReceipt()} />
       <Button
-        label={inModal ? 'Cerrar' : purchaseOnly ? 'Volver' : 'Volver a las clases'}
+        label={
+          inModal
+            ? 'Cerrar'
+            : purchaseOnly
+              ? 'Volver'
+              : `Volver a ${phrase('l{a/o}', word, 2)} ${word.plural}`
+        }
         variant="ghost"
         onPress={onBack}
       />
