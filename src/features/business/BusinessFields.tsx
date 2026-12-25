@@ -138,7 +138,9 @@ export function SwitchRow({ title, detail, accessibilityLabel, value, onChange }
         accessibilityLabel={accessibilityLabel}
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: colors.raspberry }}
+        // Off rail uses `outline` (3:1 on surface/canvas, WCAG 1.4.11) so it reads as a switch in both schemes.
+        trackColor={{ false: colors.outline, true: colors.raspberry }}
+        thumbColor={colors.surface}
       />
     </View>
   );
