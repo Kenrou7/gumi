@@ -1,5 +1,6 @@
-import { ScheduleScreen } from '@/features/schedule/ScheduleScreen';
+import { Redirect } from 'expo-router';
 
-export default function TeacherAgendaRoute() {
-  return <ScheduleScreen />;
+/** Old /profe address, kept so saved links keep working (temporary). */
+export default function LegacyAgendaRedirect() {
+  return <Redirect href="/comercio" />;
 }

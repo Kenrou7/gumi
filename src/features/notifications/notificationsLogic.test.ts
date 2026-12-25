@@ -80,7 +80,7 @@ describe('notificationText · credits and students', () => {
 
   it('opens Alumnos for a new student', () => {
     expect(notificationHref('new_student', { status: 'ready', role: 'profe' })).toBe(
-      '/profe/alumnos',
+      '/comercio/clientes',
     );
   });
 });
@@ -88,7 +88,7 @@ describe('notificationText · credits and students', () => {
 describe('notificationHref', () => {
   it('opens Solicitudes for a new request', () => {
     expect(notificationHref('new_request', { status: 'ready', role: 'profe' })).toBe(
-      '/profe/solicitudes',
+      '/comercio/solicitudes',
     );
   });
 
@@ -96,7 +96,9 @@ describe('notificationHref', () => {
     expect(notificationHref('booking_confirmed', { status: 'ready', role: 'alumno' })).toBe(
       '/alumno',
     );
-    expect(notificationHref('class_cancelled', { status: 'ready', role: 'profe' })).toBe('/profe');
+    expect(notificationHref('class_cancelled', { status: 'ready', role: 'profe' })).toBe(
+      '/comercio',
+    );
   });
 });
 

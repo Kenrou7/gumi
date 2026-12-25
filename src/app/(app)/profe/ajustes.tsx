@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
 
-/** Old address, kept so saved links still work: the business now lives in /profe/comercio. */
+/** Old /profe address, kept so saved links keep working (temporary). */
 export default function LegacySettingsRedirect() {
-  return <Redirect href="/profe/comercio" />;
+  return <Redirect href="/ajustes" />;
 }

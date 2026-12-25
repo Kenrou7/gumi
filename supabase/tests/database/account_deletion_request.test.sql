@@ -2,7 +2,7 @@
 -- toca, las rutas públicas no se pueden usar como slug, y el borrado completo (anonymize_user + el
 -- usuario de auth.users, como hace la Edge Function delete-account) no deja nada de la persona.
 begin;
-select plan(13);
+select plan(14);
 
 \set ana '''00000000-0000-4000-8000-0000000000b1'''
 
@@ -34,6 +34,8 @@ select is((select count(*)::int from information_schema.columns
 -- ===== rutas públicas
 select is(public.is_reserved_slug('baja') and public.is_reserved_slug('arrepentimiento'), true,
   '/baja y /arrepentimiento no se pueden usar como link de comercio');
+select is(public.is_reserved_slug('comercio') and public.is_reserved_slug('profe'), true,
+  '/comercio (pantallas del comercio) y /profe (redirección vieja) no se pueden usar como link');
 
 -- ===== el borrado completo no deja nada de Ana
 insert into public.profile (user_id, full_name, phone) values (:ana, 'Ana Alumna', '+54 9 11 5555-1234')

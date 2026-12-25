@@ -51,7 +51,7 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
   });
 
   await test.step('el otro profe ve la reserva pendiente en el globito de Mi comercio', async () => {
-    await otherTeacher.goto('/profe');
+    await otherTeacher.goto('/comercio');
     await expect(otherTeacher.getByRole('tab', { name: 'Mi comercio, 1 pendiente' })).toBeVisible();
     // Al abrir el grupo, el ítem Solicitudes dice dónde está lo pendiente.
     await otherTeacher.getByRole('tab', { name: 'Mi comercio, 1 pendiente' }).click();
@@ -93,12 +93,18 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     );
     await expect(teacher).not.toHaveURL(/\/alumno\/turnos$/);
     await openBusinessSection(teacher, 'Solicitudes');
-    await expect(teacher).toHaveURL(/\/profe\/solicitudes$/);
+    await expect(teacher).toHaveURL(/\/comercio\/solicitudes$/);
     await teacher.getByRole('tab', { name: 'Perfil' }).click();
     await expect(teacher.getByRole('button', { name: 'Crear mi comercio' })).toHaveCount(0);
     await expect(teacher.getByRole('tab', { name: 'Mis clases' })).toHaveCount(0);
     await teacher.goto('/profe/perfil');
     await expect(teacher).toHaveURL(/\/perfil$/);
+    // The old business addresses never dead-end: a cold load lands on the business Agenda
+    // (the gate sends every deep link but Perfil/Ajustes home), not on a missing page.
+    await teacher.goto('/profe/solicitudes');
+    await expect(teacher).toHaveURL(/\/comercio$/);
+    await teacher.goto('/profe');
+    await expect(teacher).toHaveURL(/\/comercio$/);
   });
 
   await test.step('Ajustes está en la barra y no enlaza de vuelta a Perfil', async () => {
@@ -121,7 +127,7 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
   await test.step('el logo de Gumi arriba de la barra lateral lleva a la Agenda', async () => {
     await teacher.getByRole('tab', { name: 'Ajustes' }).click();
     await teacher.getByRole('link', { name: 'Gumi', exact: true }).click();
-    await expect(teacher).toHaveURL(/\/profe$/);
+    await expect(teacher).toHaveURL(/\/comercio$/);
   });
 
   await test.step('cerrar sesión vive solo en Perfil, y el nombre se edita ahí', async () => {

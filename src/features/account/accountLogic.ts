@@ -165,7 +165,7 @@ export function deleteAccountErrorMessage(error: unknown): string {
 }
 
 /** Where a teacher pauses the business (Datos del comercio): the way out of the account blocks. */
-export const TEACHER_BUSINESS_HREF = '/profe/comercio';
+export const TEACHER_BUSINESS_HREF = '/comercio/datos';
 
 /** Why a teacher with an active business can't deactivate or delete the account yet. */
 export function teacherBlockedMessage(action: 'desactivar' | 'eliminar'): string {

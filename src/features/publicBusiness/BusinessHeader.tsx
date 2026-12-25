@@ -143,7 +143,7 @@ export function BusinessHeader({ slug, business, preview }: BusinessHeaderProps)
             <MenuRow
               icon="pencil-outline"
               label="Editar comercio"
-              onPress={choose(() => router.push('/profe/comercio'))}
+              onPress={choose(() => router.push('/comercio/datos'))}
             />
           ) : null}
         </PanelModal>
