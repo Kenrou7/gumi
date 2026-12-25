@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import type { PaymentInfo } from '@/features/payment/paymentApi';
 import { formatArs } from '@/features/pricing/pricingLogic';
+import type { Word } from '@/features/vocabulary/vocabulary';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -20,13 +21,23 @@ type Props = {
   options: PricedOption[];
   /** Where to transfer; null when the teacher has not set it up yet. */
   paymentInfo: PaymentInfo | null;
+  /** What the shop sells ("clases", "sesiones"…). */
+  word: Word;
   busy: boolean;
   onConfirm: (option: PricedOption) => void;
   onBack: () => void;
 };
 
 /** Buying credits without booking: pick a pack or a single class, see the total, then pay. */
-export function BuyCreditsView({ credits, options, paymentInfo, busy, onConfirm, onBack }: Props) {
+export function BuyCreditsView({
+  credits,
+  options,
+  paymentInfo,
+  word,
+  busy,
+  onConfirm,
+  onBack,
+}: Props) {
   const { common, specials } = purchasableOptions(options);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const picked = [...common, ...specials].find((o) => o.id === pickedId) ?? null;
@@ -46,8 +57,8 @@ export function BuyCreditsView({ credits, options, paymentInfo, busy, onConfirm,
           {common.map((option) => (
             <PlanChoice
               key={option.id}
-              title={describeOption(option)}
-              {...purchaseChoiceText(option, options)}
+              title={describeOption(option, word)}
+              {...purchaseChoiceText(option, options, word)}
               selected={pickedId === option.id}
               onPress={() => setPickedId(option.id)}
             />
@@ -61,8 +72,8 @@ export function BuyCreditsView({ credits, options, paymentInfo, busy, onConfirm,
             {specials.map((option) => (
               <PlanChoice
                 key={option.id}
-                title={describeOption(option)}
-                {...purchaseChoiceText(option, options)}
+                title={describeOption(option, word)}
+                {...purchaseChoiceText(option, options, word)}
                 selected={pickedId === option.id}
                 onPress={() => setPickedId(option.id)}
               />

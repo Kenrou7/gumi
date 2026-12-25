@@ -66,6 +66,22 @@ export async function getOrCreateActivity(
   return data;
 }
 
+/** The word for what is booked in the whole business: it reaches every schedule and its future sessions. */
+export async function saveBookableWord(
+  client: TypedSupabaseClient,
+  businessId: string,
+  word: Word,
+): Promise<void> {
+  const clean = normalizeWord(word);
+  const { error } = await client.rpc('set_business_bookable_word', {
+    p_business_id: businessId,
+    p_singular: clean.singular,
+    p_plural: clean.plural,
+    p_gender: clean.gender,
+  });
+  throwIfError(error);
+}
+
 export async function saveBookerWord(
   client: TypedSupabaseClient,
   businessId: string,

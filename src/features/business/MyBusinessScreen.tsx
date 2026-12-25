@@ -9,7 +9,9 @@ import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
 import { PricingSection } from '@/features/pricing/PricingSection';
 import { BusinessQrCard } from '@/features/publicBusiness/BusinessQrCard';
 import { ServicesSection } from '@/features/services/ServicesSection';
-import { BookerWordSection } from '@/features/vocabulary/BookerWordSection';
+import { BusinessWordSection } from '@/features/vocabulary/BusinessWordSection';
+import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EditModal } from '@/ui/EditModal';
@@ -34,6 +36,7 @@ import { validateBusinessProfile, type BusinessProfileErrors } from './validatio
 /** "Mi comercio": edit the profile and the cancellation rule. The public link stays fixed. */
 export function MyBusinessScreen() {
   const userId = useUserId();
+  const { booker } = useOwnVocabulary();
   const showToast = useToast();
   const [business, setBusiness] = useState<Business | null>(null);
   const [failed, setFailed] = useState(false);
@@ -95,7 +98,10 @@ export function MyBusinessScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Datos del comercio" subtitle="Lo que ven tus alumnos." />
+      <ScreenHeader
+        title="Datos del comercio"
+        subtitle={phrase('Lo que ven tus {word}.', booker, 2)}
+      />
       {failed ? (
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar tu comercio.</Text>
@@ -147,7 +153,12 @@ export function MyBusinessScreen() {
           ) : null}
         </Card>
       ) : null}
-      {business ? <BookerWordSection businessId={business.id} /> : null}
+      {business ? (
+        <>
+          <BusinessWordSection businessId={business.id} kind="bookable" />
+          <BusinessWordSection businessId={business.id} kind="booker" />
+        </>
+      ) : null}
       {business ? (
         <PricingSection
           businessId={business.id}

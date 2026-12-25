@@ -27,6 +27,9 @@ import {
   type PackValues,
   type PriceOption,
 } from './pricingApi';
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
+
 import { moveItem, parseWholeNumber, validatePrice } from './pricingLogic';
 
 type PricingSectionProps = {
@@ -46,6 +49,7 @@ export function PricingSection({
   onFocused = () => undefined,
 }: PricingSectionProps) {
   const showToast = useToast();
+  const { bookable, booker } = useBusinessVocabulary(businessId);
   const singleRef = useFocusRequest(focusRequested, onFocused);
   const readiness = useReadiness(true);
   const refreshReadiness = useRefreshReadiness();
@@ -132,7 +136,7 @@ export function PricingSection({
           single?.id ?? null,
           parseWholeNumber(singleText) ?? 0,
         ),
-      'Guardamos el precio de la clase.',
+      phrase('Guardamos el precio de {la/el} {word}.', bookable),
     );
     setSavingSingle(false);
   }
@@ -190,24 +194,25 @@ export function PricingSection({
         Precios
       </Text>
       <Text className="font-body text-caption text-inkSoft">
-        Lo que ven tus alumnos en la página de tu comercio. Los montos son en pesos argentinos.
+        {phrase('Lo que ven tus {word} en la página de tu comercio.', booker, 2)} Los montos son en
+        pesos argentinos.
       </Text>
       {lastMissingIs(readiness, 'price') ? (
         <Text className="font-bodyBold text-caption text-ink">
-          Sin al menos un precio activo, tus alumnos no ven tus clases.
+          {`Sin al menos un precio activo, tus ${booker.plural} no ven tus ${bookable.plural}.`}
         </Text>
       ) : null}
       <PriceField
         ref={singleRef}
-        label="Precio por clase suelta (en pesos)"
-        hint="Lo que cuesta una clase sola."
+        label={phrase('Precio por {word} suelt{a/o} (en pesos)', bookable)}
+        hint={phrase('Lo que cuesta {una/un} {word} {sola/solo}.', bookable)}
         value={singleText}
         onChangeText={setTypedSingle}
         error={singleError}
         maxDecimals={0}
       />
       <Button
-        label="Guardar precio de la clase"
+        label={phrase('Guardar precio de {la/el} {word}', bookable)}
         variant="secondary"
         loading={savingSingle}
         onPress={() => void submitSingle()}
@@ -226,18 +231,19 @@ export function PricingSection({
       </View>
       {packs.length === 0 ? (
         <Text className="font-body text-caption text-inkSoft">
-          Todavía no cargaste packs. Ejemplo: 4 clases por $ 110.000.
+          {`Todavía no cargaste packs. Ejemplo: 4 ${bookable.plural} por $ 110.000.`}
         </Text>
       ) : null}
       {ordering ? (
         <Text className="font-body text-caption text-inkSoft">
-          El orden es el que ven tus alumnos.
+          {phrase('El orden es el que ven tus {word}.', booker, 2)}
         </Text>
       ) : null}
       {packs.map((pack, index) => (
         <PackRow
           key={pack.id}
           pack={pack}
+          word={bookable}
           ordering={ordering}
           canMoveUp={index > 0}
           canMoveDown={index < packs.length - 1}
@@ -252,6 +258,8 @@ export function PricingSection({
           pack={null}
           initialMode="edit"
           singlePrice={singlePrice}
+          bookable={bookable}
+          booker={booker}
           onSave={submitPack}
           onToggleActive={() => undefined}
           onDelete={null}
@@ -267,6 +275,8 @@ export function PricingSection({
           pack={openPack}
           initialMode={open.kind === 'edit' ? 'edit' : 'view'}
           singlePrice={singlePrice}
+          bookable={bookable}
+          booker={booker}
           onSave={submitPack}
           onToggleActive={() => toggleActive(openPack)}
           onDelete={actionsFor(openPack).onDelete}
@@ -279,7 +289,11 @@ export function PricingSection({
             ¿Borrar {openPack.name}?
           </Text>
           <Text className="font-body text-body text-ink">
-            Se borra para siempre. Si solo querés que tus alumnos no lo vean, desactivalo.
+            {phrase(
+              'Se borra para siempre. Si solo querés que tus {word} no lo vean, desactivalo.',
+              booker,
+              2,
+            )}
           </Text>
           <View className="flex-row flex-wrap gap-2">
             <Button label="Aceptar" onPress={() => void confirmDelete(openPack)} />

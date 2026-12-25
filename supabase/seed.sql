@@ -26,10 +26,11 @@ from auth.users u
 where u.email like '%@gumi.test';
 
 insert into public.business (id, name, slug, owner_id, address, latitude, longitude,
-                             booker_singular, booker_plural, booker_gender)
+                             booker_singular, booker_plural, booker_gender,
+                             bookable_singular, bookable_plural, bookable_gender)
 values ('00000000-0000-4000-8000-000000000001', 'Estudio Gumi', 'estudio-gumi',
         '00000000-0000-4000-8000-0000000000a1', 'Av. Montes de Oca 900, Barracas, Buenos Aires',
-        -34.63716, -58.38063, 'alumno', 'alumnos', 'm');
+        -34.63716, -58.38063, 'alumno', 'alumnos', 'm', 'clase', 'clases', 'f');
 
 -- El comercio de prueba habla de clases y alumnos (el resto arranca neutro: turnos y clientes).
 insert into public.activity (id, business_id, singular, plural, gender)

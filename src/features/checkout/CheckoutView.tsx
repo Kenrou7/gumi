@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import type { PaymentInfo } from '@/features/payment/paymentApi';
 import { formatArs } from '@/features/pricing/pricingLogic';
+import { wordFor, type Word } from '@/features/vocabulary/vocabulary';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -25,6 +26,8 @@ type Props = {
   options: PricedOption[];
   /** Where to transfer; null when the teacher has not set it up yet. */
   paymentInfo: PaymentInfo | null;
+  /** What the shop sells ("clases", "sesiones"…). */
+  word: Word;
   busy: boolean;
   onConfirm: (plan: PurchasePlan | null) => void;
   onBack: () => void;
@@ -38,6 +41,7 @@ export function CheckoutView({
   credits,
   options,
   paymentInfo,
+  word,
   busy,
   onConfirm,
   onBack,
@@ -63,7 +67,7 @@ export function CheckoutView({
     <>
       <ScreenHeader
         title="Tu reserva"
-        subtitle={`${classes.length} ${classes.length === 1 ? 'clase' : 'clases'}`}
+        subtitle={`${classes.length} ${wordFor(word, classes.length)}`}
       />
       <Card>
         {classes.map((c) => (
@@ -96,15 +100,15 @@ export function CheckoutView({
           {recommended ? (
             <View accessibilityRole="radiogroup" className="gap-3">
               <PlanChoice
-                title={describePlanLines(recommended.lines)}
+                title={describePlanLines(recommended.lines, word)}
                 detail={`${formatArs(recommended.total)} · la opción más barata`}
                 selected={!special && !upgradeSelected}
                 onPress={pickRecommended}
               />
               {upgrade ? (
                 <PlanChoice
-                  title={describePlanLines(upgrade.plan.lines)}
-                  detail={`${formatArs(upgrade.plan.total)} · ${upgradeLabel(upgrade)}`}
+                  title={describePlanLines(upgrade.plan.lines, word)}
+                  detail={`${formatArs(upgrade.plan.total)} · ${upgradeLabel(upgrade, word)}`}
                   selected={upgradeSelected}
                   onPress={() => {
                     setPickedSpecialId(null);
@@ -126,8 +130,8 @@ export function CheckoutView({
               {specials.map(({ option, plan: choice }) => (
                 <PlanChoice
                   key={option.id}
-                  title={describePlanLines(choice.lines)}
-                  detail={`${formatArs(choice.total)} · ${specialDetail(option)}`}
+                  title={describePlanLines(choice.lines, word)}
+                  detail={`${formatArs(choice.total)} · ${specialDetail(option, word)}`}
                   selected={special?.option.id === option.id}
                   onPress={() => setPickedSpecialId(option.id)}
                 />

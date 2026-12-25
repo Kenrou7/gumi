@@ -7,6 +7,8 @@ import { ToastProvider } from '@/ui/toast/ToastProvider';
 import { CheckoutView } from './CheckoutView';
 import type { PricedOption } from './checkoutLogic';
 
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
+
 const OPTIONS: PricedOption[] = [
   { id: 'single', kind: 'single', quantity: 1, priceArs: 30000 },
   { id: 'pack4', kind: 'pack', quantity: 4, priceArs: 110000 },
@@ -33,6 +35,7 @@ function renderCheckout(overrides: { credits?: number; paymentInfo?: PaymentInfo
   const view = (
     <ToastProvider>
       <CheckoutView
+        word={CLASE}
         classes={CLASSES}
         credits={overrides.credits ?? 0}
         options={OPTIONS}

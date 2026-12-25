@@ -57,7 +57,7 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'business_booking_ready', 'validate_booking', 'student_can_book', 'forbid_pending_booking_when_not_ready',
     -- vocabulario del comercio (7jiF5TQF): solo palabras, ningún dato de personas
     'default_activity_id', 'class_template_fill_activity', 'class_session_fill_activity',
-    'class_template_sync_activity', 'get_or_create_activity', 'get_business_vocabulary', 'get_business_vocabulary_by_slug'
+    'class_template_sync_activity', 'get_or_create_activity', 'set_business_bookable_word', 'get_business_vocabulary', 'get_business_vocabulary_by_slug'
   ]
 $$;
 

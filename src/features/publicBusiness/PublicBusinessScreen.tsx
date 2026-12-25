@@ -410,13 +410,18 @@ export function BusinessSchedule({
           credits={loaded.credits ?? 0}
           options={loaded.prices}
           paymentInfo={loaded.paymentInfo}
+          word={vocabulary.bookable}
           busy={checkoutBusy}
           onConfirm={(plan) => void confirmCheckout(selected, plan)}
           onBack={() => setView({ name: 'list' })}
           onShowPrices={() => setPricesOpen(true)}
         />
         {pricesOpen ? (
-          <PricesSheet prices={loaded.prices} onClose={() => setPricesOpen(false)} />
+          <PricesSheet
+            prices={loaded.prices}
+            word={vocabulary.bookable}
+            onClose={() => setPricesOpen(false)}
+          />
         ) : null}
       </Screen>
     );
@@ -428,6 +433,7 @@ export function BusinessSchedule({
           credits={loaded.credits ?? 0}
           options={loaded.prices}
           paymentInfo={loaded.paymentInfo}
+          word={vocabulary.bookable}
           busy={checkoutBusy}
           onConfirm={(option) => void confirmPurchase(option)}
           onBack={() => setView({ name: 'list' })}
@@ -438,7 +444,11 @@ export function BusinessSchedule({
   if (openPayment) {
     return (
       <Screen top={top}>
-        <PaymentView request={openPayment} onBack={() => setView({ name: 'list' })} />
+        <PaymentView
+          request={openPayment}
+          word={vocabulary.bookable}
+          onBack={() => setView({ name: 'list' })}
+        />
       </Screen>
     );
   }
@@ -489,18 +499,28 @@ export function BusinessSchedule({
         </View>
       ) : null}
       {pricesOpen && hasPrices ? (
-        <PricesSheet prices={loaded.prices} onClose={() => setPricesOpen(false)} />
+        <PricesSheet
+          prices={loaded.prices}
+          word={vocabulary.bookable}
+          onClose={() => setPricesOpen(false)}
+        />
       ) : null}
       {(preview ? [] : loaded.payments).map((payment) => (
         <PendingPaymentNotice
           key={payment.requestId}
           request={payment}
+          word={vocabulary.bookable}
           onShowDetail={() => setDetailId(payment.requestId)}
         />
       ))}
       {detailPayment ? (
         <PanelModal onClose={() => setDetailId(null)}>
-          <PaymentView request={detailPayment} inModal onBack={() => setDetailId(null)} />
+          <PaymentView
+            request={detailPayment}
+            word={vocabulary.bookable}
+            inModal
+            onBack={() => setDetailId(null)}
+          />
         </PanelModal>
       ) : null}
       <Text accessibilityRole="header" className="font-heading text-title text-ink">

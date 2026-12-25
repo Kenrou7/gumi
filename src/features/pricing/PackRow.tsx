@@ -3,10 +3,14 @@ import { Text, View } from 'react-native';
 import { IconButton } from '@/ui/IconButton';
 
 import type { PriceOption } from './pricingApi';
+import type { Word } from '@/features/vocabulary/vocabulary';
+
 import { formatArs, peopleLabel } from './pricingLogic';
 
 type PackRowProps = {
   pack: PriceOption;
+  /** What the shop calls what it sells ("clases", "sesiones"…). */
+  word: Word;
   /** "Ordenar" mode: the row shows move arrows instead of the "⋮" menu. */
   ordering: boolean;
   canMoveUp: boolean;
@@ -18,14 +22,15 @@ type PackRowProps = {
 /** One compact line per pack: name, classes, price (and people per class). Actions live in "⋮". */
 export function PackRow({
   pack,
+  word,
   ordering,
   canMoveUp,
   canMoveDown,
   onOpenMenu,
   onMove,
 }: PackRowProps) {
-  const people = peopleLabel(pack.peoplePerClass);
-  const summary = [`${pack.quantity} clases`, formatArs(pack.priceArs), people]
+  const people = peopleLabel(pack.peoplePerClass, word);
+  const summary = [`${pack.quantity} ${word.plural}`, formatArs(pack.priceArs), people]
     .filter(Boolean)
     .join(' · ');
   return (

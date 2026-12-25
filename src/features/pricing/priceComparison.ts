@@ -1,3 +1,5 @@
+import { phrase, type Word } from '@/features/vocabulary/vocabulary';
+
 import type { PriceOption } from './pricingApi';
 import { classesLabel, packSummary, pricePerClass, savingsPercent } from './pricingLogic';
 
@@ -24,12 +26,12 @@ export type ComparisonRow = {
 export type PriceComparison = { regular: ComparisonRow[]; specials: ComparisonRow[] };
 
 /** The shop's prices as comparison rows: single class first, then common packs; special packs apart. */
-export function buildPriceComparison(prices: PriceOption[]): PriceComparison {
+export function buildPriceComparison(prices: PriceOption[], word: Word): PriceComparison {
   const single = prices.find((p) => p.kind === 'single') ?? null;
   const singlePrice = single?.priceArs ?? null;
   const toRow = (p: PriceOption): ComparisonRow => ({
     id: p.id,
-    title: p.kind === 'single' ? 'Clase suelta' : p.name,
+    title: p.kind === 'single' ? phrase('{Word} {suelta/suelto}', word) : p.name,
     totalArs: p.priceArs,
     perClassArs: pricePerClass(p.priceArs, p.quantity, p.peoplePerClass),
     savingsPercent:
@@ -39,12 +41,13 @@ export function buildPriceComparison(prices: PriceOption[]): PriceComparison {
     validityDays: p.kind === 'single' ? null : p.validityDays,
     quantity: p.quantity,
     peoplePerClass: p.peoplePerClass,
-    classesText: classesLabel(p.quantity, p.peoplePerClass),
+    classesText: classesLabel(p.quantity, p.peoplePerClass, word),
     valueText: packSummary(
       p.kind === 'single' ? null : singlePrice,
       p.priceArs,
       p.quantity,
       p.peoplePerClass,
+      word,
     ),
     conditions: p.conditions,
   });

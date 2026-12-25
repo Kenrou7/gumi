@@ -12,15 +12,13 @@ describe('buildVocabulary', () => {
     expect(activityWord(vocabulary, 'a2').singular).toBe('sesión');
   });
 
-  it('uses the shared word for the shop when every activity agrees', () => {
-    expect(buildVocabulary([booker, clase, { ...clase, id: 'a3' }]).bookable.singular).toBe(
-      'clase',
-    );
+  it("uses the shop's own word for what is booked", () => {
+    const shop = { kind: 'bookable', id: 'b', singular: 'sesión', plural: 'sesiones', gender: 'f' };
+    expect(buildVocabulary([booker, shop, clase]).bookable.singular).toBe('sesión');
   });
 
-  it('falls back to the neutral word when activities differ or there are none', () => {
-    expect(buildVocabulary([booker, clase, sesion]).bookable).toEqual(NEUTRAL_BOOKING);
-    expect(buildVocabulary([booker]).bookable).toEqual(NEUTRAL_BOOKING);
+  it('falls back to the neutral word when the shop has none', () => {
+    expect(buildVocabulary([booker, clase]).bookable).toEqual(NEUTRAL_BOOKING);
   });
 
   it('defaults who books to "clientes" without a row', () => {
@@ -30,7 +28,8 @@ describe('buildVocabulary', () => {
 
 describe('activityWord', () => {
   it('uses the shop-wide word for an unknown or missing activity', () => {
-    const vocabulary = buildVocabulary([booker, clase]);
+    const shop = { kind: 'bookable', id: 'b', singular: 'clase', plural: 'clases', gender: 'f' };
+    const vocabulary = buildVocabulary([booker, shop, clase]);
     expect(activityWord(vocabulary, 'nope').singular).toBe('clase');
     expect(activityWord(vocabulary, null).singular).toBe('clase');
     expect(activityWord(FALLBACK_VOCABULARY, 'x')).toEqual(NEUTRAL_BOOKING);

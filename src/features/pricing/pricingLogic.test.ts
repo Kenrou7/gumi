@@ -13,6 +13,8 @@ import {
   validatePrice,
 } from './pricingLogic';
 
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
+
 describe('formatArs', () => {
   it('uses dot thousands separators', () => {
     expect(formatArs(110000)).toBe('$ 110.000');
@@ -27,7 +29,7 @@ describe('pricePerClass / savingsPercent', () => {
   it('matches the card example', () => {
     expect(pricePerClass(110000, 4)).toBe(27500);
     expect(savingsPercent(30000, 110000, 4)).toBe(8);
-    expect(packSummary(30000, 110000, 4)).toBe(
+    expect(packSummary(30000, 110000, 4, 1, CLASE)).toBe(
       '$ 27.500 por clase · ahorrás 8 % ($ 2.500 menos por clase)',
     );
     expect(savingsPerClass(30000, 110000, 4)).toBe(2500);
@@ -39,13 +41,13 @@ describe('pricePerClass / savingsPercent', () => {
     expect(savingsPercent(30000, 60000, 2)).toBeNull();
     expect(savingsPercent(30000, 70000, 2)).toBeNull();
     expect(savingsPercent(null, 59000, 2)).toBeNull();
-    expect(packSummary(null, 59000, 2)).toBe('$ 29.500 por clase');
+    expect(packSummary(null, 59000, 2, 1, CLASE)).toBe('$ 29.500 por clase');
   });
   it('divides by classes × people in a pack for several people', () => {
     // 4 classes × 2 people = 8 class-seats: 200.000 / 8 = 25.000 each
     expect(pricePerClass(200000, 4, 2)).toBe(25000);
     expect(savingsPercent(30000, 200000, 4, 2)).toBe(17);
-    expect(packSummary(30000, 200000, 4, 2)).toBe(
+    expect(packSummary(30000, 200000, 4, 2, CLASE)).toBe(
       '$ 25.000 por clase por persona · ahorrás 17 % ($ 5.000 menos por clase)',
     );
     expect(savingsPerClass(30000, 200000, 4, 2)).toBe(5000);
@@ -62,12 +64,12 @@ describe('pricePerClass / savingsPercent', () => {
 
 describe('classesLabel', () => {
   it('counts the classes of a one-person pack', () => {
-    expect(classesLabel(1)).toBe('1 clase');
-    expect(classesLabel(4)).toBe('4 clases');
+    expect(classesLabel(1, 1, CLASE)).toBe('1 clase');
+    expect(classesLabel(4, 1, CLASE)).toBe('4 clases');
   });
   it('spells out classes × people in a couple pack', () => {
-    expect(classesLabel(4, 2)).toBe('4 clases × 2 personas = 8 clases');
-    expect(classesLabel(1, 3)).toBe('1 clase × 3 personas = 3 clases');
+    expect(classesLabel(4, 2, CLASE)).toBe('4 clases × 2 personas = 8 clases');
+    expect(classesLabel(1, 3, CLASE)).toBe('1 clase × 3 personas = 3 clases');
   });
 });
 
@@ -101,43 +103,43 @@ describe('validatePack', () => {
     peoplePerClass: '1',
   };
   it('accepts a good pack, with or without name and conditions', () => {
-    expect(validatePack(ok)).toEqual({});
+    expect(validatePack(ok, CLASE)).toEqual({});
     expect(
-      validatePack({ ...ok, name: 'Promo verano', conditions: 'Válido de lunes a viernes' }),
+      validatePack({ ...ok, name: 'Promo verano', conditions: 'Válido de lunes a viernes' }, CLASE),
     ).toEqual({});
   });
   it('needs at least 2 classes', () => {
-    expect(validatePack({ ...ok, quantity: '1' }).quantity).toBeDefined();
+    expect(validatePack({ ...ok, quantity: '1' }, CLASE).quantity).toBeDefined();
   });
   it('does not mind two packs of the same size', () => {
     // The size is no longer unique: "Pack de 4" and "Promo 4 clases" can coexist.
-    expect(validatePack(ok).quantity).toBeUndefined();
+    expect(validatePack(ok, CLASE).quantity).toBeUndefined();
   });
   it('limits the name to 40 characters and the conditions to 200', () => {
-    expect(validatePack({ ...ok, name: 'a'.repeat(40) }).name).toBeUndefined();
-    expect(validatePack({ ...ok, name: 'a'.repeat(41) }).name).toBeDefined();
-    expect(validatePack({ ...ok, conditions: 'a'.repeat(200) }).conditions).toBeUndefined();
-    expect(validatePack({ ...ok, conditions: 'a'.repeat(201) }).conditions).toBeDefined();
+    expect(validatePack({ ...ok, name: 'a'.repeat(40) }, CLASE).name).toBeUndefined();
+    expect(validatePack({ ...ok, name: 'a'.repeat(41) }, CLASE).name).toBeDefined();
+    expect(validatePack({ ...ok, conditions: 'a'.repeat(200) }, CLASE).conditions).toBeUndefined();
+    expect(validatePack({ ...ok, conditions: 'a'.repeat(201) }, CLASE).conditions).toBeDefined();
   });
   it('allows 1 to 10 people per class', () => {
-    expect(validatePack({ ...ok, peoplePerClass: '2' }).peoplePerClass).toBeUndefined();
-    expect(validatePack({ ...ok, peoplePerClass: '10' }).peoplePerClass).toBeUndefined();
-    expect(validatePack({ ...ok, peoplePerClass: '0' }).peoplePerClass).toBeDefined();
-    expect(validatePack({ ...ok, peoplePerClass: '11' }).peoplePerClass).toBeDefined();
-    expect(validatePack({ ...ok, peoplePerClass: '' }).peoplePerClass).toBeDefined();
+    expect(validatePack({ ...ok, peoplePerClass: '2' }, CLASE).peoplePerClass).toBeUndefined();
+    expect(validatePack({ ...ok, peoplePerClass: '10' }, CLASE).peoplePerClass).toBeUndefined();
+    expect(validatePack({ ...ok, peoplePerClass: '0' }, CLASE).peoplePerClass).toBeDefined();
+    expect(validatePack({ ...ok, peoplePerClass: '11' }, CLASE).peoplePerClass).toBeDefined();
+    expect(validatePack({ ...ok, peoplePerClass: '' }, CLASE).peoplePerClass).toBeDefined();
   });
   it('labels packs for several people only', () => {
-    expect(peopleLabel(1)).toBeNull();
-    expect(peopleLabel(2)).toBe('2 personas por clase');
+    expect(peopleLabel(1, CLASE)).toBeNull();
+    expect(peopleLabel(2, CLASE)).toBe('2 personas por clase');
   });
   it('names a pack "Pack de n" by default', () => {
     expect(defaultPackName(4)).toBe('Pack de 4');
   });
   it('checks price and validity', () => {
-    const errors = validatePack({ ...ok, price: '0', validityDays: '0' });
+    const errors = validatePack({ ...ok, price: '0', validityDays: '0' }, CLASE);
     expect(errors.price).toBeDefined();
     expect(errors.validityDays).toBeDefined();
-    expect(validatePack({ ...ok, validityDays: '400' }).validityDays).toBeDefined();
+    expect(validatePack({ ...ok, validityDays: '400' }, CLASE).validityDays).toBeDefined();
   });
 });
 
