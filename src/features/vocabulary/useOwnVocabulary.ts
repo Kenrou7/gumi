@@ -17,7 +17,9 @@ export function useOwnVocabulary(enabled = true): BusinessVocabulary {
   const { data: businessId } = useQuery({
     queryKey: ['account', userId ?? 'anonymous', 'vocabulary-own-business'],
     enabled: enabled && userId !== null,
-    staleTime: 60_000,
+    // No business yet is not worth remembering: the account may create one at any moment, and
+    // the screens that were already open must pick it up.
+    staleTime: (query) => (query.state.data ? 60_000 : 0),
     queryFn: async () => (await loadMyBusiness(getSupabase(), userId ?? ''))?.id ?? null,
   });
   return useBusinessVocabulary(businessId);

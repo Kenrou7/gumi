@@ -34,18 +34,18 @@ test(
 
     await test.step('profe carga precios y el alumno los ve con el ahorro', async () => {
       await openBusinessSection(teacherPage, 'Datos del comercio');
-      await teacherPage.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
-      await teacherPage.getByRole('button', { name: 'Guardar precio de la clase' }).click();
-      await expect(teacherPage.getByText('Guardamos el precio de la clase.')).toBeVisible();
+      await teacherPage.getByLabel(/^Precio por \S+ suelt[oa] \(en pesos\)$/).fill('30000');
+      await teacherPage.getByRole('button', { name: /^Guardar precio de/ }).click();
+      await expect(teacherPage.getByText(/^Guardamos el precio de/)).toBeVisible();
       await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
-      await teacherPage.getByLabel('Cantidad de clases').fill('4');
+      await teacherPage.getByLabel(/^Cantidad de \S+$/).fill('4');
       await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('110000');
       await teacherPage.getByRole('button', { name: 'Aceptar' }).click();
       await expect(teacherPage.getByText('Guardamos el pack.')).toBeVisible();
       // A name longer than 40 characters is rejected by the form.
       await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
       await teacherPage.getByLabel('Nombre del pack').fill('a'.repeat(41));
-      await teacherPage.getByLabel('Cantidad de clases').fill('4');
+      await teacherPage.getByLabel(/^Cantidad de \S+$/).fill('4');
       await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('100000');
       await teacherPage.getByRole('button', { name: 'Aceptar' }).click();
       await expect(teacherPage.getByText('El nombre tiene hasta 40 caracteres.')).toBeVisible();
@@ -66,23 +66,23 @@ test(
       await onboard(studentPage, 'Alumno E2E');
       await studentPage.goto(`/${SLUG}`);
       // Prices live in the "Ver precios" sheet; the classes come first on the page.
-      await expect(studentPage.getByLabel(/^Clase suelta: \$ 30\.000/)).toHaveCount(0);
+      await expect(studentPage.getByLabel(/^\S+ suelt[oa]: \$ 30\.000/)).toHaveCount(0);
       // The ⋮ menu always offers sharing.
       await studentPage.getByRole('button', { name: 'Más opciones' }).click();
       await expect(studentPage.getByRole('button', { name: 'Compartir' })).toBeVisible();
       await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
       await studentPage.getByRole('link', { name: 'Ver precios' }).click();
-      await expect(studentPage.getByLabel(/^Clase suelta: \$ 30\.000/)).toBeVisible();
-      await expect(studentPage.getByText(/\$ 27\.500 por clase · ahorrás 8 %/)).toBeVisible();
+      await expect(studentPage.getByLabel(/^\S+ suelt[oa]: \$ 30\.000/)).toBeVisible();
+      await expect(studentPage.getByText(/\$ 27\.500 por \S+ · ahorrás 8 %/)).toBeVisible();
       await expect(studentPage.getByText('Condiciones: Válido de lunes a viernes')).toBeVisible();
       await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
-      await expect(studentPage.getByLabel(/^Clase suelta: \$ 30\.000/)).toHaveCount(0);
+      await expect(studentPage.getByLabel(/^\S+ suelt[oa]: \$ 30\.000/)).toHaveCount(0);
       // The slot repeats weekly, so each class shows up more than once. Picked classes switch
       // their button to "Quitar", so the first "Reservar" is always the next free one.
       await expect(studentPage.getByText('Yoga A').first()).toBeVisible();
       await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
       await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
-      await expect(studentPage.getByText('2 turnos elegidos')).toBeVisible();
+      await expect(studentPage.getByText('2 clases elegidas')).toBeVisible();
       await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
       // Cheapest: two single classes; the 4-pack is offered for $ 50.000 more.
       await expect(studentPage.getByLabel('Total a pagar: $ 60.000')).toBeVisible();
@@ -118,7 +118,7 @@ test(
       await expect(teacherPage.getByText(/Esperando pago: \$ 110\.000 · pack de 4/)).toBeVisible();
       await teacherPage.getByRole('button', { name: 'Confirmar pago' }).click();
       await expect(teacherPage.getByText('Confirmamos el pago de Alumno E2E.')).toBeVisible();
-      await openBusinessSection(teacherPage, 'Clientes');
+      await openBusinessSection(teacherPage, 'Alumnos');
       // 4 bought, 2 spent on the confirmed bookings.
       await expect(teacherPage.getByText('2 créditos')).toBeVisible();
     });

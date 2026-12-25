@@ -136,7 +136,7 @@ export function PricingSection({
           single?.id ?? null,
           parseWholeNumber(singleText) ?? 0,
         ),
-      phrase('Guardamos el precio de {la/el} {word}.', bookable),
+      phrase('Guardamos el precio de{ la/l} {word}.', bookable),
     );
     setSavingSingle(false);
   }
@@ -212,7 +212,7 @@ export function PricingSection({
         maxDecimals={0}
       />
       <Button
-        label={phrase('Guardar precio de {la/el} {word}', bookable)}
+        label={phrase('Guardar precio de{ la/l} {word}', bookable)}
         variant="secondary"
         loading={savingSingle}
         onPress={() => void submitSingle()}

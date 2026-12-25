@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import { weekdayLabelInDays } from './dates';
+import { adminClient } from './users';
 
 /**
  * Shared UI steps. Locate things by role and accessible name (buttons, tabs, fields),
@@ -24,7 +25,7 @@ export async function onboard(page: Page, fullName: string) {
 }
 
 /** The screens grouped under "Mi comercio" in the teacher's bar. */
-export const BUSINESS_SECTIONS = ['Solicitudes', 'Clientes', 'Datos del comercio'] as const;
+export const BUSINESS_SECTIONS = ['Solicitudes', 'Alumnos', 'Datos del comercio'] as const;
 export type BusinessSection = (typeof BUSINESS_SECTIONS)[number];
 
 /**
@@ -49,7 +50,14 @@ export async function openBusinessSection(page: Page, section: BusinessSection) 
  */
 export async function createBusiness(
   page: Page,
-  business: { name: string; slug: string; address?: string; pickSuggestion?: boolean },
+  business: {
+    name: string;
+    slug: string;
+    address?: string;
+    pickSuggestion?: boolean;
+    /** 'default' keeps the new shop's own words (turnos, clientes). */
+    words?: 'default';
+  },
 ) {
   // Everyone starts as a student; the teacher area opens after creating a business.
   await page.getByRole('tab', { name: 'Perfil' }).click();
@@ -68,6 +76,34 @@ export async function createBusiness(
   await page.getByRole('button', { name: 'Siguiente' }).click();
   await confirmHealthPledge(page);
   await page.getByRole('button', { name: 'Crear comercio' }).click();
+  if (business.words !== 'default') await useClassWords(page, business.slug);
+}
+
+/**
+ * A new shop speaks of "turnos" and "clientes"; the specs were written for "clases" and
+ * "alumnos", so they start from those (vocabulary.spec.ts covers the defaults and the change).
+ */
+async function useClassWords(page: Page, slug: string) {
+  const admin = adminClient();
+  await expect
+    .poll(async () => {
+      const { data } = await admin
+        .from('business')
+        .update({
+          bookable_singular: 'clase',
+          bookable_plural: 'clases',
+          bookable_gender: 'f',
+          booker_singular: 'alumno',
+          booker_plural: 'alumnos',
+          booker_gender: 'm',
+        })
+        .eq('slug', slug)
+        .select('id');
+      return data?.length ?? 0;
+    })
+    .toBe(1);
+  // The pages already open read the words before this change.
+  await page.reload();
 }
 
 /** The owner's mandatory "no voy a pedir ni cargar datos de salud" box. */
@@ -111,9 +147,9 @@ export async function reserveAndPay(page: Page) {
  */
 export async function openBookings(page: Page, alias = 'gumi.e2e') {
   await openBusinessSection(page, 'Datos del comercio');
-  await page.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
-  await page.getByRole('button', { name: 'Guardar precio de la clase' }).click();
-  await expect(page.getByText('Guardamos el precio de la clase.')).toBeVisible();
+  await page.getByLabel(/^Precio por \S+ suelt[oa] \(en pesos\)$/).fill('30000');
+  await page.getByRole('button', { name: /^Guardar precio de/ }).click();
+  await expect(page.getByText(/^Guardamos el precio de/)).toBeVisible();
   await savePaymentInfo(page, alias);
 }
 

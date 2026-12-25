@@ -44,7 +44,7 @@ test('eliminar la cuenta pide escribir ELIMINAR, borra al usuario y el profe ya 
     await student.goto(`/${SLUG}`);
     await reserveAndPay(student);
     await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
-    await openBusinessSection(teacher, 'Clientes');
+    await openBusinessSection(teacher, 'Alumnos');
     await expect(teacher.getByText(STUDENT)).toBeVisible();
   });
 
@@ -63,7 +63,7 @@ test('eliminar la cuenta pide escribir ELIMINAR, borra al usuario y el profe ya 
 
   await test.step('el profe ya no ve a la alumna ni su reserva', async () => {
     await teacher.reload();
-    await openBusinessSection(teacher, 'Clientes');
+    await openBusinessSection(teacher, 'Alumnos');
     await expect(teacher.getByText(STUDENT)).toHaveCount(0);
   });
 });

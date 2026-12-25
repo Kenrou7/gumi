@@ -14,7 +14,7 @@ test('el profe nuevo completa cada paso desde su link y la lista se va achicando
   const loadClasses = teacher.getByRole('link', { name: /Cargar horarios/ });
   const loadPrices = teacher.getByRole('link', { name: /Cargar precios/ });
   const loadPayment = teacher.getByRole('link', { name: /Cargar datos de cobro/ });
-  const priceField = teacher.getByLabel('Precio por clase suelta (en pesos)');
+  const priceField = teacher.getByLabel(/^Precio por \S+ suelt[oa] \(en pesos\)$/);
 
   await test.step('comercio nuevo: faltan los tres pasos y "precio" lleva al campo', async () => {
     await signInAsNewUser(teacher, uniqueEmail('prof'), '/');
@@ -40,7 +40,7 @@ test('el profe nuevo completa cada paso desde su link y la lista se va achicando
     await loadClasses.click();
     await fillNewSlot(teacher, { title: 'Alfarería pasos', daysAhead: 3 });
     await expect(loadClasses).toHaveCount(0);
-    await expect(teacher.getByLabel('Clases en la agenda: hecho')).toBeVisible();
+    await expect(teacher.getByLabel(/ en la agenda: hecho$/)).toBeVisible();
   });
 
   await test.step('"datos de cobro" lleva al alias', async () => {

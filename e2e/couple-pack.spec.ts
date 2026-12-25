@@ -25,7 +25,7 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await addSlot(teacherPage, { title: 'Yoga pareja', daysAhead: 3 });
 
     await openBusinessSection(teacherPage, 'Datos del comercio');
-    const singlePrice = teacherPage.getByLabel('Precio por clase suelta (en pesos)');
+    const singlePrice = teacherPage.getByLabel(/^Precio por \S+ suelt[oa] \(en pesos\)$/);
     await singlePrice.fill('30000');
     await expect(singlePrice).toHaveValue('$ 30.000');
     // Borrar y tipear en el medio no manda el cursor al final.
@@ -36,12 +36,12 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await singlePrice.pressSequentially('5');
     await expect(singlePrice).toHaveValue('$ 30.500');
     await singlePrice.fill('30000');
-    await teacherPage.getByRole('button', { name: 'Guardar precio de la clase' }).click();
-    await expect(teacherPage.getByText('Guardamos el precio de la clase.')).toBeVisible();
+    await teacherPage.getByRole('button', { name: /^Guardar precio de/ }).click();
+    await expect(teacherPage.getByText(/^Guardamos el precio de/)).toBeVisible();
     await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
     await teacherPage.getByLabel('Nombre del pack').fill('Pack Pareja');
-    await teacherPage.getByLabel('Personas por clase').fill('2');
-    await teacherPage.getByLabel('Cantidad de clases').fill('2');
+    await teacherPage.getByLabel(/^Personas por \S+$/).fill('2');
+    await teacherPage.getByLabel(/^Cantidad de \S+$/).fill('2');
     await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('50000');
     await teacherPage.getByRole('button', { name: 'Aceptar' }).click();
     await expect(teacherPage.getByText('Guardamos el pack.')).toBeVisible();

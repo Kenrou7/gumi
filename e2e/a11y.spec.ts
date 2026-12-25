@@ -36,7 +36,7 @@ test('axe no encuentra problemas serios en ninguna pantalla', async ({ browser }
       ['Agenda', 'Agenda'],
       ['Comercios', 'Comercios'],
       ['Solicitudes', 'Solicitudes'],
-      ['Clientes', 'Clientes'],
+      ['Alumnos', 'Alumnos'],
       ['Datos del comercio', 'Datos del comercio'],
       ['Ajustes', 'Ajustes'],
       ['Perfil', 'Perfil'],

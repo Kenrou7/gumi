@@ -35,7 +35,7 @@ test('con "Validar cada reserva" una reserva con créditos queda pendiente y el 
     await teacher.getByRole('button', { name: 'Confirmar pago' }).click();
     await expect(teacher.getByText('Confirmamos el pago de Alumna Valida.')).toBeVisible();
     // The paid class used its credit: add one by hand for the next booking.
-    await openBusinessSection(teacher, 'Clientes');
+    await openBusinessSection(teacher, 'Alumnos');
     await teacher.getByRole('button', { name: 'Sumar créditos' }).click();
     await teacher.getByRole('button', { name: 'Sumar créditos' }).click();
     await expect(teacher.getByText('1 crédito', { exact: true })).toBeVisible();

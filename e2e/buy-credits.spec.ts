@@ -20,11 +20,11 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await onboard(teacher, 'Profe Comprar');
     await createBusiness(teacher, { name: NAME, slug: SLUG });
     await openBusinessSection(teacher, 'Datos del comercio');
-    await teacher.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
-    await teacher.getByRole('button', { name: 'Guardar precio de la clase' }).click();
-    await expect(teacher.getByText('Guardamos el precio de la clase.')).toBeVisible();
+    await teacher.getByLabel(/^Precio por \S+ suelt[oa] \(en pesos\)$/).fill('30000');
+    await teacher.getByRole('button', { name: /^Guardar precio de/ }).click();
+    await expect(teacher.getByText(/^Guardamos el precio de/)).toBeVisible();
     await teacher.getByRole('button', { name: 'Agregar pack' }).click();
-    await teacher.getByLabel('Cantidad de clases').fill('4');
+    await teacher.getByLabel(/^Cantidad de \S+$/).fill('4');
     await teacher.getByLabel('Precio total del pack (en pesos)').fill('110000');
     await teacher.getByRole('button', { name: 'Aceptar' }).click();
     await expect(teacher.getByText('Guardamos el pack.')).toBeVisible();
