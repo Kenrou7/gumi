@@ -1,7 +1,7 @@
 // eslint-disable-next-line import/no-named-as-default -- the SDK's documented usage is `import posthog`
 import posthog from 'posthog-js';
 
-import { scrubUrls, type AnalyticsClient } from './events';
+import { prepareEvent, type AnalyticsClient } from './events';
 
 /**
  * PostHog in the browser, EU region (the host decides). Cookie-free (localStorage), no session
@@ -26,10 +26,8 @@ export function createClient(key: string, host: string, environment: string): An
     disable_external_dependency_loading: true,
     advanced_disable_flags: true,
     ip: false,
-    before_send: scrubUrls,
+    before_send: prepareEvent(environment),
   });
-  // dev and production share one PostHog project: this property lets us filter dev out.
-  posthog.register({ environment });
   return {
     capture: (name, properties) => posthog.capture(name, properties),
     identify: (userId) => posthog.identify(userId),
