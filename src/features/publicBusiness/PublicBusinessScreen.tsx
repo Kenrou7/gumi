@@ -7,6 +7,8 @@ import { useAuth, useUserId } from '@/features/auth/AuthProvider';
 import { ClassViewToggle } from '@/features/classView/ClassViewToggle';
 import { groupByDay } from '@/features/classView/dayGroups';
 import { useViewMode } from '@/features/classView/viewMode';
+import { useBusinessVocabularyBySlug } from '@/features/vocabulary/useBusinessVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import {
   createCreditPurchase,
   createPaymentRequest,
@@ -118,8 +120,8 @@ const VALIDATION_MESSAGE =
   'Pedimos tu lugar. Queda pendiente hasta que tu profe lo confirme; recién ahí se descuenta el crédito.';
 
 const PENDING_MESSAGES = {
-  alreadyBooked: 'Ya tenías un lugar en esa clase.',
-  unavailable: 'La clase que elegiste ya no se puede reservar. Elegí otro horario.',
+  alreadyBooked: 'Ya tenías un lugar en {esa/ese} {word}.',
+  unavailable: '{La/El} {word} que elegiste ya no se puede reservar. Elegí otro horario.',
 } as const;
 
 /** The shop and its bookable classes; shared by the public link and the student's Clases tab. */
@@ -150,6 +152,7 @@ export function BusinessSchedule({
 
   const userId = useUserId();
   const invalidateBookings = useInvalidateBookings();
+  const vocabulary = useBusinessVocabularyBySlug(slug);
 
   async function fetchPage(): Promise<Loaded> {
     const client = getSupabase();
@@ -225,7 +228,7 @@ export function BusinessSchedule({
     // adds the class to the summary or starts the request, it isn't derived state.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (outcome.kind === 'book') void book(outcome.session);
-    else showToast(PENDING_MESSAGES[outcome.kind], 'info');
+    else showToast(phrase(PENDING_MESSAGES[outcome.kind], vocabulary.bookable), 'info');
     // Runs once, when everything it needs has loaded; `book` is recreated every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingReady]);
@@ -353,7 +356,7 @@ export function BusinessSchedule({
       <Screen top={top}>
         <EmptyState
           title="Este comercio está pausado por ahora"
-          body="Por el momento no se pueden ver ni reservar clases acá. Mientras tanto, mirá otros comercios."
+          body={`Por el momento no se pueden ver ni reservar ${vocabulary.bookable.plural} acá. Mientras tanto, mirá otros comercios.`}
           action={{ label: 'Explorar comercios', onPress: () => router.replace('/explorar') }}
         />
       </Screen>
@@ -447,7 +450,7 @@ export function BusinessSchedule({
         selected.length > 0 ? (
           <View className="flex-row flex-wrap items-center justify-between gap-3">
             <Text accessibilityLiveRegion="polite" className="font-bodyBold text-body text-ink">
-              {selected.length} {selected.length === 1 ? 'clase elegida' : 'clases elegidas'}
+              {phrase('{n} {word} elegid{a/o}', vocabulary.bookable, selected.length)}
             </Text>
             <Button label="Revisar mi reserva" onPress={() => setView({ name: 'checkout' })} />
           </View>
@@ -456,7 +459,7 @@ export function BusinessSchedule({
     >
       <PageMeta
         title={`${business.name} · Gumi`}
-        description={`Mirá las clases de ${business.name} y reservá tu lugar.`}
+        description={`Mirá los horarios de ${business.name} y reservá tu lugar.`}
       />
       <BusinessHeader slug={slug} business={business} preview={preview} />
       <BusinessMap slug={slug} business={business} />
@@ -464,11 +467,11 @@ export function BusinessSchedule({
       {preview ? (
         <Card tone="highlight">
           <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
-            Así te ven tus alumnos
+            Así te ven tus {vocabulary.booker.plural}
           </Text>
           <Text className="font-body text-caption text-inkSoft">
-            Esta es la página de tu comercio. Vos no reservás acá: anotá a tus alumnos desde la
-            agenda.
+            Esta es la página de tu comercio. Vos no reservás acá: anotá a tus{' '}
+            {vocabulary.booker.plural} desde la agenda.
           </Text>
         </Card>
       ) : null}
@@ -505,7 +508,7 @@ export function BusinessSchedule({
       </Text>
       {days.length === 0 ? (
         <EmptyState
-          title="Todavía no hay clases cargadas"
+          title={phrase('Todavía no hay {word} cargad{a/o}', vocabulary.bookable, 2)}
           body="Cuando el profe publique los horarios, los vas a ver acá."
         />
       ) : (

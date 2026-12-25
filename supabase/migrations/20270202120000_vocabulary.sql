@@ -237,3 +237,16 @@ as $$
 $$;
 revoke all on function public.get_business_vocabulary(uuid) from public;
 grant execute on function public.get_business_vocabulary(uuid) to anon, authenticated;
+
+-- Lo mismo por slug: la página pública no conoce el id del comercio.
+create function public.get_business_vocabulary_by_slug(p_slug text)
+returns table (kind text, id uuid, singular text, plural text, gender text)
+language sql stable security definer set search_path = ''
+as $$
+  select v.kind, v.id, v.singular, v.plural, v.gender
+  from public.business b
+  cross join lateral public.get_business_vocabulary(b.id) v
+  where b.slug = p_slug
+$$;
+revoke all on function public.get_business_vocabulary_by_slug(text) from public;
+grant execute on function public.get_business_vocabulary_by_slug(text) to anon, authenticated;

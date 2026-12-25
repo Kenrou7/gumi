@@ -1376,6 +1376,16 @@ export type Database = {
           singular: string;
         }[];
       };
+      get_business_vocabulary_by_slug: {
+        Args: { p_slug: string };
+        Returns: {
+          gender: string;
+          id: string;
+          kind: string;
+          plural: string;
+          singular: string;
+        }[];
+      };
       get_checkout_payment_info: {
         Args: { p_slug: string };
         Returns: {

@@ -82,6 +82,8 @@ export type Slot = {
   startTime: string; // "HH:MM"
   durationMinutes: number;
   capacity: number | null;
+  /** The word of what is booked here ("clase", "turno"…), see `activity`. */
+  activityId: string;
 };
 
 /** "18:00" + 90 → "19:30". Wraps past midnight. */

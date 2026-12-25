@@ -5,6 +5,8 @@ import { useUserId } from '@/features/auth/AuthProvider';
 import { queryKeys } from '@/lib/query/keys';
 import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
 import { useLiveQuery } from '@/lib/query/useLiveQuery';
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
@@ -60,6 +62,7 @@ export function RosterPanel({
   open,
 }: Props) {
   const showToast = useToast();
+  const { booker } = useBusinessVocabulary(businessId);
   // Latest callback in a ref so a new function identity doesn't reload the roster.
   const onLoadedRef = useRef(onLoaded);
   useEffect(() => {
@@ -121,7 +124,7 @@ export function RosterPanel({
       setStudents(await loadStudents(getSupabase(), businessId));
     } catch (error) {
       console.error('No se pudo cargar los alumnos', error);
-      showToast('No pudimos cargar tus alumnos.', 'error');
+      showToast(`No pudimos cargar tus ${booker.plural}.`, 'error');
       setAdding(false);
     }
   }
@@ -195,7 +198,7 @@ export function RosterPanel({
 
       {open && !adding ? (
         <Button
-          label="Anotar a un alumno"
+          label={phrase('Anotar a {una/un} {word}', booker)}
           variant="ghost"
           onPress={() => void startAdding()}
           accessibilityHint="Funciona aunque la clase esté llena"
@@ -203,11 +206,13 @@ export function RosterPanel({
       ) : null}
       {adding ? (
         <View className="gap-2">
-          <TextField label="Buscar alumno" value={search} onChangeText={setSearch} />
+          <TextField label={`Buscar ${booker.singular}`} value={search} onChangeText={setSearch} />
           {students === null ? (
             <Text className="font-body text-small text-inkSoft">Cargando…</Text>
           ) : candidates.length === 0 ? (
-            <Text className="font-body text-small text-inkSoft">No hay alumnos para anotar.</Text>
+            <Text className="font-body text-small text-inkSoft">
+              No hay {booker.plural} para anotar.
+            </Text>
           ) : (
             candidates.slice(0, 8).map((student) => (
               <View key={student.userId} className="gap-1">

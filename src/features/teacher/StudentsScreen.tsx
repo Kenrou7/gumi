@@ -4,6 +4,8 @@ import { Text, View } from 'react-native';
 import { queryKeys } from '@/lib/query/keys';
 import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
 import { getSupabase } from '@/lib/supabase/client';
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
+import { capitalize } from '@/features/vocabulary/vocabulary';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -39,6 +41,7 @@ export function StudentsScreen() {
   const { state, reload } = useBusinessData(queryKeys.students, load);
   const invalidateBookings = useInvalidateBookings();
   const businessId = state.status === 'ready' ? state.businessId : null;
+  const { booker } = useBusinessVocabulary(businessId);
 
   // The shop's packs are only shortcuts: without them the teacher still sets the quantity.
   useEffect(() => {
@@ -50,19 +53,24 @@ export function StudentsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Alumnos" subtitle="Créditos y vencimientos." />
+      <ScreenHeader title={capitalize(booker.plural)} subtitle="Créditos y vencimientos." />
       {state.status === 'failed' ? (
         <Card>
-          <Text className="font-body text-body text-ink">No pudimos cargar tus alumnos.</Text>
+          <Text className="font-body text-body text-ink">
+            No pudimos cargar tus {booker.plural}.
+          </Text>
           <Button label="Reintentar" variant="secondary" onPress={() => void reload()} />
         </Card>
       ) : null}
       {state.status === 'no-business' ? (
-        <EmptyState title="Todavía no tenés comercio" body="Creá tu comercio para sumar alumnos." />
+        <EmptyState
+          title="Todavía no tenés comercio"
+          body={`Creá tu comercio para sumar ${booker.plural}.`}
+        />
       ) : null}
       {state.status === 'ready' && state.data.length === 0 ? (
         <EmptyState
-          title="Todavía no tenés alumnos"
+          title={`Todavía no tenés ${booker.plural}`}
           body="Compartí el link de tu comercio para que se sumen."
           flavor="mintSoft"
         />

@@ -82,6 +82,7 @@ describe('staleScheduleTime', () => {
     startTime: '19:00',
     durationMinutes: 60,
     capacity: null,
+    activityId: 'act1',
   };
 
   it('returns the schedule hour when the class kept an old one', () => {

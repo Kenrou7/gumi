@@ -86,7 +86,7 @@ export async function addSlot(page: Page, slot: SlotInput) {
 /** Fills and saves the "Nuevo horario" form, already open (from the button or a link). */
 export async function fillNewSlot(page: Page, slot: SlotInput) {
   await page.getByRole('radio', { name: weekdayLabelInDays(slot.daysAhead) }).click();
-  await page.getByLabel('Nombre de la clase').fill(slot.title);
+  await page.getByLabel('Nombre del horario').fill(slot.title);
   await page.getByLabel('Hora de inicio').fill('10:00');
   await page.getByRole('button', { name: 'Guardar horario' }).click();
   // The previous slot's toast may still be on screen: check the newest one.

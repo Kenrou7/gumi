@@ -1,6 +1,20 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { activityWord, type BusinessVocabulary } from '@/features/vocabulary/businessVocabulary';
+import {
+  useBusinessVocabulary,
+  useInvalidateVocabulary,
+} from '@/features/vocabulary/useBusinessVocabulary';
+import { WordPicker } from '@/features/vocabulary/WordPicker';
+import {
+  DEFAULT_BOOKABLE,
+  NEUTRAL_BOOKING,
+  sameWord,
+  validateWord,
+  type Word,
+} from '@/features/vocabulary/vocabulary';
+import { getOrCreateActivity } from '@/features/vocabulary/vocabularyApi';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
@@ -32,6 +46,16 @@ type Props = {
   onDirtyChange?: (dirty: boolean) => void;
 };
 
+const BOOKABLE_PREVIEWS = [
+  { template: 'Tu {word} fue cancelad{a/o}', count: 1 },
+  { template: 'Te quedan {n} {word}', count: 3 },
+] as const;
+
+function initialBookable(slot: Slot | null, vocabulary: BusinessVocabulary): Word {
+  if (slot) return activityWord(vocabulary, slot.activityId);
+  return sameWord(vocabulary.bookable, NEUTRAL_BOOKING) ? DEFAULT_BOOKABLE : vocabulary.bookable;
+}
+
 export function SlotForm({
   businessId,
   instructorId,
@@ -43,22 +67,36 @@ export function SlotForm({
   onDirtyChange,
 }: Props) {
   const showToast = useToast();
+  const invalidateVocabulary = useInvalidateVocabulary();
   const [draft, setDraft] = useState<SlotDraft>(
     slot ? slotToDraft(slot) : { ...EMPTY_SLOT, ...initial },
   );
-  useReportDirty(draft, onDirtyChange);
+  const vocabulary = useBusinessVocabulary(businessId);
+  // What is booked here: the slot's own word, else the shop's shared one, else the neutral "turno".
+  const [word, setWord] = useState<Word>(() => initialBookable(slot, vocabulary));
+  const [wordChanged, setWordChanged] = useState(false);
+  useReportDirty({ draft, word }, onDirtyChange);
   const [errors, setErrors] = useState<SlotErrors>({});
   const [busy, setBusy] = useState(false);
 
   async function save() {
     const found = validateSlot(draft);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0 || validateWord(word) !== null) return;
     setBusy(true);
     try {
       const client = getSupabase();
-      if (slot) await updateSlot(client, slot.id, draft);
-      else await createSlot(client, businessId, instructorId, draft);
+      // An edited slot keeps its word unless the teacher changed it.
+      if (slot) {
+        const activityId = wordChanged
+          ? await getOrCreateActivity(client, businessId, word)
+          : undefined;
+        await updateSlot(client, slot.id, draft, activityId);
+      } else {
+        const activityId = await getOrCreateActivity(client, businessId, word);
+        await createSlot(client, businessId, instructorId, draft, activityId);
+      }
+      await invalidateVocabulary();
       await onDone();
     } catch (error) {
       console.error('No se pudo guardar el horario', error);
@@ -98,6 +136,16 @@ export function SlotForm({
         value={draft.title}
         onChangeText={(title) => setDraft({ ...draft, title })}
         error={errors.title}
+      />
+      <WordPicker
+        kind="bookable"
+        label="Qué se reserva"
+        value={word}
+        onChange={(next) => {
+          setWord(next);
+          setWordChanged(true);
+        }}
+        previews={BOOKABLE_PREVIEWS}
       />
       <TextField
         label="Hora de inicio"
