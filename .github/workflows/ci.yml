@@ -69,6 +69,8 @@ jobs:
           # The real values come from the hosting environment when deploying (Cloudflare Pages).
           EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+      # Falla si el JS de la web crece más que scripts/bundle-budget.json (gzip, total e inicial).
+      - run: node scripts/bundle-size.mjs dist
 
   e2e:
     # The name carries the scope: scripts/ci-gate.sh requires "e2e (full)" to let a release skip it.
