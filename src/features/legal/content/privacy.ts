@@ -62,7 +62,7 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
       {
         heading: 'Con quién los compartimos',
         paragraphs: [
-          'Con el comercio al que te sumaste, que ve tu nombre, tus reservas y tus créditos en ese comercio. Si lo cargaste, también ve tu teléfono de WhatsApp.',
+          'Con el comercio al que te sumaste (al hacer tu primera reserva), que ve tu nombre, tu mail, tus reservas y tus créditos en ese comercio, para contactarte y gestionar tus turnos. Si lo cargaste, también ve tu teléfono de WhatsApp. Solo lo ve ese comercio y solo de sus clientes.',
           'Con proveedores que nos ayudan a prestar el servicio, que actúan en nuestro nombre, siguen nuestras instrucciones y solo reciben lo necesario para hacerlo:',
           'Supabase: base de datos, cuentas y servidores. Guarda todos los datos de la app y registra la IP de cada conexión.',
           'Cloudflare: alojamiento de la web. Recibe la IP y los datos técnicos de cada visita.',

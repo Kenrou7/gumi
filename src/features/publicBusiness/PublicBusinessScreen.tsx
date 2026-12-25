@@ -43,10 +43,12 @@ import { cancelBooking, loadMyBookings } from '@/features/myBookings/bookingsApi
 import { cancelErrorMessage, confirmedBookingIds } from '@/features/myBookings/bookingsLogic';
 
 import { bookActionFor, pendingBookingOutcome } from './bookAction';
+import { DataSharingNotice } from './DataSharingNotice';
 import { rememberPendingBooking } from './pendingBusiness';
 import {
   bookingErrorMessage,
   bookSession,
+  loadIsMember,
   loadMyCredits,
   loadPublicBusiness,
   loadPublicSchedule,
@@ -76,6 +78,8 @@ type Loaded =
       payments: OpenPaymentRequest[];
       /** Where to transfer, shown in the booking summary; null when the teacher has not set it up. */
       paymentInfo: PaymentInfo | null;
+      /** Already a client of this shop; false (also when signed out) until the first booking. */
+      isMember: boolean;
     };
 
 /** What the page shows: the class list, the booking summary, or how to pay a request. */
@@ -156,17 +160,19 @@ export function BusinessSchedule({
 
   async function fetchPage(): Promise<Loaded> {
     const client = getSupabase();
-    const [business, sessions, prices, credits, payments, paymentInfo] = await Promise.all([
-      loadPublicBusiness(client, slug),
-      loadPublicSchedule(client, slug),
-      loadPublicPrices(client, slug),
-      identity === 'ready' ? loadMyCredits(client, slug) : Promise.resolve(null),
-      identity === 'ready' ? loadMyPaymentRequests(client, slug) : Promise.resolve([]),
-      identity === 'ready' ? loadCheckoutPaymentInfo(client, slug) : Promise.resolve(null),
-    ]);
+    const [business, sessions, prices, credits, payments, paymentInfo, isMember] =
+      await Promise.all([
+        loadPublicBusiness(client, slug),
+        loadPublicSchedule(client, slug),
+        loadPublicPrices(client, slug),
+        identity === 'ready' ? loadMyCredits(client, slug) : Promise.resolve(null),
+        identity === 'ready' ? loadMyPaymentRequests(client, slug) : Promise.resolve([]),
+        identity === 'ready' ? loadCheckoutPaymentInfo(client, slug) : Promise.resolve(null),
+        identity === 'ready' ? loadIsMember(client, slug) : Promise.resolve(false),
+      ]);
     if (business === PAUSED_BUSINESS) return { state: 'paused' };
     return business
-      ? { state: 'ready', business, sessions, prices, credits, payments, paymentInfo }
+      ? { state: 'ready', business, sessions, prices, credits, payments, paymentInfo, isMember }
       : { state: 'missing' };
   }
 
@@ -533,6 +539,7 @@ export function BusinessSchedule({
           />
         </PanelModal>
       ) : null}
+      {!preview && !loaded.isMember ? <DataSharingNotice /> : null}
       <Text accessibilityRole="header" className="font-heading text-title text-ink">
         Próximos horarios
       </Text>
