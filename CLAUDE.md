@@ -57,6 +57,8 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 
 - Toda fecha se elige con el selector de calendario compartido (`src/ui/DateField.tsx`), nunca escribiéndola a mano en un campo de texto; y lo que queda cerrado o inactivo en el calendario se marca en toda la columna del día, no solo con una etiqueta arriba (Dit76Gav).
 
+- Toda hora se elige con `TimeField` (`src/ui/TimeField.tsx`: se escribe o se elige, siempre 24 h) y toda duración con `DurationField` (opciones rápidas + "Otra" con horas y minutos), nunca texto libre ni minutos sueltos; se guardan igual (4quhvsYy).
+
 - Ejemplos: barrio Barracas, actividad Alfarería. Todo placeholder, ayuda, galería o dato de prueba que ve el usuario usa esos dos, nunca otro barrio ni otra actividad (YmuKMd5q).
 
 - En todo menú o lista de opciones de la cuenta, Cerrar sesión es siempre la última opción; las acciones peligrosas (desactivar, eliminar) van juntas en una "Zona de peligro" marcada con borde y título, no sueltas entre las demás (pL4atq1v).

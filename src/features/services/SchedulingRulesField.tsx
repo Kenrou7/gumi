@@ -5,7 +5,8 @@ import { useToast } from '@/ui/toast/ToastProvider';
 import { EditModal } from '@/ui/EditModal';
 import { IconButton } from '@/ui/IconButton';
 import { SegmentedControl } from '@/ui/SegmentedControl';
-import { TextField } from '@/ui/TextField';
+import { DurationField } from '@/ui/DurationField';
+import { QUICK_PREP_MINUTES } from '@/ui/durationLogic';
 import { getSupabase } from '@/lib/supabase/client';
 
 import {
@@ -86,14 +87,13 @@ export function SchedulingRulesField({ businessId, rules, onSaved }: Props) {
           onAccept={() => void save()}
           onCancel={() => setEditing(false)}
         >
-          <TextField
-            label="Preparación (en minutos)"
-            hint="Tiempo que se bloquea después de cada servicio. Poné 0 si no lo necesitás."
+          <DurationField
+            label="Preparación"
+            hint="Tiempo que se bloquea después de cada servicio. Elegí 0 min si no lo necesitás."
             value={draft.prepMinutes}
-            onChangeText={(prepMinutes) => setDraft({ ...draft, prepMinutes })}
+            onChange={(prepMinutes) => setDraft({ ...draft, prepMinutes })}
+            options={QUICK_PREP_MINUTES}
             error={errors.prepMinutes}
-            keyboardType="number-pad"
-            maxLength={3}
           />
           <SegmentedControl
             label="Horarios de inicio"

@@ -5,7 +5,9 @@ import { Text, View } from 'react-native';
 
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
+import { DurationField } from '@/ui/DurationField';
 import { TextField } from '@/ui/TextField';
+import { TimeField } from '@/ui/TimeField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import type { CalendarSession } from './calendarLogic';
@@ -92,22 +94,18 @@ export function SessionEditForm({
         keyboardType="numbers-and-punctuation"
         maxLength={10}
       />
-      <TextField
+      <TimeField
         label="Hora de inicio"
         hint="Ej.: 18:30"
         value={draft.startTime}
-        onChangeText={(startTime) => setDraft({ ...draft, startTime })}
+        onChange={(startTime) => setDraft({ ...draft, startTime })}
         error={errors.startTime}
-        keyboardType="numbers-and-punctuation"
-        maxLength={5}
       />
-      <TextField
-        label="Duración (minutos)"
+      <DurationField
+        label="Duración"
         value={draft.durationMinutes}
-        onChangeText={(durationMinutes) => setDraft({ ...draft, durationMinutes })}
+        onChange={(durationMinutes) => setDraft({ ...draft, durationMinutes })}
         error={errors.durationMinutes}
-        keyboardType="number-pad"
-        maxLength={3}
       />
       <TextField
         label="Cupo"

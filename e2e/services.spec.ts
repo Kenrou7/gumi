@@ -17,7 +17,7 @@ test('servicios: alta, detalle, edición, desactivar, borrar y reglas de horario
   await test.step('un servicio nuevo se agrega desde un modal y queda en una fila compacta', async () => {
     await page.getByRole('button', { name: 'Agregar servicio' }).click();
     await page.getByLabel('Nombre del servicio').fill('Alfarería inicial');
-    await page.getByLabel('Duración (en minutos)').fill('90');
+    await page.getByRole('radio', { name: '1 h 30 min' }).click();
     await page.getByLabel('Precio (en pesos)').fill('55000');
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page.getByText('Guardamos el servicio.')).toBeVisible();
@@ -26,12 +26,13 @@ test('servicios: alta, detalle, edición, desactivar, borrar y reglas de horario
 
   await test.step('el formulario muestra los errores y no guarda un nombre repetido', async () => {
     await page.getByRole('button', { name: 'Agregar servicio' }).click();
-    await page.getByLabel('Duración (en minutos)').fill('37');
+    await page.getByRole('radio', { name: 'Otra' }).click();
+    await page.getByLabel('Duración: minutos').fill('37');
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page.getByText('Poné el nombre del servicio.')).toBeVisible();
     await expect(page.getByText(/La duración va de 5 a 480 minutos/)).toBeVisible();
     await page.getByLabel('Nombre del servicio').fill('alfarería inicial');
-    await page.getByLabel('Duración (en minutos)').fill('60');
+    await page.getByRole('radio', { name: '1 h', exact: true }).click();
     await page.getByLabel('Precio (en pesos)').fill('1000');
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page.getByText('Ya tenés un servicio con ese nombre.')).toBeVisible();
@@ -44,7 +45,7 @@ test('servicios: alta, detalle, edición, desactivar, borrar y reglas de horario
     await expect(page.getByText('Visible para tus clientes')).toBeVisible();
     await page.getByRole('button', { name: 'Editar Alfarería inicial' }).click();
     await page.getByLabel('Nombre del servicio').fill('Torno de alfarería');
-    await page.getByLabel('Duración (en minutos)').fill('60');
+    await page.getByRole('radio', { name: '1 h', exact: true }).click();
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page.getByText('1 h · $ 55.000')).toBeVisible();
     await expect(page.getByText('Torno de alfarería')).toBeVisible();
@@ -62,7 +63,7 @@ test('servicios: alta, detalle, edición, desactivar, borrar y reglas de horario
   await test.step('preparación y paso de horarios se editan desde el lápiz', async () => {
     await expect(page.getByText('Preparación: 15 min después de cada servicio')).toBeVisible();
     await page.getByRole('button', { name: 'Editar los horarios' }).click();
-    await page.getByLabel('Preparación (en minutos)').fill('0');
+    await page.getByRole('radio', { name: '0 min', exact: true }).click();
     await page.getByRole('radio', { name: 'Cada 15 minutos' }).click();
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page.getByText('Guardamos los horarios.')).toBeVisible();
