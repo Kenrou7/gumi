@@ -10,6 +10,10 @@ begin
   set local role authenticated;
 end $$;
 
+-- Hoy en Buenos Aires: current_date usa UTC y entre las 21:00 y las 00:00 locales ya es otro día.
+create function pg_temp.bue_today() returns date language sql stable as $$
+  select (now() at time zone 'America/Argentina/Buenos_Aires')::date $$;
+
 \set biz '''00000000-0000-4000-8000-000000000001'''
 \set teacher '''00000000-0000-4000-8000-0000000000a1'''
 \set ana '''00000000-0000-4000-8000-0000000000b1'''
@@ -45,13 +49,13 @@ select is((select coalesce(sum(delta), 0)::int from public.credit_ledger where u
   'Ana gastó 3 de 4 créditos');
 
 -- ===== permisos
-select throws_ok($$select * from public.preview_close_days('00000000-0000-4000-8000-000000000001', current_date + 20, current_date + 22)$$,
+select throws_ok($$select * from public.preview_close_days('00000000-0000-4000-8000-000000000001', pg_temp.bue_today() + 20, pg_temp.bue_today() + 22)$$,
   '42501', null, 'sin sesión no hay vista previa');
 select pg_temp.login(:ana);
-select throws_ok($$select * from public.close_days('00000000-0000-4000-8000-000000000001', current_date + 20, current_date + 22, null)$$,
+select throws_ok($$select * from public.close_days('00000000-0000-4000-8000-000000000001', pg_temp.bue_today() + 20, pg_temp.bue_today() + 22, null)$$,
   '42501', null, 'una alumna no cierra días');
 select throws_ok($$insert into public.closed_period (business_id, from_day, to_day)
-  values ('00000000-0000-4000-8000-000000000001', current_date + 20, current_date + 22)$$,
+  values ('00000000-0000-4000-8000-000000000001', pg_temp.bue_today() + 20, pg_temp.bue_today() + 22)$$,
   '42501', null, 'no se escribe un cierre con un insert directo');
 select is((select count(*)::int from public.closed_period), 0, 'una alumna no lee los cierres');
 reset role;
@@ -63,9 +67,9 @@ select results_eq(
   $$values (3, 2)$$, 'la vista previa cuenta 3 clases y 2 reservas, sin tocar la de afuera');
 select is((select count(*)::int from public.class_session where status = 'cancelled' and id in (:s_in1, :s_in2)), 0,
   'la vista previa no cancela nada');
-select throws_ok($$select * from public.preview_close_days('00000000-0000-4000-8000-000000000001', current_date + 22, current_date + 20)$$,
+select throws_ok($$select * from public.preview_close_days('00000000-0000-4000-8000-000000000001', pg_temp.bue_today() + 22, pg_temp.bue_today() + 20)$$,
   'P0001', 'invalid_range', 'el hasta no puede ser antes que el desde');
-select throws_ok($$select * from public.preview_close_days('00000000-0000-4000-8000-000000000001', current_date - 3, current_date + 1)$$,
+select throws_ok($$select * from public.preview_close_days('00000000-0000-4000-8000-000000000001', pg_temp.bue_today() - 3, pg_temp.bue_today() + 1)$$,
   'P0001', 'past_range', 'no se cierran días que ya pasaron');
 select throws_ok($$select * from public.close_days('00000000-0000-4000-8000-000000000001', (select d_from from days), (select d_to from days), repeat('x', 61))$$,
   'P0001', 'invalid_reason', 'el motivo tiene un largo máximo');
@@ -80,7 +84,7 @@ select results_eq($$select sessions, bookings from closed$$, $$values (3, 2)$$,
   'cerrar devuelve cuántas clases y reservas canceló');
 select is((select reason from public.closed_period where id = (select period_id from closed)), 'Vacaciones',
   'queda guardado con el motivo recortado');
-select throws_ok($$select * from public.close_days('00000000-0000-4000-8000-000000000001', current_date + 22, current_date + 25, null)$$,
+select throws_ok($$select * from public.close_days('00000000-0000-4000-8000-000000000001', pg_temp.bue_today() + 22, pg_temp.bue_today() + 25, null)$$,
   'P0001', 'overlaps_existing', 'un cierre que se pisa con otro se rechaza');
 reset role;
 
