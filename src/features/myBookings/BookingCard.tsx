@@ -127,7 +127,7 @@ export function BookingCard({
         ) : undoLeft !== null ? (
           <View className="flex-row items-center gap-2">
             <IconButton
-              icon="calendar-clear-outline"
+              icon="calendar-remove"
               label="Deshacer reserva"
               onPress={() => setConfirming(true)}
             />

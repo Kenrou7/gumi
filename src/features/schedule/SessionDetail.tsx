@@ -227,7 +227,7 @@ export function SessionDetail({
             ) : null}
             {cancelled || started ? null : (
               <IconButton
-                icon="calendar-clear-outline"
+                icon="calendar-remove"
                 label={phrase('Cancelar est{a/e} {word}', word)}
                 onPress={() => setStep('confirm-cancel')}
               />

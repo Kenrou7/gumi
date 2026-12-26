@@ -201,6 +201,9 @@ describe('BusinessSchedule: mis próximos turnos', () => {
     await render(withQueries(<BusinessSchedule slug="estudio" />));
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar Yoga' }));
+    // The confirmation is a modal with its own title and a close button.
+    expect(screen.getByRole('header', { name: 'Cancelar Yoga' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Cerrar' }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'No, dejarla' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Sí, cancelar' }));
 

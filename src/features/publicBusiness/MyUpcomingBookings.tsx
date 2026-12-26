@@ -9,6 +9,7 @@ import {
   type MyBooking,
 } from '@/features/myBookings/bookingsLogic';
 import { ConfirmChoice } from '@/features/schedule/ConfirmChoice';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
 import { Card } from '@/ui/Card';
@@ -65,7 +66,7 @@ function BookingRow({ booking, now, onCancelled }: RowProps) {
         <StatusChip status={pending ? 'pending' : 'confirmed'} />
         {canCancel(booking, now) ? (
           <IconButton
-            icon="calendar-clear-outline"
+            icon="calendar-remove"
             label={`Cancelar ${booking.title}`}
             onPress={() => setConfirming(true)}
           />
@@ -79,14 +80,22 @@ function BookingRow({ booking, now, onCancelled }: RowProps) {
       ) : null}
       {blocked ? <Text className="font-body text-caption text-inkSoft">{blocked}</Text> : null}
       {confirming ? (
-        <ConfirmChoice
-          message={pending ? 'Se libera tu lugar.' : 'Se libera tu lugar y recuperás el crédito.'}
-          confirmLabel="Sí, cancelar"
-          dismissLabel="No, dejarla"
-          busy={busy}
-          onConfirm={() => void cancel()}
-          onDismiss={() => setConfirming(false)}
-        />
+        <PanelModal onClose={() => setConfirming(false)}>
+          <View className="flex-row items-start justify-between gap-3">
+            <Text accessibilityRole="header" className="flex-1 font-heading text-title text-ink">
+              {`Cancelar ${booking.title}`}
+            </Text>
+            <IconButton icon="close" label="Cerrar" onPress={() => setConfirming(false)} />
+          </View>
+          <ConfirmChoice
+            message={pending ? 'Se libera tu lugar.' : 'Se libera tu lugar y recuperás el crédito.'}
+            confirmLabel="Sí, cancelar"
+            dismissLabel="No, dejarla"
+            busy={busy}
+            onConfirm={() => void cancel()}
+            onDismiss={() => setConfirming(false)}
+          />
+        </PanelModal>
       ) : null}
     </View>
   );
