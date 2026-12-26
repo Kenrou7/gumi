@@ -44,7 +44,8 @@ async function bookAsOtherStudent() {
 async function expectOnlyCounts(page: Page) {
   await page.goto(`/${SLUG}`);
   await expect(page.getByText('Yoga privada').first()).toBeVisible();
-  await expect(page.getByText(/Quedan \d+ lugares|Queda 1 lugar/).first()).toBeVisible();
+  // Free spots show as the Reservar button (the "Quedan N" tag appears only when few are left).
+  await expect(page.getByRole('button', { name: 'Reservar' }).first()).toBeVisible();
   await expect(page.getByText(BOOKED_STUDENT)).toHaveCount(0);
   await expect(page.getByText(/Zulema/)).toHaveCount(0);
 }
