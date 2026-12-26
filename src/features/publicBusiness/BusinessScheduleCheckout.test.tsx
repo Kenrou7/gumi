@@ -142,6 +142,8 @@ describe('BusinessSchedule: reservar con precios', () => {
     // 3 classes: pack of 2 + 1 single = $ 89.000; the 4-pack is $ 21.000 more.
     expect(await screen.findByLabelText('Total a pagar: $ 89.000')).toBeTruthy();
     expect(screen.getByText(/Por \$ 21\.000 más llevás 4 clases/)).toBeTruthy();
+    // The data notice sits with the confirm button, not loose above the list.
+    expect(screen.getByText(/El comercio va a ver tu nombre/)).toBeTruthy();
     expect(mockRpc).not.toHaveBeenCalledWith('create_payment_request', expect.anything());
   });
 
