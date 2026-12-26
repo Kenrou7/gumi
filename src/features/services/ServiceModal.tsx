@@ -6,6 +6,7 @@ import { PanelModal } from '@/features/schedule/PanelModal';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
 import { PriceField } from '@/ui/PriceField';
+import { DurationField } from '@/ui/DurationField';
 import { TextField } from '@/ui/TextField';
 
 import {
@@ -71,14 +72,12 @@ function ServiceForm({ draft, errors, onChange }: FormProps) {
         error={errors.name}
         maxLength={MAX_SERVICE_NAME_LENGTH + 10}
       />
-      <TextField
-        label="Duración (en minutos)"
-        hint="De a 5 minutos. Ejemplo: 90 es 1 h 30 min."
+      <DurationField
+        label="Duración"
+        hint="De a 5 minutos."
         value={draft.durationMinutes}
-        onChangeText={(durationMinutes) => onChange({ ...draft, durationMinutes })}
+        onChange={(durationMinutes) => onChange({ ...draft, durationMinutes })}
         error={errors.durationMinutes}
-        keyboardType="number-pad"
-        maxLength={3}
       />
       <PriceField
         label="Precio (en pesos)"

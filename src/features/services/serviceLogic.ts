@@ -10,13 +10,7 @@ export const MAX_PREP_MINUTES = 120;
 export const SLOT_STEP_OPTIONS = [15, 30] as const;
 export type SlotStep = (typeof SLOT_STEP_OPTIONS)[number];
 
-/** "90" → "1 h 30 min", "60" → "1 h", "45" → "45 min". */
-export function formatDuration(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return `${rest} min`;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
-}
+export { formatDuration } from '@/ui/durationLogic';
 
 export type ServiceDraft = {
   name: string;
