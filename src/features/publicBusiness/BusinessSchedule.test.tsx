@@ -100,21 +100,14 @@ describe('BusinessSchedule: reservar', () => {
     );
   });
 
-  it('warns what the shop will see before the first booking there', async () => {
-    answerRpc({});
-    await render(withQueries(<BusinessSchedule slug="estudio" />));
-
-    expect(
-      await screen.findByText('El comercio va a ver tu nombre, mail y teléfono para contactarte.'),
-    ).toBeTruthy();
-  });
-
-  it('does not repeat the warning once the person is already a client of the shop', async () => {
+  it('says what the shop will see next to the Reservar buttons, also for existing clients', async () => {
     answerRpc({}, false, true, ['estudio']);
     await render(withQueries(<BusinessSchedule slug="estudio" />));
 
     await screen.findByRole('button', { name: 'Reservar' });
-    expect(screen.queryByText(/El comercio va a ver tu nombre/)).toBeNull();
+    expect(
+      screen.getByText('El comercio va a ver tu nombre, mail y teléfono para contactarte.'),
+    ).toBeTruthy();
   });
 
   it('says reservations are not open yet, with no classes, when the shop is not ready', async () => {

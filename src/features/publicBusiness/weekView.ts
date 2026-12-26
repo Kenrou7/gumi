@@ -31,6 +31,20 @@ export function canBook(status: BookingStatus): boolean {
   return status === 'open';
 }
 
+/** At or below this many free spots the row says so; above it, "there is room" is obvious. */
+export const FEW_SPOTS = 3;
+
+/** The row's tag, only for exceptions: few spots, full, cancelled, mine or past. Null = just book. */
+export function rowBadge(
+  session: PublicSession,
+  now: Date,
+): { status: BookingStatus; label?: string } | null {
+  const status = sessionStatus(session, now);
+  if (status !== 'open') return { status };
+  if (session.spotsLeft <= FEW_SPOTS) return { status: 'full', label: spotsLabel(session) };
+  return null;
+}
+
 export function spotsLabel(session: PublicSession): string {
   if (session.spotsLeft <= 0) return 'Sin lugares';
   return session.spotsLeft === 1 ? 'Queda 1 lugar' : `Quedan ${session.spotsLeft} lugares`;

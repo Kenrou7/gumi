@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import type { PaymentInfo } from '@/features/payment/paymentApi';
 import { formatArs } from '@/features/pricing/pricingLogic';
+import { DataSharingNotice } from '@/features/publicBusiness/DataSharingNotice';
 import { phrase, wordFor, type Word } from '@/features/vocabulary/vocabulary';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { Button } from '@/ui/Button';
@@ -162,6 +163,7 @@ export function CheckoutView({
             )}
           </Text>
         ) : null}
+        <DataSharingNotice />
         <Button
           label={needsPayment ? 'Confirmar y ver cómo pagar' : 'Confirmar reserva'}
           loading={busy}

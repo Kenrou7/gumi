@@ -2,6 +2,7 @@ import { groupByDay } from '@/features/classView/dayGroups';
 
 import {
   canBook,
+  rowBadge,
   sessionStatus,
   spotsLabel,
   timeRange,
@@ -46,6 +47,24 @@ describe('sessionStatus', () => {
     expect(sessionStatus(session({ cancelled: true, myBooking: 'confirmed' }), NOW)).toBe(
       'cancelled',
     );
+  });
+});
+
+describe('rowBadge: the tag is only for exceptions', () => {
+  it('has none when there is plenty of room (the Reservar button says it)', () => {
+    expect(rowBadge(session({ spotsLeft: 4 }), NOW)).toBeNull();
+  });
+  it('says how many spots are left when few', () => {
+    expect(rowBadge(session({ spotsLeft: 2 }), NOW)).toEqual({
+      status: 'full',
+      label: 'Quedan 2 lugares',
+    });
+    expect(rowBadge(session({ spotsLeft: 1 }), NOW)?.label).toBe('Queda 1 lugar');
+  });
+  it('says full, booked and cancelled', () => {
+    expect(rowBadge(session({ spotsLeft: 0 }), NOW)).toEqual({ status: 'full' });
+    expect(rowBadge(session({ myBooking: 'confirmed' }), NOW)).toEqual({ status: 'confirmed' });
+    expect(rowBadge(session({ cancelled: true }), NOW)).toEqual({ status: 'cancelled' });
   });
 });
 

@@ -6,7 +6,7 @@ import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { StatusChip } from '@/ui/StatusChip';
 
-import { canBook, sessionStatus, spotsLabel, timeRange, type PublicSession } from './weekView';
+import { canBook, rowBadge, sessionStatus, timeRange, type PublicSession } from './weekView';
 
 type Props = {
   session: PublicSession;
@@ -32,6 +32,8 @@ export function SessionCard({
   onBook,
 }: Props) {
   const status = sessionStatus(session, now);
+  const badge = rowBadge(session, now);
+  const bookable = canBook(status) && !preview;
   const dimmed = status === 'past' || status === 'cancelled';
 
   return (
@@ -56,16 +58,29 @@ export function SessionCard({
             </Text>
           </View>
           {status === 'open' || status === 'full' ? (
-            <>
-              <Text className="font-body text-caption text-inkSoft">{spotsLabel(session)}</Text>
-              <FillBar
-                booked={Math.max(0, session.capacity - session.spotsLeft)}
-                capacity={session.capacity}
-              />
-            </>
+            <FillBar
+              booked={Math.max(0, session.capacity - session.spotsLeft)}
+              capacity={session.capacity}
+            />
           ) : null}
+          {/* With a button on the right, the "few spots" tag goes under the text instead. */}
+          {badge && bookable ? <StatusChip status={badge.status} label={badge.label} /> : null}
         </View>
-        <StatusChip status={status} />
+        {bookable ? (
+          <View className="items-end gap-1">
+            {selected ? (
+              <Text className="font-bodyBold text-caption text-mint">✓ En tu reserva</Text>
+            ) : null}
+            <Button
+              label={selected ? 'Quitar de mi reserva' : 'Reservar'}
+              variant={selected ? 'secondary' : 'primary'}
+              loading={busy}
+              onPress={onBook}
+            />
+          </View>
+        ) : badge ? (
+          <StatusChip status={badge.status} label={badge.label} />
+        ) : null}
       </View>
       {status === 'pending' ? (
         <Text className="font-body text-caption text-inkSoft">
@@ -74,21 +89,6 @@ export function SessionCard({
             word,
           )}
         </Text>
-      ) : null}
-      {canBook(status) && !preview ? (
-        <View className="flex-row">
-          {selected ? (
-            <Text className="mr-3 self-center font-bodyBold text-caption text-mint">
-              ✓ En tu reserva
-            </Text>
-          ) : null}
-          <Button
-            label={selected ? 'Quitar de mi reserva' : 'Reservar'}
-            variant={selected ? 'secondary' : 'primary'}
-            loading={busy}
-            onPress={onBook}
-          />
-        </View>
       ) : null}
     </View>
   );

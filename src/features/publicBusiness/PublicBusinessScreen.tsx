@@ -53,7 +53,6 @@ import { rememberPendingBooking } from './pendingBusiness';
 import {
   bookingErrorMessage,
   bookSession,
-  loadIsMember,
   loadMyCredits,
   loadPublicBusiness,
   loadPublicSchedule,
@@ -84,8 +83,6 @@ type Loaded =
       payments: OpenPaymentRequest[];
       /** Where to transfer, shown in the booking summary; null when the teacher has not set it up. */
       paymentInfo: PaymentInfo | null;
-      /** Already a client of this shop; false (also when signed out) until the first booking. */
-      isMember: boolean;
       /** My bookings here that still hold a spot, soonest first; empty when signed out. */
       myUpcoming: MyBooking[];
     };
@@ -168,7 +165,7 @@ export function BusinessSchedule({
 
   async function fetchPage(): Promise<Loaded> {
     const client = getSupabase();
-    const [business, sessions, prices, credits, payments, paymentInfo, isMember, myBookings] =
+    const [business, sessions, prices, credits, payments, paymentInfo, myBookings] =
       await Promise.all([
         loadPublicBusiness(client, slug),
         loadPublicSchedule(client, slug),
@@ -176,7 +173,6 @@ export function BusinessSchedule({
         identity === 'ready' ? loadMyCredits(client, slug) : Promise.resolve(null),
         identity === 'ready' ? loadMyPaymentRequests(client, slug) : Promise.resolve([]),
         identity === 'ready' ? loadCheckoutPaymentInfo(client, slug) : Promise.resolve(null),
-        identity === 'ready' ? loadIsMember(client, slug) : Promise.resolve(false),
         identity === 'ready' ? loadMyBookings(client, slug) : Promise.resolve([]),
       ]);
     if (business === PAUSED_BUSINESS) return { state: 'paused' };
@@ -191,7 +187,6 @@ export function BusinessSchedule({
           credits,
           payments,
           paymentInfo,
-          isMember,
           myUpcoming,
         }
       : { state: 'missing' };
@@ -559,7 +554,6 @@ export function BusinessSchedule({
           />
         </PanelModal>
       ) : null}
-      {!preview && !loaded.isMember ? <DataSharingNotice /> : null}
       {preview ? null : (
         <MyUpcomingBookings
           bookings={loaded.myUpcoming}
@@ -614,6 +608,8 @@ export function BusinessSchedule({
             </Card>
           ))
         : null}
+      {/* Shops with prices show it in the booking summary; without prices, "Reservar" confirms. */}
+      {!preview && !hasPrices && days.length > 0 ? <DataSharingNotice /> : null}
       <BusinessMap slug={slug} business={business} />
     </Screen>
   );

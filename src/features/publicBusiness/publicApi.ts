@@ -107,13 +107,6 @@ export async function loadMyCredits(client: TypedSupabaseClient, slug: string): 
   return data ?? 0;
 }
 
-/** Whether the signed-in person already belongs to this shop (get_my_businesses: own memberships only). */
-export async function loadIsMember(client: TypedSupabaseClient, slug: string): Promise<boolean> {
-  const { data, error } = await client.rpc('get_my_businesses');
-  throwIfError(error);
-  return (data ?? []).some((row) => row.slug === slug);
-}
-
 // Templates: `phrase` fills in the shop's word ({word}) and `{booker}` its word for who books.
 const BOOKING_ERRORS: Record<string, string> = {
   session_full: '{La/El} {word} se llenó. Probá con otro horario.',
