@@ -61,7 +61,9 @@ export function DateField({
   }
 
   return (
-    <View className="gap-1 self-stretch">
+    // z-10 while open: react-native-web gives every View its own stacking context, so the
+    // floating calendar has to win at this level to cover the fields that follow.
+    <View className={`gap-1 self-stretch ${open ? 'z-10' : ''}`}>
       <Text className="font-bodyStrong text-small text-ink">{label}</Text>
       <View className="flex-row items-center gap-2">
         <Pressable
@@ -89,56 +91,59 @@ export function DateField({
         ) : null}
       </View>
       {open ? (
-        <View className="gap-1 rounded-input border-2 border-outline bg-surface p-2">
-          <View className="flex-row items-center justify-between">
-            <IconButton
-              icon="chevron-back"
-              label="Mes anterior"
-              onPress={() => setMonth(shiftMonth(month, -1))}
-            />
-            <Text
-              accessibilityRole="header"
-              className="font-bodyBold text-body capitalize text-ink"
-            >
-              {monthTitle(month)}
-            </Text>
-            <IconButton
-              icon="chevron-forward"
-              label="Mes siguiente"
-              onPress={() => setMonth(shiftMonth(month, 1))}
-            />
-          </View>
-          <View
-            className="flex-row"
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            {WEEKDAY_INITIALS.map((initial) => (
+        // Zero-height anchor: the calendar floats over what follows instead of growing the form.
+        <View className="z-10 h-0 self-stretch">
+          <View className="absolute left-0 top-0 w-measureNarrow max-w-full gap-1 rounded-input border-2 border-outline bg-surface p-2">
+            <View className="flex-row items-center justify-between">
+              <IconButton
+                icon="chevron-back"
+                label="Mes anterior"
+                onPress={() => setMonth(shiftMonth(month, -1))}
+              />
               <Text
-                key={initial}
-                className="flex-1 text-center font-bodyStrong text-caption text-inkSoft"
+                accessibilityRole="header"
+                className="font-bodyBold text-body capitalize text-ink"
               >
-                {initial}
+                {monthTitle(month)}
               </Text>
+              <IconButton
+                icon="chevron-forward"
+                label="Mes siguiente"
+                onPress={() => setMonth(shiftMonth(month, 1))}
+              />
+            </View>
+            <View
+              className="flex-row"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              {WEEKDAY_INITIALS.map((initial) => (
+                <Text
+                  key={initial}
+                  className="flex-1 text-center font-bodyStrong text-caption text-inkSoft"
+                >
+                  {initial}
+                </Text>
+              ))}
+            </View>
+            {monthGrid(month).map((week, index) => (
+              <View key={index} className="flex-row">
+                {week.map((iso, cell) =>
+                  iso ? (
+                    <DayCell
+                      key={iso}
+                      iso={iso}
+                      selected={iso === value}
+                      disabled={minDay !== undefined && iso < minDay}
+                      onPick={pick}
+                    />
+                  ) : (
+                    <View key={`pad-${cell}`} className="flex-1" />
+                  ),
+                )}
+              </View>
             ))}
           </View>
-          {monthGrid(month).map((week, index) => (
-            <View key={index} className="flex-row">
-              {week.map((iso, cell) =>
-                iso ? (
-                  <DayCell
-                    key={iso}
-                    iso={iso}
-                    selected={iso === value}
-                    disabled={minDay !== undefined && iso < minDay}
-                    onPick={pick}
-                  />
-                ) : (
-                  <View key={`pad-${cell}`} className="flex-1" />
-                ),
-              )}
-            </View>
-          ))}
         </View>
       ) : null}
       {help ? (
