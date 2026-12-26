@@ -37,6 +37,16 @@ export function cleanSlugInput(text: string): string {
     .slice(0, SLUG_MAX);
 }
 
+/** The cleaned-up link to offer when what was typed has repeated or edge dashes ("hola----chau"), else null. */
+export function slugSuggestion(typed: string): string | null {
+  const clean = slugify(typed);
+  return clean.length > 0 && clean !== typed ? clean : null;
+}
+
+export function slugFormatMessage(suggestion: string): string {
+  return `Tu link tiene un formato inválido (sin guiones repetidos ni al borde). Te sugerimos ${suggestion}.`;
+}
+
 export type BusinessProfileInput = {
   name: string;
   address: string;
