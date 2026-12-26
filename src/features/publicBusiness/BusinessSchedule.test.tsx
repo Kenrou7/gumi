@@ -38,6 +38,8 @@ function answerRpc(
   isStaff = false,
   bookingsOpen = true,
   memberOf: string[] = [],
+  myBookings: unknown[] = [],
+  scheduleRow: Record<string, unknown> = SESSION_ROW,
 ) {
   mockRpc.mockImplementation((name: string) => {
     switch (name) {
@@ -56,7 +58,7 @@ function answerRpc(
           error: null,
         });
       case 'get_public_schedule':
-        return Promise.resolve({ data: [SESSION_ROW], error: null });
+        return Promise.resolve({ data: [scheduleRow], error: null });
       case 'get_public_prices':
         return Promise.resolve({ data: [], error: null });
       case 'get_my_credits':
@@ -64,6 +66,8 @@ function answerRpc(
       case 'get_my_payment_requests':
       case 'get_checkout_payment_info':
         return Promise.resolve({ data: [], error: null });
+      case 'get_my_bookings':
+        return Promise.resolve({ data: myBookings, error: null });
       case 'get_my_businesses':
         return Promise.resolve({ data: memberOf.map((slug) => ({ slug })), error: null });
       case 'book_session':
@@ -144,6 +148,70 @@ describe('BusinessSchedule: reservar', () => {
       expect.stringMatching(/no acepta reservas tuyas/),
       'error',
     );
+  });
+});
+
+const MY_BOOKING_ROW = {
+  booking_id: 'b9',
+  session_id: 's1',
+  title: 'Yoga',
+  starts_at: IN_TWO_DAYS.toISOString(),
+  ends_at: new Date(IN_TWO_DAYS.getTime() + 60 * 60 * 1000).toISOString(),
+  status: 'confirmed',
+  session_cancelled: false,
+  instructor_name: 'Lu Profe',
+  instructor_avatar_path: null,
+  business_name: 'Estudio',
+  business_address: '',
+  cancel_deadline: new Date(IN_TWO_DAYS.getTime() - 60 * 60 * 1000).toISOString(),
+  seats: 1,
+  companion_name: null,
+  max_seats: 1,
+  undo_deadline: null,
+};
+
+describe('BusinessSchedule: mis próximos turnos', () => {
+  beforeEach(() => {
+    mockRpc.mockReset();
+    mockToast.mockReset();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  it('shows what I booked above the list and does not repeat it as bookable', async () => {
+    const booked = { ...SESSION_ROW, booked_by_me: true, my_booking_status: 'confirmed' };
+    answerRpc({}, false, true, ['estudio'], [MY_BOOKING_ROW], booked);
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
+
+    // The test shop has the neutral words, hence "reservas".
+    expect(await screen.findByText('Tus próximas reservas')).toBeTruthy();
+    // Once in "Tus próximas reservas"; the list below doesn't draw it again.
+    expect(screen.getAllByText('Yoga')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Reservar' })).toBeNull();
+  });
+
+  it('is not shown without bookings', async () => {
+    answerRpc({}, false, true, ['estudio']);
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
+
+    await screen.findByRole('button', { name: 'Reservar' });
+    expect(screen.queryByText('Tus próximas reservas')).toBeNull();
+  });
+
+  it('cancels from the icon with the same confirmation as Mis turnos', async () => {
+    const booked = { ...SESSION_ROW, booked_by_me: true, my_booking_status: 'confirmed' };
+    mockRpc.mockReset();
+    answerRpc({}, false, true, ['estudio'], [MY_BOOKING_ROW], booked);
+    const base = mockRpc.getMockImplementation()!;
+    mockRpc.mockImplementation((name: string, args: unknown) =>
+      name === 'cancel_booking' ? Promise.resolve({ data: null, error: null }) : base(name, args),
+    );
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar Yoga' }));
+    expect(screen.getByRole('button', { name: 'No, dejarla' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sí, cancelar' }));
+
+    expect(mockRpc).toHaveBeenCalledWith('cancel_booking', { p_booking_id: 'b9' });
   });
 });
 

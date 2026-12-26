@@ -6,6 +6,7 @@ import {
   spotsLabel,
   timeRange,
   toCalendarSession,
+  withoutMyBookings,
   type PublicSession,
 } from './weekView';
 
@@ -103,6 +104,23 @@ describe('toCalendarSession', () => {
     const result = toCalendarSession(session({ capacity: 4, spotsLeft: 9, cancelled: true }));
     expect(result.booked).toBe(0);
     expect(result.status).toBe('cancelled');
+  });
+  it('draws my own booking as taken, so it never looks like a free slot', () => {
+    const shop = { name: 'Estudio', slug: 'estudio' };
+    const mine = toCalendarSession(session({ myBooking: 'confirmed' }), shop);
+    expect(mine.taken).toEqual({
+      status: 'confirmed',
+      businessName: 'Estudio',
+      businessSlug: 'estudio',
+    });
+    expect(toCalendarSession(session(), shop).taken).toBeUndefined();
+  });
+});
+
+describe('withoutMyBookings', () => {
+  it('drops the sessions I booked and keeps the rest', () => {
+    const list = [session({ id: 'a', myBooking: 'pending' }), session({ id: 'b' })];
+    expect(withoutMyBookings(list).map((s) => s.id)).toEqual(['b']);
   });
 });
 

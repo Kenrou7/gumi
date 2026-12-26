@@ -40,7 +40,12 @@ import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { cancelBooking, loadMyBookings } from '@/features/myBookings/bookingsApi';
-import { cancelErrorMessage, confirmedBookingIds } from '@/features/myBookings/bookingsLogic';
+import {
+  cancelErrorMessage,
+  confirmedBookingIds,
+  splitBookings,
+  type MyBooking,
+} from '@/features/myBookings/bookingsLogic';
 
 import { bookActionFor, pendingBookingOutcome } from './bookAction';
 import { DataSharingNotice } from './DataSharingNotice';
@@ -60,7 +65,8 @@ import { BusinessMap } from './BusinessMap';
 import { CreditsPill } from './CreditsPill';
 import { SessionCard } from './SessionCard';
 import { PublicCalendar } from './PublicCalendar';
-import { canBook, sessionStatus, type PublicSession } from './weekView';
+import { MyUpcomingBookings } from './MyUpcomingBookings';
+import { canBook, sessionStatus, withoutMyBookings, type PublicSession } from './weekView';
 
 type Loaded =
   | { state: 'loading' }
@@ -80,6 +86,8 @@ type Loaded =
       paymentInfo: PaymentInfo | null;
       /** Already a client of this shop; false (also when signed out) until the first booking. */
       isMember: boolean;
+      /** My bookings here that still hold a spot, soonest first; empty when signed out. */
+      myUpcoming: MyBooking[];
     };
 
 /** What the page shows: the class list, the booking summary, or how to pay a request. */
@@ -160,7 +168,7 @@ export function BusinessSchedule({
 
   async function fetchPage(): Promise<Loaded> {
     const client = getSupabase();
-    const [business, sessions, prices, credits, payments, paymentInfo, isMember] =
+    const [business, sessions, prices, credits, payments, paymentInfo, isMember, myBookings] =
       await Promise.all([
         loadPublicBusiness(client, slug),
         loadPublicSchedule(client, slug),
@@ -169,10 +177,23 @@ export function BusinessSchedule({
         identity === 'ready' ? loadMyPaymentRequests(client, slug) : Promise.resolve([]),
         identity === 'ready' ? loadCheckoutPaymentInfo(client, slug) : Promise.resolve(null),
         identity === 'ready' ? loadIsMember(client, slug) : Promise.resolve(false),
+        identity === 'ready' ? loadMyBookings(client, slug) : Promise.resolve([]),
       ]);
     if (business === PAUSED_BUSINESS) return { state: 'paused' };
+    const now = new Date();
+    const myUpcoming = splitBookings(myBookings, now).upcoming;
     return business
-      ? { state: 'ready', business, sessions, prices, credits, payments, paymentInfo, isMember }
+      ? {
+          state: 'ready',
+          business,
+          sessions,
+          prices,
+          credits,
+          payments,
+          paymentInfo,
+          isMember,
+          myUpcoming,
+        }
       : { state: 'missing' };
   }
 
@@ -488,7 +509,6 @@ export function BusinessSchedule({
         description={`Mirá los horarios de ${business.name} y reservá tu lugar.`}
       />
       <BusinessHeader slug={slug} business={business} preview={preview} />
-      <BusinessMap slug={slug} business={business} />
       {preview ? <SetupNotice /> : null}
       {preview ? (
         <Card tone="highlight">
@@ -540,6 +560,14 @@ export function BusinessSchedule({
         </PanelModal>
       ) : null}
       {!preview && !loaded.isMember ? <DataSharingNotice /> : null}
+      {preview ? null : (
+        <MyUpcomingBookings
+          bookings={loaded.myUpcoming}
+          now={now}
+          heading={phrase('Tus próxim{a/o} {word}', vocabulary.bookable, 2)}
+          onCancelled={refreshPage}
+        />
+      )}
       <Text accessibilityRole="header" className="font-heading text-title text-ink">
         Próximos horarios
       </Text>
@@ -559,11 +587,12 @@ export function BusinessSchedule({
           selectedIds={selectedIds}
           preview={preview}
           word={vocabulary.bookable}
+          business={{ name: business.name, slug }}
           onBook={(session) => void book(session)}
         />
       ) : null}
       {days.length > 0 && classView === 'list'
-        ? days.map((day) => (
+        ? groupByDay(withoutMyBookings(sessions), now).map((day) => (
             <Card key={day.key}>
               <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
                 {day.heading}
@@ -585,6 +614,7 @@ export function BusinessSchedule({
             </Card>
           ))
         : null}
+      <BusinessMap slug={slug} business={business} />
     </Screen>
   );
 }
