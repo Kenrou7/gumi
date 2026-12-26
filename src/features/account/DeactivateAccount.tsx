@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { loadMyBusinesses } from '@/features/myBusinesses/myBusinessesApi';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
+import { ConfirmModal } from '@/ui/ConfirmModal';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { deactivateAccount, signOutEverywhere } from './accountApi';
@@ -40,24 +40,21 @@ function DeactivateForm() {
     }
   }
 
-  if (!confirming) {
-    return (
-      <Button label="Desactivar mi cuenta" variant="ghost" onPress={() => setConfirming(true)} />
-    );
-  }
   return (
-    <View className="gap-2">
-      <Text className="font-body text-body text-ink">{deactivationWarning(upcoming)}</Text>
-      <View className="flex-row flex-wrap gap-2">
-        <Button label="Sí, desactivar" loading={busy} onPress={() => void confirm()} />
-        <Button
-          label="No, quedarme"
-          variant="ghost"
-          disabled={busy}
-          onPress={() => setConfirming(false)}
+    <>
+      <Button label="Desactivar mi cuenta" variant="ghost" onPress={() => setConfirming(true)} />
+      {confirming ? (
+        <ConfirmModal
+          title="¿Desactivar tu cuenta?"
+          message={deactivationWarning(upcoming)}
+          confirmLabel="Sí, desactivar"
+          dismissLabel="No, quedarme"
+          busy={busy}
+          onConfirm={() => void confirm()}
+          onClose={() => setConfirming(false)}
         />
-      </View>
-    </View>
+      ) : null}
+    </>
   );
 }
 
