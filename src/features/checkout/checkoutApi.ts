@@ -1,4 +1,5 @@
 import { phrase, type Word } from '@/features/vocabulary/vocabulary';
+import { track } from '@/lib/analytics/analytics';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import type { ClassRef, PlanLine } from './checkoutLogic';
@@ -27,7 +28,18 @@ export async function createPaymentRequest(
   throwIfError(error);
   const row = data?.[0];
   if (!row) throw new Error('unexpected payment request result');
+  trackBookings(row.confirmed_count, row.pending_count);
   return { requestId: row.request_id, confirmed: row.confirmed_count, pending: row.pending_count };
+}
+
+/** One `booking_created` per booking, like `bookSession`, so PostHog charts count bookings. */
+function trackBookings(confirmed: number, pending: number): void {
+  for (let i = 0; i < confirmed; i++) {
+    track({ name: 'booking_created', properties: { status: 'confirmed' } });
+  }
+  for (let i = 0; i < pending; i++) {
+    track({ name: 'booking_created', properties: { status: 'pending' } });
+  }
 }
 
 /** Buys one price option without booking anything; returns the request to pay. */
