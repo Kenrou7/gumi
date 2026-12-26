@@ -79,6 +79,11 @@ insert into public.service (business_id, name, duration_minutes, price_ars)
 values ('00000000-0000-4000-8000-000000000001', 'Alfarería inicial', 90, 55000),
        ('00000000-0000-4000-8000-000000000001', 'Torno de alfarería', 60, 65000);
 
+-- Etiquetas de ejemplo (carta yVoAXjEf).
+insert into public.business_tag (business_id, name)
+values ('00000000-0000-4000-8000-000000000001', 'alfarería'),
+       ('00000000-0000-4000-8000-000000000001', 'torno');
+
 insert into public.payment_info (business_id, payment_key, holder_name, whatsapp)
 values ('00000000-0000-4000-8000-000000000001', 'gumi.estudio', 'Profe Gumi', '5491155551234');
 

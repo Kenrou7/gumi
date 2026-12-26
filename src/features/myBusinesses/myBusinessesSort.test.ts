@@ -21,6 +21,7 @@ function shop(name: string, credits: number): MyBusiness {
     address: null,
     location: null,
     nextExpiry: null,
+    tags: [],
   };
 }
 

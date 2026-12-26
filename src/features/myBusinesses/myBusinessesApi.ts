@@ -21,6 +21,7 @@ export async function loadMyBusinesses(client: TypedSupabaseClient): Promise<MyB
     address: row.address,
     location: readLocation(row.latitude, row.longitude),
     nextExpiry: row.next_expiry,
+    tags: row.tags ?? [],
   }));
 }
 

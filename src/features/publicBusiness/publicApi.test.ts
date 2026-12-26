@@ -29,6 +29,7 @@ describe('loadPublicBusiness', () => {
           logo_path: 'b/1.jpg',
           latitude: -34.6,
           longitude: -58.38,
+          tags: ['alfarería', 'torno'],
         },
       ],
     });
@@ -42,6 +43,7 @@ describe('loadPublicBusiness', () => {
       isStaff: true,
       logoPath: 'b/1.jpg',
       bookingsOpen: true,
+      tags: ['alfarería', 'torno'],
     });
     expect(rpc).toHaveBeenCalledWith('get_public_business', { p_slug: 'estudio' });
   });

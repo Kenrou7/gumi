@@ -6,6 +6,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { businessUrl } from '@/config/links';
 import { useColors } from '@/design/ThemeProvider';
 import { PanelModal } from '@/features/schedule/PanelModal';
+import { TagChips } from '@/features/tags/TagChips';
 import { BusinessLogo } from '@/ui/BusinessLogo';
 import { IconButton } from '@/ui/IconButton';
 import { MenuRow } from '@/ui/MenuRow';
@@ -119,6 +120,7 @@ export function BusinessHeader({ slug, business, preview }: BusinessHeaderProps)
           label={`Escribir por WhatsApp al ${business.contactPhone}`}
         />
       ) : null}
+      <TagChips tags={business.tags} />
       {menuOpen ? (
         <PanelModal onClose={() => setMenuOpen(false)}>
           <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">

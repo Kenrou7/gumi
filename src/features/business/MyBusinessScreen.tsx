@@ -9,6 +9,7 @@ import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
 import { PricingSection } from '@/features/pricing/PricingSection';
 import { BusinessQrCard } from '@/features/publicBusiness/BusinessQrCard';
 import { ServicesSection } from '@/features/services/ServicesSection';
+import { TagsSection } from '@/features/tags/TagsSection';
 import { BusinessWordSection } from '@/features/vocabulary/BusinessWordSection';
 import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
 import { phrase } from '@/features/vocabulary/vocabulary';
@@ -153,6 +154,7 @@ export function MyBusinessScreen() {
           ) : null}
         </Card>
       ) : null}
+      {business ? <TagsSection businessId={business.id} /> : null}
       {business ? (
         <>
           <BusinessWordSection businessId={business.id} kind="bookable" />

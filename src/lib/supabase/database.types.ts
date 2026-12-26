@@ -243,6 +243,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      business_tag: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          id: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'business_tag_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       class_session: {
         Row: {
           activity_id: string;
@@ -1565,6 +1595,7 @@ export type Database = {
           name: string;
           next_expiry: string;
           slug: string;
+          tags: string[];
           upcoming_bookings: number;
         }[];
       };
@@ -1664,6 +1695,7 @@ export type Database = {
           logo_path: string;
           longitude: number;
           name: string;
+          tags: string[];
         }[];
       };
       get_public_prices: {
@@ -1776,8 +1808,15 @@ export type Database = {
       is_valid_vocab_word: { Args: { p_word: string }; Returns: boolean };
       join_business: { Args: { p_slug: string }; Returns: string };
       leave_business: { Args: { p_slug: string }; Returns: undefined };
+      list_business_tags: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          businesses: number;
+          name: string;
+        }[];
+      };
       list_public_businesses: {
-        Args: { p_limit?: number; p_offset?: number; p_query?: string };
+        Args: { p_limit?: number; p_offset?: number; p_query?: string; p_tag?: string };
         Returns: {
           address: string;
           description: string;
@@ -1797,6 +1836,7 @@ export type Database = {
         Args: { p_business_id: string; p_people?: number; p_user_id: string };
         Returns: string;
       };
+      normalize_tag: { Args: { p_name: string }; Returns: string };
       notify_expiring_credit_packs: { Args: Record<PropertyKey, never>; Returns: number };
       preview_close_days: {
         Args: { p_business_id: string; p_from: string; p_to: string };
