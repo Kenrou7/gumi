@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { useAuth, useUserId } from '@/features/auth/AuthProvider';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
@@ -145,52 +147,53 @@ export function ReportProblem() {
     }
   }
 
-  if (!open) {
-    return (
-      <View className="gap-2">
-        {thanks ? (
-          <Text accessibilityLiveRegion="polite" className="font-bodyStrong text-body text-ink">
-            ¡Gracias! Lo vamos a leer.
-          </Text>
-        ) : null}
-        <Button
-          block
-          label="Reportar un problema o sugerir algo"
-          variant="secondary"
-          onPress={() => {
-            setThanks(false);
-            setOpen(true);
-          }}
-        />
-      </View>
-    );
+  function close() {
+    setError(undefined);
+    setOpen(false);
   }
+
   return (
-    <View className="gap-3">
-      <KindPicker value={kind} onChange={setKind} />
-      <TextField
-        label={kind === 'problem' ? 'Qué pasó' : 'Qué te gustaría'}
-        value={message}
-        onChangeText={setMessage}
-        error={error}
-        hint={`${message.trim().length}/${FEEDBACK_MAX_LENGTH}`}
-        multiline
-        numberOfLines={5}
-        maxLength={FEEDBACK_MAX_LENGTH + 200}
+    <View className="gap-2">
+      {thanks ? (
+        <Text accessibilityLiveRegion="polite" className="font-bodyStrong text-body text-ink">
+          ¡Gracias! Lo vamos a leer.
+        </Text>
+      ) : null}
+      <Button
+        block
+        label="Reportar un problema o sugerir algo"
+        variant="secondary"
+        onPress={() => {
+          setThanks(false);
+          setOpen(true);
+        }}
       />
-      <ContactCheckbox checked={contactOk} onChange={setContactOk} />
-      <SentContext lines={contextLines(context)} />
-      <View className="flex-row flex-wrap gap-2">
-        <Button label="Enviar" loading={busy} onPress={() => void send()} />
-        <Button
-          label="Cancelar"
-          variant="ghost"
-          onPress={() => {
-            setError(undefined);
-            setOpen(false);
-          }}
-        />
-      </View>
+      {open ? (
+        <PanelModal onClose={busy ? () => undefined : close} dirty={message.trim().length > 0}>
+          <ModalHeader
+            title="Reportar un problema o sugerir algo"
+            disabled={busy}
+            onClose={close}
+          />
+          <KindPicker value={kind} onChange={setKind} />
+          <TextField
+            label={kind === 'problem' ? 'Qué pasó' : 'Qué te gustaría'}
+            value={message}
+            onChangeText={setMessage}
+            error={error}
+            hint={`${message.trim().length}/${FEEDBACK_MAX_LENGTH}`}
+            multiline
+            numberOfLines={5}
+            maxLength={FEEDBACK_MAX_LENGTH + 200}
+          />
+          <ContactCheckbox checked={contactOk} onChange={setContactOk} />
+          <SentContext lines={contextLines(context)} />
+          <View className="flex-row flex-wrap gap-2">
+            <Button label="Enviar" loading={busy} onPress={() => void send()} />
+            <Button label="Cancelar" variant="ghost" disabled={busy} onPress={close} />
+          </View>
+        </PanelModal>
+      ) : null}
     </View>
   );
 }

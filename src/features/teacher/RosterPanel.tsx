@@ -9,7 +9,9 @@ import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabula
 import { phrase } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Avatar } from '@/ui/Avatar';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { Button } from '@/ui/Button';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
@@ -196,7 +198,7 @@ export function RosterPanel({
         ))
       )}
 
-      {open && !adding ? (
+      {open ? (
         <Button
           label={phrase('Anotar a {una/un} {word}', booker)}
           variant="ghost"
@@ -205,7 +207,12 @@ export function RosterPanel({
         />
       ) : null}
       {adding ? (
-        <View className="gap-2">
+        <PanelModal onClose={busy ? () => undefined : () => setAdding(false)}>
+          <ModalHeader
+            title={phrase('Anotar a {una/un} {word}', booker)}
+            disabled={busy}
+            onClose={() => setAdding(false)}
+          />
           <TextField label={`Buscar ${booker.singular}`} value={search} onChangeText={setSearch} />
           {students === null ? (
             <Text className="font-body text-small text-inkSoft">Cargando…</Text>
@@ -245,8 +252,7 @@ export function RosterPanel({
               </View>
             ))
           )}
-          <Button label="Cerrar" variant="ghost" onPress={() => setAdding(false)} />
-        </View>
+        </PanelModal>
       ) : null}
     </View>
   );

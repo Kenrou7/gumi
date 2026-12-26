@@ -7,6 +7,7 @@ import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { ConfirmModal } from '@/ui/ConfirmModal';
 import { IconButton } from '@/ui/IconButton';
 import { StatusChip } from '@/ui/StatusChip';
 import { TextLink } from '@/ui/TextLink';
@@ -103,28 +104,7 @@ export function BookingCard({
       ) : null}
       {blocked ? <Text className="font-body text-caption text-inkSoft">{blocked}</Text> : null}
       {canCancel(booking, now) ? (
-        confirming ? (
-          <View className="gap-2">
-            <Text className="font-body text-caption text-inkSoft">
-              {booking.status === 'confirmed'
-                ? 'Se libera tu lugar y recuperás el crédito.'
-                : 'Se libera tu lugar.'}
-            </Text>
-            <View className="flex-row gap-2">
-              <Button
-                label={undoLeft !== null ? 'Sí, deshacer' : 'Sí, cancelar'}
-                loading={busy}
-                onPress={() => void cancel()}
-              />
-              <Button
-                label={undoLeft !== null ? 'No, quedarme' : 'Volver'}
-                variant="ghost"
-                disabled={busy}
-                onPress={() => setConfirming(false)}
-              />
-            </View>
-          </View>
-        ) : undoLeft !== null ? (
+        undoLeft !== null ? (
           <View className="flex-row items-center gap-2">
             <IconButton
               icon="calendar-remove"
@@ -140,6 +120,21 @@ export function BookingCard({
             <Button label="Cancelar turno" variant="ghost" onPress={() => setConfirming(true)} />
           </View>
         )
+      ) : null}
+      {confirming ? (
+        <ConfirmModal
+          title={undoLeft !== null ? 'Deshacer reserva' : 'Cancelar turno'}
+          message={
+            booking.status === 'confirmed'
+              ? 'Se libera tu lugar y recuperás el crédito.'
+              : 'Se libera tu lugar.'
+          }
+          confirmLabel={undoLeft !== null ? 'Sí, deshacer' : 'Sí, cancelar'}
+          dismissLabel={undoLeft !== null ? 'No, quedarme' : 'No, dejarlo'}
+          busy={busy}
+          onConfirm={() => void cancel()}
+          onClose={() => setConfirming(false)}
+        />
       ) : null}
     </Card>
   );
