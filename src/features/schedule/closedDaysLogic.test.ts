@@ -4,52 +4,41 @@ import {
   closeErrorMessage,
   closedPeriodOn,
   draftRange,
-  formatDay,
-  parseDay,
   periodLabel,
   previewMessage,
   validateCloseDraft,
+  wallDayIso,
 } from './closedDaysLogic';
 
 const TODAY = '2026-12-25';
 const draft = (from: string, to = '', reason = '') => ({ from, to, reason });
 
-describe('parseDay / formatDay', () => {
-  it('reads a real date and writes it back', () => {
-    expect(parseDay('24/12/2026')).toBe('2026-12-24');
-    expect(parseDay(' 1/2/2027 ')).toBe('2027-02-01');
-    expect(formatDay('2026-12-24')).toBe('24/12/2026');
-  });
-  it('rejects dates that do not exist or are malformed', () => {
-    expect(parseDay('31/02/2027')).toBeNull();
-    expect(parseDay('2026-12-24')).toBeNull();
-    expect(parseDay('')).toBeNull();
-  });
-});
-
 describe('draftRange', () => {
   it('uses the same day when "Hasta" is empty (a holiday)', () => {
-    expect(draftRange(draft('25/12/2026'))).toEqual({ from: '2026-12-25', to: '2026-12-25' });
+    expect(draftRange(draft('2026-12-25'))).toEqual({ from: '2026-12-25', to: '2026-12-25' });
+    expect(draftRange(draft('2026-12-25', '2026-12-31'))).toEqual({
+      from: '2026-12-25',
+      to: '2026-12-31',
+    });
   });
-  it('is null when a date is invalid', () => {
-    expect(draftRange(draft('25/12/2026', '99/99/2026'))).toBeNull();
+  it('is null while no start day is picked', () => {
+    expect(draftRange(draft(''))).toBeNull();
   });
 });
 
 describe('validateCloseDraft', () => {
   it('accepts today, a range and a single day', () => {
-    expect(validateCloseDraft(draft('25/12/2026'), TODAY)).toEqual({});
-    expect(validateCloseDraft(draft('26/12/2026', '10/01/2027', 'Vacaciones'), TODAY)).toEqual({});
+    expect(validateCloseDraft(draft('2026-12-25'), TODAY)).toEqual({});
+    expect(validateCloseDraft(draft('2026-12-26', '2027-01-10', 'Vacaciones'), TODAY)).toEqual({});
   });
-  it('rejects past days, bad formats and a range that ends before it starts', () => {
-    expect(validateCloseDraft(draft('24/12/2026'), TODAY).from).toMatch(/ya pasaron/);
-    expect(validateCloseDraft(draft('hoy'), TODAY).from).toMatch(/formato/);
-    expect(validateCloseDraft(draft('30/12/2026', '28/12/2026'), TODAY).to).toMatch(/mismo día/);
-    expect(validateCloseDraft(draft('30/12/2026', 'x'), TODAY).to).toMatch(/formato/);
+  it('rejects a missing or past start and a range that ends before it starts', () => {
+    expect(validateCloseDraft(draft(''), TODAY).from).toMatch(/Elegí/);
+    expect(validateCloseDraft(draft('2026-12-24'), TODAY).from).toMatch(/ya pasaron/);
+    expect(validateCloseDraft(draft('2026-12-30', '2026-12-28'), TODAY).to).toMatch(/mismo día/);
   });
   it('limits the range to a year and the reason to 60 letters', () => {
-    expect(validateCloseDraft(draft('26/12/2026', '27/12/2027'), TODAY).to).toMatch(/un año/);
-    expect(validateCloseDraft(draft('26/12/2026', '', 'x'.repeat(61)), TODAY).reason).toBeDefined();
+    expect(validateCloseDraft(draft('2026-12-26', '2027-12-27'), TODAY).to).toMatch(/un año/);
+    expect(validateCloseDraft(draft('2026-12-26', '', 'x'.repeat(61)), TODAY).reason).toBeDefined();
   });
 });
 
@@ -63,6 +52,12 @@ describe('periods', () => {
   it('labels one day and a range', () => {
     expect(periodLabel({ fromDay: '2026-12-25', toDay: '2026-12-25' })).toBe('25/12/2026');
     expect(periodLabel(period)).toBe('28/12/2026 al 04/01/2027');
+  });
+});
+
+describe('wallDayIso', () => {
+  it('writes the wall-clock fields as a padded day', () => {
+    expect(wallDayIso(new Date(2027, 0, 4, 23, 30))).toBe('2027-01-04');
   });
 });
 

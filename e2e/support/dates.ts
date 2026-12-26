@@ -29,6 +29,16 @@ export function dateFieldInDays(days: number): string {
   }).format(new Date(Date.now() + days * 24 * 3600 * 1000));
 }
 
+/** "26 de diciembre de 2026": the accessible name of a day in the date picker. */
+export function spokenDayInDays(days: number): string {
+  return new Intl.DateTimeFormat('es-AR', {
+    timeZone: APP_TIME_ZONE,
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(Date.now() + days * 24 * 3600 * 1000));
+}
+
 /** Spanish weekday name (as the schedule form shows it) of the day `days` from now in Buenos Aires. */
 export function weekdayLabelInDays(days: number): string {
   const target = new Date(Date.now() + days * 24 * 3600 * 1000);

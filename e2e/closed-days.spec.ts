@@ -1,7 +1,14 @@
 import { expect, test } from '@playwright/test';
 
 import { dateFieldInDays, dayLabelInDays } from './support/dates';
-import { addSlot, createBusiness, onboard, openBookings, reserveAndPay } from './support/flows';
+import {
+  addSlot,
+  createBusiness,
+  onboard,
+  openBookings,
+  pickDay,
+  reserveAndPay,
+} from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -35,12 +42,13 @@ test('el profe cierra un día: ve cuántas clases y reservas se cancelan, lo con
 
   await test.step('antes de confirmar muestra lo que se cancela y se puede volver', async () => {
     await teacher.getByRole('button', { name: 'Cerrar días' }).click();
-    await teacher.getByLabel('Desde').fill(day);
+    await pickDay(teacher, 'Desde', 1);
+    await expect(teacher.getByRole('button', { name: 'Desde' })).toContainText(day);
     await teacher.getByLabel('Motivo (opcional)').fill('Feriado');
     await teacher.getByRole('button', { name: 'Ver qué se cancela' }).click();
     await expect(teacher.getByText(/1 clase se cancela\. 1 reserva de alumnos/)).toBeVisible();
     await teacher.getByRole('button', { name: 'No, volver' }).click();
-    await expect(teacher.getByLabel('Desde')).toHaveValue(day);
+    await expect(teacher.getByRole('button', { name: 'Desde' })).toContainText(day);
     await teacher.getByRole('button', { name: 'Ver qué se cancela' }).click();
     await teacher.getByRole('button', { name: 'Sí, cerrar esos días' }).click();
     await expect(teacher.getByText('Cerramos esos días.')).toBeVisible();
@@ -56,7 +64,7 @@ test('el profe cierra un día: ve cuántas clases y reservas se cancelan, lo con
 
   await test.step('no se puede cerrar de nuevo el mismo día', async () => {
     await teacher.getByRole('button', { name: 'Cerrar días' }).click();
-    await teacher.getByLabel('Desde').fill(day);
+    await pickDay(teacher, 'Desde', 1);
     await teacher.getByRole('button', { name: 'Ver qué se cancela' }).click();
     await expect(teacher.getByText(/se pisan con otro cierre/)).toBeVisible();
     await teacher.getByRole('button', { name: 'Cerrar', exact: true }).last().click();

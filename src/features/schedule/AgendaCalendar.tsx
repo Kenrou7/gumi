@@ -1,7 +1,7 @@
 import 'dayjs/locale/es';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useMemo } from 'react';
+import { useCallback, useContext, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Calendar } from 'react-native-big-calendar';
 
@@ -21,6 +21,8 @@ import {
   toWallClock,
 } from './calendarLogic';
 import { CalendarDayHeader } from './CalendarDayHeader';
+import { ClosedPeriodsContext } from './closedDaysContext';
+import { closedPeriodOn, wallDayIso } from './closedDaysLogic';
 import { FillBackground } from './FillBackground';
 import { NowLine } from './NowLine';
 import {
@@ -83,6 +85,15 @@ export function AgendaCalendar({
   const events = useMemo(() => sessions.map(toCalendarEvent), [sessions]);
   const { minHour, maxHour } = useMemo(() => hourBounds(events), [events]);
   const nowWall = useNowWall();
+  const closedPeriods = useContext(ClosedPeriodsContext);
+  // The whole column of a closed day is tinted (the header says why, in text).
+  const closedCellStyle = useCallback(
+    (cell?: Date) =>
+      cell && closedPeriodOn(closedPeriods, wallDayIso(cell))
+        ? { backgroundColor: colors.sunken }
+        : {},
+    [closedPeriods, colors.sunken],
+  );
   const days = useMemo(() => visibleDays(date, mode, weekStart), [date, mode, weekStart]);
   const items = useMemo(
     () => (showsNowLine(nowWall, days, minHour, maxHour) ? withNowMarker(events, nowWall) : events),
@@ -126,6 +137,7 @@ export function AgendaCalendar({
         hideNowIndicator
         theme={theme}
         renderHeader={CalendarDayHeader}
+        calendarCellStyle={closedCellStyle}
         onPressCell={onPressEmptyCell}
         renderEvent={(event, touchable) =>
           isNowMarker(event) ? (

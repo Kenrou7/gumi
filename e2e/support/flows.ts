@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-import { weekdayLabelInDays } from './dates';
+import { spokenDayInDays, weekdayLabelInDays } from './dates';
 import { adminClient } from './users';
 
 /**
@@ -112,6 +112,14 @@ export async function confirmHealthPledge(page: Page) {
 }
 
 type SlotInput = { title: string; daysAhead: number };
+
+/** Picks the day `days` from now in a date field's month grid (moves to the next month if needed). */
+export async function pickDay(page: Page, fieldLabel: string, days: number) {
+  await page.getByRole('button', { name: fieldLabel, exact: true }).click();
+  const day = page.getByRole('button', { name: spokenDayInDays(days), exact: true });
+  if (!(await day.isVisible())) await page.getByRole('button', { name: 'Mes siguiente' }).click();
+  await day.click();
+}
 
 export async function addSlot(page: Page, slot: SlotInput) {
   // Clicking the action (the first click also waits for the schedule to be ready).
