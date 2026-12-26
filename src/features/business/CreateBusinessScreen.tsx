@@ -9,6 +9,7 @@ import { HealthPledgeConsent } from '@/features/legal/HealthPledgeConsent';
 import { DEFAULT_BOOKER } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
+import { ConfirmChoice } from '@/features/schedule/ConfirmChoice';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -19,6 +20,8 @@ import { createBusiness, isSlugAvailable } from './businessApi';
 import { CancellationField, ContactFields, NameField, SwitchRow } from './BusinessFields';
 import {
   cleanSlugInput,
+  slugFormatMessage,
+  slugSuggestion,
   slugify,
   validateBusinessProfile,
   validateSlug,
@@ -53,12 +56,28 @@ export function CreateBusinessScreen() {
   const [pledged, setPledged] = useState(false);
   const [pledgeError, setPledgeError] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The cleaned-up link offered when the typed one has a bad format; asked before it replaces anything.
+  const [suggestion, setSuggestion] = useState<string | null>(null);
   const slug = autoSlug ? slugify(profile.name) : typedSlug;
   const finalSlug = slugify(slug);
 
   function typeSlug(text: string) {
     setAutoSlug(false);
+    setSuggestion(null);
+    setSlugError(undefined);
     setTypedSlug(cleanSlugInput(text));
+  }
+
+  /** Leaving the field only flags a bad format: the person's text is never rewritten behind their back. */
+  function flagSlugFormat() {
+    const suggested = autoSlug ? null : slugSuggestion(typedSlug);
+    setSlugError(suggested ? slugFormatMessage(suggested) : undefined);
+  }
+
+  function acceptSuggestion() {
+    if (suggestion) setTypedSlug(suggestion);
+    setSuggestion(null);
+    setSlugError(undefined);
   }
 
   function toggleAutoSlug(on: boolean) {
@@ -70,7 +89,12 @@ export function CreateBusinessScreen() {
   async function checkFirstStep(): Promise<boolean> {
     const found = validateBusinessProfile({ ...EMPTY, name: profile.name });
     setErrors(found);
-    setTypedSlug(finalSlug);
+    const suggested = autoSlug ? null : slugSuggestion(slug);
+    if (suggested) {
+      setSlugError(undefined); // the confirmation below says it; no need to say it twice
+      setSuggestion(suggested);
+      return false;
+    }
     const format = validateSlug(finalSlug);
     setSlugError(format ?? undefined);
     if (found.name || format) return false;
@@ -142,11 +166,21 @@ export function CreateBusinessScreen() {
               }
               value={slug}
               onChangeText={typeSlug}
-              onBlur={() => setTypedSlug(slugify(typedSlug))}
+              onBlur={flagSlugFormat}
               error={slugError}
               autoCapitalize="none"
               autoCorrect={false}
             />
+            {suggestion ? (
+              <ConfirmChoice
+                message={`Tu link tiene un formato inválido. Te sugerimos ${suggestion}. ¿Estás de acuerdo?`}
+                confirmLabel={`Sí, usar ${suggestion}`}
+                dismissLabel="No, lo corrijo yo"
+                busy={busy}
+                onConfirm={acceptSuggestion}
+                onDismiss={() => setSuggestion(null)}
+              />
+            ) : null}
             <SwitchRow
               title="Armar el link a partir del nombre"
               detail={

@@ -1,4 +1,27 @@
-import { cleanSlugInput, slugify, validateBusinessProfile, validateSlug } from './validation';
+import {
+  cleanSlugInput,
+  slugFormatMessage,
+  slugSuggestion,
+  slugify,
+  validateBusinessProfile,
+  validateSlug,
+} from './validation';
+
+describe('slugSuggestion', () => {
+  it('offers the cleaned link when the typed one has repeated or edge dashes', () => {
+    expect(slugSuggestion('hola----chau')).toBe('hola-chau');
+    expect(slugSuggestion('-hola-')).toBe('hola');
+  });
+
+  it('offers nothing for a link that is already fine or cannot be fixed', () => {
+    expect(slugSuggestion('hola-chau')).toBeNull();
+    expect(slugSuggestion('---')).toBeNull();
+  });
+
+  it('names the suggestion in the error message', () => {
+    expect(slugFormatMessage('hola-chau')).toContain('Te sugerimos hola-chau.');
+  });
+});
 
 const valid = {
   name: 'Mi Estudio',
