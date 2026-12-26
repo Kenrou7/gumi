@@ -139,9 +139,14 @@ describe('BusinessSchedule: reservar con precios', () => {
     expect(await screen.findByText('3 clases elegidas')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Revisar mi reserva' }));
-    // 3 classes: pack of 2 + 1 single = $ 89.000; the 4-pack is $ 21.000 more.
-    expect(await screen.findByLabelText('Total a pagar: $ 89.000')).toBeTruthy();
-    expect(screen.getByText(/Por \$ 21\.000 más llevás 4 clases/)).toBeTruthy();
+    // Nothing is chosen for the person: the total waits for them to pick how to pay.
+    expect(await screen.findByLabelText('Total a pagar: $ 0')).toBeTruthy();
+    // 3 classes: pack of 2 + 1 single = $ 89.000; the 4-pack ($ 110.000) is the best deal, offered apart.
+    expect(
+      screen.getByRole('radio', { name: /pack de 4.*ahorrás 8 %.*la opción que más conviene/ }),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: /pack de 2 \+ 1 clase/ }));
+    expect(screen.getByLabelText('Total a pagar: $ 89.000')).toBeTruthy();
     // The data notice sits with the confirm button, not loose above the list.
     expect(screen.getByText(/El comercio va a ver tu nombre/)).toBeTruthy();
     expect(mockRpc).not.toHaveBeenCalledWith('create_payment_request', expect.anything());

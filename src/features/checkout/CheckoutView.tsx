@@ -10,6 +10,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
+import { bestValueChoice, samePlan } from './bestValue';
 import { PaymentDataCard, PlanChoice } from './CheckoutParts';
 import {
   computeCheckout,
@@ -32,8 +33,6 @@ type Props = {
   busy: boolean;
   onConfirm: (plan: PurchasePlan | null) => void;
   onBack: () => void;
-  /** Opens the shop's price comparison, to understand the suggested pack. */
-  onShowPrices?: () => void;
 };
 
 /** The booking summary: classes picked, credits used, what to buy (cheapest first) and the total. */
@@ -46,20 +45,32 @@ export function CheckoutView({
   busy,
   onConfirm,
   onBack,
-  onShowPrices,
 }: Props) {
   const checkout = computeCheckout({ classCount: classes.length, credits, options });
   const { recommended, upgrade, specials } = checkout;
-  // "recommended" until the student picks the bigger pack or a special pack by hand.
-  const [pickedUpgrade, setPickedUpgrade] = useState(false);
-  const [pickedSpecialId, setPickedSpecialId] = useState<string | null>(null);
-  const special = specials.find((s) => s.option.id === pickedSpecialId) ?? null;
-  const upgradeSelected = pickedUpgrade && upgrade !== null && !special;
-  const plan = special?.plan ?? (upgradeSelected ? upgrade.plan : recommended);
-  const pickRecommended = () => {
-    setPickedUpgrade(false);
-    setPickedSpecialId(null);
+  // Nothing is chosen for the student: they pick how to pay and confirming waits for it.
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const bestValue = bestValueChoice(checkout.toBuy, options);
+  // When the best pack is already the recommended plan, that choice carries the tag instead.
+  const bestIsRecommended =
+    bestValue !== null && recommended !== null && samePlan(bestValue.plan, recommended);
+  const bestChoice = bestValue && !bestIsRecommended ? bestValue : null;
+  const upgradeChoice =
+    upgrade &&
+    !(bestValue && samePlan(upgrade.plan, bestValue.plan)) &&
+    !(recommended && samePlan(upgrade.plan, recommended))
+      ? upgrade
+      : null;
+  const bestSaving =
+    bestValue?.savingsPercent == null ? null : `ahorrás ${bestValue.savingsPercent} %`;
+  const bestTag = [bestSaving, 'la opción que más conviene'].filter((t) => t !== null).join(' · ');
+  const plans: Record<string, PurchasePlan | undefined> = {
+    recommended: recommended ?? undefined,
+    best: bestChoice?.plan,
+    upgrade: upgradeChoice?.plan,
+    ...Object.fromEntries(specials.map((s) => [`special:${s.option.id}`, s.plan])),
   };
+  const plan = pickedKey === null ? null : (plans[pickedKey] ?? null);
   const needsPayment = checkout.toBuy > 0;
   // Without the teacher's payment data the request can't be made (the database refuses it too).
   const canConfirm = !needsPayment || (plan !== null && paymentInfo !== null);
@@ -95,26 +106,28 @@ export function CheckoutView({
           <Text accessibilityRole="header" className="font-heading text-title text-ink">
             Cómo pagar
           </Text>
-          {onShowPrices ? (
-            <Button label="Ver precios" variant="secondary" onPress={onShowPrices} />
-          ) : null}
           {recommended ? (
             <View accessibilityRole="radiogroup" className="gap-3">
               <PlanChoice
                 title={describePlanLines(recommended.lines, word)}
-                detail={`${formatArs(recommended.total)} · la opción más barata`}
-                selected={!special && !upgradeSelected}
-                onPress={pickRecommended}
+                detail={`${formatArs(recommended.total)} · ${bestIsRecommended ? bestTag : 'la opción más barata'}`}
+                selected={pickedKey === 'recommended'}
+                onPress={() => setPickedKey('recommended')}
               />
-              {upgrade ? (
+              {bestChoice ? (
                 <PlanChoice
-                  title={describePlanLines(upgrade.plan.lines, word)}
-                  detail={`${formatArs(upgrade.plan.total)} · ${upgradeLabel(upgrade, word)}`}
-                  selected={upgradeSelected}
-                  onPress={() => {
-                    setPickedSpecialId(null);
-                    setPickedUpgrade(true);
-                  }}
+                  title={describePlanLines(bestChoice.plan.lines, word)}
+                  detail={`${formatArs(bestChoice.plan.total)} · ${bestTag}`}
+                  selected={pickedKey === 'best'}
+                  onPress={() => setPickedKey('best')}
+                />
+              ) : null}
+              {upgradeChoice ? (
+                <PlanChoice
+                  title={describePlanLines(upgradeChoice.plan.lines, word)}
+                  detail={`${formatArs(upgradeChoice.plan.total)} · ${upgradeLabel(upgradeChoice, word)}`}
+                  selected={pickedKey === 'upgrade'}
+                  onPress={() => setPickedKey('upgrade')}
                 />
               ) : null}
             </View>
@@ -133,8 +146,8 @@ export function CheckoutView({
                   key={option.id}
                   title={describePlanLines(choice.lines, word)}
                   detail={`${formatArs(choice.total)} · ${specialDetail(option, word)}`}
-                  selected={special?.option.id === option.id}
-                  onPress={() => setPickedSpecialId(option.id)}
+                  selected={pickedKey === `special:${option.id}`}
+                  onPress={() => setPickedKey(`special:${option.id}`)}
                 />
               ))}
             </View>

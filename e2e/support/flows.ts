@@ -144,6 +144,8 @@ export async function fillNewSlot(page: Page, slot: SlotInput) {
 export async function reserveAndPay(page: Page) {
   await page.getByRole('button', { name: 'Reservar' }).first().click();
   await page.getByRole('button', { name: 'Revisar mi reserva' }).click();
+  // Nothing is preselected: pick the first option (the cheapest) by hand.
+  await page.getByRole('radio').first().click();
   await page.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
   await expect(page.getByRole('button', { name: 'Mandar comprobante por WhatsApp' })).toBeVisible();
   await page.getByRole('button', { name: 'Volver a las clases' }).click();

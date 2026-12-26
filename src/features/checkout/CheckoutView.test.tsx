@@ -54,6 +54,7 @@ describe('CheckoutView without credits', () => {
     await render(renderCheckout({}).view);
 
     expect(screen.getByText(/Yoga A/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: /1 clase/ }));
     expect(screen.getByLabelText('Total a pagar: $ 30.000')).toBeTruthy();
     expect(screen.getByText('gumi.estudio')).toBeTruthy();
     expect(screen.getByText('Profe Gumi')).toBeTruthy();
@@ -83,9 +84,30 @@ describe('CheckoutView without credits', () => {
     const { onConfirm, view } = renderCheckout({});
     await render(view);
 
+    await fireEvent.press(screen.getByRole('radio', { name: /1 clase/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar y ver cómo pagar' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not choose for the person: confirming waits until they pick', async () => {
+    const { onConfirm, view } = renderCheckout({});
+    await render(view);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar y ver cómo pagar' }));
+
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('highlights the pack that saves the most next to the single class', async () => {
+    await render(renderCheckout({}).view);
+
+    // 30.000 single vs 110.000 for 4 → saves 8 %.
+    const best = screen.getByRole('radio', {
+      name: /pack de 4.*ahorrás 8 %.*la opción que más conviene/,
+    });
+    await fireEvent.press(best);
+    expect(screen.getByLabelText('Total a pagar: $ 110.000')).toBeTruthy();
   });
 });
 

@@ -24,7 +24,8 @@ import { PendingPaymentNotice } from '@/features/checkout/PendingPaymentNotice';
 import { PanelModal } from '@/features/schedule/PanelModal';
 import { loadCheckoutPaymentInfo, type PaymentInfo } from '@/features/payment/paymentApi';
 import { loadPublicPrices, type PriceOption } from '@/features/pricing/pricingApi';
-import { PricesSheet } from '@/features/pricing/PricesSheet';
+import { PricesSection } from '@/features/pricing/PricesSection';
+import { cheapestUnitPrice, fromPriceText } from '@/features/pricing/pricingLogic';
 import { SetupNotice } from '@/features/readiness/SetupNotice';
 import { PublicNavBar } from '@/features/shell/PublicNavBar';
 import { queryKeys } from '@/lib/query/keys';
@@ -36,7 +37,6 @@ import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageMeta } from '@/ui/PageMeta';
 import { Screen } from '@/ui/Screen';
-import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { cancelBooking, loadMyBookings } from '@/features/myBookings/bookingsApi';
@@ -150,7 +150,8 @@ export function BusinessSchedule({
   const [basket, setBasket] = useState<string[]>([]);
   const [view, setView] = useState<View_>(openBuy ? { name: 'buy' } : { name: 'list' });
   const [checkoutBusy, setCheckoutBusy] = useState(false);
-  const [pricesOpen, setPricesOpen] = useState(false);
+  // The option picked in the price list: "Comprar créditos" opens with it chosen.
+  const [buyOptionId, setBuyOptionId] = useState<string | null>(null);
   // The pending payment whose detail modal is open.
   const [detailId, setDetailId] = useState<string | null>(null);
   // A ref, not state: two taps in the same frame must not both start a booking.
@@ -430,6 +431,7 @@ export function BusinessSchedule({
   const hasPendingPurchase = loaded.payments.some((p) => p.classes.length === 0);
   // Students (not the teacher previewing) buy when the shop has prices; one pending purchase at a time.
   const canBuy = loaded.credits !== null && !preview && hasPrices && !hasPendingPurchase;
+  const unitPrice = cheapestUnitPrice(loaded.prices);
   const detailPayment = loaded.payments.find((p) => p.requestId === detailId);
   const openPayment =
     view.name === 'pay' ? loaded.payments.find((p) => p.requestId === view.requestId) : undefined;
@@ -446,15 +448,7 @@ export function BusinessSchedule({
           busy={checkoutBusy}
           onConfirm={(plan) => void confirmCheckout(selected, plan)}
           onBack={() => setView({ name: 'list' })}
-          onShowPrices={() => setPricesOpen(true)}
         />
-        {pricesOpen ? (
-          <PricesSheet
-            prices={loaded.prices}
-            word={vocabulary.bookable}
-            onClose={() => setPricesOpen(false)}
-          />
-        ) : null}
       </Screen>
     );
   }
@@ -467,6 +461,7 @@ export function BusinessSchedule({
           paymentInfo={loaded.paymentInfo}
           word={vocabulary.bookable}
           busy={checkoutBusy}
+          initialId={buyOptionId}
           onConfirm={(option) => void confirmPurchase(option)}
           onBack={() => setView({ name: 'list' })}
         />
@@ -503,7 +498,12 @@ export function BusinessSchedule({
         title={`${business.name} · Gumi`}
         description={`Mirá los horarios de ${business.name} y reservá tu lugar.`}
       />
-      <BusinessHeader slug={slug} business={business} preview={preview} />
+      <BusinessHeader
+        slug={slug}
+        business={business}
+        preview={preview}
+        fromPrice={unitPrice ? fromPriceText(unitPrice, vocabulary.bookable) : null}
+      />
       {preview ? <SetupNotice /> : null}
       {preview ? (
         <Card tone="highlight">
@@ -516,26 +516,7 @@ export function BusinessSchedule({
           </Text>
         </Card>
       ) : null}
-      {hasPrices || (loaded.credits !== null && !preview) ? (
-        <View className="flex-row flex-wrap items-center gap-x-3">
-          {loaded.credits !== null && !preview ? (
-            <CreditsPill
-              credits={loaded.credits}
-              onBuy={canBuy ? () => setView({ name: 'buy' }) : undefined}
-            />
-          ) : null}
-          {hasPrices ? (
-            <TextLink standalone label="Ver precios" onPress={() => setPricesOpen(true)} />
-          ) : null}
-        </View>
-      ) : null}
-      {pricesOpen && hasPrices ? (
-        <PricesSheet
-          prices={loaded.prices}
-          word={vocabulary.bookable}
-          onClose={() => setPricesOpen(false)}
-        />
-      ) : null}
+      {loaded.credits !== null && !preview ? <CreditsPill credits={loaded.credits} /> : null}
       {(preview ? [] : loaded.payments).map((payment) => (
         <PendingPaymentNotice
           key={payment.requestId}
@@ -610,6 +591,20 @@ export function BusinessSchedule({
         : null}
       {/* Shops with prices show it in the booking summary; without prices, "Reservar" confirms. */}
       {!preview && !hasPrices && days.length > 0 ? <DataSharingNotice /> : null}
+      {hasPrices ? (
+        <PricesSection
+          prices={loaded.prices}
+          word={vocabulary.bookable}
+          onBuy={
+            canBuy
+              ? (optionId) => {
+                  setBuyOptionId(optionId);
+                  setView({ name: 'buy' });
+                }
+              : null
+          }
+        />
+      ) : null}
       <BusinessMap slug={slug} business={business} />
     </Screen>
   );

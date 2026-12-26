@@ -65,18 +65,15 @@ test(
       await signInAsNewUser(studentPage, uniqueEmail('alumno'), '/');
       await onboard(studentPage, 'Alumno E2E');
       await studentPage.goto(`/${SLUG}`);
-      // Prices live in the "Ver precios" sheet; the classes come first on the page.
-      await expect(studentPage.getByLabel(/^\S+ suelt[oa]: \$ 30\.000/)).toHaveCount(0);
+      // Prices are a fixed section, with the cheapest price per class up top.
+      await expect(studentPage.getByText(/^Desde \$ 27\.500 por \S+ \(pack de 4\)$/)).toBeVisible();
       // The ⋮ menu always offers sharing.
-      await studentPage.getByRole('button', { name: 'Más opciones' }).click();
+      await studentPage.getByRole('button', { name: 'Más opciones', exact: true }).click();
       await expect(studentPage.getByRole('button', { name: 'Compartir' })).toBeVisible();
       await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
-      await studentPage.getByRole('link', { name: 'Ver precios' }).click();
-      await expect(studentPage.getByLabel(/^\S+ suelt[oa]: \$ 30\.000/)).toBeVisible();
-      await expect(studentPage.getByText(/\$ 27\.500 por \S+ · ahorrás 8 %/)).toBeVisible();
+      await expect(studentPage.getByText(/^\S+ suelt[oa] · \$ 30\.000$/)).toBeVisible();
+      await expect(studentPage.getByText('ahorrás 8 %').first()).toBeVisible();
       await expect(studentPage.getByText('Condiciones: Válido de lunes a viernes')).toBeVisible();
-      await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
-      await expect(studentPage.getByLabel(/^\S+ suelt[oa]: \$ 30\.000/)).toHaveCount(0);
       // The slot repeats weekly, so each class shows up more than once. Picked classes switch
       // their button to "Quitar", so the first "Reservar" is always the next free one.
       await expect(studentPage.getByText('Yoga A').first()).toBeVisible();
@@ -84,9 +81,14 @@ test(
       await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
       await expect(studentPage.getByText('2 clases elegidas')).toBeVisible();
       await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
-      // Cheapest: two single classes; the 4-pack is offered for $ 50.000 more.
+      // Nothing is chosen for her: the cheapest (two single classes) and the best-value 4-pack
+      // are offered, and the total waits for her pick.
+      await expect(studentPage.getByLabel('Total a pagar: $ 0')).toBeVisible();
+      await expect(
+        studentPage.getByRole('radio', { name: /pack de 4.*la opción que más conviene/ }),
+      ).toBeVisible();
+      await studentPage.getByRole('radio', { name: /2 clases.*la opción más barata/ }).click();
       await expect(studentPage.getByLabel('Total a pagar: $ 60.000')).toBeVisible();
-      await expect(studentPage.getByText(/Por \$ 50\.000 más llevás 4 clases/)).toBeVisible();
       // Without credits the summary already shows where to transfer, for single classes and packs.
       await expect(studentPage.getByText('gumi.estudio')).toBeVisible();
       await expect(studentPage.getByText(/se libera 2 h antes de la clase/)).toBeVisible();
