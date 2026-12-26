@@ -11,7 +11,15 @@ import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { TagChips } from './TagChips';
-import { MAX_TAGS, MAX_TAG_LENGTH, normalizeTag, suggestionsFor, tagProblem } from './tagLogic';
+import {
+  MAX_TAGS,
+  MAX_TAG_LENGTH,
+  MIN_SUGGEST_CHARS,
+  normalizeTag,
+  suggestTags,
+  tagProblem,
+  type TagSuggestion,
+} from './tagLogic';
 import {
   addBusinessTag,
   loadBusinessTags,
@@ -28,6 +36,24 @@ type EditorProps = {
   onCancel: () => void;
 };
 
+/** The tag with the typed letters in bold and underlined (not just a color, so it reads for everyone). */
+function HighlightedTag({ suggestion }: { suggestion: TagSuggestion }) {
+  return (
+    <Text className="font-body text-small text-ink">
+      {'+ '}
+      {[...suggestion.name].map((char, index) =>
+        suggestion.matched.includes(index) ? (
+          <Text key={index} className="font-bodyStrong underline">
+            {char}
+          </Text>
+        ) : (
+          char
+        ),
+      )}
+    </Text>
+  );
+}
+
 /** The modal: chips with a remove button, a field to add one, and tags other shops already use. */
 function TagsEditor({ saved, catalog, busy, onAccept, onCancel }: EditorProps) {
   const [names, setNames] = useState(saved.map((tag) => tag.name));
@@ -42,7 +68,7 @@ function TagsEditor({ saved, catalog, busy, onAccept, onCancel }: EditorProps) {
     setText('');
   }
 
-  const suggestions = suggestionsFor(catalog, names);
+  const suggestions = suggestTags(catalog, names, text);
   const dirty = names.join('|') !== saved.map((tag) => tag.name).join('|');
 
   return (
@@ -73,7 +99,7 @@ function TagsEditor({ saved, catalog, busy, onAccept, onCancel }: EditorProps) {
       </View>
       <TextField
         label="Nueva etiqueta"
-        hint="Ej. alfarería, torno, niños"
+        hint={`Ej. alfarería, torno, niños. Con ${MIN_SUGGEST_CHARS} letras te sugerimos las que ya existen.`}
         value={text}
         onChangeText={(value) => {
           setText(value);
@@ -90,15 +116,15 @@ function TagsEditor({ saved, catalog, busy, onAccept, onCancel }: EditorProps) {
         <View className="gap-2">
           <Text className="font-bodyStrong text-small text-ink">Otros comercios usan</Text>
           <View className="flex-row flex-wrap gap-2">
-            {suggestions.map((name) => (
+            {suggestions.map((suggestion) => (
               <Pressable
-                key={name}
+                key={suggestion.name}
                 accessibilityRole="button"
-                accessibilityLabel={`Agregar la etiqueta ${name}`}
-                onPress={() => add(name)}
+                accessibilityLabel={`Agregar la etiqueta ${suggestion.name}`}
+                onPress={() => add(suggestion.name)}
                 className="min-h-touch items-center justify-center rounded-pill border-2 border-outline bg-surface px-4"
               >
-                <Text className="font-bodyStrong text-small text-ink">{`+ ${name}`}</Text>
+                <HighlightedTag suggestion={suggestion} />
               </Pressable>
             ))}
           </View>

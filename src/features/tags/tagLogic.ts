@@ -17,13 +17,76 @@ export function tagProblem(raw: string, current: readonly string[]): string | nu
   return null;
 }
 
-/** Catalog tags the business doesn't have yet, to offer as one-tap suggestions. */
-export function suggestionsFor(
+/** Letters typed before suggestions start to appear. */
+export const MIN_SUGGEST_CHARS = 3;
+export const MAX_SUGGESTIONS = 5;
+
+export type TagSuggestion = {
+  name: string;
+  /** Positions in `name` of the letters that matched, to highlight them. */
+  matched: number[];
+};
+
+/** One letter without its accent or case, so "alf" finds "alfarería". Always one character. */
+function fold(char: string): string {
+  return char.normalize('NFD').charAt(0).toLowerCase();
+}
+
+function foldAll(text: string): string[] {
+  return [...text].map(fold);
+}
+
+/** Where the run `needle` starts inside `haystack` (both folded), or -1. */
+function indexOfRun(haystack: string[], needle: string[]): number {
+  return haystack.join('').indexOf(needle.join(''));
+}
+
+/** Positions of the letters of `needle`, in order, inside `haystack`; null if they don't all fit. */
+function scatteredMatch(haystack: string[], needle: string[]): number[] | null {
+  const found: number[] = [];
+  let from = 0;
+  for (const letter of needle) {
+    const at = haystack.indexOf(letter, from);
+    if (at === -1) return null;
+    found.push(at);
+    from = at + 1;
+  }
+  return found;
+}
+
+function range(start: number, length: number): number[] {
+  return Array.from({ length }, (_, index) => start + index);
+}
+
+/**
+ * Catalog tags for what the owner is typing. Nothing until 3 letters; then, alphabetically within
+ * each group: tags that start with it, tags that contain it, tags that have its letters in order.
+ * Tags the shop already has are left out; at most 5.
+ */
+export function suggestTags(
   catalog: readonly string[],
   current: readonly string[],
-  limit = 8,
-): string[] {
-  return catalog.filter((name) => !current.includes(name)).slice(0, limit);
+  query: string,
+  limit = MAX_SUGGESTIONS,
+): TagSuggestion[] {
+  const needle = foldAll(normalizeTag(query));
+  if (needle.length < MIN_SUGGEST_CHARS) return [];
+  const ranked: { name: string; group: number; matched: number[] }[] = [];
+  for (const name of catalog) {
+    if (current.includes(name)) continue;
+    const letters = foldAll(name);
+    const at = indexOfRun(letters, needle);
+    if (at >= 0) {
+      ranked.push({ name, group: at === 0 ? 0 : 1, matched: range(at, needle.length) });
+      continue;
+    }
+    const matched = scatteredMatch(letters, needle);
+    if (matched) ranked.push({ name, group: 2, matched });
+  }
+  return ranked
+    .sort((a, b) => a.group - b.group || a.name.localeCompare(b.name, 'es'))
+    .slice(0, limit)
+    .map(({ name, matched }) => ({ name, matched }));
 }
 
 /** Keeps only the shops that have the tag; an empty tag keeps them all. */
