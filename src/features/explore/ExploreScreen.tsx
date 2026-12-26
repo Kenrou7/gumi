@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
@@ -8,6 +8,8 @@ import { NearbyPrompt } from '@/features/nearby/NearbyPrompt';
 import { distanceLabel, sortByDistance } from '@/features/nearby/nearbyLogic';
 import { useUserLocation } from '@/features/nearby/userLocation';
 import { MyBusinessesList } from '@/features/myBusinesses/MyBusinessesList';
+import { ActiveTag } from '@/features/tags/ActiveTag';
+import { tagFromParam } from '@/features/tags/tagLogic';
 import { TagFilter } from '@/features/tags/TagFilter';
 import { loadTagCatalog } from '@/features/tags/tagsApi';
 import { getSupabase } from '@/lib/supabase/client';
@@ -43,7 +45,10 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [order, setOrder] = useState<ExploreOrder>('name');
-  const [tag, setTag] = useState('');
+  // The tag lives in the link (?etiqueta=…), so it can be shared and Back undoes it.
+  const params = useLocalSearchParams<{ etiqueta?: string | string[] }>();
+  const tag = tagFromParam(params.etiqueta);
+  const setTag = (next: string) => router.setParams({ etiqueta: next === '' ? undefined : next });
   const [tagOptions, setTagOptions] = useState<string[]>([]);
   const { location: origin, request: requestLocation } = useUserLocation();
 
@@ -148,6 +153,7 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
         <MyBusinessesList query={search} onSeeAll={() => setFilter('all')} />
       ) : (
         <>
+          {tag !== '' ? <ActiveTag tag={tag} onClear={() => setTag('')} /> : null}
           <TagFilter tags={tagOptions} value={tag} onChange={setTag} />
           <Results
             loaded={ranked}
