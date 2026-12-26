@@ -104,3 +104,19 @@ export function tagsInUse(items: readonly { tags: readonly string[] }[]): string
     .sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b, 'es'))
     .map(([tag]) => tag);
 }
+
+/** The tag a link asks for (`?etiqueta=…`): normalized like stored tags; '' when missing or blank. */
+export function tagFromParam(raw: string | string[] | undefined): string {
+  const first = Array.isArray(raw) ? raw[0] : raw;
+  return normalizeTag(first ?? '');
+}
+
+/** Link to Explorar already filtered by the tag, so it can be shared and Back works. */
+export function exploreTagHref(tag: string): string {
+  return `/explorar?etiqueta=${encodeURIComponent(tag)}`;
+}
+
+/** The tag as shown to people: first letter in capitals ("alfarería" → "Alfarería"). */
+export function tagDisplayName(tag: string): string {
+  return tag.charAt(0).toLocaleUpperCase('es') + tag.slice(1);
+}

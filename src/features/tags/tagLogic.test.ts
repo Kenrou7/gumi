@@ -1,9 +1,12 @@
 import {
   MAX_TAGS,
   MAX_TAG_LENGTH,
+  exploreTagHref,
   filterByTag,
   normalizeTag,
   suggestTags,
+  tagDisplayName,
+  tagFromParam,
   tagProblem,
   tagsInUse,
 } from './tagLogic';
@@ -104,5 +107,44 @@ describe('tagsInUse', () => {
 
   it('is empty when nobody has tags', () => {
     expect(tagsInUse([{ tags: [] }])).toEqual([]);
+  });
+});
+
+describe('tagFromParam', () => {
+  it('is empty when the link has no tag or a blank one', () => {
+    expect(tagFromParam(undefined)).toBe('');
+    expect(tagFromParam('')).toBe('');
+    expect(tagFromParam('   ')).toBe('');
+    expect(tagFromParam([])).toBe('');
+  });
+
+  it('normalizes case and spaces but keeps accents', () => {
+    expect(tagFromParam('Alfarería')).toBe('alfarería');
+    expect(tagFromParam('  TORNO   alto ')).toBe('torno alto');
+  });
+
+  it('takes the first value when the parameter is repeated', () => {
+    expect(tagFromParam(['torno', 'alfarería'])).toBe('torno');
+  });
+
+  it('keeps a tag nobody uses (the list will just be empty)', () => {
+    expect(tagFromParam('inexistente')).toBe('inexistente');
+  });
+});
+
+describe('exploreTagHref', () => {
+  it('encodes accents and spaces, and reads back to the same tag', () => {
+    const href = exploreTagHref('niños y más');
+    expect(href).toBe('/explorar?etiqueta=ni%C3%B1os%20y%20m%C3%A1s');
+    const param = new URL(href, 'https://gumi.test').searchParams.get('etiqueta');
+    expect(tagFromParam(param ?? undefined)).toBe('niños y más');
+  });
+});
+
+describe('tagDisplayName', () => {
+  it('capitalizes the first letter, accents included', () => {
+    expect(tagDisplayName('alfarería')).toBe('Alfarería');
+    expect(tagDisplayName('énfasis')).toBe('Énfasis');
+    expect(tagDisplayName('')).toBe('');
   });
 });

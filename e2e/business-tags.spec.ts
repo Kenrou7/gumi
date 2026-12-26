@@ -13,6 +13,8 @@ const RUN_ID = Math.random().toString(36).slice(2, 8);
 const SLUG = `e2e-etiquetas-${RUN_ID}`;
 const NAME = `Estudio Etiquetas ${RUN_ID}`;
 const TAG = `torno ${RUN_ID}`;
+const TAG_LABEL = `Torno ${RUN_ID}`;
+const LINK_NAME = `Ver comercios con la etiqueta ${TAG_LABEL}`;
 
 test('etiquetas: el profe las pone y la alumna filtra por una en Explorar', async ({ browser }) => {
   test.setTimeout(240_000);
@@ -74,6 +76,16 @@ test('etiquetas: el profe las pone y la alumna filtra por una en Explorar', asyn
 
   await test.step('la página del comercio muestra la etiqueta', async () => {
     await student.getByRole('link', { name: new RegExp(NAME) }).click();
-    await expect(student.getByLabel(`Etiquetas: ${TAG}`)).toBeVisible();
+    await expect(student.getByRole('link', { name: LINK_NAME })).toBeVisible();
+  });
+
+  await test.step('tocar la etiqueta lleva a Explorar filtrado, con el filtro en el link y forma de sacarlo', async () => {
+    await student.getByRole('link', { name: LINK_NAME }).click();
+    await expect(student).toHaveURL((url) => url.searchParams.get('etiqueta') === TAG);
+    await expect(student.getByRole('link', { name: new RegExp(NAME) })).toBeVisible();
+    await student
+      .getByRole('button', { name: `Quitar el filtro de la etiqueta ${TAG_LABEL}` })
+      .click();
+    await expect(student).not.toHaveURL(/etiqueta=/);
   });
 });

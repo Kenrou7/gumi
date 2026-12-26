@@ -107,7 +107,7 @@ export function BusinessHeader({ slug, business, preview, fromPrice = null }: Bu
         />
       </View>
       {fromPrice ? <Text className="font-bodyBold text-body text-ink">{fromPrice}</Text> : null}
-      <TagChips tags={business.tags} />
+      <TagChips tags={business.tags} linkable />
       {business.address ? (
         <DetailLine
           icon="location-outline"
