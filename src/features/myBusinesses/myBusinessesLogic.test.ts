@@ -21,6 +21,7 @@ const business: MyBusiness = {
   address: null,
   location: null,
   nextExpiry: null,
+  tags: [],
 };
 
 const entry: CreditEntry = {

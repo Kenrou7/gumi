@@ -9,6 +9,8 @@ import { NearbyPrompt } from '@/features/nearby/NearbyPrompt';
 import { distanceLabel } from '@/features/nearby/nearbyLogic';
 import { useUserLocation } from '@/features/nearby/userLocation';
 import { PanelModal } from '@/features/schedule/PanelModal';
+import { TagFilter } from '@/features/tags/TagFilter';
+import { filterByTag, tagsInUse } from '@/features/tags/tagLogic';
 import { BUY_PARAM } from '@/features/checkout/checkoutLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { useUserId } from '@/features/auth/AuthProvider';
@@ -248,6 +250,7 @@ function BusinessCard({ business, distance, onLeft }: BusinessCardProps) {
 export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?: () => void }) {
   const userId = useUserId() ?? '';
   const [sort, setSort] = useMyBusinessesSort();
+  const [tag, setTag] = useState('');
   const { location: origin, request: requestLocation } = useUserLocation();
   const list = useLiveQuery({
     queryKey: queryKeys.myBusinesses(userId),
@@ -270,8 +273,14 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
   if (!businesses) {
     return <Text className="text-center font-body text-body text-inkSoft">Buscando…</Text>;
   }
-  const shown = sortMyBusinesses(filterMyBusinesses(businesses, query), sort, origin);
-  if (shown.length === 0) {
+  const tagOptions = tagsInUse(businesses);
+  const activeTag = tagOptions.includes(tag) ? tag : '';
+  const shown = sortMyBusinesses(
+    filterByTag(filterMyBusinesses(businesses, query), activeTag),
+    sort,
+    origin,
+  );
+  if (shown.length === 0 && activeTag === '') {
     return query.trim() === '' ? (
       <EmptyState
         title="Todavía no tenés comercios"
@@ -303,7 +312,11 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
           onPress={() => setSort({ ...sort, direction: toggleDirection(sort.direction) })}
         />
       </View>
+      <TagFilter tags={tagOptions} value={activeTag} onChange={setTag} />
       <NearbyPrompt />
+      {shown.length === 0 ? (
+        <EmptyState title="No encontramos comercios" body="Probá con otra etiqueta o palabra." />
+      ) : null}
       {shown.map((business) => (
         <BusinessCard
           key={business.businessId}

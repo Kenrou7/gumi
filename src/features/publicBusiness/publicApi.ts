@@ -20,6 +20,8 @@ export type PublicBusiness = {
    * credits there. When false the page only says reservations are not open yet.
    */
   bookingsOpen: boolean;
+  /** Labels the shop put on itself (lowercase), alphabetical. */
+  tags: string[];
 };
 
 function throwIfError(error: { message: string } | null): void {
@@ -52,6 +54,7 @@ export async function loadPublicBusiness(
     isStaff: row.is_staff === true,
     logoPath: row.logo_path,
     bookingsOpen: row.bookings_open === true,
+    tags: row.tags ?? [],
   };
 }
 

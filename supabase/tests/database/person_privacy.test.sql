@@ -43,7 +43,7 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'purge_old_notifications', 'notify_credits_granted', 'notify_new_student', 'notify_class_full',
     'notify_expiring_credit_packs',
     'ensure_class_sessions','ensure_student_membership', 'export_my_data', 'feedback_enforce_daily_limit',
-    'generate_class_sessions', 'get_my_bookings', 'get_my_businesses', 'get_my_credit_history', 'get_my_credits', 'get_my_payment_requests',
+    'generate_class_sessions', 'get_my_bookings', 'get_my_businesses', 'list_business_tags', 'get_my_credit_history', 'get_my_credits', 'get_my_payment_requests',
     'get_checkout_payment_info', 'get_payment_info', 'get_public_business', 'get_public_prices', 'get_public_schedule',
     'get_session_history',
     'get_pending_payment_requests', 'get_pending_requests', 'get_session_roster',

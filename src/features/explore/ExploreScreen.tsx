@@ -8,6 +8,8 @@ import { NearbyPrompt } from '@/features/nearby/NearbyPrompt';
 import { distanceLabel, sortByDistance } from '@/features/nearby/nearbyLogic';
 import { useUserLocation } from '@/features/nearby/userLocation';
 import { MyBusinessesList } from '@/features/myBusinesses/MyBusinessesList';
+import { TagFilter } from '@/features/tags/TagFilter';
+import { loadTagCatalog } from '@/features/tags/tagsApi';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -41,6 +43,8 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [order, setOrder] = useState<ExploreOrder>('name');
+  const [tag, setTag] = useState('');
+  const [tagOptions, setTagOptions] = useState<string[]>([]);
   const { location: origin, request: requestLocation } = useUserLocation();
 
   useEffect(() => {
@@ -48,8 +52,21 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
     return () => clearTimeout(timer);
   }, [query]);
 
+  // The filter is a convenience: if the catalog doesn't load, the list still works.
+  useEffect(() => {
+    let cancelled = false;
+    loadTagCatalog(getSupabase())
+      .then((catalog) => {
+        if (!cancelled) setTagOptions(catalog.map((entry) => entry.name));
+      })
+      .catch((error: unknown) => console.error('No se pudieron leer las etiquetas', error));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Results belong to one search (and retry): anything else on screen is stale, so show loading.
-  const requestKey = `${attempt}:${search}`;
+  const requestKey = `${attempt}:${search}:${tag}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const shown: Loaded = loadedKey === requestKey ? loaded : { state: 'loading' };
 
@@ -60,7 +77,7 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
       setLoaded(next);
       setLoadedKey(requestKey);
     };
-    listPublicBusinesses(getSupabase(), search, 0)
+    listPublicBusinesses(getSupabase(), search, 0, tag)
       .then((page) => finish({ state: 'ready', ...appendPage([], page, EXPLORE_PAGE_SIZE) }))
       .catch((error: unknown) => {
         console.error('No se pudieron listar los comercios', error);
@@ -69,20 +86,20 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [search, requestKey]);
+  }, [search, tag, requestKey]);
 
   const loadMore = useCallback(async () => {
     if (loaded.state !== 'ready' || loadingMore) return;
     setLoadingMore(true);
     try {
-      const page = await listPublicBusinesses(getSupabase(), search, loaded.items.length);
+      const page = await listPublicBusinesses(getSupabase(), search, loaded.items.length, tag);
       setLoaded({ state: 'ready', ...appendPage(loaded.items, page, EXPLORE_PAGE_SIZE) });
     } catch (error) {
       console.error('No se pudieron listar más comercios', error);
     } finally {
       setLoadingMore(false);
     }
-  }, [loaded, loadingMore, search]);
+  }, [loaded, loadingMore, search, tag]);
 
   // Pages come ordered by name from the server, so "closest" needs every shop before it can rank
   // them. Only the size of `items` triggers it: a failed page doesn't loop.
@@ -130,17 +147,20 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
       ) : filter === 'mine' ? (
         <MyBusinessesList query={search} onSeeAll={() => setFilter('all')} />
       ) : (
-        <Results
-          loaded={ranked}
-          origin={origin}
-          order={order}
-          onOrder={chooseOrder}
-          searching={search !== ''}
-          loadingMore={loadingMore}
-          onOpen={(slug) => router.push(`/${slug}` as Href)}
-          onRetry={() => setAttempt(attempt + 1)}
-          onMore={() => void loadMore()}
-        />
+        <>
+          <TagFilter tags={tagOptions} value={tag} onChange={setTag} />
+          <Results
+            loaded={ranked}
+            origin={origin}
+            order={order}
+            onOrder={chooseOrder}
+            searching={search !== '' || tag !== ''}
+            loadingMore={loadingMore}
+            onOpen={(slug) => router.push(`/${slug}` as Href)}
+            onRetry={() => setAttempt(attempt + 1)}
+            onMore={() => void loadMore()}
+          />
+        </>
       )}
     </Screen>
   );

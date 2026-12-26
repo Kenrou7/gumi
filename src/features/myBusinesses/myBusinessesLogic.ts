@@ -15,6 +15,8 @@ export type MyBusiness = {
   location: Coordinates | null;
   /** When the soonest-expiring pack that still has credits runs out (ISO), if any. */
   nextExpiry: string | null;
+  /** Tags the shop put on itself, alphabetical. */
+  tags: string[];
 };
 
 export type LedgerReason =
