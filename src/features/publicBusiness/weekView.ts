@@ -44,7 +44,10 @@ const timeFormat = new Intl.DateTimeFormat('es-AR', {
 });
 
 /** A bookable class as the calendar draws it (the student never sees who else is going). */
-export function toCalendarSession(session: PublicSession): CalendarSession {
+export function toCalendarSession(
+  session: PublicSession,
+  business?: { name: string; slug: string },
+): CalendarSession {
   return {
     id: session.id,
     templateId: null,
@@ -56,7 +59,17 @@ export function toCalendarSession(session: PublicSession): CalendarSession {
     attendees: [],
     status: session.cancelled ? 'cancelled' : 'scheduled',
     rescheduled: false,
+    // My own booking is drawn as "taken" so it never looks like a free slot in the grid.
+    taken:
+      session.myBooking && business
+        ? { status: session.myBooking, businessName: business.name, businessSlug: business.slug }
+        : undefined,
   };
+}
+
+/** The list view leaves out what I already booked (it is shown above as my upcoming bookings). */
+export function withoutMyBookings(sessions: PublicSession[]): PublicSession[] {
+  return sessions.filter((s) => s.myBooking === null);
 }
 
 /** "18:00 – 19:00" in Buenos Aires time. */

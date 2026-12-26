@@ -109,6 +109,8 @@ test(
       await expect(studentPage.getByText('gumi.estudio')).toBeVisible();
       await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
       await expect(studentPage.getByText('gumi.estudio')).toHaveCount(0);
+      // What was asked for sits above the list, not repeated in it.
+      await expect(studentPage.getByRole('heading', { name: 'Tus próximas clases' })).toBeVisible();
       await expect(studentPage.getByText(/Pendiente: el comercio/).first()).toBeVisible();
     });
 
@@ -228,6 +230,24 @@ test(
       await expect(studentPage.getByText('Tus créditos: 1')).toBeVisible();
       await studentPage.getByRole('button', { name: 'Deshacer' }).click();
       await expect(studentPage.getByText('Tus créditos: 2')).toBeVisible();
+    });
+
+    await test.step('alumno cancela desde "Tus próximas clases" con el ícono y el diálogo de Mis turnos', async () => {
+      await studentPage.goto(`/${SLUG}`);
+      await expect(studentPage.getByRole('heading', { name: 'Tus próximas clases' })).toBeVisible();
+      // Booked classes are not offered again in the list: only the free ones keep "Reservar".
+      await studentPage
+        .getByRole('button', { name: /^Cancelar Yoga/ })
+        .first()
+        .click();
+      await studentPage.getByRole('button', { name: 'No, dejarla' }).click();
+      await expect(studentPage.getByRole('button', { name: 'No, dejarla' })).toHaveCount(0);
+      await studentPage
+        .getByRole('button', { name: /^Cancelar Yoga/ })
+        .first()
+        .click();
+      await studentPage.getByRole('button', { name: 'Sí, cancelar' }).click();
+      await expect(studentPage.getByText('Tus créditos: 3')).toBeVisible();
     });
   },
 );

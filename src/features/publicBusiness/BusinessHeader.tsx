@@ -104,6 +104,7 @@ export function BusinessHeader({ slug, business, preview }: BusinessHeaderProps)
           onPress={() => setMenuOpen(true)}
         />
       </View>
+      <TagChips tags={business.tags} />
       {business.address ? (
         <DetailLine
           icon="location-outline"
@@ -120,7 +121,6 @@ export function BusinessHeader({ slug, business, preview }: BusinessHeaderProps)
           label={`Escribir por WhatsApp al ${business.contactPhone}`}
         />
       ) : null}
-      <TagChips tags={business.tags} />
       {menuOpen ? (
         <PanelModal onClose={() => setMenuOpen(false)}>
           <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">

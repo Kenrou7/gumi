@@ -99,7 +99,15 @@ test('Cómo llegar: con ubicación abre la navegación a la dirección escrita; 
     await captureWindowOpen(visitor);
     await fakeMapImage(visitor);
     await visitor.goto(`/${WITH_POINT.slug}`);
-    await visitor.getByRole('button', { name: /^Mapa: .*Tocá para ver cómo llegar$/ }).click();
+    const map = visitor.getByRole('button', { name: /^Mapa: .*Tocá para ver cómo llegar$/ });
+    // The map closes the page: below the address (header) and the list of times.
+    await expect(map).toBeVisible();
+    const mapTop = (await map.boundingBox())?.y ?? 0;
+    const address = await visitor.getByRole('link', { name: /^Cómo llegar a / }).boundingBox();
+    const times = await visitor.getByRole('heading', { name: 'Próximos horarios' }).boundingBox();
+    expect(address?.y ?? Infinity).toBeLessThan(mapTop);
+    expect(times?.y ?? Infinity).toBeLessThan(mapTop);
+    await map.click();
     await expect.poll(() => openedUrls(visitor)).toEqual([DIRECTIONS]);
   });
 

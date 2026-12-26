@@ -20,6 +20,8 @@ type Props = {
   preview: boolean;
   /** What the shop calls its classes ("clases", "turnos"…). */
   word: Word;
+  /** Names the shop on the sessions I booked, which the grid draws as mine. */
+  business: { name: string; slug: string };
   onBook: (session: PublicSession) => void;
 };
 
@@ -36,6 +38,7 @@ export function PublicCalendar({
   selectedIds,
   preview,
   word,
+  business,
   onBook,
 }: Props) {
   const { width } = useWindowDimensions();
@@ -43,7 +46,11 @@ export function PublicCalendar({
   const [weekStart] = useWeekStart();
   const [date, setDate] = useState(today);
   const [openId, setOpenId] = useState<string | null>(null);
-  const calendarSessions = useMemo(() => sessions.map(toCalendarSession), [sessions]);
+  const { name: businessName, slug: businessSlug } = business;
+  const calendarSessions = useMemo(
+    () => sessions.map((s) => toCalendarSession(s, { name: businessName, slug: businessSlug })),
+    [sessions, businessName, businessSlug],
+  );
   // Looked up by id so the card reflects the refreshed list after booking.
   const open = sessions.find((s) => s.id === openId);
 
