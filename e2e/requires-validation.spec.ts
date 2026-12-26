@@ -56,7 +56,9 @@ test('con "Validar cada reserva" una reserva con créditos queda pendiente y el 
     await student.getByRole('button', { name: 'Reservar', exact: true }).first().click();
     await student.getByRole('button', { name: 'Revisar mi reserva' }).click();
     await student.getByRole('button', { name: 'Confirmar reserva' }).click();
-    await expect(student.getByText(/Queda pendiente hasta que tu profe lo confirme/)).toBeVisible();
+    await expect(
+      student.getByText(/Queda pendiente hasta que el comercio lo confirme/),
+    ).toBeVisible();
     await expect(student.getByText('Tus créditos: 1')).toBeVisible();
   });
 

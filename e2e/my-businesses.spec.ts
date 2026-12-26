@@ -26,7 +26,7 @@ test('el alumno ve sus comercios en Perfil, mira sus movimientos y deja el comer
     await onboard(student, 'Alumna Comercios');
     await student.goto(`/${SLUG}`);
     await reserveAndPay(student);
-    await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
+    await expect(student.getByText(/Pendiente: el comercio/).first()).toBeVisible();
   });
 
   await test.step('Comercios abre en Mis comercios y lista el comercio con sus créditos y el link', async () => {

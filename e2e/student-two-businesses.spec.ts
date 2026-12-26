@@ -31,7 +31,7 @@ test('una alumna en dos comercios ve los turnos de ambos y elige cuál ver en Cl
     for (const shop of SHOPS) {
       await student.goto(`/${shop.slug}`);
       await reserveAndPay(student);
-      await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
+      await expect(student.getByText(/Pendiente: el comercio/).first()).toBeVisible();
     }
   });
 

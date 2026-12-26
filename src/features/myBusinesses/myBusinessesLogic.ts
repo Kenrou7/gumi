@@ -36,7 +36,7 @@ const REASON_LABELS: Record<LedgerReason, string> = {
   booking: 'Reserva',
   cancel_refund: 'Devolución por cancelación',
   late_cancel: 'Cancelación fuera de plazo',
-  manual_adjustment: 'Ajuste de tu profe',
+  manual_adjustment: 'Ajuste del comercio',
   expiration: 'Créditos vencidos',
 };
 

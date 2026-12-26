@@ -121,7 +121,7 @@ type BusinessScheduleProps = {
 };
 
 const VALIDATION_MESSAGE =
-  'Pedimos tu lugar. Queda pendiente hasta que tu profe lo confirme; recién ahí se descuenta el crédito.';
+  'Pedimos tu lugar. Queda pendiente hasta que el comercio lo confirme; recién ahí se descuenta el crédito.';
 
 const PENDING_MESSAGES = {
   alreadyBooked: 'Ya tenías un lugar en {esa/ese} {word}.',
@@ -383,7 +383,7 @@ export function BusinessSchedule({
       <Screen top={top}>
         <EmptyState
           title="No encontramos este comercio"
-          body="Revisá que el link o el QR estén completos. Si sigue fallando, pedile uno nuevo a tu profe."
+          body="Revisá que el link o el QR estén completos. Si sigue fallando, pedile uno nuevo al comercio."
           action={{ label: 'Ir al inicio', onPress: () => router.replace('/') }}
         />
       </Screen>
@@ -546,7 +546,7 @@ export function BusinessSchedule({
       {days.length === 0 ? (
         <EmptyState
           title={phrase('Todavía no hay {word} cargad{a/o}', vocabulary.bookable, 2)}
-          body="Cuando el profe publique los horarios, los vas a ver acá."
+          body="Cuando el comercio publique los horarios, los vas a ver acá."
         />
       ) : (
         <ClassViewToggle value={classView} onChange={setClassView} />

@@ -216,7 +216,7 @@ function Results({
     ) : (
       <EmptyState
         title="Todavía no hay comercios"
-        body="Si tu profe te pasó un link o un QR, abrilo para ver sus horarios."
+        body="Si el comercio te pasó un link o un QR, abrilo para ver sus horarios."
       />
     );
   }

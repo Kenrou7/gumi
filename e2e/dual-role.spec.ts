@@ -36,7 +36,7 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await expect(teacher.getByText('Pilates ajeno').first()).toBeVisible();
     await reserveAndPay(teacher);
     // The class is booked right away (pending the other teacher's confirmation of the payment).
-    await expect(teacher.getByText(/Pendiente: tu profe/).first()).toBeVisible();
+    await expect(teacher.getByText(/Pendiente: el comercio/).first()).toBeVisible();
   });
 
   await test.step('su propio comercio: vista previa sin Reservar y fuera de Explorar', async () => {

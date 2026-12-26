@@ -293,8 +293,8 @@ export function pendingPaymentTitle(request: {
 /** The one line under the headline: what happens once the teacher confirms. */
 export function pendingPaymentHint(request: { classes: unknown[] }): string {
   return request.classes.length === 0
-    ? 'Los créditos se suman cuando tu profe confirme.'
-    : 'Tu lugar está guardado hasta que tu profe confirme.';
+    ? 'Los créditos se suman cuando el comercio confirme.'
+    : 'Tu lugar está guardado hasta que el comercio confirme.';
 }
 
 /** Opens a chat with `phone` ("549" + 10 digits) with the message already written. */

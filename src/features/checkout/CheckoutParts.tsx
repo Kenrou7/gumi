@@ -69,13 +69,13 @@ export function PaymentDataCard({ info, blocked }: PaymentDataProps) {
             <Text className="font-body text-body text-ink">{info.instructions}</Text>
           ) : null}
           <Text className="font-body text-caption text-inkSoft">
-            Transferís después de confirmar y mandás el comprobante a tu profe.
+            Transferís después de confirmar y mandás el comprobante al comercio.
           </Text>
         </>
       ) : (
         <Text className="font-body text-body text-ink">
-          Tu profe todavía no cargó cómo cobrar. Escribile para coordinar el pago: por ahora no se
-          puede confirmar {blocked}.
+          El comercio todavía no cargó cómo cobrar. Escribile para coordinar el pago: por ahora no
+          se puede confirmar {blocked}.
         </Text>
       )}
     </Card>
