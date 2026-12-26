@@ -29,7 +29,7 @@ export function CalendarDayHeader({ dateRange, cellHeight }: Props) {
         return (
           <View
             key={day.toString()}
-            className="flex-1 items-center justify-center gap-1 py-1"
+            className={`flex-1 items-center justify-center gap-1 py-1 ${closed ? 'bg-sunken' : ''}`}
             style={{ minHeight: cellHeight }}
           >
             <Text

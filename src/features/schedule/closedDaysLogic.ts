@@ -1,4 +1,5 @@
 import { phrase, type Word } from '@/features/vocabulary/vocabulary';
+import { formatDay } from '@/ui/dateFieldLogic';
 
 /** A saved closure: days are "YYYY-MM-DD" in the business' local calendar. */
 export type ClosedPeriod = {
@@ -16,46 +17,24 @@ export type CloseDraftErrors = Partial<Record<keyof CloseDraft, string>>;
 
 export const REASON_MAX = 60;
 const MAX_SPAN_DAYS = 365;
-const DATE_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
-
-/** "15/12/2026" → "2026-12-15", or null when it is not a real date. */
-export function parseDay(text: string): string | null {
-  const match = DATE_PATTERN.exec(text.trim());
-  if (!match) return null;
-  const [day = 0, month = 0, year = 0] = match.slice(1).map(Number);
-  const check = new Date(Date.UTC(year, month - 1, day));
-  // Date rolls 31/02 over to March: reject it instead of silently moving the day.
-  if (check.getUTCDate() !== day || check.getUTCMonth() !== month - 1) return null;
-  return check.toISOString().slice(0, 10);
-}
-
-/** "2026-12-15" → "15/12/2026". */
-export function formatDay(iso: string): string {
-  const [year, month, day] = iso.split('-');
-  return `${day}/${month}/${year}`;
-}
 
 function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 86_400_000);
 }
 
-/** The range for the form; an empty "Hasta" means a single day (a holiday). */
+/** The range for the form (days are "YYYY-MM-DD"); an empty "Hasta" means a single day (a holiday). */
 export function draftRange(draft: CloseDraft): { from: string; to: string } | null {
-  const from = parseDay(draft.from);
-  const to = draft.to.trim() === '' ? from : parseDay(draft.to);
-  return from && to ? { from, to } : null;
+  if (draft.from === '') return null;
+  return { from: draft.from, to: draft.to === '' ? draft.from : draft.to };
 }
 
 export function validateCloseDraft(draft: CloseDraft, todayIso: string): CloseDraftErrors {
   const errors: CloseDraftErrors = {};
-  const from = parseDay(draft.from);
-  if (from === null) errors.from = 'Usá el formato 24/12/2026 con una fecha real.';
-  else if (from < todayIso) errors.from = 'No se pueden cerrar días que ya pasaron.';
-  if (draft.to.trim() !== '') {
-    const to = parseDay(draft.to);
-    if (to === null) errors.to = 'Usá el formato 31/12/2026 con una fecha real.';
-    else if (from !== null && to < from) errors.to = 'Tiene que ser el mismo día o después.';
-    else if (from !== null && daysBetween(from, to) > MAX_SPAN_DAYS) {
+  if (draft.from === '') errors.from = 'Elegí desde qué día.';
+  else if (draft.from < todayIso) errors.from = 'No se pueden cerrar días que ya pasaron.';
+  if (draft.to !== '' && draft.from !== '') {
+    if (draft.to < draft.from) errors.to = 'Tiene que ser el mismo día o después.';
+    else if (daysBetween(draft.from, draft.to) > MAX_SPAN_DAYS) {
       errors.to = 'Cerrá hasta un año por vez.';
     }
   }
@@ -75,6 +54,12 @@ export function periodLabel(period: Pick<ClosedPeriod, 'fromDay' | 'toDay'>): st
 /** The period that covers a day, if the shop is closed then. */
 export function closedPeriodOn(periods: ClosedPeriod[], dayIso: string): ClosedPeriod | undefined {
   return periods.find((p) => p.fromDay <= dayIso && dayIso <= p.toDay);
+}
+
+/** "YYYY-MM-DD" of a wall-clock date (fields read as Buenos Aires, see calendarLogic). */
+export function wallDayIso(wall: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${wall.getFullYear()}-${pad(wall.getMonth() + 1)}-${pad(wall.getDate())}`;
 }
 
 /** Confirmation text: how many classes and bookings the closure cancels. */

@@ -5,6 +5,7 @@ import type { BusinessVocabulary } from '@/features/vocabulary/businessVocabular
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DateField } from '@/ui/DateField';
 import { IconButton } from '@/ui/IconButton';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
@@ -141,23 +142,25 @@ export function ClosedDays({ businessId, vocabulary, todayIso, periods, onChange
           </View>
           {step.kind === 'form' ? (
             <View className="gap-3">
-              <TextField
+              <DateField
                 label="Desde"
-                hint="Ej.: 24/12/2026"
                 value={draft.from}
-                onChangeText={(from) => setDraft({ ...draft, from })}
+                onChange={(from) =>
+                  setDraft({ ...draft, from, to: draft.to < from ? '' : draft.to })
+                }
+                minDay={todayIso}
+                startDay={todayIso}
                 error={errors.from}
-                keyboardType="numbers-and-punctuation"
-                maxLength={10}
               />
-              <TextField
+              <DateField
                 label="Hasta"
                 hint="Dejalo vacío si es un solo día (un feriado)."
                 value={draft.to}
-                onChangeText={(to) => setDraft({ ...draft, to })}
+                onChange={(to) => setDraft({ ...draft, to })}
+                minDay={draft.from || todayIso}
+                startDay={draft.from || todayIso}
                 error={errors.to}
-                keyboardType="numbers-and-punctuation"
-                maxLength={10}
+                clearable
               />
               <TextField
                 label="Motivo (opcional)"
