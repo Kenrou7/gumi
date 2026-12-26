@@ -38,7 +38,7 @@ export function PaymentView({ request, word, onBack, inModal = false }: Props) {
     } catch (error) {
       console.error('No se pudo abrir WhatsApp', error);
       showToast(
-        'No pudimos abrir WhatsApp. Mandale el comprobante a tu profe por otro medio.',
+        'No pudimos abrir WhatsApp. Mandale el comprobante al comercio por otro medio.',
         'error',
       );
     }
@@ -48,8 +48,8 @@ export function PaymentView({ request, word, onBack, inModal = false }: Props) {
   const purchaseOnly = request.classes.length === 0;
 
   const subtitle = purchaseOnly
-    ? 'Tus créditos se suman cuando tu profe confirme el pago.'
-    : 'Tus lugares están guardados hasta que tu profe confirme el pago.';
+    ? 'Tus créditos se suman cuando el comercio confirme el pago.'
+    : 'Tus lugares están guardados hasta que el comercio confirme el pago.';
 
   return (
     <>

@@ -119,7 +119,7 @@ export function CheckoutView({
             </View>
           ) : specials.length === 0 ? (
             <Text className="font-body text-body text-ink">
-              Tu profe todavía no cargó precios. Escribile para coordinar el pago.
+              El comercio todavía no cargó precios. Escribile para coordinar el pago.
             </Text>
           ) : null}
           {specials.length > 0 ? (
@@ -157,7 +157,7 @@ export function CheckoutView({
         {needsPayment ? (
           <Text className="font-body text-caption text-inkSoft">
             {phrase(
-              'Tu lugar queda guardado hasta que tu profe confirme la transferencia. Si no se resuelve, se libera 2 h antes de{ la/l} {word}.',
+              'Tu lugar queda guardado hasta que el comercio confirme la transferencia. Si no se resuelve, se libera 2 h antes de{ la/l} {word}.',
               word,
             )}
           </Text>

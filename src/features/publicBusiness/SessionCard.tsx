@@ -50,9 +50,9 @@ export function SessionCard({
               size={24}
               enlargeable
             />
-            {/* "Profe:" so nobody reads the teacher's face as a list of attendees. */}
+            {/* "Con" so nobody reads the host's face as a list of attendees. */}
             <Text className="font-body text-caption text-inkSoft">
-              Profe: {session.instructorName}
+              Con {session.instructorName}
             </Text>
           </View>
           {status === 'open' || status === 'full' ? (
@@ -70,7 +70,7 @@ export function SessionCard({
       {status === 'pending' ? (
         <Text className="font-body text-caption text-inkSoft">
           {phrase(
-            'Pendiente: tu profe tiene que confirmar tu pago o cargarte un pack. Si no se resuelve, el lugar se libera 2 h antes de{ la/l} {word}.',
+            'Pendiente: el comercio tiene que confirmar tu pago o cargarte un pack. Si no se resuelve, el lugar se libera 2 h antes de{ la/l} {word}.',
             word,
           )}
         </Text>

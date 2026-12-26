@@ -109,7 +109,7 @@ test(
       await expect(studentPage.getByText('gumi.estudio')).toBeVisible();
       await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
       await expect(studentPage.getByText('gumi.estudio')).toHaveCount(0);
-      await expect(studentPage.getByText(/Pendiente: tu profe/).first()).toBeVisible();
+      await expect(studentPage.getByText(/Pendiente: el comercio/).first()).toBeVisible();
     });
 
     await test.step('profe confirma el pago: se cargan 4 créditos y se confirman las 2 reservas', async () => {

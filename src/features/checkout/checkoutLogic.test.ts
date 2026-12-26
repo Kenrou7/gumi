@@ -225,12 +225,14 @@ describe('texts', () => {
     const lines = [{ kind: 'pack' as const, quantity: 4, count: 1 }];
     const booking = { classes: [{}], totalArs: 110000, lines };
     expect(pendingPaymentTitle({ ...booking, word: CLASE })).toBe('Pago pendiente: $ 110.000');
-    expect(pendingPaymentHint(booking)).toBe('Tu lugar está guardado hasta que tu profe confirme.');
+    expect(pendingPaymentHint(booking)).toBe(
+      'Tu lugar está guardado hasta que el comercio confirme.',
+    );
     const purchase = { classes: [], totalArs: 110000, lines };
     expect(pendingPaymentTitle({ ...purchase, word: CLASE })).toBe(
       'Compra pendiente: $ 110.000 · pack de 4',
     );
-    expect(pendingPaymentHint(purchase)).toBe('Los créditos se suman cuando tu profe confirme.');
+    expect(pendingPaymentHint(purchase)).toBe('Los créditos se suman cuando el comercio confirme.');
   });
 
   it('builds a wa.me link with the text encoded', () => {

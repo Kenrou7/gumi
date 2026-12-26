@@ -90,7 +90,7 @@ export function BuyCreditsView({
           Total: {formatArs(picked?.priceArs ?? 0)}
         </Text>
         <Text className="font-body text-caption text-inkSoft">
-          Los créditos se suman cuando tu profe confirme la transferencia.
+          Los créditos se suman cuando el comercio confirme la transferencia.
         </Text>
         <Button
           label="Confirmar y ver cómo pagar"

@@ -162,14 +162,15 @@ export async function rejectPayment(client: TypedSupabaseClient, requestId: stri
 }
 
 const PAYMENT_ERRORS: Record<string, string> = {
-  payment_info_missing: 'Tu profe todavía no cargó cómo cobrar. Escribile para coordinar el pago.',
+  payment_info_missing:
+    'El comercio todavía no cargó cómo cobrar. Escribile para coordinar el pago.',
   business_not_ready: 'Este comercio todavía no abrió las reservas.',
   invalid_lines: 'Los precios cambiaron. Revisá el resumen y probá de nuevo.',
   payment_not_needed: 'Tus créditos alcanzan: no hace falta pagar. Revisá el resumen.',
   payment_required: 'Elegí cómo pagar l{a/o} {word} que no cubren tus créditos.',
   invalid_sessions: 'Revisá l{a/o} {word} que elegiste y probá de nuevo.',
   purchase_pending:
-    'Ya tenés una compra pendiente de confirmar. Esperá a que tu profe la confirme.',
+    'Ya tenés una compra pendiente de confirmar. Esperá a que el comercio la confirme.',
   request_not_found: 'No encontramos ese pedido.',
   not_pending: 'Ese pedido ya estaba resuelto.',
   nothing_pending: 'L{a/o} {word} de este pedido ya se liberaron: no hay nada para confirmar.',

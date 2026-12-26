@@ -155,7 +155,7 @@ describe('bookingErrorMessage', () => {
     ['membership_blocked', /no acepta reservas tuyas/],
     ['member_limit_reached', /no tiene más lugares/],
     ['profile_required', /Completá tu perfil/],
-    ['staff_cannot_book', /Sos profe/],
+    ['staff_cannot_book', /Sos parte del equipo/],
   ])('explains %s', (code, expected) => {
     expect(bookingErrorMessage(new Error(code), WORDS)).toMatch(expected);
   });

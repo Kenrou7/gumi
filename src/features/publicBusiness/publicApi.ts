@@ -121,15 +121,15 @@ const BOOKING_ERRORS: Record<string, string> = {
   session_past: '{Esa/Ese} {word} ya pasó.',
   session_cancelled: '{Esa/Ese} {word} fue cancelad{a/o}.',
   session_not_found: 'No encontramos {esa/ese} {word}.',
-  membership_blocked: 'Este comercio no acepta reservas tuyas. Hablá con tu profe.',
+  membership_blocked: 'Este comercio no acepta reservas tuyas. Hablá con el comercio.',
   member_limit_reached: 'Este comercio no tiene más lugares para {booker} nuevos.',
   profile_required: 'Completá tu perfil antes de reservar.',
-  staff_cannot_book: 'Sos profe de este comercio: anotá a tus {booker} desde la agenda.',
+  staff_cannot_book: 'Sos parte del equipo de este comercio: anotá a tus {booker} desde la agenda.',
   business_not_ready: 'Este comercio todavía no abrió las reservas.',
   validation_too_late:
-    'Falta muy poco para {la/el} {word} y tu profe tiene que validar cada reserva. Probá con {una/un} {word} más adelante.',
+    'Falta muy poco para {la/el} {word} y el comercio tiene que validar cada reserva. Probá con {una/un} {word} más adelante.',
   no_credits_too_late:
-    'No tenés créditos y falta muy poco para {la/el} {word}: tu profe no llega a cargártelos. Probá con {una/un} {word} más adelante.',
+    'No tenés créditos y falta muy poco para {la/el} {word}: el comercio no llega a cargártelos. Probá con {una/un} {word} más adelante.',
 };
 
 /** Spanish message for a failed book_session call (RPC error codes arrive in the message). */

@@ -84,7 +84,7 @@ export function BookingCard({
       </View>
       {pending ? (
         <Text className="font-body text-caption text-inkSoft">
-          Tu profe tiene que cargarte créditos para confirmar el lugar.
+          El comercio tiene que cargarte créditos para confirmar el lugar.
         </Text>
       ) : null}
       <AddToCalendar

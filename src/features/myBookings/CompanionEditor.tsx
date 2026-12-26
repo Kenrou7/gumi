@@ -82,7 +82,7 @@ export function CompanionEditor({ booking, onSaved }: Props) {
             ? 'Nombres de quienes van con vos (opcional)'
             : 'Nombre de tu acompañante (opcional)'
         }
-        hint="Tu profe lo ve en la lista. Tu crédito es el mismo."
+        hint="El comercio lo ve en la lista. Tu crédito es el mismo."
         value={name}
         onChangeText={setName}
         maxLength={MAX_COMPANION_LENGTH}

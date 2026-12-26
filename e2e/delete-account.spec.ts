@@ -43,7 +43,7 @@ test('eliminar la cuenta pide escribir ELIMINAR, borra al usuario y el profe ya 
     await onboard(student, STUDENT);
     await student.goto(`/${SLUG}`);
     await reserveAndPay(student);
-    await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
+    await expect(student.getByText(/Pendiente: el comercio/).first()).toBeVisible();
     await openBusinessSection(teacher, 'Alumnos');
     await expect(teacher.getByText(STUDENT)).toBeVisible();
   });

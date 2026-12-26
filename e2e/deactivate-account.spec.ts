@@ -38,7 +38,7 @@ test('desactivar la cuenta cancela reservas, cierra la sesión y se puede reacti
     await onboard(student, 'Alumna Pausa');
     await student.goto(`/${SLUG}`);
     await reserveAndPay(student);
-    await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
+    await expect(student.getByText(/Pendiente: el comercio/).first()).toBeVisible();
   });
 
   await test.step('desactivar avisa antes; "No, quedarme" descarta', async () => {
