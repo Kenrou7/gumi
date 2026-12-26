@@ -3,7 +3,7 @@ import {
   MAX_TAG_LENGTH,
   filterByTag,
   normalizeTag,
-  suggestionsFor,
+  suggestTags,
   tagProblem,
   tagsInUse,
 } from './tagLogic';
@@ -42,9 +42,45 @@ describe('tagProblem', () => {
   });
 });
 
-describe('suggestionsFor', () => {
-  it('skips the tags the shop already has and caps the list', () => {
-    expect(suggestionsFor(['a', 'b', 'c', 'd'], ['b'], 2)).toEqual(['a', 'c']);
+describe('suggestTags', () => {
+  const catalog = ['palta final', 'malformación', 'alfarería', 'alfombra', 'torno', 'alquiler'];
+
+  it('suggests nothing before 3 letters', () => {
+    expect(suggestTags(catalog, [], 'al')).toEqual([]);
+    expect(suggestTags(catalog, [], '  al ')).toEqual([]);
+  });
+
+  it('orders starts-with, then contains, then scattered letters, each alphabetical', () => {
+    expect(suggestTags(catalog, [], 'alf').map((s) => s.name)).toEqual([
+      'alfarería',
+      'alfombra',
+      'malformación',
+      'palta final',
+    ]);
+  });
+
+  it('marks the matched letters', () => {
+    expect(suggestTags(catalog, [], 'alf').map((s) => s.matched)).toEqual([
+      [0, 1, 2],
+      [0, 1, 2],
+      [1, 2, 3],
+      [1, 2, 6],
+    ]);
+  });
+
+  it('ignores accents and case when matching', () => {
+    expect(suggestTags(catalog, [], 'ALFARERIA').map((s) => s.name)).toEqual(['alfarería']);
+    expect(suggestTags(['cerámica'], [], 'cera')).toEqual([
+      { name: 'cerámica', matched: [0, 1, 2, 3] },
+    ]);
+  });
+
+  it('skips tags the shop already has and caps at 5', () => {
+    expect(suggestTags(catalog, ['alfarería'], 'alf').map((s) => s.name)).not.toContain(
+      'alfarería',
+    );
+    const many = Array.from({ length: 9 }, (_, i) => `taller ${i}`);
+    expect(suggestTags(many, [], 'tal')).toHaveLength(5);
   });
 });
 

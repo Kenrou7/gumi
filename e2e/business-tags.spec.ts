@@ -40,6 +40,21 @@ test('etiquetas: el profe las pone y la alumna filtra por una en Explorar', asyn
     await expect(teacher.getByLabel(`Etiquetas: niños, ${TAG}`)).toBeVisible();
   });
 
+  await test.step('con 3 letras se sugieren las que ya existen y se agregan con un toque', async () => {
+    await teacher.getByRole('button', { name: 'Editar las etiquetas del comercio' }).click();
+    const suggestion = teacher.getByRole('button', { name: 'Agregar la etiqueta alfarería' });
+    await teacher.getByLabel('Nueva etiqueta').fill('al');
+    await expect(suggestion).toBeHidden();
+    await teacher.getByLabel('Nueva etiqueta').fill('alf');
+    await expect(suggestion).toBeVisible();
+    await teacher.getByLabel('Nueva etiqueta').fill('zzz');
+    await expect(suggestion).toBeHidden();
+    await teacher.getByLabel('Nueva etiqueta').fill('alf');
+    await suggestion.click();
+    await teacher.getByRole('button', { name: 'Quitar la etiqueta alfarería' }).click();
+    await teacher.getByRole('button', { name: 'Cancelar' }).click();
+  });
+
   await test.step('el profe quita una etiqueta', async () => {
     await teacher.getByRole('button', { name: 'Editar las etiquetas del comercio' }).click();
     await teacher.getByRole('button', { name: 'Quitar la etiqueta niños' }).click();
