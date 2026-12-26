@@ -36,7 +36,9 @@ describe('ConfirmModal', () => {
 
     // The dimmed backdrop is also a "Cerrar" button: the X inside the card is the last one.
     const closeButtons = await screen.findAllByRole('button', { name: 'Cerrar' });
-    await fireEvent.press(closeButtons[closeButtons.length - 1]);
+    const xButton = closeButtons.at(-1);
+    if (!xButton) throw new Error('No se encontró la X');
+    await fireEvent.press(xButton);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
