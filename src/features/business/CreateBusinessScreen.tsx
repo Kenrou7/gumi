@@ -9,8 +9,9 @@ import { HealthPledgeConsent } from '@/features/legal/HealthPledgeConsent';
 import { DEFAULT_BOOKER } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
-import { ConfirmChoice } from '@/features/schedule/ConfirmChoice';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { Card } from '@/ui/Card';
+import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { TextField } from '@/ui/TextField';
@@ -171,16 +172,6 @@ export function CreateBusinessScreen() {
               autoCapitalize="none"
               autoCorrect={false}
             />
-            {suggestion ? (
-              <ConfirmChoice
-                message={`Tu link tiene un formato inválido. Te sugerimos ${suggestion}. ¿Estás de acuerdo?`}
-                confirmLabel={`Sí, usar ${suggestion}`}
-                dismissLabel="No, lo corrijo yo"
-                busy={busy}
-                onConfirm={acceptSuggestion}
-                onDismiss={() => setSuggestion(null)}
-              />
-            ) : null}
             <SwitchRow
               title="Armar el link a partir del nombre"
               detail={
@@ -228,6 +219,23 @@ export function CreateBusinessScreen() {
           )}
         </View>
       </Card>
+      {suggestion ? (
+        <PanelModal onClose={() => setSuggestion(null)}>
+          <View className="flex-row items-center justify-between gap-2">
+            <Text accessibilityRole="header" className="flex-1 font-heading text-title text-ink">
+              Revisá tu link
+            </Text>
+            <IconButton icon="close" label="Cerrar" onPress={() => setSuggestion(null)} />
+          </View>
+          <Text className="font-body text-body text-ink">
+            {`Tu link tiene un formato inválido. Te sugerimos ${suggestion}. ¿Estás de acuerdo?`}
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            <Button label={`Sí, usar ${suggestion}`} onPress={acceptSuggestion} />
+            <Button label="No, lo corrijo yo" variant="ghost" onPress={() => setSuggestion(null)} />
+          </View>
+        </PanelModal>
+      ) : null}
     </Screen>
   );
 }
