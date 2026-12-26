@@ -16,8 +16,9 @@ import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { createBusiness, isSlugAvailable } from './businessApi';
-import { CancellationField, ContactFields, NameField } from './BusinessFields';
+import { CancellationField, ContactFields, NameField, SwitchRow } from './BusinessFields';
 import {
+  cleanSlugInput,
   slugify,
   validateBusinessProfile,
   validateSlug,
@@ -43,23 +44,37 @@ export function CreateBusinessScreen() {
   const showToast = useToast();
   const [step, setStep] = useState<Step>(0);
   const [profile, setProfile] = useState(EMPTY);
-  const [typedSlug, setTypedSlug] = useState<string | null>(null);
+  // While on, the link follows the name; editing the link by hand turns it off.
+  const [autoSlug, setAutoSlug] = useState(true);
+  const [typedSlug, setTypedSlug] = useState('');
   const [cancellationEnabled, setCancellationEnabled] = useState(true);
   const [errors, setErrors] = useState<BusinessProfileErrors>({});
   const [slugError, setSlugError] = useState<string | undefined>();
   const [pledged, setPledged] = useState(false);
   const [pledgeError, setPledgeError] = useState(false);
   const [busy, setBusy] = useState(false);
-  // Until the person edits the link, it follows the name.
-  const slug = typedSlug ?? slugify(profile.name);
+  const slug = autoSlug ? slugify(profile.name) : typedSlug;
+  const finalSlug = slugify(slug);
+
+  function typeSlug(text: string) {
+    setAutoSlug(false);
+    setTypedSlug(cleanSlugInput(text));
+  }
+
+  function toggleAutoSlug(on: boolean) {
+    // Turning it off keeps the current link as the starting point to edit.
+    if (!on) setTypedSlug(slug);
+    setAutoSlug(on);
+  }
 
   async function checkFirstStep(): Promise<boolean> {
     const found = validateBusinessProfile({ ...EMPTY, name: profile.name });
     setErrors(found);
-    const format = validateSlug(slug);
+    setTypedSlug(finalSlug);
+    const format = validateSlug(finalSlug);
     setSlugError(format ?? undefined);
     if (found.name || format) return false;
-    if (!(await isSlugAvailable(getSupabase(), slug))) {
+    if (!(await isSlugAvailable(getSupabase(), finalSlug))) {
       setSlugError('Ese link ya está en uso. Probá con otro.');
       return false;
     }
@@ -99,7 +114,7 @@ export function CreateBusinessScreen() {
       // First the pledge: if the business fails to save, nothing else is left half done, and an
       // owner without a pledge is asked for it on their next sign-in.
       await acceptHealthPledge(getSupabase(), userId);
-      await createBusiness(getSupabase(), { ...profile, slug, cancellationEnabled });
+      await createBusiness(getSupabase(), { ...profile, slug: finalSlug, cancellationEnabled });
       await refresh(); // the person is now a teacher: the gate moves them to their area
     } catch (error) {
       console.error('No se pudo crear el comercio', error);
@@ -126,10 +141,22 @@ export function CreateBusinessScreen() {
                   : `${businessUrl(slug || '…').replace(/^https?:\/\//, '')} · lo comparten tus ${DEFAULT_BOOKER.plural}.`
               }
               value={slug}
-              onChangeText={(text) => setTypedSlug(slugify(text))}
+              onChangeText={typeSlug}
+              onBlur={() => setTypedSlug(slugify(typedSlug))}
               error={slugError}
               autoCapitalize="none"
               autoCorrect={false}
+            />
+            <SwitchRow
+              title="Armar el link a partir del nombre"
+              detail={
+                autoSlug
+                  ? 'El link cambia si cambiás el nombre.'
+                  : 'Prendelo para generar el link de nuevo desde el nombre.'
+              }
+              accessibilityLabel="Armar el link a partir del nombre"
+              value={autoSlug}
+              onChange={toggleAutoSlug}
             />
           </>
         ) : null}

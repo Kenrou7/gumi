@@ -1,4 +1,4 @@
-import { slugify, validateBusinessProfile, validateSlug } from './validation';
+import { cleanSlugInput, slugify, validateBusinessProfile, validateSlug } from './validation';
 
 const valid = {
   name: 'Mi Estudio',
@@ -19,6 +19,28 @@ describe('slugify', () => {
 
   it('returns an empty string when nothing usable is left', () => {
     expect(slugify('¡¡¡')).toBe('');
+  });
+});
+
+describe('slugify apostrophes', () => {
+  it.each(["Dani's Shop", 'Dani’s Shop'])('drops the apostrophe in %s', (name) => {
+    expect(slugify(name)).toBe('danis-shop');
+  });
+});
+
+describe('cleanSlugInput (while typing)', () => {
+  it('keeps a trailing dash and doubled dashes so the cursor does not jump', () => {
+    expect(cleanSlugInput('dani-')).toBe('dani-');
+    expect(cleanSlugInput('dani--shop')).toBe('dani--shop');
+    expect(cleanSlugInput('-dani')).toBe('-dani');
+  });
+
+  it('lowercases, drops accents and replaces other characters one for one', () => {
+    expect(cleanSlugInput('Ñandú Taller')).toBe('nandu-taller');
+  });
+
+  it('is finished by slugify when leaving the field', () => {
+    expect(slugify(cleanSlugInput('dani--shop-'))).toBe('dani-shop');
   });
 });
 
