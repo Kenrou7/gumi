@@ -35,6 +35,8 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await signInAsNewUser(student, uniqueEmail('alumna'), '/');
     await onboard(student, 'Ana Comprar');
     await student.goto(`/${SLUG}`);
+    // Buying lives in the price list: the row's ⋮ menu opens its details and "Comprar".
+    await student.getByRole('button', { name: /^Más opciones de \S+ suelt[oa]$/ }).click();
     await student.getByRole('button', { name: 'Comprar', exact: true }).click();
     // Each pack says how many classes it includes and how much it saves per class.
     await expect(student.getByText('$ 110.000 · 4 clases')).toBeVisible();
@@ -52,7 +54,9 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await student.getByRole('button', { name: 'Volver', exact: true }).click();
     // While pending she sees it and can't buy twice.
     await expect(student.getByText(/Compra pendiente: .* · 1 clase/)).toBeVisible();
+    await student.getByRole('button', { name: /^Más opciones de \S+ suelt[oa]$/ }).click();
     await expect(student.getByRole('button', { name: 'Comprar', exact: true })).toHaveCount(0);
+    await student.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
   });
 
   await test.step('profe: la compra aparece sin clases y la confirma', async () => {

@@ -26,6 +26,8 @@ type Props = {
   busy: boolean;
   onConfirm: (option: PricedOption) => void;
   onBack: () => void;
+  /** The option already chosen in the price list; otherwise the person picks one by hand. */
+  initialId?: string | null;
 };
 
 /** Buying credits without booking: pick a pack or a single class, see the total, then pay. */
@@ -37,9 +39,10 @@ export function BuyCreditsView({
   busy,
   onConfirm,
   onBack,
+  initialId = null,
 }: Props) {
   const { common, specials } = purchasableOptions(options);
-  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(initialId);
   const picked = [...common, ...specials].find((o) => o.id === pickedId) ?? null;
   const canConfirm = picked !== null && paymentInfo !== null;
 

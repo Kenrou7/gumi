@@ -86,6 +86,49 @@ export function packSummary(
   return `${perClass} · ahorrás ${saved} % (${formatArs(savedArs)} menos por ${word.singular})`;
 }
 
+/** The lowest price per class across the shop's ordinary options, and the pack it comes from. */
+export type UnitPriceHint = { perUnitArs: number; packQuantity: number | null };
+
+type UnitPriceOption = {
+  kind: 'single' | 'pack';
+  quantity: number;
+  priceArs: number;
+  isSpecial?: boolean;
+  peoplePerClass?: number;
+};
+
+/**
+ * "From" price of a shop: price ÷ classes of its cheapest ordinary option. Special packs (with
+ * conditions) and couple/group packs are left out so the headline doesn't promise what most
+ * people can't get. On a tie the single class wins, so no pack is named for the same price.
+ */
+export function cheapestUnitPrice(options: UnitPriceOption[]): UnitPriceHint | null {
+  const usable = options.filter(
+    (o) => o.quantity > 0 && o.priceArs > 0 && !o.isSpecial && (o.peoplePerClass ?? 1) <= 1,
+  );
+  let best: UnitPriceOption | null = null;
+  for (const option of usable) {
+    if (best === null) {
+      best = option;
+      continue;
+    }
+    const ratio = option.priceArs / option.quantity;
+    const bestRatio = best.priceArs / best.quantity;
+    if (ratio < bestRatio || (ratio === bestRatio && option.kind === 'single')) best = option;
+  }
+  if (best === null) return null;
+  return {
+    perUnitArs: Math.round(best.priceArs / best.quantity),
+    packQuantity: best.kind === 'single' ? null : best.quantity,
+  };
+}
+
+/** "Desde $ 6.250 por clase (pack de 8)"; no parentheses when the single class is the cheapest. */
+export function fromPriceText(hint: UnitPriceHint, word: Word): string {
+  const pack = hint.packQuantity === null ? '' : ` (pack de ${hint.packQuantity})`;
+  return `Desde ${formatArs(hint.perUnitArs)} por ${word.singular}${pack}`;
+}
+
 /** Digits only → integer, or null when empty / not a whole number. */
 export function parseWholeNumber(text: string): number | null {
   const digits = text.replace(/[.\s]/g, '');
