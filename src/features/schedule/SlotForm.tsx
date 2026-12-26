@@ -1,19 +1,15 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { activityWord, type BusinessVocabulary } from '@/features/vocabulary/businessVocabulary';
 import {
   useBusinessVocabulary,
   useInvalidateVocabulary,
 } from '@/features/vocabulary/useBusinessVocabulary';
-import { WordPicker } from '@/features/vocabulary/WordPicker';
 import {
   DEFAULT_BOOKABLE,
   NEUTRAL_BOOKING,
   capitalize,
   sameWord,
-  validateWord,
-  type Word,
 } from '@/features/vocabulary/vocabulary';
 import { getOrCreateActivity } from '@/features/vocabulary/vocabularyApi';
 import { getSupabase } from '@/lib/supabase/client';
@@ -47,16 +43,6 @@ type Props = {
   onDirtyChange?: (dirty: boolean) => void;
 };
 
-const BOOKABLE_PREVIEWS = [
-  { template: 'Tu {word} fue cancelad{a/o}', count: 1 },
-  { template: 'Te quedan {n} {word}', count: 3 },
-] as const;
-
-function initialBookable(slot: Slot | null, vocabulary: BusinessVocabulary): Word {
-  if (slot) return activityWord(vocabulary, slot.activityId);
-  return sameWord(vocabulary.bookable, NEUTRAL_BOOKING) ? DEFAULT_BOOKABLE : vocabulary.bookable;
-}
-
 export function SlotForm({
   businessId,
   instructorId,
@@ -70,36 +56,27 @@ export function SlotForm({
   const showToast = useToast();
   const invalidateVocabulary = useInvalidateVocabulary();
   const vocabulary = useBusinessVocabulary(businessId);
-  // A new schedule is named after what the shop books ("Turno", "Sesión"…) until the owner types.
+  // A new schedule uses the shop's word (else the neutral "turno") and is named after it until the owner types.
+  const word = sameWord(vocabulary.bookable, NEUTRAL_BOOKING)
+    ? DEFAULT_BOOKABLE
+    : vocabulary.bookable;
   const [draft, setDraft] = useState<SlotDraft>(() =>
-    slot
-      ? slotToDraft(slot)
-      : {
-          ...EMPTY_SLOT,
-          title: capitalize(initialBookable(null, vocabulary).singular),
-          ...initial,
-        },
+    slot ? slotToDraft(slot) : { ...EMPTY_SLOT, title: capitalize(word.singular), ...initial },
   );
-  // What is booked here: the slot's own word, else the shop's shared one, else the neutral "turno".
-  const [word, setWord] = useState<Word>(() => initialBookable(slot, vocabulary));
-  const [wordChanged, setWordChanged] = useState(false);
-  useReportDirty({ draft, word }, onDirtyChange);
+  useReportDirty({ draft }, onDirtyChange);
   const [errors, setErrors] = useState<SlotErrors>({});
   const [busy, setBusy] = useState(false);
 
   async function save() {
     const found = validateSlot(draft);
     setErrors(found);
-    if (Object.keys(found).length > 0 || validateWord(word) !== null) return;
+    if (Object.keys(found).length > 0) return;
     setBusy(true);
     try {
       const client = getSupabase();
-      // An edited slot keeps its word unless the teacher changed it.
+      // The word is edited only in the shop's data: an edited slot keeps its own.
       if (slot) {
-        const activityId = wordChanged
-          ? await getOrCreateActivity(client, businessId, word)
-          : undefined;
-        await updateSlot(client, slot.id, draft, activityId);
+        await updateSlot(client, slot.id, draft);
       } else {
         const activityId = await getOrCreateActivity(client, businessId, word);
         await createSlot(client, businessId, instructorId, draft, activityId);
@@ -144,16 +121,6 @@ export function SlotForm({
         value={draft.title}
         onChangeText={(title) => setDraft({ ...draft, title })}
         error={errors.title}
-      />
-      <WordPicker
-        kind="bookable"
-        label="Qué se reserva"
-        value={word}
-        onChange={(next) => {
-          setWord(next);
-          setWordChanged(true);
-        }}
-        previews={BOOKABLE_PREVIEWS}
       />
       <TextField
         label="Hora de inicio"
