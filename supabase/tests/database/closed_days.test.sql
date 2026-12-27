@@ -39,6 +39,14 @@ from days d, (values
   (:s_out::uuid, 'Fuera', 10), (:s_free::uuid, 'Dentro sin reservas', 1)
 ) v(id, title, plus);
 
+-- Las clases que genera el horario semanal del seed caen en el rango según el día de la semana
+-- de hoy: se sacan (todo se deshace al final) para contar solo las de este test.
+delete from public.class_session
+where business_id = :biz
+  and id not in (:s_in1, :s_in2, :s_out, :s_free)
+  and starts_at >= (select d_from from days)::timestamp at time zone 'America/Argentina/Buenos_Aires'
+  and starts_at < ((select d_to from days) + 1)::timestamp at time zone 'America/Argentina/Buenos_Aires';
+
 -- Ana reserva con crédito las dos primeras (pack del seed) y una afuera del rango.
 select pg_temp.login(:ana);
 select public.book_session(:s_in1);
