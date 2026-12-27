@@ -3,13 +3,13 @@ import { Text, View } from 'react-native';
 
 import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
 import { getSupabase } from '@/lib/supabase/client';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { Button } from '@/ui/Button';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { QuantityStepper } from '@/ui/QuantityStepper';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
-import { type PriceOption } from '../pricing/pricingApi';
-import { formatArs } from '../pricing/pricingLogic';
 import { formatSessionStart } from '../schedule/scheduleLogic';
 import { adjustCredits, type ConfirmedBooking, type StudentOverview } from './teacherApi';
 import {
@@ -28,15 +28,9 @@ export type CreditsMode = 'add' | 'remove';
 type PanelProps = {
   businessId: string;
   student: StudentOverview;
-  /** Active prices of the shop: shortcuts that fill quantity and expiry. */
-  options: PriceOption[];
   onDone: () => Promise<void>;
   onCancel: () => void;
 };
-
-function optionLabel(option: PriceOption): string {
-  return `${option.name} ·${formatArs(option.priceArs)}`;
-}
 
 /** Runs the adjustment and reports back; keeps the busy flag in one place for both panels. */
 function useAdjustment(
@@ -70,7 +64,7 @@ function useAdjustment(
   return { busy, run };
 }
 
-function AddCreditsForm({ businessId, student, options, onDone, onCancel }: PanelProps) {
+function AddCreditsForm({ businessId, student, onDone, onCancel }: PanelProps) {
   const [quantity, setQuantity] = useState(1);
   const [days, setDays] = useState(String(DEFAULT_PACK_DAYS));
   const [note, setNote] = useState('');
@@ -83,12 +77,6 @@ function AddCreditsForm({ businessId, student, options, onDone, onCancel }: Pane
     ),
   );
 
-  function pick(option: PriceOption) {
-    setQuantity(option.quantity);
-    setDays(String(option.validityDays ?? DEFAULT_PACK_DAYS));
-    setError(undefined);
-  }
-
   function save() {
     const { value, errors } = validateAddCredits({ quantity, days, note });
     setError(errors.days);
@@ -97,20 +85,6 @@ function AddCreditsForm({ businessId, student, options, onDone, onCancel }: Pane
 
   return (
     <View className="gap-3 self-stretch">
-      {options.length > 0 ? (
-        <View className="gap-2 self-stretch">
-          <Text className="font-bodyStrong text-small text-ink">Elegí un pack</Text>
-          {options.map((option) => (
-            <Button
-              key={option.id}
-              label={optionLabel(option)}
-              variant="secondary"
-              disabled={busy}
-              onPress={() => pick(option)}
-            />
-          ))}
-        </View>
-      ) : null}
       <QuantityStepper
         label="Cantidad de créditos"
         value={quantity}
@@ -126,8 +100,8 @@ function AddCreditsForm({ businessId, student, options, onDone, onCancel }: Pane
       />
       <TextField label="Motivo (opcional)" value={note} onChangeText={setNote} />
       <View className="flex-row gap-2">
-        <Button label="Sumar créditos" loading={busy} onPress={save} />
-        <Button label="Volver" variant="ghost" disabled={busy} onPress={onCancel} />
+        <Button label="Aceptar" loading={busy} onPress={save} />
+        <Button label="Cancelar" variant="ghost" disabled={busy} onPress={onCancel} />
       </View>
     </View>
   );
@@ -181,16 +155,13 @@ function RemoveCreditsForm({ businessId, student, onDone, onCancel }: PanelProps
         <Text className="font-body text-body text-ink">
           {student.fullName} no tiene créditos para quitar.
         </Text>
-        <Button label="Volver" variant="ghost" onPress={onCancel} />
+        <Button label="Aceptar" onPress={onCancel} />
       </View>
     );
   }
 
   return (
     <View className="gap-3 self-stretch">
-      <Text className="font-body text-small text-inkSoft">
-        Saldo actual: {creditsLabel(student.credits)}
-      </Text>
       <QuantityStepper
         label="Cantidad de créditos"
         value={quantity}
@@ -213,14 +184,26 @@ function RemoveCreditsForm({ businessId, student, onDone, onCancel }: PanelProps
         onChangeText={setNote}
       />
       <View className="flex-row gap-2">
-        <Button label="Quitar créditos" variant="secondary" onPress={askConfirmation} />
-        <Button label="Volver" variant="ghost" onPress={onCancel} />
+        <Button label="Aceptar" onPress={askConfirmation} />
+        <Button label="Cancelar" variant="ghost" onPress={onCancel} />
       </View>
     </View>
   );
 }
 
-/** Add or remove credits for one student, each with its own rules. */
+/** Add or remove credits for one student in a modal: the row behind it never changes shape. */
 export function CreditsPanel({ mode, ...props }: PanelProps & { mode: CreditsMode }) {
-  return mode === 'add' ? <AddCreditsForm {...props} /> : <RemoveCreditsForm {...props} />;
+  const { student, onCancel } = props;
+  return (
+    <PanelModal onClose={onCancel}>
+      <ModalHeader
+        title={`${mode === 'add' ? 'Sumar' : 'Quitar'} créditos · ${student.fullName}`}
+        onClose={onCancel}
+      />
+      <Text className="font-body text-small text-inkSoft">
+        Saldo actual: {creditsLabel(student.credits)}
+      </Text>
+      {mode === 'add' ? <AddCreditsForm {...props} /> : <RemoveCreditsForm {...props} />}
+    </PanelModal>
+  );
 }
