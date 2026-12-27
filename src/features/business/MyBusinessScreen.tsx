@@ -133,8 +133,8 @@ export function MyBusinessScreen() {
             keys={DISCOVERY_KEYS}
             read={
               <>
-                <BusinessLinkAndQr slug={business.slug} name={business.name} />
                 <DiscoveryReadView business={business} />
+                <BusinessLinkAndQr slug={business.slug} name={business.name} />
               </>
             }
             fields={(draft, setDraft) => (
