@@ -438,7 +438,7 @@ export function BusinessSchedule({
 
   if (view.name === 'checkout' && selected.length > 0) {
     return (
-      <Screen top={top}>
+      <Screen top={top} view="checkout">
         <CheckoutView
           classes={selected.map((s) => ({ title: s.title, startsAt: s.startsAt }))}
           credits={loaded.credits ?? 0}
@@ -454,7 +454,7 @@ export function BusinessSchedule({
   }
   if (view.name === 'buy' && canBuy) {
     return (
-      <Screen top={top}>
+      <Screen top={top} view="buy">
         <BuyCreditsView
           credits={loaded.credits ?? 0}
           options={loaded.prices}
@@ -470,7 +470,7 @@ export function BusinessSchedule({
   }
   if (openPayment) {
     return (
-      <Screen top={top}>
+      <Screen top={top} view="pay">
         <PaymentView
           request={openPayment}
           word={vocabulary.bookable}
@@ -483,6 +483,8 @@ export function BusinessSchedule({
   return (
     <Screen
       top={top}
+      view="list"
+      rememberScroll
       footer={
         selected.length > 0 ? (
           <View className="flex-row flex-wrap items-center justify-between gap-3">
