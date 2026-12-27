@@ -5,6 +5,7 @@ import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { PanelModal } from '@/features/schedule/PanelModal';
 import { Button } from '@/ui/Button';
+import { ConfirmModal } from '@/ui/ConfirmModal';
 import { ModalHeader } from '@/ui/ModalHeader';
 import { QuantityStepper } from '@/ui/QuantityStepper';
 import { TextField } from '@/ui/TextField';
@@ -130,25 +131,6 @@ function RemoveCreditsForm({ businessId, student, onDone, onCancel }: PanelProps
     if (value) void run(value.delta, value.note, DEFAULT_PACK_DAYS);
   }
 
-  if (confirming) {
-    return (
-      <View className="gap-3 self-stretch" accessibilityRole="alert">
-        <Text className="font-bodyBold text-body text-ink">
-          {removalConfirmation(student.fullName, quantity, student.credits)}
-        </Text>
-        <View className="flex-row gap-2">
-          <Button label="Sí, quitar" loading={busy} onPress={confirm} />
-          <Button
-            label="No, volver"
-            variant="ghost"
-            disabled={busy}
-            onPress={() => setConfirming(false)}
-          />
-        </View>
-      </View>
-    );
-  }
-
   if (student.credits <= 0) {
     return (
       <View className="gap-3 self-stretch">
@@ -162,6 +144,17 @@ function RemoveCreditsForm({ businessId, student, onDone, onCancel }: PanelProps
 
   return (
     <View className="gap-3 self-stretch">
+      {confirming ? (
+        <ConfirmModal
+          title="¿Quitar créditos?"
+          message={removalConfirmation(student.fullName, quantity, student.credits)}
+          confirmLabel="Sí, quitar"
+          dismissLabel="No, volver"
+          busy={busy}
+          onConfirm={confirm}
+          onClose={() => setConfirming(false)}
+        />
+      ) : null}
       <QuantityStepper
         label="Cantidad de créditos"
         value={quantity}

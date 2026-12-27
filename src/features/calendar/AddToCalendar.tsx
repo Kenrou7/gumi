@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Linking, Platform, Text, View } from 'react-native';
 
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { Button } from '@/ui/Button';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { googleCalendarUrl, type CalendarEvent } from './calendarEvent';
@@ -41,25 +43,24 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
 
   return (
     <View className="gap-2">
-      <Button
-        label={open ? 'Cerrar opciones' : 'Agregar al calendario'}
-        variant="ghost"
-        onPress={() => setOpen((value) => !value)}
-      />
+      <Button label="Agregar al calendario" variant="ghost" onPress={() => setOpen(true)} />
       {open ? (
-        <View className="flex-row flex-wrap gap-2">
-          <Button label="Google Calendar" variant="secondary" onPress={() => void openGoogle()} />
-          {offersIcs ? (
-            <Button
-              label="Apple u Outlook (.ics)"
-              variant="secondary"
-              accessibilityHint="Descarga un archivo para abrir en tu calendario."
-              onPress={saveIcs}
-            />
-          ) : null}
-        </View>
+        <PanelModal onClose={() => setOpen(false)}>
+          <ModalHeader title="Agregar al calendario" onClose={() => setOpen(false)} />
+          <View className="flex-row flex-wrap gap-2">
+            <Button label="Google Calendar" variant="secondary" onPress={() => void openGoogle()} />
+            {offersIcs ? (
+              <Button
+                label="Apple u Outlook (.ics)"
+                variant="secondary"
+                accessibilityHint="Descarga un archivo para abrir en tu calendario."
+                onPress={saveIcs}
+              />
+            ) : null}
+          </View>
+          {hint ? <Text className="font-body text-caption text-inkSoft">{hint}</Text> : null}
+        </PanelModal>
       ) : null}
-      {open && hint ? <Text className="font-body text-caption text-inkSoft">{hint}</Text> : null}
     </View>
   );
 }
