@@ -4,6 +4,7 @@ import { dateFieldInDays, dayLabelInDays } from './support/dates';
 import {
   addSlot,
   createBusiness,
+  findInWeeks,
   onboard,
   openBookings,
   pickDay,
@@ -57,9 +58,11 @@ test('el profe cierra un día: ve cuántas clases y reservas se cancelan, lo con
   await test.step('el día queda cerrado con su motivo y la clase cancelada', async () => {
     await expect(teacher.getByText(`${day}`).first()).toBeVisible();
     await expect(teacher.getByText('Feriado').first()).toBeVisible();
-    await expect(
+    // Tomorrow falls in next week on Sundays, so the list may need to move forward.
+    await findInWeeks(
+      teacher,
       teacher.getByRole('button', { name: /^Ver detalle: Alfarería .*cancelada/ }).first(),
-    ).toBeVisible();
+    );
   });
 
   await test.step('no se puede cerrar de nuevo el mismo día', async () => {
@@ -75,6 +78,6 @@ test('el profe cierra un día: ve cuántas clases y reservas se cancelan, lo con
     await expect(teacher.getByText(/las reservas que se cancelaron no se restauran/)).toBeVisible();
     await teacher.getByRole('button', { name: 'Sí, borrar el cierre' }).click();
     await expect(teacher.getByText('Borramos el cierre.')).toBeVisible();
-    await expect(tomorrowClass('0 reservados')).toBeVisible();
+    await findInWeeks(teacher, tomorrowClass('0 reservados'));
   });
 });

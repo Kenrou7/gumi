@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 import { spokenDayInDays, weekdayLabelInDays } from './dates';
 import { adminClient } from './users';
@@ -205,4 +205,24 @@ export async function chooseImage(
   await expect(picture).toBeVisible();
   await expect(picture).not.toHaveAttribute('aria-busy', 'true');
   await expect(page.getByText(saved.toast).first()).toBeVisible();
+}
+
+/**
+ * The list shows one week and keeps the last one on screen while the next loads: on each week,
+ * give the target time to show up before moving on.
+ */
+export async function findInWeeks(page: Page, target: Locator): Promise<Locator> {
+  const heading = page.getByRole('heading', { name: /^Semana del / });
+  for (let week = 0; week < 3; week += 1) {
+    try {
+      await expect(target).toBeVisible({ timeout: 4_000 });
+      return target;
+    } catch {
+      const shown = (await heading.textContent()) ?? '';
+      await page.getByRole('button', { name: 'Semana siguiente' }).click();
+      await expect(heading).not.toHaveText(shown);
+    }
+  }
+  await expect(target).toBeVisible();
+  return target;
 }
