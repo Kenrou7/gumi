@@ -67,10 +67,14 @@ test('servicios: alta, detalle, edición, desactivar, borrar y reglas de horario
     await page.getByRole('button', { name: 'Editar los horarios' }).click();
     const minus = page.getByRole('button', { name: 'Menos. Preparación' });
     await minus.click();
-    await expect(page.getByLabel('Preparación', { exact: true })).toHaveText('10 min');
-    await minus.click();
-    await minus.click();
-    await expect(page.getByLabel('Preparación', { exact: true })).toHaveText('0 min');
+    const prep = page.getByLabel('Preparación', { exact: true });
+    await expect(prep).toHaveValue('10 min');
+    await prep.fill('32');
+    await prep.blur();
+    await expect(prep).toHaveValue('30 min');
+    await prep.fill('0');
+    await prep.blur();
+    await expect(prep).toHaveValue('0 min');
     await expect(minus).toBeDisabled();
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page.getByText('Guardamos los horarios.')).toBeVisible();

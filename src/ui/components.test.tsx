@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Button } from './Button';
 import { DangerZone } from './DangerZone';
 import { EmptyState } from './EmptyState';
-import { QuantityStepper } from './QuantityStepper';
+import { QuantityStepper, snapToStep } from './QuantityStepper';
 import { ScreenHeader } from './ScreenHeader';
 import { StatusChip } from './StatusChip';
 import { TextField } from './TextField';
@@ -158,5 +158,38 @@ describe('QuantityStepper', () => {
     expect(onChange).toHaveBeenLastCalledWith(120);
     await fireEvent.press(screen.getByRole('button', { name: 'Menos. Preparación' }));
     expect(onChange).toHaveBeenLastCalledWith(113);
+  });
+});
+
+describe('QuantityStepper typed value', () => {
+  it('snaps to the nearest multiple of the step inside the limits', () => {
+    expect(snapToStep('32', 5, 0, 120)).toBe(30);
+    expect(snapToStep('33', 5, 0, 120)).toBe(35);
+    expect(snapToStep('0', 5, 0, 120)).toBe(0);
+    expect(snapToStep('500', 5, 0, 120)).toBe(120);
+    expect(snapToStep('', 5, 0, 120)).toBeNull();
+  });
+
+  it('commits the typed number when the field loses focus', async () => {
+    const onChange = jest.fn();
+    await render(
+      <QuantityStepper
+        label="Preparación"
+        value={30}
+        min={0}
+        max={120}
+        step={5}
+        format={(n) => `${n} min`}
+        typeable
+        onChange={onChange}
+      />,
+    );
+    const input = screen.getByLabelText('Preparación');
+
+    await fireEvent(input, 'focus');
+    await fireEvent.changeText(input, '7');
+    await fireEvent(input, 'blur');
+
+    expect(onChange).toHaveBeenLastCalledWith(5);
   });
 });
