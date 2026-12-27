@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
@@ -14,18 +14,18 @@ import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { formatSessionStart } from '../schedule/scheduleLogic';
+import { addedExpiryText, expiriesText, removalText, type CreditExpiry } from './creditExpiries';
 import {
   adjustSign,
   beforeAfter,
   deltaSummary,
   newExpiryText,
-  nextExpiryText,
   stepDelta,
   submitLabel,
   validateAdjustment,
   type AdjustSign,
 } from './creditsAdjustLogic';
-import { adjustCredits, type StudentOverview } from './teacherApi';
+import { adjustCredits, loadCreditExpiries, type StudentOverview } from './teacherApi';
 import {
   addCreditsMessage,
   DEFAULT_PACK_DAYS,
@@ -159,6 +159,24 @@ export function CreditsPanel({ businessId, student, onDone, onCancel }: PanelPro
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const removing = delta < 0;
+  const [expiries, setExpiries] = useState<CreditExpiry[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadCreditExpiries(getSupabase(), businessId, student.userId)
+      .then((rows) => active && setExpiries(rows))
+      .catch((error) => {
+        console.error('No se pudo cargar los vencimientos', error);
+        if (active) setExpiries([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [businessId, student.userId]);
+
+  let detail = '';
+  if (removing) detail = removalText(expiries ?? [], -delta);
+  else if (delta > 0) detail = addedExpiryText(delta, newExpiryText(days, new Date(), TIME_ZONE));
 
   async function run(value: { delta: number; note: string; days: number }) {
     setBusy(true);
@@ -219,8 +237,18 @@ export function CreditsPanel({ businessId, student, onDone, onCancel }: PanelPro
       <View className="gap-1 self-stretch">
         <BeforeAfter balance={student.credits} delta={delta} />
         <Text className="font-body text-small text-inkSoft">
-          {nextExpiryText(student.credits, student.nextExpiry, TIME_ZONE)}
+          {student.credits > 0 && expiries === null
+            ? 'Cargando vencimientos…'
+            : expiriesText(expiries ?? [])}
         </Text>
+        {detail ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            className={`font-bodyBold text-small ${removing ? 'text-danger' : 'text-mint'}`}
+          >
+            {detail}
+          </Text>
+        ) : null}
       </View>
       <SignedCounter
         delta={delta}

@@ -4,6 +4,7 @@ import {
   addOverCapacity,
   adjustCredits,
   approveRequest,
+  loadCreditExpiries,
   loadPendingRequests,
   loadRoster,
   loadStudentContact,
@@ -17,6 +18,23 @@ function fakeClient(result: { data?: unknown; error?: { message: string } | null
 }
 
 describe('teacherApi', () => {
+  it('maps the credits per expiry day', async () => {
+    const { client, rpc } = fakeClient({
+      data: [
+        { expires_on: '2027-01-15', credits: 3 },
+        { expires_on: '2027-01-30', credits: 2 },
+      ],
+    });
+    await expect(loadCreditExpiries(client, 'biz', 'u1')).resolves.toEqual([
+      { expiresOn: '2027-01-15', credits: 3 },
+      { expiresOn: '2027-01-30', credits: 2 },
+    ]);
+    expect(rpc).toHaveBeenCalledWith('get_student_credit_expiries', {
+      p_business_id: 'biz',
+      p_user_id: 'u1',
+    });
+  });
+
   it('maps pending requests', async () => {
     const { client, rpc } = fakeClient({
       data: [

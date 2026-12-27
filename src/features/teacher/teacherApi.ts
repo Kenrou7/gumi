@@ -1,5 +1,6 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
+import type { CreditExpiry } from './creditExpiries';
 import type { AdjustmentInput, PackInput } from './teacherLogic';
 
 function throwIfError(error: { message: string } | null): void {
@@ -113,6 +114,20 @@ export async function loadStudents(
     credits: row.credits,
     nextExpiry: row.next_expiry,
   }));
+}
+
+/** Credits the student still has per expiry day, closest first; only the business staff can ask. */
+export async function loadCreditExpiries(
+  client: TypedSupabaseClient,
+  businessId: string,
+  userId: string,
+): Promise<CreditExpiry[]> {
+  const { data, error } = await client.rpc('get_student_credit_expiries', {
+    p_business_id: businessId,
+    p_user_id: userId,
+  });
+  throwIfError(error);
+  return (data ?? []).map((row) => ({ expiresOn: row.expires_on, credits: row.credits }));
 }
 
 export type ConfirmedBooking = { bookingId: string; title: string; startsAt: string };
