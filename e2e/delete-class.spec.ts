@@ -4,6 +4,7 @@ import { dayLabelInDays } from './support/dates';
 import {
   addSlot,
   createBusiness,
+  findInWeeks,
   onboard,
   openBookings,
   openBusinessSection,
@@ -19,26 +20,6 @@ function classOn(page: Page, days: number, state = ''): Locator {
   return page.getByRole('button', {
     name: new RegExp(`^Ver detalle: Alfarería .*${dayLabelInDays(days)} a las 10:00, ${state}`),
   });
-}
-
-/**
- * The list shows one week and keeps the last one on screen while the next loads: on each week,
- * give the class time to show up before moving on.
- */
-async function findInWeeks(page: Page, target: Locator): Promise<Locator> {
-  const heading = page.getByRole('heading', { name: /^Semana del / });
-  for (let week = 0; week < 3; week += 1) {
-    try {
-      await expect(target).toBeVisible({ timeout: 4_000 });
-      return target;
-    } catch {
-      const shown = (await heading.textContent()) ?? '';
-      await page.getByRole('button', { name: 'Semana siguiente' }).click();
-      await expect(heading).not.toHaveText(shown);
-    }
-  }
-  await expect(target).toBeVisible();
-  return target;
 }
 
 /** Reloads the app on the agenda, back on this week and with fresh data. */
