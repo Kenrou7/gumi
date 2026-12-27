@@ -76,6 +76,7 @@ export function SchedulingRulesField({ businessId, rules, onSaved }: Props) {
             max={MAX_PREP_MINUTES}
             step={PREP_STEP_MINUTES}
             format={formatMinutes}
+            typeable
             onChange={setPrepMinutes}
           />
           <Text className="font-body text-caption text-inkSoft">
