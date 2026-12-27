@@ -1,10 +1,7 @@
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { PanelModal } from '@/features/schedule/PanelModal';
 import type { Word } from '@/features/vocabulary/vocabulary';
 import { Button } from '@/ui/Button';
-import { IconButton } from '@/ui/IconButton';
 
 import { buildPriceComparison, type ComparisonRow } from './priceComparison';
 import type { PriceOption } from './pricingApi';
@@ -27,11 +24,9 @@ export function rowFacts(row: ComparisonRow): string[] {
   return facts.filter((fact): fact is string => fact !== null);
 }
 
-/** "Precios": every option as a compact fixed row; "⋮" opens its details and the way to buy it. */
+/** "Precios": every option as a compact fixed row, each with its own "Comprar" when buying is possible. */
 export function PricesSection({ prices, word, onBuy }: Props) {
-  const [openId, setOpenId] = useState<string | null>(null);
   const { regular, specials } = buildPriceComparison(prices, word);
-  const open = [...regular, ...specials].find((row) => row.id === openId) ?? null;
   const renderRow = (row: ComparisonRow) => (
     <View
       key={row.id}
@@ -41,17 +36,21 @@ export function PricesSection({ prices, word, onBuy }: Props) {
         <Text className="font-bodyBold text-body text-ink">
           {row.title} · {formatArs(row.totalArs)}
         </Text>
+        <Text className="font-body text-caption text-inkSoft">{row.classesText}</Text>
         {rowFacts(row).map((fact) => (
           <Text key={fact} className="font-body text-caption text-inkSoft">
             {fact}
           </Text>
         ))}
       </View>
-      <IconButton
-        icon="ellipsis-vertical"
-        label={`Más opciones de ${row.title}`}
-        onPress={() => setOpenId(row.id)}
-      />
+      {onBuy ? (
+        <Button
+          label="Comprar"
+          accessibilityLabel={`Comprar ${row.title}`}
+          variant="secondary"
+          onPress={() => onBuy(row.id)}
+        />
+      ) : null}
     </View>
   );
   return (
@@ -67,33 +66,6 @@ export function PricesSection({ prices, word, onBuy }: Props) {
           </Text>
           {specials.map(renderRow)}
         </>
-      ) : null}
-      {open ? (
-        <PanelModal onClose={() => setOpenId(null)}>
-          <View className="flex-row items-center justify-between gap-2">
-            <Text accessibilityRole="header" className="shrink font-bodyBold text-lead text-ink">
-              {open.title}
-            </Text>
-            <IconButton icon="close" label="Cerrar" onPress={() => setOpenId(null)} />
-          </View>
-          <Text className="font-heading text-title text-ink">{formatArs(open.totalArs)}</Text>
-          <Text className="font-body text-body text-ink">{open.classesText}</Text>
-          <Text className="font-bodyStrong text-body text-ink">{open.valueText}</Text>
-          {rowFacts(open).map((fact) => (
-            <Text key={fact} className="font-body text-caption text-inkSoft">
-              {fact}
-            </Text>
-          ))}
-          {onBuy ? (
-            <Button
-              label="Comprar"
-              onPress={() => {
-                setOpenId(null);
-                onBuy(open.id);
-              }}
-            />
-          ) : null}
-        </PanelModal>
       ) : null}
     </View>
   );

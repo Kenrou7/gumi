@@ -13,6 +13,8 @@ type ButtonProps = {
   /** Stretch to the container width (forms, bottom actions). */
   block?: boolean;
   accessibilityHint?: string;
+  /** Overrides the spoken name when several buttons share the same visible label. */
+  accessibilityLabel?: string;
 };
 
 const CONTAINER: Record<ButtonVariant, string> = {
@@ -44,6 +46,7 @@ export function Button({
   loading = false,
   block = false,
   accessibilityHint,
+  accessibilityLabel,
 }: ButtonProps) {
   const colors = useColors();
   const inactive = disabled || loading;
@@ -51,7 +54,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
