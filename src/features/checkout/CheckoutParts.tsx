@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { PaymentInfo } from '@/features/payment/paymentApi';
+import { formatArs } from '@/features/pricing/pricingLogic';
+import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-
-import { CopyableAlias } from './CopyableAlias';
 
 type ChoiceProps = {
   title: string;
@@ -46,38 +47,65 @@ type PaymentDataProps = {
   blocked: string;
 };
 
-/** Where to transfer, or a clear notice when the teacher has not loaded it. */
-export function PaymentDataCard({ info, blocked }: PaymentDataProps) {
+/** Only a warning: the transfer data itself is shown on the next screen, after confirming. */
+export function MissingPaymentNotice({ info, blocked }: PaymentDataProps) {
+  if (info) return null;
   return (
     <Card>
-      <Text accessibilityRole="header" className="font-heading text-title text-ink">
-        Datos de pago
+      <Text className="font-body text-body text-ink">
+        El comercio todavía no cargó cómo cobrar. Escribile para coordinar el pago: por ahora no se
+        puede confirmar {blocked}.
       </Text>
-      {info ? (
-        <>
-          <View className="gap-1">
-            <Text className="font-body text-caption text-inkSoft">Alias / CBU</Text>
-            <CopyableAlias value={info.paymentKey} />
-          </View>
-          <View className="gap-1">
-            <Text className="font-body text-caption text-inkSoft">Titular</Text>
-            <Text selectable className="font-body text-body text-ink">
-              {info.holderName}
-            </Text>
-          </View>
-          {info.instructions !== '' ? (
-            <Text className="font-body text-body text-ink">{info.instructions}</Text>
-          ) : null}
-          <Text className="font-body text-caption text-inkSoft">
-            Transferís después de confirmar y mandás el comprobante al comercio.
-          </Text>
-        </>
-      ) : (
-        <Text className="font-body text-body text-ink">
-          El comercio todavía no cargó cómo cobrar. Escribile para coordinar el pago: por ahora no
-          se puede confirmar {blocked}.
-        </Text>
-      )}
     </Card>
+  );
+}
+
+/** Wraps the view's content and its fixed bottom bar; lets the page put the bar in its Screen. */
+export type CheckoutFrame = (parts: { children: ReactNode; footer: ReactNode }) => ReactNode;
+
+/** Without a Screen around it (tests), the bar simply follows the content. */
+export const inlineFrame: CheckoutFrame = ({ children, footer }) => (
+  <>
+    {children}
+    {footer}
+  </>
+);
+
+type BarProps = {
+  /** Total to pay; null while nothing is chosen. */
+  total: number | null;
+  /** Said instead of the total when nothing is chosen yet. */
+  emptyText: string;
+  label: string;
+  loading: boolean;
+  disabled: boolean;
+  onPress: () => void;
+  children?: ReactNode;
+};
+
+/** Total and main button, always in view; the total follows what is chosen above. */
+export function CheckoutBar({
+  total,
+  emptyText,
+  label,
+  loading,
+  disabled,
+  onPress,
+  children,
+}: BarProps) {
+  return (
+    <View className="gap-2">
+      <View className="flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <Text
+          accessibilityLabel={total === null ? emptyText : `Total a pagar: ${formatArs(total)}`}
+          accessibilityLiveRegion="polite"
+          className="shrink font-heading text-title text-ink"
+        >
+          {total === null ? emptyText : `Total: ${formatArs(total)}`}
+        </Text>
+        <Button label={label} loading={loading} disabled={disabled} onPress={onPress} />
+      </View>
+      {children}
+    </View>
   );
 }

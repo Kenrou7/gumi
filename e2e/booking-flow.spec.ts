@@ -82,19 +82,18 @@ test(
       await expect(studentPage.getByText('2 clases elegidas')).toBeVisible();
       await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
       // Nothing is chosen for her: the cheapest (two single classes) and the best-value 4-pack
-      // are offered, and the total waits for her pick.
-      await expect(studentPage.getByLabel('Total a pagar: $ 0')).toBeVisible();
+      // are offered, and the bar asks her to pick before showing a total.
+      await expect(studentPage.getByText('Elegí cómo pagar')).toBeVisible();
       await expect(
         studentPage.getByRole('radio', { name: /pack de 4.*la opción que más conviene/ }),
       ).toBeVisible();
       await studentPage.getByRole('radio', { name: /2 clases.*la opción más barata/ }).click();
       await expect(studentPage.getByLabel('Total a pagar: $ 60.000')).toBeVisible();
-      // Without credits the summary already shows where to transfer, for single classes and packs.
-      await expect(studentPage.getByText('gumi.estudio')).toBeVisible();
+      // The transfer data is not in the summary: it comes after confirming.
+      await expect(studentPage.getByText('gumi.estudio')).toHaveCount(0);
       await expect(studentPage.getByText(/se libera 2 h antes de la clase/)).toBeVisible();
       await studentPage.getByRole('radio', { name: /pack de 4/ }).click();
       await expect(studentPage.getByLabel('Total a pagar: $ 110.000')).toBeVisible();
-      await expect(studentPage.getByText('gumi.estudio')).toBeVisible();
       await studentPage.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
       await expect(studentPage.getByLabel('Total a transferir: $ 110.000')).toBeVisible();
       await expect(studentPage.getByText('gumi.estudio')).toBeVisible();
