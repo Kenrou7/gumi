@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { PanelModal } from '@/features/schedule/PanelModal';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { TextLink } from '@/ui/TextLink';
 
 import { DeleteAccount } from './DeleteAccount';
@@ -17,19 +19,16 @@ export function LegalExitOptions() {
   const [open, setOpen] = useState(false);
   return (
     <View className="items-center gap-3 self-stretch">
-      <TextLink
-        standalone
-        label="No estoy de acuerdo"
-        onPress={() => setOpen((current) => !current)}
-      />
+      <TextLink standalone label="No estoy de acuerdo" onPress={() => setOpen(true)} />
       {open ? (
-        <View className="gap-3 self-stretch">
+        <PanelModal onClose={() => setOpen(false)}>
+          <ModalHeader title="No estoy de acuerdo" onClose={() => setOpen(false)} />
           <Text className="font-body text-body text-inkSoft">
             Igual podés llevarte tus datos o eliminar tu cuenta, sin aceptar nada.
           </Text>
           <DownloadMyData />
           <DeleteAccount blocked={false} />
-        </View>
+        </PanelModal>
       ) : null}
     </View>
   );

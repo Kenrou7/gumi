@@ -3,7 +3,10 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
 import { getSupabase } from '@/lib/supabase/client';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
@@ -135,28 +138,7 @@ export function PendingActions({ bookingId, fullName, options, credits, onResolv
       {credits === null ? null : (
         <Text className="font-body text-small text-inkSoft">{balanceLabel(credits)}</Text>
       )}
-      {editing ? (
-        <View className="flex-row gap-3 self-stretch">
-          <View className="flex-1">
-            <TextField
-              label="Créditos"
-              keyboardType="number-pad"
-              value={draft.quantity}
-              error={errors.quantity}
-              onChangeText={(quantity) => setDraft({ ...draft, quantity })}
-            />
-          </View>
-          <View className="flex-1">
-            <TextField
-              label="Vencen en (días)"
-              keyboardType="number-pad"
-              value={draft.days}
-              error={errors.days}
-              onChangeText={(days) => setDraft({ ...draft, days })}
-            />
-          </View>
-        </View>
-      ) : options.length > 0 ? (
+      {options.length > 0 ? (
         <View accessibilityRole="radiogroup" accessibilityLabel="Qué cargarle" className="gap-2">
           {options.map((option) => (
             <PriceChoice
@@ -168,14 +150,50 @@ export function PendingActions({ bookingId, fullName, options, credits, onResolv
           ))}
         </View>
       ) : null}
-      <Text className="font-body text-caption text-inkSoft">
-        {pack ? approvalSummary(pack, bookable) : 'Poné cuántos créditos y cuántos días.'}
-      </Text>
+      {editing ? (
+        <PanelModal onClose={() => setEditing(false)}>
+          <ModalHeader title={`Editar pack · ${fullName}`} onClose={() => setEditing(false)} />
+          <View className="flex-row gap-3 self-stretch">
+            <View className="flex-1">
+              <TextField
+                label="Créditos"
+                keyboardType="number-pad"
+                value={draft.quantity}
+                error={errors.quantity}
+                onChangeText={(quantity) => setDraft({ ...draft, quantity })}
+              />
+            </View>
+            <View className="flex-1">
+              <TextField
+                label="Vencen en (días)"
+                keyboardType="number-pad"
+                value={draft.days}
+                error={errors.days}
+                onChangeText={(days) => setDraft({ ...draft, days })}
+              />
+            </View>
+          </View>
+          <Text className="font-body text-caption text-inkSoft">
+            {pack ? approvalSummary(pack, bookable) : 'Poné cuántos créditos y cuántos días.'}
+          </Text>
+          <View className="flex-row gap-2">
+            <Button label="Aprobar" loading={busy} onPress={approve} />
+            <Button
+              label="Cancelar"
+              variant="ghost"
+              disabled={busy}
+              onPress={() => setEditing(false)}
+            />
+          </View>
+        </PanelModal>
+      ) : (
+        <Text className="font-body text-caption text-inkSoft">
+          {pack ? approvalSummary(pack, bookable) : 'Poné cuántos créditos y cuántos días.'}
+        </Text>
+      )}
       <View className="flex-row gap-2">
         <Button label="Aprobar" loading={busy} onPress={approve} />
-        {editing ? null : (
-          <Button label="Editar" variant="secondary" disabled={busy} onPress={startEditing} />
-        )}
+        <IconButton icon="pencil" label="Editar" disabled={busy} onPress={startEditing} />
         <Button label="Rechazar" variant="ghost" disabled={busy} onPress={reject} />
       </View>
     </View>
