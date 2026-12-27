@@ -138,4 +138,25 @@ describe('QuantityStepper', () => {
 
     expect(screen.getByRole('button', { name: 'Más. Cantidad' })).toBeDisabled();
   });
+
+  it('moves by its step, stays inside the limits and formats the value', async () => {
+    const onChange = jest.fn();
+    await render(
+      <QuantityStepper
+        label="Preparación"
+        value={118}
+        min={0}
+        max={120}
+        step={5}
+        format={(n) => `${n} min`}
+        onChange={onChange}
+      />,
+    );
+
+    expect(screen.getByText('118 min')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Más. Preparación' }));
+    expect(onChange).toHaveBeenLastCalledWith(120);
+    await fireEvent.press(screen.getByRole('button', { name: 'Menos. Preparación' }));
+    expect(onChange).toHaveBeenLastCalledWith(113);
+  });
 });

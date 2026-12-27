@@ -2,7 +2,7 @@
 -- Usa el seed (comercio 1; profe a1, alumna b1) y un comercio B con su dueño.
 begin;
 delete from public.service; -- el seed trae dos de ejemplo; este test parte de cero
-select plan(19);
+select plan(21);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -56,10 +56,13 @@ select throws_ok($$insert into public.service (business_id, name, duration_minut
   values ('00000000-0000-4000-8000-000000000001', 'Corte', 30, 0)$$, '23514', null, 'el precio es positivo');
 
 -- ===== reglas de horarios del comercio
-select lives_ok($$update public.business set prep_minutes = 0, slot_step_minutes = 15
-  where id = '00000000-0000-4000-8000-000000000001'$$, 'el profe configura preparación y paso');
-select throws_ok($$update public.business set slot_step_minutes = 20
-  where id = '00000000-0000-4000-8000-000000000001'$$, '23514', null, 'el paso es de 15 o 30 minutos');
+select lives_ok($$update public.business set prep_minutes = 0
+  where id = '00000000-0000-4000-8000-000000000001'$$, 'el profe configura la preparación');
+select throws_ok($$update public.business set prep_minutes = 12
+  where id = '00000000-0000-4000-8000-000000000001'$$, '23514', null, 'la preparación va de a 5 minutos');
+select throws_ok($$update public.business set prep_minutes = 125
+  where id = '00000000-0000-4000-8000-000000000001'$$, '23514', null, 'la preparación no pasa de 120');
+select hasnt_column('public', 'business', 'slot_step_minutes', 'no queda el paso de horarios');
 select throws_ok($$update public.business set prep_minutes = -5
   where id = '00000000-0000-4000-8000-000000000001'$$, '23514', null, 'la preparación no es negativa');
 

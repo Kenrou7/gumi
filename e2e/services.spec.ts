@@ -65,13 +65,17 @@ test('servicios: alta, detalle, edición, desactivar, borrar y reglas de horario
   await test.step('preparación y paso de horarios se editan desde el lápiz', async () => {
     await expect(page.getByText('Preparación: 15 min después de cada servicio')).toBeVisible();
     await page.getByRole('button', { name: 'Editar los horarios' }).click();
-    await page.getByLabel('Preparación: horas').fill('0');
-    await page.getByLabel('Preparación: minutos').fill('0');
-    await page.getByRole('radio', { name: 'Cada 15 minutos' }).click();
+    const minus = page.getByRole('button', { name: 'Menos. Preparación' });
+    await minus.click();
+    await expect(page.getByLabel('Preparación', { exact: true })).toHaveText('10 min');
+    await minus.click();
+    await minus.click();
+    await expect(page.getByLabel('Preparación', { exact: true })).toHaveText('0 min');
+    await expect(minus).toBeDisabled();
     await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(page.getByText('Guardamos los horarios.')).toBeVisible();
     await expect(page.getByText('Preparación: 0 min después de cada servicio')).toBeVisible();
-    await expect(page.getByText('Horarios de inicio: cada 15 min')).toBeVisible();
+    await expect(page.getByText('Horarios de inicio')).toHaveCount(0);
   });
 
   await test.step('un servicio se borra después de confirmar', async () => {

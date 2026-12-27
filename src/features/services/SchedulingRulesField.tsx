@@ -4,16 +4,12 @@ import { Text, View } from 'react-native';
 import { useToast } from '@/ui/toast/ToastProvider';
 import { EditModal } from '@/ui/EditModal';
 import { IconButton } from '@/ui/IconButton';
-import { SegmentedControl } from '@/ui/SegmentedControl';
-import { DurationField } from '@/ui/DurationField';
+import { QuantityStepper } from '@/ui/QuantityStepper';
+import { phrase } from '@/features/vocabulary/vocabulary';
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 
-import {
-  SLOT_STEP_OPTIONS,
-  validateSchedulingRules,
-  type SchedulingRulesDraft,
-  type SchedulingRulesErrors,
-} from './serviceLogic';
+import { MAX_PREP_MINUTES, PREP_STEP_MINUTES, validateSchedulingRules } from './serviceLogic';
 import { saveSchedulingRules, type SchedulingRules } from './servicesApi';
 
 type Props = {
@@ -22,32 +18,24 @@ type Props = {
   onSaved: (rules: SchedulingRules) => void;
 };
 
-function toDraft(rules: SchedulingRules): SchedulingRulesDraft {
-  return { prepMinutes: String(rules.prepMinutes), slotStep: rules.slotStep };
-}
+const formatMinutes = (minutes: number) => `${minutes} min`;
 
-/** Preparation time and start-time grid of the shop: read-only text with a pencil to edit. */
+/** Preparation time of the shop: read-only text with a pencil to edit it with − / +. */
 export function SchedulingRulesField({ businessId, rules, onSaved }: Props) {
   const showToast = useToast();
+  const { bookable } = useBusinessVocabulary(businessId);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(() => toDraft(rules));
-  const [errors, setErrors] = useState<SchedulingRulesErrors>({});
+  const [prepMinutes, setPrepMinutes] = useState(rules.prepMinutes);
   const [busy, setBusy] = useState(false);
 
   function open() {
-    setDraft(toDraft(rules));
-    setErrors({});
+    setPrepMinutes(rules.prepMinutes);
     setEditing(true);
   }
 
   async function save() {
-    const found = validateSchedulingRules(draft);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
-    const next: SchedulingRules = {
-      prepMinutes: Number(draft.prepMinutes),
-      slotStep: draft.slotStep,
-    };
+    const next: SchedulingRules = { prepMinutes };
+    if (Object.keys(validateSchedulingRules(next)).length > 0) return;
     setBusy(true);
     try {
       await saveSchedulingRules(getSupabase(), businessId, next);
@@ -62,8 +50,6 @@ export function SchedulingRulesField({ businessId, rules, onSaved }: Props) {
     }
   }
 
-  const dirty =
-    draft.prepMinutes !== String(rules.prepMinutes) || draft.slotStep !== rules.slotStep;
   return (
     <View className="gap-1 self-stretch">
       <View className="flex-row items-center justify-between gap-2">
@@ -75,34 +61,29 @@ export function SchedulingRulesField({ businessId, rules, onSaved }: Props) {
       <Text className="font-body text-body text-ink">
         Preparación: {rules.prepMinutes} min después de cada servicio
       </Text>
-      <Text className="font-body text-body text-ink">
-        Horarios de inicio: cada {rules.slotStep} min
-      </Text>
       {editing ? (
         <EditModal
           title="Horarios"
           busy={busy}
-          dirty={dirty}
+          dirty={prepMinutes !== rules.prepMinutes}
           onAccept={() => void save()}
           onCancel={() => setEditing(false)}
         >
-          <DurationField
+          <QuantityStepper
             label="Preparación"
-            hint="Tiempo que se bloquea después de cada servicio. Elegí 0 min si no lo necesitás."
-            value={draft.prepMinutes}
-            onChange={(prepMinutes) => setDraft({ ...draft, prepMinutes })}
-            error={errors.prepMinutes}
+            value={prepMinutes}
+            min={0}
+            max={MAX_PREP_MINUTES}
+            step={PREP_STEP_MINUTES}
+            format={formatMinutes}
+            onChange={setPrepMinutes}
           />
-          <SegmentedControl
-            label="Horarios de inicio"
-            options={SLOT_STEP_OPTIONS.map((step) => ({
-              value: String(step),
-              label: `Cada ${step} minutos`,
-              text: `Cada ${step} min`,
-            }))}
-            value={String(draft.slotStep)}
-            onChange={(value) => setDraft({ ...draft, slotStep: value === '15' ? 15 : 30 })}
-          />
+          <Text className="font-body text-caption text-inkSoft">
+            {phrase(
+              'Tiempo que se bloquea después de cada {word}. Dejalo en 0 si no lo necesitás.',
+              bookable,
+            )}
+          </Text>
         </EditModal>
       ) : null}
     </View>

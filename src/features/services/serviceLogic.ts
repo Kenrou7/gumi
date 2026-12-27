@@ -7,8 +7,8 @@ export const MAX_DURATION_MINUTES = 480;
 export const DURATION_STEP_MINUTES = 5;
 export const DEFAULT_DURATION_MINUTES = 60;
 export const MAX_PREP_MINUTES = 120;
-export const SLOT_STEP_OPTIONS = [15, 30] as const;
-export type SlotStep = (typeof SLOT_STEP_OPTIONS)[number];
+/** Preparation goes in blocks of 5 minutes (matches the database check). */
+export const PREP_STEP_MINUTES = 5;
 
 export { formatDuration } from '@/ui/durationLogic';
 
@@ -52,13 +52,20 @@ export function draftToInput(draft: ServiceDraft): ServiceInput {
   };
 }
 
-export type SchedulingRulesDraft = { prepMinutes: string; slotStep: SlotStep };
+export type SchedulingRulesDraft = { prepMinutes: number };
 export type SchedulingRulesErrors = Partial<Record<'prepMinutes', string>>;
 
 export function validateSchedulingRules(draft: SchedulingRulesDraft): SchedulingRulesErrors {
-  const minutes = parseWholeNumber(draft.prepMinutes);
-  if (minutes === null || minutes > MAX_PREP_MINUTES) {
-    return { prepMinutes: `La preparación va de 0 a ${MAX_PREP_MINUTES} minutos.` };
+  const { prepMinutes } = draft;
+  const valid =
+    Number.isInteger(prepMinutes) &&
+    prepMinutes >= 0 &&
+    prepMinutes <= MAX_PREP_MINUTES &&
+    prepMinutes % PREP_STEP_MINUTES === 0;
+  if (!valid) {
+    return {
+      prepMinutes: `La preparación va de 0 a ${MAX_PREP_MINUTES} minutos, de a ${PREP_STEP_MINUTES}.`,
+    };
   }
   return {};
 }

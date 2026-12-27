@@ -8,6 +8,10 @@ type QuantityStepperProps = {
   value: number;
   min?: number;
   max: number;
+  /** How much each tap adds or removes (1 by default). */
+  step?: number;
+  /** How the number reads on screen ("15 min"); the plain number by default. */
+  format?: (value: number) => string;
   onChange: (value: number) => void;
 };
 
@@ -33,7 +37,15 @@ export function StepButton({ symbol, label, disabled, onPress }: StepButtonProps
 }
 
 /** − [n] +: a whole number from `min` up to `max`; the value is announced as it changes. */
-export function QuantityStepper({ label, value, min = 1, max, onChange }: QuantityStepperProps) {
+export function QuantityStepper({
+  label,
+  value,
+  min = 1,
+  max,
+  step = 1,
+  format = String,
+  onChange,
+}: QuantityStepperProps) {
   return (
     <View className="gap-1 self-stretch">
       <Text className="font-bodyStrong text-small text-ink">{label}</Text>
@@ -42,23 +54,23 @@ export function QuantityStepper({ label, value, min = 1, max, onChange }: Quanti
           symbol="−"
           label={`Menos. ${label}`}
           disabled={value <= min}
-          onPress={() => onChange(value - 1)}
+          onPress={() => onChange(Math.max(min, value - step))}
         />
         <Text
           accessibilityRole="adjustable"
           accessibilityLabel={label}
-          accessibilityValue={{ min, max, now: value, text: String(value) }}
+          accessibilityValue={{ min, max, now: value, text: format(value) }}
           accessibilityLiveRegion="polite"
           style={{ minWidth: sizes.touch }}
           className="text-center font-heading text-title text-ink"
         >
-          {value}
+          {format(value)}
         </Text>
         <StepButton
           symbol="+"
           label={`Más. ${label}`}
           disabled={value >= max}
-          onPress={() => onChange(value + 1)}
+          onPress={() => onChange(Math.min(max, value + step))}
         />
       </View>
     </View>
