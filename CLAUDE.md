@@ -59,6 +59,8 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 
 - Toda hora se elige con `TimeField` (`src/ui/TimeField.tsx`: un input chico con máscara, siempre 24 h) y toda duración con `DurationField` (dos cajitas, horas y minutos), nunca minutos sueltos; se guardan igual. Sin opciones predefinidas ni selectores: un input compacto del tamaño de su contenido, no a todo el ancho (4quhvsYy: se rechazaron las opciones rápidas y la grilla).
 
+- Un campo que no aplica en el estado actual se oculta, no se muestra deshabilitado: un input deshabilitado con el puntero encima parece editable (eYtWPl1p: «Vencen en» al quitar créditos).
+
 - Ejemplos: barrio Barracas, actividad Alfarería. Todo placeholder, ayuda, galería o dato de prueba que ve el usuario usa esos dos, nunca otro barrio ni otra actividad (YmuKMd5q).
 
 - En todo menú o lista de opciones de la cuenta, Cerrar sesión es siempre la última opción; las acciones peligrosas (desactivar, eliminar) van juntas en una "Zona de peligro" marcada con borde y título, no sueltas entre las demás (pL4atq1v).
