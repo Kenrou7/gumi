@@ -137,14 +137,16 @@ test(
 
     await test.step('profe suma 1 crédito sin motivo y lo quita con motivo y confirmación', async () => {
       await teacherPage.getByRole('button', { name: 'Sumar créditos' }).click();
-      await teacherPage.getByRole('button', { name: 'Sumar créditos' }).click();
+      await expect(teacherPage.getByRole('button', { name: 'Cerrar' }).first()).toBeVisible();
+      await expect(teacherPage.getByText('Elegí un pack')).toHaveCount(0);
+      await teacherPage.getByRole('button', { name: 'Aceptar' }).click();
       await expect(teacherPage.getByText('3 créditos')).toBeVisible();
 
       await teacherPage.getByRole('button', { name: 'Quitar créditos' }).click();
-      await teacherPage.getByRole('button', { name: 'Quitar créditos' }).click();
+      await teacherPage.getByRole('button', { name: 'Aceptar' }).click();
       await expect(teacherPage.getByText('Contanos el motivo.')).toBeVisible();
       await teacherPage.getByRole('textbox', { name: 'Motivo' }).fill('Error de carga');
-      await teacherPage.getByRole('button', { name: 'Quitar créditos' }).click();
+      await teacherPage.getByRole('button', { name: 'Aceptar' }).click();
       await expect(
         teacherPage.getByText(/¿Quitarle 1 crédito a Alumno E2E\? Le quedan 2\./),
       ).toBeVisible();
