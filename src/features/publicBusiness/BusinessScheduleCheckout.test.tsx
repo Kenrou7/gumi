@@ -140,7 +140,7 @@ describe('BusinessSchedule: reservar con precios', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Revisar mi reserva' }));
     // Nothing is chosen for the person: the total waits for them to pick how to pay.
-    expect(await screen.findByLabelText('Total a pagar: $ 0')).toBeTruthy();
+    expect(await screen.findByText('Elegí cómo pagar')).toBeTruthy();
     // 3 classes: pack of 2 + 1 single = $ 89.000; the 4-pack ($ 110.000) is the best deal, offered apart.
     expect(
       screen.getByRole('radio', { name: /pack de 4.*ahorrás 8 %.*la opción que más conviene/ }),

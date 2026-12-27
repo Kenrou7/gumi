@@ -438,34 +438,40 @@ export function BusinessSchedule({
 
   if (view.name === 'checkout' && selected.length > 0) {
     return (
-      <Screen top={top} view="checkout">
-        <CheckoutView
-          classes={selected.map((s) => ({ title: s.title, startsAt: s.startsAt }))}
-          credits={loaded.credits ?? 0}
-          options={loaded.prices}
-          paymentInfo={loaded.paymentInfo}
-          word={vocabulary.bookable}
-          busy={checkoutBusy}
-          onConfirm={(plan) => void confirmCheckout(selected, plan)}
-          onBack={() => setView({ name: 'list' })}
-        />
-      </Screen>
+      <CheckoutView
+        frame={({ children, footer }) => (
+          <Screen top={top} view="checkout" footer={footer}>
+            {children}
+          </Screen>
+        )}
+        classes={selected.map((s) => ({ title: s.title, startsAt: s.startsAt }))}
+        credits={loaded.credits ?? 0}
+        options={loaded.prices}
+        paymentInfo={loaded.paymentInfo}
+        word={vocabulary.bookable}
+        busy={checkoutBusy}
+        onConfirm={(plan) => void confirmCheckout(selected, plan)}
+        onBack={() => setView({ name: 'list' })}
+      />
     );
   }
   if (view.name === 'buy' && canBuy) {
     return (
-      <Screen top={top} view="buy">
-        <BuyCreditsView
-          credits={loaded.credits ?? 0}
-          options={loaded.prices}
-          paymentInfo={loaded.paymentInfo}
-          word={vocabulary.bookable}
-          busy={checkoutBusy}
-          initialId={buyOptionId}
-          onConfirm={(option) => void confirmPurchase(option)}
-          onBack={() => setView({ name: 'list' })}
-        />
-      </Screen>
+      <BuyCreditsView
+        frame={({ children, footer }) => (
+          <Screen top={top} view="buy" footer={footer}>
+            {children}
+          </Screen>
+        )}
+        credits={loaded.credits ?? 0}
+        options={loaded.prices}
+        paymentInfo={loaded.paymentInfo}
+        word={vocabulary.bookable}
+        busy={checkoutBusy}
+        initialId={buyOptionId}
+        onConfirm={(option) => void confirmPurchase(option)}
+        onBack={() => setView({ name: 'list' })}
+      />
     );
   }
   if (openPayment) {
