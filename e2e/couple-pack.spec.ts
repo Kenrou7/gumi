@@ -53,9 +53,7 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await signInAsNewUser(studentPage, uniqueEmail('alumna'), '/');
     await onboard(studentPage, 'Ana Pareja');
     await studentPage.goto(`/${SLUG}`);
-    await studentPage.getByRole('button', { name: 'Más opciones de Pack Pareja' }).click();
     await expect(studentPage.getByText(/2 clases × 2 personas = 4 clases/)).toBeVisible();
-    await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
     await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
     await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
     // Not part of the automatic total: the cheapest plan is the single class, picked by hand.
