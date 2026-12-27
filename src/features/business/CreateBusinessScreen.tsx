@@ -75,10 +75,14 @@ export function CreateBusinessScreen() {
     setSlugError(suggested ? slugFormatMessage(suggested) : undefined);
   }
 
-  function acceptSuggestion() {
-    if (suggestion) setTypedSlug(suggestion);
+  /** Agreeing to the suggestion is agreeing to go on: it is checked and the step advances. */
+  async function acceptSuggestion() {
+    const accepted = suggestion;
     setSuggestion(null);
     setSlugError(undefined);
+    if (!accepted) return;
+    setTypedSlug(accepted);
+    await advance(() => checkFirstStep(accepted));
   }
 
   function toggleAutoSlug(on: boolean) {
@@ -87,19 +91,20 @@ export function CreateBusinessScreen() {
     setAutoSlug(on);
   }
 
-  async function checkFirstStep(): Promise<boolean> {
+  async function checkFirstStep(candidate: string = slug): Promise<boolean> {
     const found = validateBusinessProfile({ ...EMPTY, name: profile.name });
     setErrors(found);
-    const suggested = autoSlug ? null : slugSuggestion(slug);
+    const checked = slugify(candidate);
+    const suggested = autoSlug ? null : slugSuggestion(candidate);
     if (suggested) {
       setSlugError(undefined); // the confirmation below says it; no need to say it twice
       setSuggestion(suggested);
       return false;
     }
-    const format = validateSlug(finalSlug);
+    const format = validateSlug(checked);
     setSlugError(format ?? undefined);
     if (found.name || format) return false;
-    if (!(await isSlugAvailable(getSupabase(), finalSlug))) {
+    if (!(await isSlugAvailable(getSupabase(), checked))) {
       setSlugError('Ese link ya está en uso. Probá con otro.');
       return false;
     }
@@ -112,11 +117,14 @@ export function CreateBusinessScreen() {
     return Object.keys(found).length === 0;
   }
 
-  async function next() {
+  function next() {
+    return advance(() => (step === 0 ? checkFirstStep() : Promise.resolve(checkSecondStep())));
+  }
+
+  async function advance(check: () => Promise<boolean>) {
     setBusy(true);
     try {
-      const ok = step === 0 ? await checkFirstStep() : checkSecondStep();
-      if (ok) setStep((step + 1) as Step);
+      if (await check()) setStep((step + 1) as Step);
     } catch (error) {
       console.error('No se pudo validar el link', error);
       showToast('No pudimos verificar el link. Probá de nuevo.', 'error');
