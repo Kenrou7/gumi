@@ -13,7 +13,8 @@ type QuantityStepperProps = {
 
 type StepButtonProps = { symbol: string; label: string; disabled: boolean; onPress: () => void };
 
-function StepButton({ symbol, label, disabled, onPress }: StepButtonProps) {
+/** The round − / + button; the signed credits counter reuses it. */
+export function StepButton({ symbol, label, disabled, onPress }: StepButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"

@@ -2,7 +2,7 @@ import { phrase, type Word } from '@/features/vocabulary/vocabulary';
 export const DEFAULT_PACK_DAYS = 30;
 export const DEFAULT_PACK_QUANTITY = 4;
 const MAX_CREDITS = 500;
-const MAX_DAYS = 730;
+export const MAX_PACK_DAYS = 730;
 
 /** A whole number within bounds, or null when the text is not one. */
 function parseInteger(raw: string, min: number, max: number): number | null {
@@ -21,10 +21,10 @@ export function validatePack(draft: PackDraft): {
   errors: Partial<Record<keyof PackDraft, string>>;
 } {
   const quantity = parseInteger(draft.quantity, 1, MAX_CREDITS);
-  const days = parseInteger(draft.days, 1, MAX_DAYS);
+  const days = parseInteger(draft.days, 1, MAX_PACK_DAYS);
   const errors: Partial<Record<keyof PackDraft, string>> = {};
   if (quantity === null) errors.quantity = `Poné un número de 1 a ${MAX_CREDITS}.`;
-  if (days === null) errors.days = `Poné un número de días de 1 a ${MAX_DAYS}.`;
+  if (days === null) errors.days = `Poné un número de días de 1 a ${MAX_PACK_DAYS}.`;
   if (quantity === null || days === null) return { errors };
   return { value: { quantity, days }, errors };
 }
@@ -32,41 +32,6 @@ export function validatePack(draft: PackDraft): {
 export type AdjustmentInput = { delta: number; note: string };
 
 export const MAX_ADJUST_CREDITS = MAX_CREDITS;
-
-/** The − [n] + stepper: stays within 1 and `max`. */
-export function stepQuantity(current: number, step: 1 | -1, max: number): number {
-  return Math.min(Math.max(current + step, 1), Math.max(max, 1));
-}
-
-export type AddCreditsDraft = { quantity: number; days: string; note: string };
-
-/** Adding: a whole quantity and the days until expiry; the reason is optional. */
-export function validateAddCredits(draft: AddCreditsDraft): {
-  value?: { adjustment: AdjustmentInput; days: number };
-  errors: { days?: string };
-} {
-  const days = parseInteger(draft.days, 1, MAX_DAYS);
-  if (days === null) return { errors: { days: `Poné un número de días de 1 a ${MAX_DAYS}.` } };
-  return {
-    value: { adjustment: { delta: draft.quantity, note: draft.note.trim() }, days },
-    errors: {},
-  };
-}
-
-export type RemoveCreditsDraft = { quantity: number; note: string };
-
-/** Removing: can't take more than the balance and the reason is mandatory. */
-export function validateRemoveCredits(
-  draft: RemoveCreditsDraft,
-  balance: number,
-): { value?: AdjustmentInput; errors: { quantity?: string; note?: string } } {
-  const errors: { quantity?: string; note?: string } = {};
-  if (draft.quantity > balance) errors.quantity = `Solo tiene ${creditsLabel(balance)}.`;
-  const note = draft.note.trim();
-  if (note === '') errors.note = 'Contanos el motivo.';
-  if (errors.quantity || errors.note) return { errors };
-  return { value: { delta: -draft.quantity, note }, errors };
-}
 
 /** "¿Quitarle 2 créditos a Ana? Le queda 1." */
 export function removalConfirmation(name: string, quantity: number, balance: number): string {

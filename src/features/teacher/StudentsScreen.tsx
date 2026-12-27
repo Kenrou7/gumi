@@ -15,7 +15,7 @@ import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
 import { StudentContactPanel } from './StudentContactPanel';
-import { CreditsPanel, type CreditsMode } from './CreditsPanel';
+import { CreditsPanel } from './CreditsPanel';
 import { loadStudents, type StudentOverview } from './teacherApi';
 import { creditsLabel } from './teacherLogic';
 import { useBusinessData } from './useAsyncData';
@@ -33,7 +33,7 @@ function expiryText(student: StudentOverview): string {
 
 /** Students with their remaining credits and expiry; add or remove credits by hand. */
 export function StudentsScreen() {
-  const [adjusting, setAdjusting] = useState<{ userId: string; mode: CreditsMode } | null>(null);
+  const [adjusting, setAdjusting] = useState<string | null>(null);
   const [contactOf, setContactOf] = useState<string | null>(null);
   const load = useCallback((businessId: string) => loadStudents(getSupabase(), businessId), []);
   const { state, reload } = useBusinessData(queryKeys.students, load);
@@ -86,23 +86,17 @@ export function StudentsScreen() {
                     }
                   />
                   <IconButton
-                    icon="add-circle-outline"
-                    label="Sumar créditos"
-                    onPress={() => setAdjusting({ userId: student.userId, mode: 'add' })}
-                  />
-                  <IconButton
-                    icon="remove-circle-outline"
-                    label="Quitar créditos"
-                    onPress={() => setAdjusting({ userId: student.userId, mode: 'remove' })}
+                    icon="swap-vertical-outline"
+                    label="Ajustar créditos"
+                    onPress={() => setAdjusting(student.userId)}
                   />
                 </View>
               </View>
               {contactOf === student.userId ? (
                 <StudentContactPanel businessId={state.businessId} userId={student.userId} />
               ) : null}
-              {adjusting?.userId === student.userId ? (
+              {adjusting === student.userId ? (
                 <CreditsPanel
-                  mode={adjusting.mode}
                   businessId={state.businessId}
                   student={student}
                   onCancel={() => setAdjusting(null)}
