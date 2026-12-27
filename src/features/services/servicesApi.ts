@@ -1,11 +1,11 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
-import type { ServiceInput, SlotStep } from './serviceLogic';
+import type { ServiceInput } from './serviceLogic';
 
 export type Service = ServiceInput & { id: string; active: boolean };
 
 /** How a shop spaces its turns: minutes blocked after each one, and the start-time grid. */
-export type SchedulingRules = { prepMinutes: number; slotStep: SlotStep };
+export type SchedulingRules = { prepMinutes: number };
 
 function throwIfError(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
@@ -70,12 +70,12 @@ export async function loadSchedulingRules(
 ): Promise<SchedulingRules> {
   const { data, error } = await client
     .from('business')
-    .select('prep_minutes, slot_step_minutes')
+    .select('prep_minutes')
     .eq('id', businessId)
     .single();
   throwIfError(error);
   if (!data) throw new Error('El comercio no existe');
-  return { prepMinutes: data.prep_minutes, slotStep: data.slot_step_minutes === 15 ? 15 : 30 };
+  return { prepMinutes: data.prep_minutes };
 }
 
 export async function saveSchedulingRules(
@@ -85,7 +85,7 @@ export async function saveSchedulingRules(
 ): Promise<void> {
   const { error } = await client
     .from('business')
-    .update({ prep_minutes: rules.prepMinutes, slot_step_minutes: rules.slotStep })
+    .update({ prep_minutes: rules.prepMinutes })
     .eq('id', businessId);
   throwIfError(error);
 }

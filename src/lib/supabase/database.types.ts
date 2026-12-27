@@ -180,7 +180,6 @@ export type Database = {
           paused_at: string | null;
           prep_minutes: number;
           requires_validation: boolean;
-          slot_step_minutes: number;
           slug: string;
           timezone: string;
         };
@@ -209,7 +208,6 @@ export type Database = {
           paused_at?: string | null;
           prep_minutes?: number;
           requires_validation?: boolean;
-          slot_step_minutes?: number;
           slug: string;
           timezone?: string;
         };
@@ -237,7 +235,6 @@ export type Database = {
           paused_at?: string | null;
           prep_minutes?: number;
           requires_validation?: boolean;
-          slot_step_minutes?: number;
           slug?: string;
           timezone?: string;
         };

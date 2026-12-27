@@ -73,14 +73,14 @@ describe('saveService', () => {
 
 describe('scheduling rules', () => {
   it('reads them from the business', async () => {
-    const { client } = fakeClient({ data: { prep_minutes: 0, slot_step_minutes: 15 } });
-    expect(await loadSchedulingRules(client, 'biz')).toEqual({ prepMinutes: 0, slotStep: 15 });
+    const { client } = fakeClient({ data: { prep_minutes: 0 } });
+    expect(await loadSchedulingRules(client, 'biz')).toEqual({ prepMinutes: 0 });
   });
 
   it('writes both values', async () => {
     const { client, calls } = fakeClient({});
-    await saveSchedulingRules(client, 'biz', { prepMinutes: 10, slotStep: 30 });
-    expect(calls.update).toEqual([{ prep_minutes: 10, slot_step_minutes: 30 }]);
+    await saveSchedulingRules(client, 'biz', { prepMinutes: 10 });
+    expect(calls.update).toEqual([{ prep_minutes: 10 }]);
     expect(calls.eq).toEqual(['id', 'biz']);
   });
 });

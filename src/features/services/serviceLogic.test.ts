@@ -55,11 +55,12 @@ describe('draftToInput', () => {
 
 describe('validateSchedulingRules', () => {
   it('accepts 0 (no preparation) up to 120 minutes', () => {
-    expect(validateSchedulingRules({ prepMinutes: '0', slotStep: 30 })).toEqual({});
-    expect(validateSchedulingRules({ prepMinutes: '120', slotStep: 15 })).toEqual({});
+    expect(validateSchedulingRules({ prepMinutes: 0 })).toEqual({});
+    expect(validateSchedulingRules({ prepMinutes: 15 })).toEqual({});
+    expect(validateSchedulingRules({ prepMinutes: 120 })).toEqual({});
   });
 
-  it.each(['', '121', 'abc'])('rejects the preparation "%s"', (prepMinutes) => {
-    expect(validateSchedulingRules({ prepMinutes, slotStep: 30 }).prepMinutes).toBeDefined();
+  it.each([-5, 3, 12, 121, 125, Number.NaN])('rejects the preparation %s', (prepMinutes) => {
+    expect(validateSchedulingRules({ prepMinutes }).prepMinutes).toBeDefined();
   });
 });
