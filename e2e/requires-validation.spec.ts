@@ -43,7 +43,7 @@ test('con "Validar cada reserva" una reserva con créditos queda pendiente y el 
 
   await test.step('el profe activa "Validar cada reserva"', async () => {
     await openBusinessSection(teacher, 'Datos del comercio');
-    await teacher.getByRole('button', { name: 'Editar datos del comercio' }).click();
+    await teacher.getByRole('button', { name: 'Editar reglas de reserva' }).click();
     await teacher.getByRole('switch', { name: 'Validar cada reserva' }).click();
     await teacher.getByRole('button', { name: 'Aceptar' }).click();
     await expect(teacher.getByText('Guardamos los cambios.')).toBeVisible();

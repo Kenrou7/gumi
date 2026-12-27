@@ -6,7 +6,7 @@ import { notifyPrefsChanged } from '@/lib/prefsChanged';
 import { getSupabase } from '@/lib/supabase/client';
 import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
 import { Button } from '@/ui/Button';
-import { Card } from '@/ui/Card';
+import { DangerZone } from '@/ui/DangerZone';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { setBusinessPaused } from './businessApi';
@@ -43,10 +43,7 @@ export function PauseSection({ businessId, paused, onChange }: Props) {
   }
 
   return (
-    <Card>
-      <Text accessibilityRole="header" className="font-heading text-title text-ink">
-        Pausar el comercio
-      </Text>
+    <DangerZone description="Pausar frena las reservas hasta que lo reactives.">
       {paused ? (
         <>
           <Text className="font-body text-body text-ink">
@@ -85,6 +82,6 @@ export function PauseSection({ businessId, paused, onChange }: Props) {
           </View>
         </PanelModal>
       ) : null}
-    </Card>
+    </DangerZone>
   );
 }
