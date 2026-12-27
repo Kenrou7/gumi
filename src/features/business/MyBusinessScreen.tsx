@@ -7,7 +7,7 @@ import { SETUP_PARAM, setupTarget } from '@/features/readiness/readinessLogic';
 import { getSupabase } from '@/lib/supabase/client';
 import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
 import { PricingSection } from '@/features/pricing/PricingSection';
-import { BusinessQrCard } from '@/features/publicBusiness/BusinessQrCard';
+import { BusinessLinkAndQr } from '@/features/publicBusiness/BusinessLinkAndQr';
 import { ServicesSection } from '@/features/services/ServicesSection';
 import { TagsSection } from '@/features/tags/TagsSection';
 import { BusinessWordsSection } from '@/features/vocabulary/BusinessWordsSection';
@@ -128,10 +128,15 @@ export function MyBusinessScreen() {
             business={business}
             onSaved={setBusiness}
             title="Cómo te encuentran"
-            editLabel="Editar cómo te encuentran"
+            editLabel="Editar si aparecés en Explorar"
             modalTitle="Cómo te encuentran"
             keys={DISCOVERY_KEYS}
-            read={<DiscoveryReadView business={business} />}
+            read={
+              <>
+                <BusinessLinkAndQr slug={business.slug} name={business.name} />
+                <DiscoveryReadView business={business} />
+              </>
+            }
             fields={(draft, setDraft) => (
               <ExploreVisibilityField
                 listed={draft.listedInExplore}
@@ -139,7 +144,6 @@ export function MyBusinessScreen() {
               />
             )}
           />
-          <BusinessQrCard slug={business.slug} />
           <ServicesSection businessId={business.id} />
           <PricingSection
             businessId={business.id}
