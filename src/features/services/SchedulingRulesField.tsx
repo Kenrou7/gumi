@@ -6,7 +6,6 @@ import { EditModal } from '@/ui/EditModal';
 import { IconButton } from '@/ui/IconButton';
 import { SegmentedControl } from '@/ui/SegmentedControl';
 import { DurationField } from '@/ui/DurationField';
-import { QUICK_PREP_MINUTES } from '@/ui/durationLogic';
 import { getSupabase } from '@/lib/supabase/client';
 
 import {
@@ -92,7 +91,6 @@ export function SchedulingRulesField({ businessId, rules, onSaved }: Props) {
             hint="Tiempo que se bloquea después de cada servicio. Elegí 0 min si no lo necesitás."
             value={draft.prepMinutes}
             onChange={(prepMinutes) => setDraft({ ...draft, prepMinutes })}
-            options={QUICK_PREP_MINUTES}
             error={errors.prepMinutes}
           />
           <SegmentedControl

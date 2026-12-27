@@ -1,12 +1,5 @@
-import {
-  QUICK_DURATIONS,
-  formatDuration,
-  isQuickOption,
-  minutesFromParts,
-  parseMinutes,
-  partsFromMinutes,
-} from './durationLogic';
-import { hoursInOrder, joinTime, maskTime, parseTime, spokenTime } from './timeFieldLogic';
+import { formatDuration, minutesFromParts, parseMinutes, partsFromMinutes } from './durationLogic';
+import { maskTime, parseTime, spokenTime } from './timeFieldLogic';
 
 describe('maskTime', () => {
   it.each([
@@ -26,9 +19,8 @@ describe('maskTime', () => {
 });
 
 describe('time parts', () => {
-  it('reads and joins a valid time', () => {
+  it('reads a valid time', () => {
     expect(parseTime('09:05')).toEqual({ hour: 9, minute: 5 });
-    expect(joinTime(9, 5)).toBe('09:05');
   });
   it('rejects half-written or out-of-range times', () => {
     expect(parseTime('9:05')).toBeNull();
@@ -41,13 +33,6 @@ describe('time parts', () => {
     expect(spokenTime('15:30')).toBe('15 y 30');
     expect(spokenTime('15:05')).toBe('15 y 05');
     expect(spokenTime('')).toBe('Sin hora');
-  });
-  it('lists the 24 hours starting at working hours', () => {
-    const hours = hoursInOrder();
-    expect(hours).toHaveLength(24);
-    expect(hours[0]).toBe(6);
-    expect(hours[18]).toBe(0);
-    expect(new Set(hours).size).toBe(24);
   });
 });
 
@@ -66,10 +51,9 @@ describe('durations', () => {
     expect(partsFromMinutes('75')).toEqual({ hours: '1', minutes: '15' });
     expect(partsFromMinutes('')).toEqual({ hours: '', minutes: '' });
   });
-  it('knows which values are quick options', () => {
-    expect(isQuickOption('90', QUICK_DURATIONS)).toBe(true);
-    expect(isQuickOption('37', QUICK_DURATIONS)).toBe(false);
-    expect(isQuickOption('', QUICK_DURATIONS)).toBe(false);
+  it('reads only whole minutes', () => {
+    expect(parseMinutes('90')).toBe(90);
     expect(parseMinutes('abc')).toBeNull();
+    expect(parseMinutes('')).toBeNull();
   });
 });

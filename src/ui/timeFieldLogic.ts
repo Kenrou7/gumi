@@ -1,14 +1,4 @@
-/** Hour shown first in the picker (working hours); the grid still lists all 24. */
-export const FIRST_VISIBLE_HOUR = 6;
-export const MINUTE_STEPS = [0, 15, 30, 45] as const;
-export const FINE_MINUTE_STEPS = Array.from({ length: 12 }, (_, i) => i * 5);
-
 const pad = (n: number) => String(n).padStart(2, '0');
-
-/** The 24 hours, starting at `FIRST_VISIBLE_HOUR` and wrapping past midnight. */
-export function hoursInOrder(): number[] {
-  return Array.from({ length: 24 }, (_, i) => (FIRST_VISIBLE_HOUR + i) % 24);
-}
 
 /**
  * What is typed → "HH:MM" as it is written: "1530", "15.30" and "15:30" all give "15:30".
@@ -30,10 +20,6 @@ export function parseTime(value: string): TimeParts | null {
   const hour = Number(match[1]);
   const minute = Number(match[2]);
   return hour <= 23 && minute <= 59 ? { hour, minute } : null;
-}
-
-export function joinTime(hour: number, minute: number): string {
-  return `${pad(hour)}:${pad(minute)}`;
 }
 
 /** "15:30" → "15 y 30"; "09:00" → "9 en punto". For the screen reader. */
