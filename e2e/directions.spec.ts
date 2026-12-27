@@ -90,7 +90,7 @@ test('Cómo llegar: con ubicación abre la navegación a la dirección escrita; 
     await captureWindowOpen(visitor);
     await visitor.goto(`/${WITH_POINT.slug}`);
     await visitor.getByRole('button', { name: 'Más opciones', exact: true }).click();
-    await visitor.getByRole('button', { name: 'Cómo llegar' }).click();
+    await visitor.getByRole('button', { name: 'Cómo llegar', exact: true }).click();
     await expect.poll(() => openedUrls(visitor)).toEqual([DIRECTIONS]);
   });
 
@@ -119,7 +119,7 @@ test('Cómo llegar: con ubicación abre la navegación a la dirección escrita; 
     await expect(visitor.getByRole('button', { name: /^Mapa: / })).toHaveCount(0);
     await visitor.getByRole('button', { name: 'Más opciones', exact: true }).click();
     await expect(visitor.getByRole('button', { name: 'Compartir' })).toBeVisible();
-    await expect(visitor.getByRole('button', { name: 'Cómo llegar' })).toHaveCount(0);
+    await expect(visitor.getByRole('button', { name: 'Cómo llegar', exact: true })).toHaveCount(0);
     await expect(visitor.getByRole('link', { name: /^Cómo llegar a / })).toHaveCount(0);
   });
 });
