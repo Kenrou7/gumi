@@ -22,5 +22,6 @@ test('un link con guiones de más avisa y pide confirmar la sugerencia', async (
   await page.getByRole('button', { name: 'Siguiente' }).click();
   await expect(page.getByText(/¿Estás de acuerdo\?/)).toBeVisible();
   await page.getByRole('button', { name: `Sí, usar e2e-${RUN_ID}-chau` }).click();
-  await expect(link).toHaveValue(`e2e-${RUN_ID}-chau`);
+  // Agreeing also moves on to the next step.
+  await expect(page.getByText(/Paso 2 de 3/)).toBeVisible();
 });
