@@ -263,20 +263,17 @@ export function CreditsPanel({ businessId, student, onDone, onCancel }: PanelPro
           {errors.delta}
         </Text>
       ) : null}
-      {/* Both fields are always there so the modal keeps its height when crossing 0. */}
-      <TextField
-        label="Vencen en (días)"
-        keyboardType="number-pad"
-        editable={!removing}
-        value={removing ? 'No aplica al quitar' : days}
-        error={removing ? undefined : errors.days}
-        hint={
-          removing
-            ? 'Se descuentan primero los que vencen antes.'
-            : newExpiryText(days, new Date(), TIME_ZONE) || 'Poné los días hasta que vencen.'
-        }
-        onChangeText={setDays}
-      />
+      {/* Only when adding: a disabled field while removing still looked editable (eYtWPl1p). */}
+      {removing ? null : (
+        <TextField
+          label="Vencen en (días)"
+          keyboardType="number-pad"
+          value={days}
+          error={errors.days}
+          hint={newExpiryText(days, new Date(), TIME_ZONE) || 'Poné los días hasta que vencen.'}
+          onChangeText={setDays}
+        />
+      )}
       <TextField
         label={removing ? 'Motivo' : 'Motivo (opcional)'}
         hint={removing ? 'Obligatorio: queda registrado.' : 'Queda registrado.'}

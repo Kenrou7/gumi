@@ -150,7 +150,8 @@ test(
       await teacherPage.getByRole('button', { name: 'Ajustar créditos' }).click();
       await teacherPage.getByRole('button', { name: 'Menos créditos' }).click();
       await expect(teacherPage.getByText('Va a tener 2')).toBeVisible();
-      await expect(teacherPage.getByText(/^Vencen: .*\d+\/\d+/)).toBeVisible();
+      await expect(teacherPage.getByLabel('Vencen en (días)')).toHaveCount(0);
+      await expect(teacherPage.getByText(/^Vencen:.*\d+\/\d+/)).toBeVisible();
       await expect(
         teacherPage.getByText(/^Se quitan de los que vencen el \d+\/\d+$/),
       ).toBeVisible();
