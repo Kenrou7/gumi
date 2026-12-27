@@ -31,7 +31,7 @@ test('un comercio nuevo habla de turnos y clientes; cambiar las palabras llega a
   });
 
   await test.step('lo que se reserva: "Sesiones" para todo el comercio', async () => {
-    await teacher.getByRole('button', { name: 'Editar cómo le decís a lo que reservan' }).click();
+    await teacher.getByRole('button', { name: 'Editar cómo nombrás las cosas' }).click();
     await teacher.getByRole('radio', { name: 'Sesiones' }).click();
     await teacher.getByRole('button', { name: 'Aceptar' }).click();
     await expect(teacher.getByLabel(/^Precio por sesión suelta \(en pesos\)$/)).toBeVisible();
@@ -39,7 +39,7 @@ test('un comercio nuevo habla de turnos y clientes; cambiar las palabras llega a
   });
 
   await test.step('quienes reservan: "Pacientes" también cambia la barra', async () => {
-    await teacher.getByRole('button', { name: 'Editar cómo les decís a quienes reservan' }).click();
+    await teacher.getByRole('button', { name: 'Editar cómo nombrás las cosas' }).click();
     await teacher.getByRole('radio', { name: 'Pacientes' }).click();
     await teacher.getByRole('button', { name: 'Aceptar' }).click();
     await openSection(teacher, 'Pacientes');
@@ -48,9 +48,9 @@ test('un comercio nuevo habla de turnos y clientes; cambiar las palabras llega a
 
   await test.step('borde: una palabra con números no deja guardar', async () => {
     await openSection(teacher, 'Datos del comercio');
-    await teacher.getByRole('button', { name: 'Editar cómo le decís a lo que reservan' }).click();
-    await teacher.getByRole('radio', { name: 'Otra…' }).click();
-    await teacher.getByLabel('Singular').fill('clase2');
+    await teacher.getByRole('button', { name: 'Editar cómo nombrás las cosas' }).click();
+    await teacher.getByRole('radio', { name: 'Otra…' }).first().click();
+    await teacher.getByLabel('Singular').first().fill('clase2');
     await expect(teacher.getByText(/Usá solo letras y espacios/)).toBeVisible();
   });
 });

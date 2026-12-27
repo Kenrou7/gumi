@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
@@ -10,18 +10,15 @@ import { PricingSection } from '@/features/pricing/PricingSection';
 import { BusinessQrCard } from '@/features/publicBusiness/BusinessQrCard';
 import { ServicesSection } from '@/features/services/ServicesSection';
 import { TagsSection } from '@/features/tags/TagsSection';
-import { BusinessWordSection } from '@/features/vocabulary/BusinessWordSection';
+import { BusinessWordsSection } from '@/features/vocabulary/BusinessWordsSection';
 import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
 import { phrase } from '@/features/vocabulary/vocabulary';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-import { EditModal } from '@/ui/EditModal';
-import { SectionHeader } from '@/ui/SectionHeader';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
-import { useToast } from '@/ui/toast/ToastProvider';
 
-import { loadMyBusiness, updateBusiness, type Business } from './businessApi';
+import { loadMyBusiness, type Business } from './businessApi';
 import {
   CancellationField,
   ContactFields,
@@ -29,24 +26,27 @@ import {
   NameField,
   RequiresValidationField,
 } from './BusinessFields';
-import { BusinessReadView, hasBusinessChanges } from './BusinessReadView';
+import { BusinessGroupSection } from './BusinessGroupSection';
+import {
+  BOOKING_RULE_KEYS,
+  BookingRulesReadView,
+  DISCOVERY_KEYS,
+  DiscoveryReadView,
+  PROFILE_KEYS,
+  ProfileReadView,
+} from './BusinessReadView';
 import { LogoSection } from './LogoSection';
 import { PauseSection } from './PauseSection';
-import { validateBusinessProfile, type BusinessProfileErrors } from './validation';
 
-/** "Mi comercio": edit the profile and the cancellation rule. The public link stays fixed. */
+/**
+ * "Mi comercio", grouped by what the owner is asking: how clients see them, how they are found,
+ * what they offer, the booking rules, how they get paid. Each group has its own pencil and modal.
+ */
 export function MyBusinessScreen() {
   const userId = useUserId();
   const { booker } = useOwnVocabulary();
-  const showToast = useToast();
   const [business, setBusiness] = useState<Business | null>(null);
   const [failed, setFailed] = useState(false);
-  const [errors, setErrors] = useState<BusinessProfileErrors>({});
-  const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
-  // The edits made inside the modal; they reach `business` only when Aceptar saves them.
-  const [draft, setDraft] = useState<Business | null>(null);
-
   const [attempt, setAttempt] = useState(0);
   const router = useRouter();
   // "?abrir=precio|cobro" (from "Para abrir reservas"): focus that field, then drop the param.
@@ -71,37 +71,11 @@ export function MyBusinessScreen() {
     };
   }, [userId, attempt]);
 
-  function openEditor() {
-    if (!business) return;
-    setDraft(business);
-    setErrors({});
-    setEditing(true);
-  }
-
-  async function save() {
-    if (!business || !draft) return;
-    const found = validateBusinessProfile(draft);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
-    setBusy(true);
-    try {
-      await updateBusiness(getSupabase(), business.id, draft);
-      setBusiness({ ...business, ...draft });
-      setEditing(false);
-      showToast('Guardamos los cambios.', 'success');
-    } catch (error) {
-      console.error('No se pudo guardar el comercio', error);
-      showToast('No pudimos guardar los cambios. Probá de nuevo.', 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <Screen>
       <ScreenHeader
         title="Datos del comercio"
-        subtitle={phrase('Lo que ven tus {word}.', booker, 2)}
+        subtitle="Cómo te ven, cómo te encuentran y cómo trabajás."
       />
       {failed ? (
         <Card>
@@ -110,81 +84,103 @@ export function MyBusinessScreen() {
         </Card>
       ) : null}
       {business ? (
-        <Card>
-          <LogoSection
-            businessId={business.id}
-            name={business.name}
-            slug={business.slug}
-            path={business.logoPath}
-            onChange={(logoPath) => setBusiness({ ...business, logoPath })}
+        <>
+          <Card>
+            <LogoSection
+              businessId={business.id}
+              name={business.name}
+              slug={business.slug}
+              path={business.logoPath}
+              onChange={(logoPath) => setBusiness({ ...business, logoPath })}
+            />
+            <Button
+              label="Ver mi página"
+              variant="secondary"
+              accessibilityHint="Abre tu página como la ve un cliente"
+              onPress={() => router.push(`/${business.slug}` as Href)}
+            />
+          </Card>
+          <BusinessGroupSection
+            business={business}
+            onSaved={setBusiness}
+            title={phrase('Lo que ven tus {word}', booker, 2)}
+            editLabel="Editar datos del comercio"
+            modalTitle="Datos del comercio"
+            keys={PROFILE_KEYS}
+            read={<ProfileReadView business={business} />}
+            fields={(draft, setDraft, errors) => (
+              <>
+                <NameField
+                  value={draft}
+                  onChange={(next) => setDraft({ ...draft, ...next })}
+                  errors={errors}
+                />
+                <ContactFields
+                  value={draft}
+                  onChange={(next) => setDraft({ ...draft, ...next })}
+                  errors={errors}
+                />
+              </>
+            )}
           />
-          <SectionHeader title="Datos" editLabel="Editar datos del comercio" onEdit={openEditor} />
-          <BusinessReadView business={business} />
-          {editing && draft ? (
-            <EditModal
-              title="Datos del comercio"
-              busy={busy}
-              dirty={hasBusinessChanges(business, draft)}
-              onAccept={() => void save()}
-              onCancel={() => setEditing(false)}
-            >
-              <NameField
-                value={draft}
-                onChange={(next) => setDraft({ ...draft, ...next })}
-                errors={errors}
-              />
-              <ContactFields
-                value={draft}
-                onChange={(next) => setDraft({ ...draft, ...next })}
-                errors={errors}
-              />
-              <CancellationField
-                enabled={draft.cancellationEnabled}
-                onChange={(cancellationEnabled) => setDraft({ ...draft, cancellationEnabled })}
-              />
-              <RequiresValidationField
-                required={draft.requiresValidation}
-                onChange={(requiresValidation) => setDraft({ ...draft, requiresValidation })}
-              />
+          <TagsSection businessId={business.id} />
+          <BusinessGroupSection
+            business={business}
+            onSaved={setBusiness}
+            title="Cómo te encuentran"
+            editLabel="Editar cómo te encuentran"
+            modalTitle="Cómo te encuentran"
+            keys={DISCOVERY_KEYS}
+            read={<DiscoveryReadView business={business} />}
+            fields={(draft, setDraft) => (
               <ExploreVisibilityField
                 listed={draft.listedInExplore}
                 onChange={(listedInExplore) => setDraft({ ...draft, listedInExplore })}
               />
-            </EditModal>
-          ) : null}
-        </Card>
-      ) : null}
-      {business ? <TagsSection businessId={business.id} /> : null}
-      {business ? (
-        <>
-          <BusinessWordSection businessId={business.id} kind="bookable" />
-          <BusinessWordSection businessId={business.id} kind="booker" />
+            )}
+          />
+          <BusinessQrCard slug={business.slug} />
+          <ServicesSection businessId={business.id} />
+          <PricingSection
+            businessId={business.id}
+            focusRequested={target === 'precio'}
+            onFocused={clearTarget}
+          />
+          <BusinessGroupSection
+            business={business}
+            onSaved={setBusiness}
+            title="Reglas de reserva"
+            editLabel="Editar reglas de reserva"
+            modalTitle="Reglas de reserva"
+            keys={BOOKING_RULE_KEYS}
+            read={<BookingRulesReadView business={business} />}
+            fields={(draft, setDraft) => (
+              <>
+                <CancellationField
+                  enabled={draft.cancellationEnabled}
+                  onChange={(cancellationEnabled) => setDraft({ ...draft, cancellationEnabled })}
+                />
+                <RequiresValidationField
+                  required={draft.requiresValidation}
+                  onChange={(requiresValidation) => setDraft({ ...draft, requiresValidation })}
+                />
+              </>
+            )}
+          />
+          <PaymentInfoSection
+            businessId={business.id}
+            focusRequested={target === 'cobro'}
+            onFocused={clearTarget}
+          />
+          <BusinessWordsSection businessId={business.id} />
+          <PauseSection
+            businessId={business.id}
+            paused={business.pausedAt !== null}
+            onChange={(paused) =>
+              setBusiness({ ...business, pausedAt: paused ? new Date().toISOString() : null })
+            }
+          />
         </>
-      ) : null}
-      {business ? (
-        <PricingSection
-          businessId={business.id}
-          focusRequested={target === 'precio'}
-          onFocused={clearTarget}
-        />
-      ) : null}
-      {business ? <ServicesSection businessId={business.id} /> : null}
-      {business ? (
-        <PaymentInfoSection
-          businessId={business.id}
-          focusRequested={target === 'cobro'}
-          onFocused={clearTarget}
-        />
-      ) : null}
-      {business ? <BusinessQrCard slug={business.slug} /> : null}
-      {business ? (
-        <PauseSection
-          businessId={business.id}
-          paused={business.pausedAt !== null}
-          onChange={(paused) =>
-            setBusiness({ ...business, pausedAt: paused ? new Date().toISOString() : null })
-          }
-        />
       ) : null}
     </Screen>
   );
