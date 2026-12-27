@@ -1766,6 +1766,13 @@ export type Database = {
         }[];
       };
       get_sold_price_option_ids: { Args: { p_business_id: string }; Returns: string[] };
+      get_student_credit_expiries: {
+        Args: { p_business_id: string; p_user_id: string };
+        Returns: {
+          credits: number;
+          expires_on: string;
+        }[];
+      };
       get_student_contact: {
         Args: { p_business_id: string; p_user_id: string };
         Returns: {

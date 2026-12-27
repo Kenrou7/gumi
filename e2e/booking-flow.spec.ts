@@ -144,12 +144,17 @@ test(
       await expect(teacherPage.getByRole('button', { name: 'Sumar o quitar' })).toBeDisabled();
       await teacherPage.getByRole('button', { name: 'Más créditos' }).click();
       await expect(teacherPage.getByText('Va a tener 3')).toBeVisible();
+      await expect(teacherPage.getByText(/^Los 1 nuevos vencen el \d+\/\d+$/)).toBeVisible();
       await teacherPage.getByRole('button', { name: 'Sumar 1 crédito' }).click();
       await expect(teacherPage.getByText('3 créditos')).toBeVisible();
 
       await teacherPage.getByRole('button', { name: 'Ajustar créditos' }).click();
       await teacherPage.getByRole('button', { name: 'Menos créditos' }).click();
       await expect(teacherPage.getByText('Va a tener 2')).toBeVisible();
+      await expect(teacherPage.getByText(/^Vencen: .*\d+\/\d+/)).toBeVisible();
+      await expect(
+        teacherPage.getByText(/^Se quitan de los que vencen el \d+\/\d+$/),
+      ).toBeVisible();
       await teacherPage.getByRole('button', { name: 'Quitar 1 crédito' }).click();
       await expect(teacherPage.getByText('Contanos el motivo.')).toBeVisible();
       await teacherPage.getByRole('textbox', { name: 'Motivo' }).fill('Error de carga');
