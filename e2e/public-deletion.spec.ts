@@ -4,6 +4,9 @@ import { onboard } from './support/flows';
 import { latestCode } from './support/mail';
 import { adminClient, signInAsNewUser, uniqueEmail, userIdOf } from './support/users';
 
+// Ventana de Auth entre dos códigos a la misma cuenta (`max_frequency` 1s) más un margen.
+const AUTH_RESEND_WINDOW_MS = 1500;
+
 // Botón de baja (Disp. 954/2025): sin sesión, desde la portada, con mail + código.
 test(
   'el botón de baja elimina la cuenta sin ingresar antes y muestra el número de trámite',
@@ -13,12 +16,14 @@ test(
   async ({ browser }) => {
     const email = uniqueEmail('baja-publica');
     let userId = '';
+    let signedUpAt = 0;
 
     await test.step('existe una alumna con su cuenta', async () => {
       const page = await (await browser.newContext()).newPage();
       await signInAsNewUser(page, email, '/');
       await onboard(page, 'Alumna Baja Pública');
       userId = await userIdOf(email);
+      signedUpAt = Date.now();
       await page.context().close();
     });
 
@@ -38,6 +43,10 @@ test(
     });
 
     await test.step('con el mail y el código, elimina la cuenta', async () => {
+      // Auth no manda otro código a la misma cuenta antes de 1 s del anterior (el del alta) y la
+      // pantalla lo calla a propósito: en una máquina rápida el pedido caía adentro de esa
+      // ventana y el mail nunca salía.
+      await expect.poll(() => Date.now() - signedUpAt).toBeGreaterThan(AUTH_RESEND_WINDOW_MS);
       await page.getByLabel('Email de tu cuenta').fill(email);
       await page.getByRole('button', { name: 'Enviarme el código' }).click();
       await expect(page.getByText(/Si hay una cuenta con/)).toBeVisible();
