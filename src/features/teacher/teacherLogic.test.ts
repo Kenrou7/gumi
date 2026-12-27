@@ -8,10 +8,7 @@ import {
   describeTeacherError,
   rosterStatusLabels,
   removalConfirmation,
-  stepQuantity,
-  validateAddCredits,
   validatePack,
-  validateRemoveCredits,
 } from './teacherLogic';
 
 const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
@@ -54,54 +51,6 @@ describe('validatePack', () => {
     const result = validatePack({ quantity, days });
     expect(result.value).toBeUndefined();
     expect(result.errors).toHaveProperty(field);
-  });
-});
-
-describe('stepQuantity', () => {
-  it('never goes below 1 or above the max', () => {
-    expect(stepQuantity(1, -1, 5)).toBe(1);
-    expect(stepQuantity(5, 1, 5)).toBe(5);
-    expect(stepQuantity(2, 1, 5)).toBe(3);
-    expect(stepQuantity(1, 1, 0)).toBe(1);
-  });
-});
-
-describe('validateAddCredits', () => {
-  it('accepts a quantity with days and no reason', () => {
-    expect(validateAddCredits({ quantity: 4, days: '30', note: '  ' }).value).toEqual({
-      adjustment: { delta: 4, note: '' },
-      days: 30,
-    });
-  });
-
-  it.each(['0', '', 'abc', '1.5', '9999'])('rejects days=%s', (days) => {
-    const result = validateAddCredits({ quantity: 1, days, note: '' });
-    expect(result.value).toBeUndefined();
-    expect(result.errors.days).toBeDefined();
-  });
-});
-
-describe('validateRemoveCredits', () => {
-  it('sends a negative delta with the trimmed reason', () => {
-    expect(validateRemoveCredits({ quantity: 2, note: ' Faltó ' }, 3).value).toEqual({
-      delta: -2,
-      note: 'Faltó',
-    });
-  });
-
-  it('requires a reason', () => {
-    expect(validateRemoveCredits({ quantity: 1, note: '  ' }, 3).errors.note).toBeDefined();
-  });
-
-  it('does not remove more than the balance', () => {
-    const result = validateRemoveCredits({ quantity: 4, note: 'x' }, 3);
-    expect(result.value).toBeUndefined();
-    expect(result.errors.quantity).toMatch(/3 créditos/);
-    expect(validateRemoveCredits({ quantity: 1, note: 'x' }, 0).errors.quantity).toBeDefined();
-  });
-
-  it('allows removing exactly the balance', () => {
-    expect(validateRemoveCredits({ quantity: 3, note: 'x' }, 3).value?.delta).toBe(-3);
   });
 });
 
