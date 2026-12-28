@@ -147,7 +147,7 @@ export async function reserveAndPay(page: Page) {
   // Nothing is preselected: pick the first option (the cheapest) by hand.
   await page.getByRole('radio').first().click();
   await page.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
-  await expect(page.getByRole('button', { name: 'Mandar comprobante por WhatsApp' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Avisar que pagué' })).toBeVisible();
   await page.getByRole('button', { name: 'Volver a las clases' }).click();
 }
 

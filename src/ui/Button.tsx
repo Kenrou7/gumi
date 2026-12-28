@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
@@ -12,6 +13,8 @@ type ButtonProps = {
   loading?: boolean;
   /** Stretch to the container width (forms, bottom actions). */
   block?: boolean;
+  /** Ionicons glyph shown before the label. */
+  icon?: keyof typeof Ionicons.glyphMap;
   accessibilityHint?: string;
   /** Overrides the spoken name when several buttons share the same visible label. */
   accessibilityLabel?: string;
@@ -45,6 +48,7 @@ export function Button({
   disabled = false,
   loading = false,
   block = false,
+  icon,
   accessibilityHint,
   accessibilityLabel,
 }: ButtonProps) {
@@ -71,6 +75,13 @@ export function Button({
           {loading ? (
             <ActivityIndicator
               size="small"
+              color={variant === 'primary' ? colors.white : colors.raspberry}
+            />
+          ) : null}
+          {icon && !loading ? (
+            <Ionicons
+              name={icon}
+              size={20}
               color={variant === 'primary' ? colors.white : colors.raspberry}
             />
           ) : null}
