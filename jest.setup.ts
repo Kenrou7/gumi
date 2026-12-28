@@ -8,3 +8,9 @@ jest.mock(
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+// Jest has no dynamic `import()`: the lazily loaded cancel icon is required directly instead.
+jest.mock('@/ui/loadCancelBookingIcon', () => ({
+  loadCancelBookingIcon: () =>
+    Promise.resolve({ default: require('@/ui/CancelBookingIcon').CancelBookingIcon }),
+}));
