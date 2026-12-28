@@ -3,6 +3,7 @@ import { DEFAULT_BOOKABLE, DEFAULT_BOOKER } from '@/features/vocabulary/vocabula
 import {
   closeErrorMessage,
   closedPeriodOn,
+  deleteWarning,
   draftRange,
   periodLabel,
   previewMessage,
@@ -58,6 +59,14 @@ describe('periods', () => {
 describe('wallDayIso', () => {
   it('writes the wall-clock fields as a padded day', () => {
     expect(wallDayIso(new Date(2027, 0, 4, 23, 30))).toBe('2027-01-04');
+  });
+});
+
+describe('deleteWarning', () => {
+  it('uses the shop word, never a fixed "clases"', () => {
+    expect(deleteWarning(DEFAULT_BOOKABLE)).toMatch(/^Turnos de esos días/);
+    const sesiones = { singular: 'sesión', plural: 'sesiones', gender: 'f' } as const;
+    expect(deleteWarning(sesiones)).toMatch(/^Sesiones de esos días/);
   });
 });
 

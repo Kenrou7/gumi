@@ -14,6 +14,14 @@ export function defaultPackName(quantity: number): string {
   return `Pack de ${quantity}`;
 }
 
+/**
+ * The name to show for a pack. The single price is stored as "Clase suelta" (a fixed word in the
+ * database), so it is rebuilt from the shop's own word; the others keep the name the teacher gave.
+ */
+export function packName(pack: { kind: 'single' | 'pack'; name: string }, word: Word): string {
+  return pack.kind === 'single' ? phrase('{Word} {suelta/suelto}', word) : pack.name;
+}
+
 /** Argentine pesos with dot thousands separator: 110000 → "$ 110.000". Done by hand so it never depends on the device's ICU data. */
 export function formatArs(amount: number): string {
   const digits = String(Math.round(Math.abs(amount)));

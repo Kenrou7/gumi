@@ -3,6 +3,7 @@ import {
   defaultPackName,
   formatArs,
   moveItem,
+  packName,
   packSummary,
   parseWholeNumber,
   peopleLabel,
@@ -140,6 +141,18 @@ describe('validatePack', () => {
     expect(errors.price).toBeDefined();
     expect(errors.validityDays).toBeDefined();
     expect(validatePack({ ...ok, validityDays: '400' }, CLASE).validityDays).toBeDefined();
+  });
+});
+
+describe('packName', () => {
+  const turno = { singular: 'turno', plural: 'turnos', gender: 'm' } as const;
+  it('rebuilds the single price name from the shop word', () => {
+    const single = { kind: 'single', name: 'Clase suelta' } as const;
+    expect(packName(single, CLASE)).toBe('Clase suelta');
+    expect(packName(single, turno)).toBe('Turno suelto');
+  });
+  it('keeps the name the teacher gave to a pack', () => {
+    expect(packName({ kind: 'pack', name: 'Promo verano' }, turno)).toBe('Promo verano');
   });
 });
 

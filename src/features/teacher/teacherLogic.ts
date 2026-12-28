@@ -1,4 +1,6 @@
+import { packName } from '@/features/pricing/pricingLogic';
 import { phrase, type Word } from '@/features/vocabulary/vocabulary';
+
 export const DEFAULT_PACK_DAYS = 30;
 export const DEFAULT_PACK_QUANTITY = 4;
 const MAX_CREDITS = 500;
@@ -132,6 +134,7 @@ type ApprovalPrice = {
 export function approvalOptions(
   prices: ApprovalPrice[],
   formatPrice: (amount: number) => string,
+  word: Word,
 ): ApprovalOption[] {
   const active = prices.filter((price) => price.active);
   const ordered = [
@@ -140,7 +143,7 @@ export function approvalOptions(
   ];
   return ordered.map((price) => ({
     id: price.id,
-    label: `${price.name} ${formatPrice(price.priceArs)}`,
+    label: `${packName(price, word)} ${formatPrice(price.priceArs)}`,
     quantity: price.quantity,
     days: price.validityDays ?? DEFAULT_PACK_DAYS,
     people: price.peoplePerClass,

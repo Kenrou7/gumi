@@ -78,8 +78,13 @@ export function previewMessage(preview: ClosePreview, word: Word, booker: Word):
 }
 
 /** What deleting a closure does and does not undo (shown before confirming). */
-export const DELETE_WARNING =
-  'Las clases de esos días vuelven al calendario, pero las reservas que se cancelaron no se restauran.';
+export function deleteWarning(word: Word): string {
+  return phrase(
+    '{Word} de esos días vuelven al calendario, pero las reservas que se cancelaron no se restauran.',
+    word,
+    2,
+  );
+}
 
 const SERVER_MESSAGES: Record<string, string> = {
   invalid_range: 'Revisá las fechas: el hasta no puede ser antes que el desde.',

@@ -101,9 +101,9 @@ export function RosterPanel({
 
   useEffect(() => {
     loadPriceOptions(getSupabase(), businessId)
-      .then((prices) => setOptions(approvalOptions(prices, formatArs)))
+      .then((prices) => setOptions(approvalOptions(prices, formatArs, bookable)))
       .catch((error) => console.error('No se pudieron cargar los precios', error));
-  }, [businessId]);
+  }, [businessId, bookable]);
 
   async function act(action: () => Promise<void>, message?: string) {
     setBusy(true);

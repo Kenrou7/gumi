@@ -13,6 +13,7 @@ import type { PackValues, PriceOption } from './pricingApi';
 import {
   classesLabel,
   formatArs,
+  packName,
   packSummary,
   validatePack,
   type PackErrors,
@@ -122,7 +123,7 @@ export function PackModal({
     }
   }
 
-  const title = pack ? pack.name : 'Nuevo pack';
+  const title = pack ? packName(pack, bookable) : 'Nuevo pack';
   return (
     <PanelModal
       onClose={busy ? () => undefined : editing ? cancelEdit : onClose}
@@ -145,16 +146,20 @@ export function PackModal({
           <View className="flex-row flex-wrap items-center gap-2">
             <IconButton
               icon="pencil"
-              label={`Editar ${pack.name}`}
+              label={`Editar ${packName(pack, bookable)}`}
               onPress={() => setMode('edit')}
             />
             <IconButton
               icon={pack.active ? 'eye-off-outline' : 'eye-outline'}
-              label={`${pack.active ? 'Desactivar' : 'Activar'} ${pack.name}`}
+              label={`${pack.active ? 'Desactivar' : 'Activar'} ${packName(pack, bookable)}`}
               onPress={onToggleActive}
             />
             {onDelete ? (
-              <IconButton icon="trash-outline" label={`Borrar ${pack.name}`} onPress={onDelete} />
+              <IconButton
+                icon="trash-outline"
+                label={`Borrar ${packName(pack, bookable)}`}
+                onPress={onDelete}
+              />
             ) : null}
           </View>
           <Button label="Cerrar" variant="ghost" onPress={onClose} />

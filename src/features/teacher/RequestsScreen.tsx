@@ -16,6 +16,7 @@ import { useToast } from '@/ui/toast/ToastProvider';
 import { loadPendingPayments } from '@/features/checkout/checkoutApi';
 import { loadPriceOptions } from '@/features/pricing/pricingApi';
 import { formatArs } from '@/features/pricing/pricingLogic';
+import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
 
 import { PaymentRequestCard } from './PaymentRequestCard';
 import { PendingActions } from './PendingActions';
@@ -65,8 +66,9 @@ export function RequestsScreen() {
       loadStudents(client, businessId),
     ]);
     const balances = new Map(students.map((student) => [student.userId, student.credits]));
-    return { requests, payments, options: approvalOptions(prices, formatArs), balances };
+    return { requests, payments, prices, balances };
   }, []);
+  const { bookable } = useOwnVocabulary();
   const { state, reload } = useBusinessData(queryKeys.requests, load);
   const invalidateBookings = useInvalidateBookings();
 
@@ -109,7 +111,7 @@ export function RequestsScreen() {
             <RequestCard
               key={request.bookingId}
               request={request}
-              options={state.data.options}
+              options={approvalOptions(state.data.prices, formatArs, bookable)}
               credits={state.data.balances.get(request.userId) ?? 0}
               onResolved={resolved}
             />
