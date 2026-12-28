@@ -1,6 +1,6 @@
-import type { ErrorEvent } from '@sentry/react-native';
+import type { ErrorEvent, TransactionEvent } from '@sentry/react-native';
 
-import { scrubEvent, scrubText, scrubUrl } from './scrub';
+import { scrubEvent, scrubText, scrubTransaction, scrubUrl } from './scrub';
 
 function event(overrides: Partial<ErrorEvent>): ErrorEvent {
   return { type: undefined, ...overrides } as ErrorEvent;
@@ -94,5 +94,61 @@ describe('scrubEvent', () => {
       { category: 'fetch', data: { url: 'https://x.supabase.co/rest/v1/p', status_code: 400 } },
       { category: 'navigation', data: { from: '/a', to: '/b' } },
     ]);
+  });
+});
+
+describe('scrubTransaction', () => {
+  const transaction = {
+    type: 'transaction',
+    transaction: '/clase/123?email=ana@gumi.test',
+    user: { id: 'u-1', email: 'ana@gumi.test' },
+    request: { url: 'https://gumi.ar/estudio?token=secreto', headers: { Authorization: 'x' } },
+    contexts: {
+      trace: {
+        trace_id: 't',
+        span_id: 's',
+        op: 'pageload',
+        data: { url: 'https://gumi.ar/estudio?code=abc', 'http.query': '?code=abc', extra: 'ana' },
+      },
+    },
+    spans: [
+      {
+        span_id: 'a',
+        trace_id: 't',
+        start_timestamp: 1,
+        description: 'GET https://x.supabase.co/rest/v1/profile?email=eq.ana@gumi.test',
+        op: 'http.client',
+        data: {
+          url: 'https://x.supabase.co/rest/v1/profile?email=eq.ana@gumi.test',
+          'http.query': '?email=eq.ana@gumi.test',
+          'http.response.status_code': 200,
+          'http.request.method': 'GET',
+          'sentry.origin': 'auto.http.browser',
+        },
+      },
+    ],
+  } as unknown as TransactionEvent;
+
+  it('keeps names, timings and statuses but no query strings, mails or person data', () => {
+    const result = scrubTransaction(transaction);
+    expect(JSON.stringify(result)).not.toMatch(/ana|secreto|abc|Authorization|@/);
+    expect(result.user).toEqual({ id: 'u-1' });
+    expect(result.transaction).toBe('/clase/123');
+    expect(result.spans?.[0]).toMatchObject({
+      description: 'GET https://x.supabase.co/rest/v1/profile',
+      op: 'http.client',
+      start_timestamp: 1,
+      data: {
+        url: 'https://x.supabase.co/rest/v1/profile',
+        'http.response.status_code': 200,
+        'http.request.method': 'GET',
+      },
+    });
+    expect(result.contexts?.trace?.data).toEqual({ url: 'https://gumi.ar/estudio' });
+  });
+
+  it('handles a transaction without spans', () => {
+    const bare = { type: 'transaction' } as unknown as TransactionEvent;
+    expect(scrubTransaction(bare).spans).toEqual([]);
   });
 });

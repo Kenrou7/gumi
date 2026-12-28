@@ -1,4 +1,7 @@
-import type { Breadcrumb, ErrorEvent } from '@sentry/react-native';
+import type { Breadcrumb, ErrorEvent, TransactionEvent } from '@sentry/react-native';
+
+type SpanJson = NonNullable<TransactionEvent['spans']>[number];
+type SpanData = NonNullable<SpanJson['data']>;
 
 /**
  * Nothing that identifies a person leaves the device (Política de privacidad: solo el id de la
@@ -73,5 +76,65 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   // Free-form attachments can hold anything: not used on purpose.
   delete scrubbed.extra;
   delete scrubbed.server_name;
+  return scrubbed;
+}
+
+// Span data is an allowlist: only the HTTP method and status survive as they are, and the
+// URL-like keys survive without their query string (`http.query` and `http.fragment` are dropped).
+const SAFE_SPAN_KEYS = [
+  'http.method',
+  'http.request.method',
+  'http.response.status_code',
+  'http.status_code',
+];
+const URL_SPAN_KEYS = ['url', 'http.url', 'http.request.url'];
+
+function scrubSpanData(data: SpanData | undefined): SpanData {
+  const safe: SpanData = {};
+  for (const key of SAFE_SPAN_KEYS) {
+    if (data?.[key] !== undefined) safe[key] = data[key];
+  }
+  for (const key of URL_SPAN_KEYS) {
+    const value = data?.[key];
+    if (typeof value === 'string') safe[key] = scrubUrl(value);
+  }
+  return safe;
+}
+
+/** A span description or transaction name: "GET https://x/rest/v1/y?email=eq.a@b.c" or a route. */
+function scrubSpanText(text: string): string {
+  return text
+    .split(/\s+/)
+    .map((word) => scrubUrl(word))
+    .join(' ');
+}
+
+function scrubSpan(span: SpanJson): SpanJson {
+  const { description, data, ...rest } = span;
+  return {
+    ...rest,
+    ...(description === undefined ? {} : { description: scrubSpanText(description) }),
+    data: scrubSpanData(data),
+  };
+}
+
+/** Sentry's `beforeSendTransaction`: the same promise as `scrubEvent`, for performance traces. */
+export function scrubTransaction(event: TransactionEvent): TransactionEvent {
+  const scrubbed = scrubEvent(event as unknown as ErrorEvent) as unknown as TransactionEvent;
+  if (event.transaction) scrubbed.transaction = scrubSpanText(event.transaction);
+  scrubbed.spans = (event.spans ?? []).map(scrubSpan);
+  // The root span lives in the trace context and can hold URLs and query strings too.
+  const trace = event.contexts?.trace;
+  if (trace) {
+    const { data, description, ...rest } = trace;
+    scrubbed.contexts = {
+      ...event.contexts,
+      trace: {
+        ...rest,
+        ...(typeof description === 'string' ? { description: scrubSpanText(description) } : {}),
+        data: scrubSpanData(data),
+      },
+    };
+  }
   return scrubbed;
 }
