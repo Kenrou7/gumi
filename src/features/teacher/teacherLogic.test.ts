@@ -108,6 +108,7 @@ describe('approvalOptions', () => {
         }),
       ],
       fmt,
+      CLASE,
     );
     expect(options.map((o) => o.id)).toEqual(['s', 'p4']);
     expect(options[0]).toMatchObject({ label: 'Clase suelta $30000', quantity: 1, days: 30 });
@@ -115,18 +116,26 @@ describe('approvalOptions', () => {
   });
 
   it('labels each option with its own name', () => {
-    const [option] = approvalOptions([price({ id: 'promo', name: 'Promo verano' })], fmt);
+    const [option] = approvalOptions([price({ id: 'promo', name: 'Promo verano' })], fmt, CLASE);
     expect(option?.label).toBe('Promo verano $110000');
   });
 
+  it('names the single price with the shop word, whatever is stored', () => {
+    const single = price({ id: 's', kind: 'single', quantity: 1, name: 'Clase suelta' });
+    const sesion = { singular: 'sesión', plural: 'sesiones', gender: 'f' } as const;
+    const turno = { singular: 'turno', plural: 'turnos', gender: 'm' } as const;
+    expect(approvalOptions([single], fmt, sesion)[0]?.label).toBe('Sesión suelta $110000');
+    expect(approvalOptions([single], fmt, turno)[0]?.label).toBe('Turno suelto $110000');
+  });
+
   it('carries the people per class of a couple pack', () => {
-    const [option] = approvalOptions([price({ id: 'pair', peoplePerClass: 2 })], fmt);
+    const [option] = approvalOptions([price({ id: 'pair', peoplePerClass: 2 })], fmt, CLASE);
     expect(option).toMatchObject({ people: 2 });
     expect(defaultApproval([])).toMatchObject({ people: 1 });
   });
 
   it('defaults to the first option, or 1 credit for 30 days without prices', () => {
-    const options = approvalOptions([price({ id: 'p4' })], fmt);
+    const options = approvalOptions([price({ id: 'p4' })], fmt, CLASE);
     expect(defaultApproval(options).id).toBe('p4');
     expect(defaultApproval([])).toMatchObject({ quantity: 1, days: 30 });
   });

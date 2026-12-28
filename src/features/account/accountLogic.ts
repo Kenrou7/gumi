@@ -132,7 +132,8 @@ export function isDeleteConfirmed(typed: string): boolean {
 export function deletionWarning(upcomingBookings: number): string {
   const lines = [
     'Se borran tu nombre, mail, teléfono y foto. No se puede deshacer.',
-    'Los comercios donde te sumaste siguen viendo las clases y los créditos del pasado como "Alumno eliminado".',
+    // Fixed on purpose: "Alumno eliminado" is the literal name the database stores (and the privacy policy quotes).
+    'Los comercios donde te sumaste siguen viendo las reservas y los créditos del pasado como "Alumno eliminado".',
     'Los créditos que no usaste se pierden.',
   ];
   if (upcomingBookings > 0) {

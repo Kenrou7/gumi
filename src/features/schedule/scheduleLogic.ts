@@ -29,6 +29,7 @@ export type SlotErrors = Partial<
 
 const TIME_PATTERN = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 
+// The title is only a placeholder: SlotForm replaces it with the shop's word before showing it.
 export const EMPTY_SLOT: SlotDraft = {
   title: 'Clase',
   weekday: 1,

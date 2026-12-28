@@ -12,9 +12,9 @@ import { useToast } from '@/ui/toast/ToastProvider';
 
 import { closeDays, deleteClosedPeriod, previewCloseDays } from './closedDaysApi';
 import {
-  DELETE_WARNING,
   REASON_MAX,
   closeErrorMessage,
+  deleteWarning,
   draftRange,
   periodLabel,
   previewMessage,
@@ -212,7 +212,7 @@ export function ClosedDays({ businessId, vocabulary, todayIso, periods, onChange
             {periodLabel(deleting)}
             {deleting.reason ? ` · ${deleting.reason}` : ''}
           </Text>
-          <Text className="font-body text-body text-ink">{DELETE_WARNING}</Text>
+          <Text className="font-body text-body text-ink">{deleteWarning(vocabulary.bookable)}</Text>
           <View className="flex-row flex-wrap gap-2">
             <Button
               label="Sí, borrar el cierre"

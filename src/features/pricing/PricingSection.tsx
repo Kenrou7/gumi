@@ -30,7 +30,7 @@ import {
 import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
 import { phrase } from '@/features/vocabulary/vocabulary';
 
-import { moveItem, parseWholeNumber, validatePrice } from './pricingLogic';
+import { moveItem, packName, parseWholeNumber, validatePrice } from './pricingLogic';
 
 type PricingSectionProps = {
   businessId: string;
@@ -267,7 +267,12 @@ export function PricingSection({
         />
       ) : null}
       {open?.kind === 'menu' && openPack ? (
-        <PackMenu pack={openPack} onClose={() => setOpen(null)} {...actionsFor(openPack)} />
+        <PackMenu
+          pack={openPack}
+          word={bookable}
+          onClose={() => setOpen(null)}
+          {...actionsFor(openPack)}
+        />
       ) : null}
       {(open?.kind === 'details' || open?.kind === 'edit') && openPack ? (
         <PackModal
@@ -286,7 +291,7 @@ export function PricingSection({
       {open?.kind === 'delete' && openPack ? (
         <PanelModal onClose={() => setOpen(null)}>
           <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
-            ¿Borrar {openPack.name}?
+            ¿Borrar {packName(openPack, bookable)}?
           </Text>
           <Text className="font-body text-body text-ink">
             {phrase(
