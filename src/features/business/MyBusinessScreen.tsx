@@ -144,6 +144,21 @@ export function MyBusinessScreen() {
               />
             )}
           />
+          <Card>
+            <Text accessibilityRole="header" className="font-heading text-title text-ink">
+              Agenda de horarios
+            </Text>
+            <Text className="font-body text-body text-inkSoft">
+              Los días y horas en que se pueden reservar. Se gestionan desde la Agenda.
+            </Text>
+            <Button
+              label="Agregar horario"
+              icon="add"
+              variant="secondary"
+              accessibilityHint="Abre la Agenda con el formulario para cargar un horario"
+              onPress={() => router.push(`/comercio?${SETUP_PARAM}=horario` as Href)}
+            />
+          </Card>
           <ServicesSection businessId={business.id} />
           <PricingSection
             businessId={business.id}

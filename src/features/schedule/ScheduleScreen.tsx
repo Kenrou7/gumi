@@ -260,6 +260,9 @@ export function ScheduleScreen() {
       ) : null}
       {base ? (
         <>
+          <View className="flex-row">
+            <Button label="Agregar horario" icon="add" onPress={() => setEditor({ slot: null })} />
+          </View>
           {readiness ? (
             <SetupChecklist
               facts={readiness}
@@ -309,14 +312,6 @@ export function ScheduleScreen() {
                 : 'Todavía no cargaste horarios. Agregá el primero.'}
             </Text>
           ) : null}
-          <View className="flex-row">
-            <Button
-              label="Agregar horario"
-              variant="secondary"
-              onPress={() => setEditor({ slot: null })}
-            />
-          </View>
-
           <ClosedDays
             businessId={base.businessId}
             vocabulary={vocabulary}

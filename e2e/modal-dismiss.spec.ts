@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createBusiness, onboard } from './support/flows';
+import { createBusiness, onboard, openBusinessSection } from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -43,4 +43,16 @@ test('un modal se cierra al tocar afuera; con cambios sin guardar pide confirmac
   // Accepting discards.
   page.on('dialog', (dialog) => void dialog.accept());
   await pressEscapeUntilClosed();
+});
+
+test('Mi comercio lleva a la Agenda con el formulario de horario abierto', async ({ page }) => {
+  await signInAsNewUser(page, uniqueEmail('horarios'), '/');
+  await onboard(page, 'Profe Horarios');
+  await createBusiness(page, { name: `Horarios ${RUN_ID}`, slug: `e2e-horarios-${RUN_ID}` });
+
+  await openBusinessSection(page, 'Datos del comercio');
+  await expect(page.getByRole('heading', { name: 'Agenda de horarios' })).toBeVisible();
+  // The Agenda tab stays mounted behind, with its own button of the same name: ours is the last.
+  await page.getByRole('button', { name: 'Agregar horario' }).last().click();
+  await expect(page.getByLabel('Nombre del horario')).toBeVisible();
 });
