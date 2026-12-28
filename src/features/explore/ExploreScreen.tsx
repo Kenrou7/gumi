@@ -136,6 +136,7 @@ export function ExploreScreen({ top }: { top?: ReactNode }) {
       <TeachPrompt />
       <TextField
         label="Buscar comercio"
+        clearLabel="Borrar búsqueda"
         hint="Por nombre, dirección o barrio."
         placeholder="Ej. alfarería, Barracas"
         value={query}

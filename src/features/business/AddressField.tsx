@@ -80,6 +80,7 @@ export function AddressField({ value, onChange, errors }: Props) {
     <View className="z-10 gap-1 self-stretch">
       <TextField
         label="Dirección"
+        clearLabel="Borrar dirección"
         hint="Opcional."
         value={value.address}
         onChangeText={edit}
