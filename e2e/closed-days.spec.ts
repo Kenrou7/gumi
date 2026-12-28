@@ -6,6 +6,7 @@ import {
   createBusiness,
   findInWeeks,
   onboard,
+  openClosedDays,
   openBookings,
   pickDay,
   reserveAndPay,
@@ -42,6 +43,7 @@ test('el profe cierra un día: ve cuántas clases y reservas se cancelan, lo con
   });
 
   await test.step('antes de confirmar muestra lo que se cancela y se puede volver', async () => {
+    await openClosedDays(teacher);
     await teacher.getByRole('button', { name: 'Cerrar días' }).click();
     await pickDay(teacher, 'Desde', 1);
     await expect(teacher.getByRole('button', { name: 'Desde' })).toContainText(day);
@@ -56,8 +58,10 @@ test('el profe cierra un día: ve cuántas clases y reservas se cancelan, lo con
   });
 
   await test.step('el día queda cerrado con su motivo y la clase cancelada', async () => {
+    await openClosedDays(teacher);
     await expect(teacher.getByText(`${day}`).first()).toBeVisible();
     await expect(teacher.getByText('Feriado').first()).toBeVisible();
+    await teacher.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
     // Tomorrow falls in next week on Sundays, so the list may need to move forward.
     await findInWeeks(
       teacher,
@@ -66,6 +70,7 @@ test('el profe cierra un día: ve cuántas clases y reservas se cancelan, lo con
   });
 
   await test.step('no se puede cerrar de nuevo el mismo día', async () => {
+    await openClosedDays(teacher);
     await teacher.getByRole('button', { name: 'Cerrar días' }).click();
     await pickDay(teacher, 'Desde', 1);
     await teacher.getByRole('button', { name: 'Ver qué se cancela' }).click();
@@ -74,10 +79,12 @@ test('el profe cierra un día: ve cuántas clases y reservas se cancelan, lo con
   });
 
   await test.step('borrar el cierre avisa que las reservas no vuelven y reactiva la clase', async () => {
+    await openClosedDays(teacher);
     await teacher.getByRole('button', { name: `Borrar el cierre del ${day}` }).click();
     await expect(teacher.getByText(/las reservas que se cancelaron no se restauran/)).toBeVisible();
     await teacher.getByRole('button', { name: 'Sí, borrar el cierre' }).click();
     await expect(teacher.getByText('Borramos el cierre.')).toBeVisible();
+    await teacher.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
     await findInWeeks(teacher, tomorrowClass('0 reservados'));
   });
 });

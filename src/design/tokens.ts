@@ -113,7 +113,8 @@ export const sizes = {
   numberBox: 72,
   numberBoxWide: 104,
   swatch: 104,
-  navLabel: 160,
+  /** Date range in the calendar arrows: narrow enough that "‹ date › Hoy" fits on a 360 px phone. */
+  navLabel: 112,
   /** Side navigation rail on wide windows. */
   rail: 264,
   /** Width of the brand blob at the top of the rail. */

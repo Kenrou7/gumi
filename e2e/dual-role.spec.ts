@@ -69,13 +69,17 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     const taken = teacher.getByRole('button', { name: /^Pilates ajeno.*Pendiente/ });
     await expect(mine).toBeVisible();
     await expect(taken).toBeVisible();
-    await teacher.getByRole('radio', { name: 'Tomo' }).click();
+    const pickFilter = async (option: string) => {
+      await teacher.getByRole('button', { name: /^Qué reservas ver/ }).click();
+      await teacher.getByRole('radio', { name: option }).click();
+    };
+    await pickFilter('Tomo');
     await expect(mine).toHaveCount(0);
     await expect(taken).toBeVisible();
-    await teacher.getByRole('radio', { name: 'Doy' }).click();
+    await pickFilter('Doy');
     await expect(taken).toHaveCount(0);
     await expect(mine).toBeVisible();
-    await teacher.getByRole('radio', { name: 'Todas' }).click();
+    await pickFilter('Todas');
   });
 
   await test.step('una sola barra: Agenda y Mi comercio sin cambiar de lado', async () => {

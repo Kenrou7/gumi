@@ -121,6 +121,15 @@ export async function pickDay(page: Page, fieldLabel: string, days: number) {
   await day.click();
 }
 
+/** Opens the "Días cerrados" modal of the agenda: an icon on wide screens, the "⋮" menu on phones. */
+export async function openClosedDays(page: Page) {
+  const direct = page.getByRole('button', { name: 'Días cerrados', exact: true });
+  if (!(await direct.isVisible())) {
+    await page.getByRole('button', { name: 'Más opciones de la agenda' }).click();
+  }
+  await direct.click();
+}
+
 export async function addSlot(page: Page, slot: SlotInput) {
   // Clicking the action (the first click also waits for the schedule to be ready).
   await page.getByRole('button', { name: 'Agregar horario' }).first().click();
