@@ -55,6 +55,11 @@ insert into public.closed_period (id, business_id, from_day, to_day, reason)
 values ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-000000000001',
         current_date + 300, current_date + 301, 'Vacaciones');
 
+insert into public.availability_window (business_id, weekday, start_time, end_time)
+values ('00000000-0000-4000-8000-000000000001', 5, '08:00', '09:00');
+insert into public.availability_exception (business_id, day, kind)
+values ('00000000-0000-4000-8000-000000000001', current_date + 300, 'closed');
+
 select set_config('t.session1', (select id::text from public.class_session
   where business_id = '00000000-0000-4000-8000-000000000001' order by starts_at limit 1), true),
        set_config('t.session2', (select id::text from public.class_session
