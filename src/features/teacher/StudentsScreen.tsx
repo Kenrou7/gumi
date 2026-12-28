@@ -1,45 +1,45 @@
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { queryKeys } from '@/lib/query/keys';
 import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
 import { getSupabase } from '@/lib/supabase/client';
 import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
 import { capitalize } from '@/features/vocabulary/vocabulary';
-import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
-import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
-import { StudentContactPanel } from './StudentContactPanel';
-import { CreditsPanel } from './CreditsPanel';
-import { loadStudents, type StudentOverview } from './teacherApi';
-import { creditsLabel } from './teacherLogic';
+import { StudentRow } from './StudentRow';
+import { loadStudents } from './teacherApi';
 import { useBusinessData } from './useAsyncData';
 
-const dateFormat = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
-  day: 'numeric',
-  month: 'short',
-});
-
-function expiryText(student: StudentOverview): string {
-  if (student.credits <= 0 || !student.nextExpiry) return 'Sin créditos vigentes';
-  return `Vence el ${dateFormat.format(new Date(student.nextExpiry)).replace(/\./g, '')}`;
-}
+/** Rows drawn at first and per "Ver más": keeps businesses with hundreds of students light. */
+export const STUDENTS_PAGE_SIZE = 50;
 
 /** Students with their remaining credits and expiry; add or remove credits by hand. */
 export function StudentsScreen() {
   const [adjusting, setAdjusting] = useState<string | null>(null);
   const [contactOf, setContactOf] = useState<string | null>(null);
+  const [visible, setVisible] = useState(STUDENTS_PAGE_SIZE);
   const load = useCallback((businessId: string) => loadStudents(getSupabase(), businessId), []);
   const { state, reload } = useBusinessData(queryKeys.students, load);
   const invalidateBookings = useInvalidateBookings();
   const businessId = state.status === 'ready' ? state.businessId : null;
   const { booker } = useBusinessVocabulary(businessId);
+
+  // Stable callbacks, so the memoized rows do not re-render when only one of them changes.
+  const toggleContact = useCallback(
+    (userId: string) => setContactOf((open) => (open === userId ? null : userId)),
+    [],
+  );
+  const closeAdjust = useCallback(() => setAdjusting(null), []);
+  const finishAdjust = useCallback(async () => {
+    setAdjusting(null);
+    await invalidateBookings();
+  }, [invalidateBookings]);
 
   return (
     <Screen>
@@ -66,49 +66,29 @@ export function StudentsScreen() {
         />
       ) : null}
       {state.status === 'ready'
-        ? state.data.map((student) => (
-            <Card key={student.userId}>
-              <View className="flex-row items-center justify-between gap-3 self-stretch">
-                <Avatar fullName={student.fullName} path={student.avatarPath} enlargeable />
-                <View className="flex-1 gap-1">
-                  <Text className="font-bodyBold text-body text-ink">{student.fullName}</Text>
-                  <Text className="font-body text-small text-inkSoft">{expiryText(student)}</Text>
-                </View>
-                <Text className="font-heading text-title text-raspberry">
-                  {creditsLabel(student.credits)}
-                </Text>
-                <View className="flex-row items-center">
-                  <IconButton
-                    icon="call-outline"
-                    label={contactOf === student.userId ? 'Ocultar contacto' : 'Ver contacto'}
-                    onPress={() =>
-                      setContactOf(contactOf === student.userId ? null : student.userId)
-                    }
-                  />
-                  <IconButton
-                    icon="swap-vertical-outline"
-                    label="Ajustar créditos"
-                    onPress={() => setAdjusting(student.userId)}
-                  />
-                </View>
-              </View>
-              {contactOf === student.userId ? (
-                <StudentContactPanel businessId={state.businessId} userId={student.userId} />
-              ) : null}
-              {adjusting === student.userId ? (
-                <CreditsPanel
-                  businessId={state.businessId}
-                  student={student}
-                  onCancel={() => setAdjusting(null)}
-                  onDone={async () => {
-                    setAdjusting(null);
-                    await invalidateBookings();
-                  }}
-                />
-              ) : null}
-            </Card>
-          ))
+        ? state.data
+            .slice(0, visible)
+            .map((student) => (
+              <StudentRow
+                key={student.userId}
+                businessId={state.businessId}
+                student={student}
+                contactOpen={contactOf === student.userId}
+                adjusting={adjusting === student.userId}
+                onToggleContact={toggleContact}
+                onAdjust={setAdjusting}
+                onCloseAdjust={closeAdjust}
+                onAdjustDone={finishAdjust}
+              />
+            ))
         : null}
+      {state.status === 'ready' && state.data.length > visible ? (
+        <Button
+          label={`Ver más (${state.data.length - visible})`}
+          variant="secondary"
+          onPress={() => setVisible(visible + STUDENTS_PAGE_SIZE)}
+        />
+      ) : null}
     </Screen>
   );
 }
