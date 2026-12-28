@@ -86,6 +86,81 @@ export type Database = {
         };
         Relationships: [];
       };
+      availability_exception: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          day: string;
+          end_time: string | null;
+          id: string;
+          kind: string;
+          start_time: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          day: string;
+          end_time?: string | null;
+          id?: string;
+          kind: string;
+          start_time?: string | null;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          day?: string;
+          end_time?: string | null;
+          id?: string;
+          kind?: string;
+          start_time?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'availability_exception_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      availability_window: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          end_time: string;
+          id: string;
+          start_time: string;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          end_time: string;
+          id?: string;
+          start_time: string;
+          weekday: number;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          end_time?: string;
+          id?: string;
+          start_time?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'availability_window_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: false;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       booking: {
         Row: {
           business_id: string;
@@ -1465,6 +1540,13 @@ export type Database = {
       };
       booking_undo_minutes: { Args: Record<PropertyKey, never>; Returns: number };
       business_booking_ready: { Args: { p_business_id: string }; Returns: boolean };
+      business_windows_on: {
+        Args: { p_business_id: string; p_day: string };
+        Returns: {
+          end_time: string;
+          start_time: string;
+        }[];
+      };
       cancel_booking: { Args: { p_booking_id: string }; Returns: undefined };
       cancel_class_session: { Args: { p_session_id: string }; Returns: number };
       cancel_future_bookings: {
@@ -1763,18 +1845,18 @@ export type Database = {
         }[];
       };
       get_sold_price_option_ids: { Args: { p_business_id: string }; Returns: string[] };
-      get_student_credit_expiries: {
-        Args: { p_business_id: string; p_user_id: string };
-        Returns: {
-          credits: number;
-          expires_on: string;
-        }[];
-      };
       get_student_contact: {
         Args: { p_business_id: string; p_user_id: string };
         Returns: {
           contact_email: string;
           phone: string;
+        }[];
+      };
+      get_student_credit_expiries: {
+        Args: { p_business_id: string; p_user_id: string };
+        Returns: {
+          credits: number;
+          expires_on: string;
         }[];
       };
       get_students_overview: {
@@ -1857,6 +1939,10 @@ export type Database = {
       release_stale_pending_bookings: { Args: Record<PropertyKey, never>; Returns: number };
       reorder_price_options: {
         Args: { p_business_id: string; p_ids: string[] };
+        Returns: undefined;
+      };
+      replace_weekday_windows: {
+        Args: { p_business_id: string; p_ends: string[]; p_starts: string[]; p_weekday: number };
         Returns: undefined;
       };
       reschedule_class_session: {

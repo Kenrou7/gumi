@@ -8,6 +8,7 @@ import { getSupabase } from '@/lib/supabase/client';
 import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
 import { PricingSection } from '@/features/pricing/PricingSection';
 import { BusinessLinkAndQr } from '@/features/publicBusiness/BusinessLinkAndQr';
+import { AvailabilitySection } from '@/features/availability/AvailabilitySection';
 import { ServicesSection } from '@/features/services/ServicesSection';
 import { TagsSection } from '@/features/tags/TagsSection';
 import { BusinessWordsSection } from '@/features/vocabulary/BusinessWordsSection';
@@ -161,6 +162,7 @@ export function MyBusinessScreen() {
             />
           </Card>
           <ServicesSection businessId={business.id} />
+          <AvailabilitySection businessId={business.id} />
           <PricingSection
             businessId={business.id}
             focusRequested={target === 'precio'}
