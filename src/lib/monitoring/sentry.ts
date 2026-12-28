@@ -1,6 +1,9 @@
+import { browserTracingIntegration } from '@sentry/browser';
 import * as Sentry from '@sentry/react-native';
+import { Platform } from 'react-native';
 
-import { scrubEvent } from './scrub';
+import { scrubEvent, scrubTransaction } from './scrub';
+import { tracesSampleRateFor } from './tracesRate';
 
 /** Reads `EXPO_PUBLIC_SENTRY_DSN` (Metro only inlines the literal `process.env.EXPO_PUBLIC_*`). */
 export function sentryDsn(): string | undefined {
@@ -22,9 +25,14 @@ export function initMonitoring(): void {
     environment: process.env.EXPO_PUBLIC_ENV || 'local',
     release: process.env.EXPO_PUBLIC_APP_COMMIT || undefined,
     sendDefaultPii: false,
-    // Errors only: no performance traces, session replay or user feedback widgets.
-    tracesSampleRate: 0,
+    // Small sample of real page loads and Supabase calls; no session replay or feedback widgets.
+    tracesSampleRate: tracesSampleRateFor(process.env.EXPO_PUBLIC_ENV),
+    // The web build has no tracing by default. Supabase lives on another origin, so no trace
+    // headers go out (they would need CORS allowances); its calls still show up as spans.
+    tracePropagationTargets: [],
+    integrations: Platform.OS === 'web' ? [browserTracingIntegration()] : [],
     beforeSend: scrubEvent,
+    beforeSendTransaction: scrubTransaction,
   });
   enabled = true;
 }
