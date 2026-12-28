@@ -1,5 +1,5 @@
 import {
-  buildReceiptMessage,
+  buildPaymentNotice,
   computeCheckout,
   describeOption,
   describePlanLines,
@@ -204,8 +204,8 @@ describe('texts', () => {
     expect(upgradeLabel({ plan, extraArs: 0 }, CLASE)).toBe('Llevás 4 clases al mismo precio');
   });
 
-  it('writes the receipt message with the classes and the total', () => {
-    const message = buildReceiptMessage({
+  it('writes the payment notice with the classes and the total', () => {
+    const message = buildPaymentNotice({
       word: CLASE,
       studentName: 'Ana',
       total: 89000,
@@ -216,7 +216,9 @@ describe('texts', () => {
       classes: [{ title: 'Yoga', startsAt: '2026-12-14T21:00:00Z' }],
     });
     expect(message).toContain('soy Ana');
-    expect(message).toContain('$ 89.000 (pack de 2 + 1 clase)');
+    expect(message).toContain(
+      'Te transferí $ 89.000 por pack de 2 + 1 clase. Te paso el comprobante.',
+    );
     // Some ICU versions put a comma after the weekday.
     expect(message).toMatch(/• Yoga, lun,? 14 dic 18:00/);
   });
@@ -297,8 +299,8 @@ describe('buying without booking', () => {
     expect(purchaseChoiceText(pack4, [pack4], CLASE).notes).toEqual(['$ 27.500 por clase']);
   });
 
-  it('writes the receipt message without a class list when there are no classes', () => {
-    const message = buildReceiptMessage({
+  it('writes the payment notice without a class list when there are no classes', () => {
+    const message = buildPaymentNotice({
       word: CLASE,
       studentName: 'Ana',
       total: 110000,

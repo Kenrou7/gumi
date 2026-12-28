@@ -5,11 +5,12 @@ import { capitalize, phrase, type Word } from '@/features/vocabulary/vocabulary'
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import type { OpenPaymentRequest } from './checkoutApi';
-import { buildReceiptMessage, describePlanLines, whatsappUrl } from './checkoutLogic';
+import { buildPaymentNotice, describePlanLines, whatsappUrl } from './checkoutLogic';
 import { CopyableAlias } from './CopyableAlias';
 
 type Props = {
@@ -17,7 +18,7 @@ type Props = {
   /** What the shop sells ("clases", "sesiones"…). */
   word: Word;
   onBack: () => void;
-  /** Inside the detail modal: a plain heading and a "Cerrar" button instead of the page header. */
+  /** Inside the detail modal: the modal header (X to close) instead of the page header. */
   inModal?: boolean;
 };
 
@@ -25,8 +26,8 @@ type Props = {
 export function PaymentView({ request, word, onBack, inModal = false }: Props) {
   const showToast = useToast();
 
-  async function sendReceipt() {
-    const message = buildReceiptMessage({
+  async function sendNotice() {
+    const message = buildPaymentNotice({
       studentName: request.studentName,
       total: request.totalArs,
       lines: request.lines,
@@ -37,10 +38,7 @@ export function PaymentView({ request, word, onBack, inModal = false }: Props) {
       await Linking.openURL(whatsappUrl(request.whatsapp, message));
     } catch (error) {
       console.error('No se pudo abrir WhatsApp', error);
-      showToast(
-        'No pudimos abrir WhatsApp. Mandale el comprobante al comercio por otro medio.',
-        'error',
-      );
+      showToast('No pudimos abrir WhatsApp. Avisale al comercio por otro medio.', 'error');
     }
   }
 
@@ -55,9 +53,7 @@ export function PaymentView({ request, word, onBack, inModal = false }: Props) {
     <>
       {inModal ? (
         <>
-          <Text accessibilityRole="header" className="font-heading text-title text-ink">
-            Pagá por transferencia
-          </Text>
+          <ModalHeader title="Pagá por transferencia" onClose={onBack} />
           <Text className="font-body text-caption text-inkSoft">{subtitle}</Text>
         </>
       ) : (
@@ -102,18 +98,14 @@ export function PaymentView({ request, word, onBack, inModal = false }: Props) {
           ))}
         </Card>
       )}
-      <Button label="Mandar comprobante por WhatsApp" onPress={() => void sendReceipt()} />
-      <Button
-        label={
-          inModal
-            ? 'Cerrar'
-            : purchaseOnly
-              ? 'Volver'
-              : `Volver a ${phrase('l{a/o}', word, 2)} ${word.plural}`
-        }
-        variant="ghost"
-        onPress={onBack}
-      />
+      <Button label="Avisar que pagué" icon="logo-whatsapp" onPress={() => void sendNotice()} />
+      {inModal ? null : (
+        <Button
+          label={purchaseOnly ? 'Volver' : `Volver a ${phrase('l{a/o}', word, 2)} ${word.plural}`}
+          variant="ghost"
+          onPress={onBack}
+        />
+      )}
     </>
   );
 }

@@ -260,15 +260,15 @@ export function upgradeLabel(upgrade: PlanUpgrade, word: Word): string {
 
 export type ClassRef = { title: string; startsAt: string };
 
-/** The WhatsApp message the student sends with the transfer receipt. */
-export function buildReceiptMessage(input: {
+/** The WhatsApp message that tells the shop about the transfer; the student attaches the receipt. */
+export function buildPaymentNotice(input: {
   studentName: string;
   total: number;
   lines: Pick<PlanLine, 'kind' | 'quantity' | 'count' | 'name'>[];
   classes: ClassRef[];
   word: Word;
 }): string {
-  const intro = `Hola, soy ${input.studentName}. Te mando el comprobante de la transferencia por ${formatArs(input.total)} (${describePlanLines(input.lines, input.word)}).`;
+  const intro = `Hola, soy ${input.studentName}. Te transferí ${formatArs(input.total)} por ${describePlanLines(input.lines, input.word)}. Te paso el comprobante.`;
   // A purchase without bookings has no classes to list.
   if (input.classes.length === 0) return intro;
   const classes = input.classes

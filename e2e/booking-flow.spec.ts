@@ -97,9 +97,7 @@ test(
       await studentPage.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
       await expect(studentPage.getByLabel('Total a transferir: $ 110.000')).toBeVisible();
       await expect(studentPage.getByText('gumi.estudio')).toBeVisible();
-      await expect(
-        studentPage.getByRole('button', { name: 'Mandar comprobante por WhatsApp' }),
-      ).toBeVisible();
+      await expect(studentPage.getByRole('button', { name: 'Avisar que pagué' })).toBeVisible();
       await studentPage.getByRole('button', { name: 'Volver a las clases' }).click();
       await expect(studentPage.getByText('Sin créditos')).toBeVisible();
       await expect(studentPage.getByText('Pago pendiente: $ 110.000')).toBeVisible();
