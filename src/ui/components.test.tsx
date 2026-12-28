@@ -62,6 +62,37 @@ describe('TextField', () => {
 
     expect(onChangeText).toHaveBeenCalledWith('Lu');
   });
+
+  it('shows a clear button only when there is text, and it empties the field', async () => {
+    const onChangeText = jest.fn();
+    const { rerender } = await render(
+      <TextField
+        label="Dirección"
+        clearLabel="Borrar dirección"
+        value=""
+        onChangeText={onChangeText}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Borrar dirección' })).toBeNull();
+
+    await rerender(
+      <TextField
+        label="Dirección"
+        clearLabel="Borrar dirección"
+        value="Av. Montes de Oca 1"
+        onChangeText={onChangeText}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Borrar dirección' }));
+
+    expect(onChangeText).toHaveBeenCalledWith('');
+  });
+
+  it('has no clear button unless asked for', async () => {
+    await render(<TextField label="Nombre" value="Lu" onChangeText={jest.fn()} />);
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
 });
 
 describe('StatusChip', () => {

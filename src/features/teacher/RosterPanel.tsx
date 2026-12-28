@@ -213,7 +213,12 @@ export function RosterPanel({
             disabled={busy}
             onClose={() => setAdding(false)}
           />
-          <TextField label={`Buscar ${booker.singular}`} value={search} onChangeText={setSearch} />
+          <TextField
+            label={`Buscar ${booker.singular}`}
+            clearLabel="Borrar búsqueda"
+            value={search}
+            onChangeText={setSearch}
+          />
           {students === null ? (
             <Text className="font-body text-small text-inkSoft">Cargando…</Text>
           ) : candidates.length === 0 ? (
