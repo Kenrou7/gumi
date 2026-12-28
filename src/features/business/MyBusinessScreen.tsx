@@ -35,6 +35,7 @@ import {
   PROFILE_KEYS,
   ProfileReadView,
 } from './BusinessReadView';
+import { DefaultCapacitySection } from './DefaultCapacitySection';
 import { LogoSection } from './LogoSection';
 import { PauseSection } from './PauseSection';
 
@@ -186,6 +187,7 @@ export function MyBusinessScreen() {
               </>
             )}
           />
+          <DefaultCapacitySection businessId={business.id} />
           <PaymentInfoSection
             businessId={business.id}
             focusRequested={target === 'cobro'}

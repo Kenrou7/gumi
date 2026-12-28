@@ -42,7 +42,6 @@ import { ClosedDays } from './ClosedDays';
 import { loadClosedPeriods } from './closedDaysApi';
 import { ClosedPeriodsContext } from './closedDaysContext';
 import { CalendarNav } from './CalendarNav';
-import { DefaultCapacityCard } from './DefaultCapacityCard';
 import { NextClassCard } from './NextClassCard';
 import { PanelModal } from './PanelModal';
 import { SessionDetail } from './SessionDetail';
@@ -321,12 +320,6 @@ export function ScheduleScreen() {
           />
 
           {taken ? <TakenExtras taken={taken} showPrevious={view === 'list'} /> : null}
-
-          <DefaultCapacityCard
-            businessId={base.businessId}
-            initial={base.defaultCapacity}
-            onSaved={() => afterChange('Guardamos el cupo.')}
-          />
 
           <SessionHistory businessId={base.businessId} />
 
