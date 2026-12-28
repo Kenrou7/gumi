@@ -28,6 +28,7 @@ import { NowLine } from './NowLine';
 import {
   initialScrollMinutes,
   isNowMarker,
+  isPastCell,
   showsNowLine,
   visibleDays,
   withNowMarker,
@@ -87,12 +88,13 @@ export function AgendaCalendar({
   const nowWall = useNowWall();
   const closedPeriods = useContext(ClosedPeriodsContext);
   // The whole column of a closed day is tinted (the header says why, in text).
+  // Hours already over are tinted the same way (the day header says "ya pasó" in text).
   const closedCellStyle = useCallback(
     (cell?: Date) =>
-      cell && closedPeriodOn(closedPeriods, wallDayIso(cell))
+      cell && (closedPeriodOn(closedPeriods, wallDayIso(cell)) || isPastCell(cell, nowWall))
         ? { backgroundColor: colors.sunken }
         : {},
-    [closedPeriods, colors.sunken],
+    [closedPeriods, colors.sunken, nowWall],
   );
   const days = useMemo(() => visibleDays(date, mode, weekStart), [date, mode, weekStart]);
   const items = useMemo(
@@ -141,7 +143,7 @@ export function AgendaCalendar({
         onPressCell={onPressEmptyCell}
         renderEvent={(event, touchable) =>
           isNowMarker(event) ? (
-            <NowLine key={touchable.key} style={touchable.style} nowWall={nowWall} />
+            <NowLine key={touchable.key} style={touchable.style} />
           ) : (
             <EventBlock
               key={touchable.key}
