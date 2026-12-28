@@ -70,7 +70,7 @@ function PendingStep({ step, onPress }: { step: ReadinessStep; onPress: () => vo
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${step.action} (falta: ${step.title})`}
+      // No custom label: the name comes from the visible text (WCAG label-in-name).
       accessibilityHint={step.destination}
       onPress={onPress}
       className="min-h-touch flex-row items-center gap-3 rounded-input"
