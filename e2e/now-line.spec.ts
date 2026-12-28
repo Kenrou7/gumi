@@ -26,14 +26,16 @@ test('el calendario abre mostrando la hora actual y la línea avanza con el relo
 
   // 20:10 is far below the morning: only the opening scroll brings the line into view.
   const line = page.getByTestId('now-line');
-  await expect(line).toHaveText('20:10');
-  // The line itself is 0 px tall; its time pill is what has to be on screen.
+  // The line has no clock label (the card asks for the line alone); it is a 2 px bar.
+  await expect(line).toBeAttached();
   // Today reads "Hoy" in the day header, not only a coloured circle.
   const today = page.getByTestId('calendar-today');
   await expect(today).toHaveText('Hoy');
   // Bring the calendar's top to the top of the page (the inner grid keeps its own scroll).
   await today.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-  await expect(line.getByText('20:10')).toBeInViewport();
+  await expect(line.locator('div').first()).toBeInViewport();
+  const top = await line.boundingBox();
   await page.clock.fastForward('01:00');
-  await expect(line).toHaveText('20:11');
+  // A minute later the line has moved down.
+  await expect.poll(async () => (await line.boundingBox())?.y ?? 0).toBeGreaterThan(top?.y ?? 0);
 });
