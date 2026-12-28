@@ -57,6 +57,13 @@ values ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000
 
 insert into public.availability_window (business_id, weekday, start_time, end_time)
 values ('00000000-0000-4000-8000-000000000001', 5, '08:00', '09:00');
+insert into public.service (id, business_id, name, duration_minutes, price_ars)
+values ('00000000-0000-4000-8000-0000000005a1', '00000000-0000-4000-8000-000000000001', 'Descontracturante', 60, 65000)
+on conflict do nothing;
+insert into public.service_appointment (business_id, service_id, user_id, starts_at, ends_at, blocked_until)
+values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000005a1',
+        '00000000-0000-4000-8000-0000000000b2', now() + interval '3 days', now() + interval '3 days 1 hour',
+        now() + interval '3 days 1 hour 15 minutes');
 insert into public.availability_exception (business_id, day, kind)
 values ('00000000-0000-4000-8000-000000000001', current_date + 300, 'closed');
 
@@ -321,7 +328,8 @@ select is(
   (select array_agg(distinct p.proname::text order by p.proname::text) from pg_proc p, unnest(p.proargnames, p.proargtypes::oid[]) a(n, t)
    where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
      and a.t in ('uuid'::regtype::oid, 'uuid[]'::regtype::oid)
-     and a.n <> all (array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_user_id', 'p_option_id', 'p_notification_id', 'p_period_id'])),
+     and a.n <> all (array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_user_id', 'p_option_id', 'p_notification_id', 'p_period_id',
+                          'p_service_id'])), -- get_service_free_starts: pública por diseño, solo devuelve instantes libres
   null::text[], 'toda RPC con ids usa parámetros que el test sabe probar (si no, sumarlos a probe_arg)');
 
 -- ===== 5. Funciones públicas: columnas que devuelven (snapshot; sumar un campo obliga a revisarlo)

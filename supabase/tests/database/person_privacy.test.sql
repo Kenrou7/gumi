@@ -46,6 +46,7 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'generate_class_sessions', 'get_my_bookings', 'get_my_businesses', 'list_business_tags', 'get_my_credit_history', 'get_my_credits', 'get_my_payment_requests',
     'get_checkout_payment_info', 'get_payment_info', 'get_public_business', 'get_public_prices', 'get_public_schedule',
     'get_session_history',
+    'get_service_free_starts',  -- solo instantes libres de un servicio, sin personas
     'get_pending_payment_requests', 'get_pending_requests', 'get_session_roster',
     'get_sessions_attendees', 'get_student_contact', 'get_students_overview',
     'get_student_credit_expiries',  -- staff del comercio: solo cantidades y fechas, sin identidades
@@ -94,7 +95,8 @@ create function pg_temp.reviewed_person_tables() returns text[] language sql as 
     'payment_request',    -- el propio alumno o el staff
     'profile',            -- la propia persona o el staff de un comercio donde es miembro
     'notification',       -- solo su destinatario (el nombre del alumno, solo el profe de esa clase)
-    'staff_notification'  -- el profe de la clase
+    'staff_notification', -- el profe de la clase
+    'service_appointment' -- la propia persona o el staff (provisorio: la carta 4/5, reservar, revisa quién ve la identidad)
   ]
 $$;
 
