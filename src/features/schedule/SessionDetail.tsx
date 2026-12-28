@@ -8,11 +8,12 @@ import { phrase } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import type { CalendarSession } from './calendarLogic';
 import { ConfirmChoice } from './ConfirmChoice';
-import { PanelModal } from './PanelModal';
+import { confirmDiscard, PanelModal } from './PanelModal';
 import { DeleteSteps } from './DeleteSteps';
 import { ScopeChoice } from './ScopeChoice';
 import { SessionEditForm } from './SessionEditForm';
@@ -120,9 +121,10 @@ export function SessionDetail({
 
   return (
     <PanelModal onClose={onClose} dirty={dirty}>
-      <Text accessibilityRole="header" className="font-heading text-title text-ink">
-        {session.title}
-      </Text>
+      <ModalHeader
+        title={session.title}
+        onClose={dirty ? () => confirmDiscard(onClose) : onClose}
+      />
       <Text className="font-bodyStrong text-body text-ink">
         {formatSessionStart(session.startsAt)}
       </Text>
@@ -253,7 +255,6 @@ export function SessionDetail({
           {started && !cancelled ? (
             <Text className="font-body text-caption text-inkSoft">Ya empezó</Text>
           ) : null}
-          <Button label="Cerrar" variant="ghost" onPress={onClose} />
         </>
       ) : null}
     </PanelModal>

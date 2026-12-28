@@ -5,6 +5,7 @@ import { PanelModal } from '@/features/schedule/PanelModal';
 import { capitalize, phrase, type Word } from '@/features/vocabulary/vocabulary';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
+import { ModalHeader } from '@/ui/ModalHeader';
 
 import { draftToValues, initialDraft, isDraftDirty } from './packDraft';
 import { PackForm } from './PackForm';
@@ -129,9 +130,7 @@ export function PackModal({
       onClose={busy ? () => undefined : editing ? cancelEdit : onClose}
       dirty={editing && isDraftDirty(draft, pack)}
     >
-      <Text accessibilityRole="header" className="font-heading text-title text-ink">
-        {title}
-      </Text>
+      <ModalHeader title={title} disabled={busy} onClose={editing ? cancelEdit : onClose} />
       {editing || !pack ? (
         <>
           <PackForm draft={draft} errors={errors} word={bookable} onChange={setDraft} />
@@ -162,7 +161,6 @@ export function PackModal({
               />
             ) : null}
           </View>
-          <Button label="Cerrar" variant="ghost" onPress={onClose} />
         </>
       )}
     </PanelModal>

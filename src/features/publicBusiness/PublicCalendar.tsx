@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { useWeekStart } from '@/features/calendar/calendarPrefs';
 import { AgendaCalendar } from '@/features/schedule/AgendaCalendar';
@@ -7,7 +7,7 @@ import { CalendarNav } from '@/features/schedule/CalendarNav';
 import { modeForWidth, shiftDate, toWallClock } from '@/features/schedule/calendarLogic';
 import { PanelModal } from '@/features/schedule/PanelModal';
 import type { Word } from '@/features/vocabulary/vocabulary';
-import { Button } from '@/ui/Button';
+import { ModalHeader } from '@/ui/ModalHeader';
 
 import { SessionCard } from './SessionCard';
 import { toCalendarSession, type PublicSession } from './weekView';
@@ -73,9 +73,7 @@ export function PublicCalendar({
       />
       {open ? (
         <PanelModal onClose={() => setOpenId(null)}>
-          <Text accessibilityRole="header" className="font-heading text-title text-ink">
-            {open.title}
-          </Text>
+          <ModalHeader title={open.title} onClose={() => setOpenId(null)} />
           <SessionCard
             session={open}
             now={now}
@@ -88,7 +86,6 @@ export function PublicCalendar({
               setOpenId(null);
             }}
           />
-          <Button label="Cerrar" variant="ghost" onPress={() => setOpenId(null)} />
         </PanelModal>
       ) : null}
     </View>

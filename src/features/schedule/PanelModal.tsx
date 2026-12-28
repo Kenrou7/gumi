@@ -18,7 +18,7 @@ type Props = {
   dirty?: boolean;
 };
 
-function confirmDiscard(onDiscard: () => void) {
+export function confirmDiscard(onDiscard: () => void) {
   if (Platform.OS === 'web') {
     if (window.confirm(`${DISCARD_TITLE}\n${DISCARD_MESSAGE}`)) onDiscard();
     return;

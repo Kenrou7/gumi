@@ -24,6 +24,7 @@ import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
 import { MenuRow } from '@/ui/MenuRow';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
 
@@ -112,11 +113,8 @@ function CaptionPart({ icon, text }: { icon: IconName; text: string }) {
 function HistorySheet({ business, onClose }: { business: MyBusiness; onClose: () => void }) {
   return (
     <PanelModal onClose={onClose}>
-      <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
-        Movimientos de {business.name}
-      </Text>
+      <ModalHeader title={`Movimientos de ${business.name}`} onClose={onClose} />
       <HistoryList slug={business.slug} />
-      <Button label="Cerrar" variant="ghost" onPress={onClose} />
     </PanelModal>
   );
 }

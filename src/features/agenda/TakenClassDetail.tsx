@@ -1,9 +1,7 @@
-import { Text } from 'react-native';
-
 import { BookingCard } from '@/features/myBookings/BookingCard';
 import type { MyBooking } from '@/features/myBookings/bookingsLogic';
 import { PanelModal } from '@/features/schedule/PanelModal';
-import { Button } from '@/ui/Button';
+import { ModalHeader } from '@/ui/ModalHeader';
 
 type TakenClassDetailProps = {
   booking: MyBooking;
@@ -23,9 +21,7 @@ export function TakenClassDetail({
   // After a cancel the booking leaves the reloaded agenda, so the parent drops this detail.
   return (
     <PanelModal onClose={onClose}>
-      <Text accessibilityRole="header" className="font-heading text-title text-ink">
-        Tu reserva
-      </Text>
+      <ModalHeader title="Tu reserva" onClose={onClose} />
       <BookingCard
         booking={booking}
         now={new Date()}
@@ -33,7 +29,6 @@ export function TakenClassDetail({
         businessSlug={businessSlug}
         onCancelled={onChanged}
       />
-      <Button label="Cerrar" variant="ghost" onPress={onClose} />
     </PanelModal>
   );
 }
