@@ -10,7 +10,13 @@ import { draftToValues, initialDraft, isDraftDirty } from './packDraft';
 import { PackForm } from './PackForm';
 import type { PackActions } from './PackMenu';
 import type { PackValues, PriceOption } from './pricingApi';
-import { formatArs, packSummary, peopleLabel, validatePack, type PackErrors } from './pricingLogic';
+import {
+  classesLabel,
+  formatArs,
+  packSummary,
+  validatePack,
+  type PackErrors,
+} from './pricingLogic';
 
 export type PackModalMode = 'view' | 'edit';
 
@@ -44,10 +50,12 @@ type DetailsProps = {
 };
 
 function PackDetails({ pack, singlePrice, bookable, booker }: DetailsProps) {
-  const people = peopleLabel(pack.peoplePerClass, bookable);
   return (
     <View className="gap-3">
-      <Detail label={capitalize(bookable.plural)} value={String(pack.quantity)} />
+      <Detail
+        label={capitalize(bookable.plural)}
+        value={classesLabel(pack.quantity, pack.peoplePerClass, bookable)}
+      />
       <Detail label="Precio total" value={formatArs(pack.priceArs)} />
       <Detail
         label={phrase('Precio por {word}', bookable)}
@@ -60,7 +68,6 @@ function PackDetails({ pack, singlePrice, bookable, booker }: DetailsProps) {
         )}
       />
       <Detail label="Vence a los" value={`${pack.validityDays} días`} />
-      {people ? <Detail label="Personas" value={people} /> : null}
       {pack.conditions ? <Detail label="Condiciones" value={pack.conditions} /> : null}
       <Detail
         label="Estado"
