@@ -73,6 +73,8 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 
 - Lo obligatorio que aparece con la cuenta ya en uso (textos legales nuevos) va como modal que no se cierra sobre la pantalla actual, nunca como redirección a otra ruta: las rutas públicas la saltaban y la persona perdía lo que estaba haciendo (12lNjZAb). La salida de quien no acepta (descargar, darse de baja) queda a la vista pero secundaria, sin estilo de peligro. Lo que la UI exige, la base también (`legal_acceptance_guard`); subir la versión de un texto legal pide actualizar `legal_current_version` en una migración (lo verifica `legalVersionSync.test.ts`).
 
+- Cada comercio reserva de UNA forma (`business.booking_mode`: horarios fijos u horas libres); las pantallas y la base muestran y ofrecen solo lo de ese formato, y cambiarlo nunca cancela reservas ni toca créditos (carta KVgkpNia, charlado el 29/12; reemplaza la decisión del 24/12 de que clases y servicios conviven).
+
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
 

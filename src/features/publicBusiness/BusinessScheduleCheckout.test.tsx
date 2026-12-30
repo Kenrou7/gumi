@@ -71,6 +71,8 @@ function answerRpc(credits: number) {
           ],
           error: null,
         });
+      case 'get_business_booking_mode_by_slug':
+        return Promise.resolve({ data: 'fixed', error: null });
       case 'get_public_prices':
         return Promise.resolve({ data: PRICES, error: null });
       case 'get_my_credits':

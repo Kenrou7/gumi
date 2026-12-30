@@ -239,6 +239,7 @@ export type Database = {
           booker_gender: string;
           booker_plural: string;
           booker_singular: string;
+          booking_mode: string;
           cancellation_enabled: boolean;
           cancellation_hours: number;
           contact_phone: string | null;
@@ -267,6 +268,7 @@ export type Database = {
           booker_gender?: string;
           booker_plural?: string;
           booker_singular?: string;
+          booking_mode?: string;
           cancellation_enabled?: boolean;
           cancellation_hours?: number;
           contact_phone?: string | null;
@@ -294,6 +296,7 @@ export type Database = {
           booker_gender?: string;
           booker_plural?: string;
           booker_singular?: string;
+          booking_mode?: string;
           cancellation_enabled?: boolean;
           cancellation_hours?: number;
           contact_phone?: string | null;
@@ -350,6 +353,7 @@ export type Database = {
           activity_id: string;
           business_id: string;
           capacity: number;
+          closed_by_mode: boolean;
           closed_period_id: string | null;
           created_at: string;
           ends_at: string;
@@ -367,6 +371,7 @@ export type Database = {
           activity_id: string;
           business_id: string;
           capacity: number;
+          closed_by_mode?: boolean;
           closed_period_id?: string | null;
           created_at?: string;
           ends_at: string;
@@ -383,6 +388,7 @@ export type Database = {
           activity_id?: string;
           business_id?: string;
           capacity?: number;
+          closed_by_mode?: boolean;
           closed_period_id?: string | null;
           created_at?: string;
           ends_at?: string;
@@ -1378,6 +1384,51 @@ export type Database = {
           },
         ];
       };
+      service_appointment: {
+        Row: {
+          blocked_until: string;
+          business_id: string;
+          created_at: string;
+          ends_at: string;
+          id: string;
+          service_id: string;
+          starts_at: string;
+          status: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_until: string;
+          business_id: string;
+          created_at?: string;
+          ends_at: string;
+          id?: string;
+          service_id: string;
+          starts_at: string;
+          status?: string;
+          user_id: string;
+        };
+        Update: {
+          blocked_until?: string;
+          business_id?: string;
+          created_at?: string;
+          ends_at?: string;
+          id?: string;
+          service_id?: string;
+          starts_at?: string;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'service_appointment_service_id_business_id_fkey';
+            columns: ['service_id', 'business_id'];
+            isOneToOne: false;
+            referencedRelation: 'service';
+            referencedColumns: ['id', 'business_id'];
+          },
+        ];
+      };
       staff_notification: {
         Row: {
           booking_id: string | null;
@@ -1569,6 +1620,7 @@ export type Database = {
       create_business: {
         Args: {
           p_address?: string;
+          p_booking_mode?: string;
           p_cancellation_enabled?: boolean;
           p_contact_phone?: string;
           p_description?: string;
@@ -1611,6 +1663,7 @@ export type Database = {
         Args: { p_business_id: string; p_weeks?: number };
         Returns: number;
       };
+      get_business_booking_mode_by_slug: { Args: { p_slug: string }; Returns: string };
       get_business_vocabulary: {
         Args: { p_business_id: string };
         Returns: {
@@ -1807,6 +1860,13 @@ export type Database = {
           title: string;
         }[];
       };
+      get_service_free_starts: {
+        Args: { p_day: string; p_service_id: string };
+        Returns: {
+          ends_at: string;
+          starts_at: string;
+        }[];
+      };
       get_session_history: {
         Args: { p_business_id: string };
         Returns: {
@@ -1924,6 +1984,16 @@ export type Database = {
       };
       normalize_tag: { Args: { p_name: string }; Returns: string };
       notify_expiring_credit_packs: { Args: Record<PropertyKey, never>; Returns: number };
+      preview_booking_mode_change: {
+        Args: { p_business_id: string; p_mode: string };
+        Returns: {
+          closing_sessions: number;
+          kept_bookings: number;
+          kept_sessions: number;
+          missing: string[];
+          service_appointments: number;
+        }[];
+      };
       preview_close_days: {
         Args: { p_business_id: string; p_from: string; p_to: string };
         Returns: {
@@ -1955,6 +2025,14 @@ export type Database = {
         Returns: undefined;
       };
       search_key: { Args: { p_text: string }; Returns: string };
+      set_booking_mode: {
+        Args: { p_business_id: string; p_mode: string };
+        Returns: {
+          closed_sessions: number;
+          reopened_sessions: number;
+          skipped_sessions: number;
+        }[];
+      };
       set_booking_seats: {
         Args: { p_booking_id: string; p_companion?: string; p_seats: number };
         Returns: undefined;

@@ -13,6 +13,7 @@ test('disponibilidad: franjas semanales sin solaparse y excepciones por fecha', 
   await createBusiness(page, {
     name: `Estudio Disponibilidad ${RUN_ID}`,
     slug: `e2e-disponibilidad-${RUN_ID}`,
+    bookingMode: 'free',
   });
   await openBusinessSection(page, 'Datos del comercio');
 

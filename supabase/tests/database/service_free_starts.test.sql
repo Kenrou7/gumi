@@ -12,7 +12,7 @@ select plan(23);
 insert into public.service (id, business_id, name, duration_minutes, price_ars) values
   (:s60, :biz, 'Descontracturante', 60, 65000),
   (:s90, :biz, 'Maderoterapia', 90, 55000);
-update public.business set prep_minutes = 20 where id = :biz;
+update public.business set prep_minutes = 20, booking_mode = 'free' where id = :biz;
 
 -- Inicios libres de un servicio un día, en hora local, como "09:00,10:20".
 create function pg_temp.starts(p_service uuid, p_day date) returns text language sql as $$
