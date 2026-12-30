@@ -205,6 +205,51 @@ describe('deploy workflow', () => {
     expect(remote).toBeGreaterThan(push);
   });
 
+  it('checks the Google secret before pushing Auth', () => {
+    const job = jobLines('auth-config').join('\n');
+    const google = job.indexOf('node scripts/check-google-secret.mjs');
+    expect(google).toBeGreaterThan(-1);
+    expect(google).toBeLessThan(job.indexOf('supabase config push'));
+    expect(job).toContain('GOOGLE_AUTH_ENABLED: ${{ vars.EXPO_PUBLIC_GOOGLE_AUTH_ENABLED }}');
+  });
+
+  it('tests the production keys for real after publishing, only on main, without gating the web', () => {
+    const job = jobLines('smoke-prod').join('\n');
+    expect(needsOf('smoke-prod')).toBe('[functions, web]');
+    expect(job).toContain('environment: production');
+    expect(job).toContain("github.ref == 'refs/heads/main'");
+    expect(job).toContain('scripts/check-deploy-target.sh');
+    expect(job).toContain('bash scripts/smoke-prod.sh');
+    expect(job).toContain('vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY');
+    expect(needsOf('web')).toBe('migrate');
+  });
+
+  it('gives the dev smoke the web VAPID key to compare with the function one', () => {
+    expect(jobLines('smoke').join('\n')).toContain('vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY');
+  });
+
+  it('repeats the key checks every day and by hand, each one even if another fails', () => {
+    const daily = fs.readFileSync(
+      path.join(__dirname, '../.github/workflows/daily-keys.yml'),
+      'utf8',
+    );
+    expect(daily).toContain('schedule:');
+    expect(daily).toContain('workflow_dispatch:');
+    expect(daily).toContain('environment: production');
+    expect(daily).toContain('scripts/check-deploy-target.sh');
+    const steps = [
+      'smoke-prod.sh',
+      'check-smtp-auth.mjs login',
+      'check-smtp-auth.mjs remote',
+      'check-google-secret.mjs',
+    ];
+    for (const step of steps) {
+      const at = daily.indexOf(step);
+      expect(at).toBeGreaterThan(-1);
+      expect(daily.slice(daily.lastIndexOf('- name:', at), at)).toContain('success() || failure()');
+    }
+  });
+
   it('keeps the optional jobs independent of each other', () => {
     expect(needsOf('functions')).toBe('migrate');
     expect(needsOf('auth-config')).toBe('migrate');

@@ -35,6 +35,11 @@ Deno.serve(async (req) => {
     console.error('send-push misconfigured: bad VAPID details', (cause as Error).message);
     return reply(500, { error: 'misconfigured' });
   }
+  // Smoke del Deploy: devuelve la clave pública con la que arrancó la función, para compararla con la
+  // que usa la web (EXPO_PUBLIC_VAPID_PUBLIC_KEY). Es pública por diseño; no toca la cola.
+  const body = await req.json().catch(() => null);
+  if (body?.check === 'vapid') return reply(200, { vapid_public_key: publicKey });
+
   const admin = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });

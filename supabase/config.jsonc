@@ -503,9 +503,13 @@
   // business-map es pública: la página del comercio se ve sin sesión y un <img> no manda JWT.
   // send-push la despierta la base (pg_net) sin sesión; no recibe datos, solo reparte la cola (ver el
   // comentario de su index.ts).
+  // delete-account no pide JWT en la puerta porque el chequeo de la clave de Resend
+  // (`{"check":"resend"}`, smoke del Deploy) corre sin sesión; para todo lo demás la función valida
+  // el token de la sesión ella misma (`admin.auth.getUser`) y responde 401 sin él.
   "functions": {
     "business-map": { "verify_jwt": false },
     "send-push": { "verify_jwt": false },
+    "delete-account": { "verify_jwt": false },
   },
 
   "analytics": {
