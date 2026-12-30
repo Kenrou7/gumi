@@ -1,5 +1,8 @@
 // Lógica pura de la función business-map (sin Deno ni red), para poder testearla con jest.
 
+import { createRateLimiter } from '../_shared/rateLimiter.ts';
+import { smokePlaceAt } from './smokePlaces.ts';
+
 export const MAP_WIDTH = 600;
 export const MAP_HEIGHT = 240;
 export const MAP_ZOOM = 16;
@@ -41,19 +44,37 @@ export type PreviewDeps = {
 export const PREVIEW_LIMIT = 20;
 export const PREVIEW_WINDOW_MS = 60_000;
 
-/** Fixed-window counter per key (best effort: each function worker keeps its own count). */
-export function createRateLimiter(limit: number, windowMs: number, now: () => number = Date.now) {
-  const windows = new Map<string, { startedAt: number; count: number }>();
-  return (key: string): boolean => {
-    const time = now();
-    const current = windows.get(key);
-    if (!current || time - current.startedAt >= windowMs) {
-      windows.set(key, { startedAt: time, count: 1 });
-      return true;
-    }
-    current.count += 1;
-    return current.count <= limit;
-  };
+export { createRateLimiter };
+
+/** Chequeos del smoke por hora y por worker: sobran para un chequeo diario con un reintento. */
+export const CHECK_LIMIT = 10;
+export const CHECK_WINDOW_MS = 3_600_000;
+const CHECK_INDEX_PATTERN = /^\d{1,9}$/;
+
+export type CheckDeps = Pick<PreviewDeps, 'fetchMap' | 'apiKey' | 'allow'>;
+export type CheckOutcome =
+  MapOutcome | (Extract<MapOutcome, { kind: 'image' }> & { place: string });
+
+/**
+ * Prueba de la clave de Geoapify para el smoke del Deploy: dibuja uno de los lugares públicos fijos
+ * de smokePlaces.ts (índice módulo la cantidad), sin sesión pero con límite de pedidos. Nunca acepta
+ * coordenadas del cliente, así que no sirve de servicio de mapas gratis. Devuelve también qué lugar
+ * tocó, para que el log lo diga y una falla se pueda repetir.
+ */
+export async function resolveCheck(
+  params: URLSearchParams,
+  { fetchMap, apiKey, allow }: CheckDeps,
+): Promise<CheckOutcome> {
+  const raw = params.get('check') ?? '';
+  if (!CHECK_INDEX_PATTERN.test(raw)) return { kind: 'error', status: 400, error: 'invalid_check' };
+  if (!allow()) return { kind: 'error', status: 429, error: 'too_many_requests' };
+  const index = Number(raw);
+  const place = smokePlaceAt(index);
+  const map = await fetchMap(staticMapUrl(place.latitude, place.longitude, false, apiKey));
+  if (!map.ok || !map.contentType.startsWith('image/')) {
+    return { kind: 'error', status: 502, error: 'map_unavailable' };
+  }
+  return { kind: 'image', bytes: map.bytes, contentType: map.contentType, place: place.name };
 }
 
 function inRange(value: unknown, max: number): value is number {

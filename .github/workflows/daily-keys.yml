@@ -1,0 +1,54 @@
+name: Claves de producción (diario)
+
+# A key can expire between one Deploy and the next, and none of these fails loudly on its own: the
+# login code stops arriving (Resend SMTP), "Entrar con Google" fails (Google secret), the maps and
+# the push notices stop (Geoapify, VAPID, the Resend key of delete-account). Every day the same
+# checks the Deploy runs are repeated against production; a red run is the notice. It can also be
+# launched by hand (Actions → Claves de producción → Run workflow). Schedules always use the
+# workflow file of the default branch. What each check does: docs/DEPLOY.md.
+on:
+  schedule:
+    - cron: '0 11 * * *' # 08:00 Argentina
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-keys
+  cancel-in-progress: false
+
+jobs:
+  keys:
+    name: Probar las claves de producción
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      DEPLOY_ENV: production
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY }}
+      GOOGLE_AUTH_ENABLED: ${{ vars.EXPO_PUBLIC_GOOGLE_AUTH_ENABLED }}
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID }}
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Revisar a qué entorno apunta
+        run: bash scripts/check-deploy-target.sh
+      # Each check runs even when the one before failed, so one run shows every key that is off.
+      - name: Geoapify, VAPID y la clave de Resend de delete-account
+        if: success() || failure()
+        run: bash scripts/smoke-prod.sh
+      - name: Clave SMTP de Resend (entra al servidor)
+        if: success() || failure()
+        run: node scripts/check-smtp-auth.mjs login
+      - name: Clave SMTP de Resend (es la que usa Auth)
+        if: success() || failure()
+        run: node scripts/check-smtp-auth.mjs remote
+      - name: Secret de Google
+        if: success() || failure()
+        run: node scripts/check-google-secret.mjs

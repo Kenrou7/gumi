@@ -6,10 +6,15 @@
 // Además, POST con {latitude, longitude, theme} dibuja el mapa de un punto todavía sin guardar (la
 // vista previa al elegir la dirección): ahí sí exige sesión (se verifica adentro, porque el resto de
 // la función es pública) y limita los pedidos por cuenta.
+// Y GET `?check=<n>` dibuja uno de los lugares públicos fijos de smokePlaces.ts: lo usa el smoke del
+// Deploy para probar la clave de Geoapify sin datos de nadie (ver docs/DEPLOY.md).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import {
   CACHE_CONTROL,
+  CHECK_LIMIT,
+  CHECK_WINDOW_MS,
+  resolveCheck,
   PREVIEW_LIMIT,
   PREVIEW_WINDOW_MS,
   createRateLimiter,
@@ -29,6 +34,7 @@ const corsHeaders = {
 };
 
 const previewAllowed = createRateLimiter(PREVIEW_LIMIT, PREVIEW_WINDOW_MS);
+const checkAllowed = createRateLimiter(CHECK_LIMIT, CHECK_WINDOW_MS);
 
 function reply(status: number, error: string): Response {
   return new Response(JSON.stringify({ error }), {
@@ -90,7 +96,20 @@ Deno.serve(async (req) => {
     return toResponse(outcome, 'private, max-age=3600');
   }
 
-  const outcome = await resolveMap(new URL(req.url).searchParams, {
+  const params = new URL(req.url).searchParams;
+  if (params.has('check')) {
+    // Prueba de la clave de Geoapify (smoke del Deploy): un lugar público fijo, sin datos de nadie.
+    const outcome = await resolveCheck(params, {
+      apiKey,
+      fetchMap,
+      allow: () => checkAllowed('check'),
+    });
+    const response = toResponse(outcome, 'no-store');
+    if ('place' in outcome) response.headers.set('X-Smoke-Place', outcome.place);
+    return response;
+  }
+
+  const outcome = await resolveMap(params, {
     apiKey,
     findBusiness: async (slug) => {
       const { data, error } = await admin

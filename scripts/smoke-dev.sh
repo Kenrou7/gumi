@@ -10,7 +10,9 @@
 #   SEED_TEST_PASSWORD     contraseña de las cuentas de prueba del seed
 #   SMOKE_TEST_EMAIL       cuenta de prueba con la que se inicia sesión (por defecto profe@gumi.test)
 #   SMOKE_BUSINESS_SLUG    comercio de los datos de prueba con coordenadas (por defecto gumi)
-#   SENTRY_DSN             DSN del proyecto de Sentry (región UE): se le manda un evento de prueba
+#   EXPO_PUBLIC_VAPID_PUBLIC_KEY  clave pública VAPID de la web, para compararla con la de send-push
+#   SMOKE_PLACE, SMOKE_SEED  lugar de Geoapify a probar / semilla del azar (ver smoke-lib.sh)
+#   SENTRY_DSN            DSN del proyecto de Sentry (región UE): se le manda un evento de prueba
 #   POSTHOG_KEY, POSTHOG_HOST  clave y host de PostHog (región UE): se le manda un evento de prueba.
 #                          Opcionales: sin ellas el chequeo se saltea con un aviso (la web tampoco manda nada).
 set -euo pipefail
@@ -27,38 +29,10 @@ fi
 base="${supabase_url}/functions/v1"
 slug="${SMOKE_BUSINESS_SLUG:-gumi}"
 email="${SMOKE_TEST_EMAIL:-profe@gumi.test}"
-body_file="$(mktemp)"
-trap 'rm -f "$body_file"' EXIT
 failed=0
 
-# call <curl args…>: deja el cuerpo en $body_file y escribe "<status> <content-type>".
-call() {
-  curl -sS --max-time 30 -o "$body_file" -w '%{http_code} %{content_type}\n' \
-    -H "apikey: $SUPABASE_PUBLISHABLE_KEY" "$@" || echo "000 -"
-}
-
-# check <nombre> <status> <content-type (prefijo)> <filtro jq sobre el cuerpo o ""> <curl args…>
-check() {
-  local name="$1" want_status="$2" want_type="$3" want_body="$4" status type
-  shift 4
-  read -r status type < <(call "$@")
-  if [ "$status" = "$want_status" ] && [[ "$type" == "$want_type"* ]] &&
-    { [ -z "$want_body" ] || jq -e "$want_body" "$body_file" >/dev/null 2>&1; }; then
-    echo "ok   $name: $status $type $(summary "$type")"
-  else
-    echo "::error::$name: respondió $status ($type) $(summary "$type"), esperaba $want_status ($want_type) ${want_body}"
-    failed=1
-  fi
-}
-
-# Primeros 200 caracteres del cuerpo si es texto (las imágenes solo dicen su tamaño).
-summary() {
-  if [[ "$1" == application/json* || "$1" == text/* ]]; then
-    head -c 200 "$body_file" | tr '\n' ' '
-  else
-    echo "($(wc -c <"$body_file" | tr -d ' ') bytes)"
-  fi
-}
+# call, check, summary y los chequeos de claves que comparte con smoke-prod.sh.
+source "$(dirname "${BASH_SOURCE[0]}")/smoke-lib.sh"
 
 login() {
   local payload status
@@ -99,12 +73,10 @@ else
   failed=1
 fi
 
-# send-push (web push): sin datos ni sesión, repasa la cola. Un 200 con `sent` prueba de verdad que
-# la función arranca con sus secrets VAPID (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT: con
-# uno faltante o mal formado responde 500) y que la service role puede pedir el lote
-# (`claim_push_batch`). Si había avisos pendientes de gente con push activado, también los manda.
-check "send-push (secrets VAPID y cola)" 200 "application/json" 'has("sent")' \
-  -X POST "$base/send-push" -H 'Content-Type: application/json' --data-binary '{}'
+# Las claves que fallan en silencio, las mismas que prueba el smoke de producción (smoke-lib.sh).
+smoke_geoapify
+smoke_vapid
+smoke_resend_key
 
 # Sentry: manda un evento de prueba por el mismo camino que usa la web (envelope del DSN) y espera
 # que el proyecto lo acepte; un DSN equivocado o un proyecto borrado se ve acá y no con un error real.

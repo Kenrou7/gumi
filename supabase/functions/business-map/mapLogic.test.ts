@@ -1,8 +1,11 @@
+import { SMOKE_PLACES } from './smokePlaces';
 import {
   createRateLimiter,
+  resolveCheck,
   resolveMap,
   resolvePreview,
   staticMapUrl,
+  type CheckDeps,
   type MapDeps,
   type PreviewDeps,
 } from './mapLogic';
@@ -173,5 +176,67 @@ describe('resolvePreview', () => {
   it('is 502 when Geoapify fails', async () => {
     const d = previewDeps({ fetchMap: jest.fn().mockResolvedValue({ ...IMAGE, ok: false }) });
     expect(await resolvePreview({ latitude: 0, longitude: 0 }, d)).toMatchObject({ status: 502 });
+  });
+});
+
+describe('resolveCheck', () => {
+  const checkDeps = (overrides: Partial<CheckDeps> = {}): CheckDeps => ({
+    apiKey: 'secret-key',
+    fetchMap: jest.fn().mockResolvedValue(IMAGE),
+    allow: () => true,
+    ...overrides,
+  });
+  const centerOf = (d: CheckDeps) =>
+    new URL((d.fetchMap as jest.Mock).mock.calls[0][0]).searchParams.get('center');
+  const centerOfPlace = (index: number) =>
+    `lonlat:${SMOKE_PLACES[index].longitude},${SMOKE_PLACES[index].latitude}`;
+
+  it('draws the fixed public place at that index and says which one it was', async () => {
+    const d = checkDeps();
+    const outcome = await resolveCheck(params('check=1'), d);
+    expect(outcome).toMatchObject({ kind: 'image', place: SMOKE_PLACES[1].name });
+    expect(centerOf(d)).toBe(centerOfPlace(1));
+  });
+
+  it('wraps any index around the list, so the caller can pick without knowing its size', async () => {
+    const outcome = await resolveCheck(params(`check=${SMOKE_PLACES.length + 2}`), checkDeps());
+    expect(outcome).toMatchObject({ place: SMOKE_PLACES[2].name });
+  });
+
+  it.each(['', 'abc', '-1', '1.5', '1234567890'])('rejects the index %p', async (raw) => {
+    const d = checkDeps();
+    expect(await resolveCheck(params(`check=${raw}`), d)).toMatchObject({ status: 400 });
+    expect(d.fetchMap).not.toHaveBeenCalled();
+  });
+
+  it('never takes coordinates from the request', async () => {
+    const d = checkDeps();
+    await resolveCheck(params('check=0&latitude=10&longitude=10'), d);
+    expect(centerOf(d)).toBe(centerOfPlace(0));
+  });
+
+  it('is 429 over the limit, without calling Geoapify', async () => {
+    const d = checkDeps({ allow: () => false });
+    expect(await resolveCheck(params('check=0'), d)).toMatchObject({ status: 429 });
+    expect(d.fetchMap).not.toHaveBeenCalled();
+  });
+
+  it('is 502 when Geoapify rejects the key', async () => {
+    const d = checkDeps({ fetchMap: jest.fn().mockResolvedValue({ ...IMAGE, ok: false }) });
+    expect(await resolveCheck(params('check=0'), d)).toMatchObject({ status: 502 });
+  });
+});
+
+describe('SMOKE_PLACES', () => {
+  it('has a hundred distinct public places inside Argentina, with header-safe names', () => {
+    expect(SMOKE_PLACES.length).toBeGreaterThanOrEqual(100);
+    expect(new Set(SMOKE_PLACES.map((place) => place.name)).size).toBe(SMOKE_PLACES.length);
+    for (const place of SMOKE_PLACES) {
+      expect(place.name).toMatch(/^[\x20-\x7e]+$/);
+      expect(place.latitude).toBeGreaterThan(-56);
+      expect(place.latitude).toBeLessThan(-21);
+      expect(place.longitude).toBeGreaterThan(-74);
+      expect(place.longitude).toBeLessThan(-53);
+    }
   });
 });
