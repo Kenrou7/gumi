@@ -5,6 +5,7 @@ import { useUserId } from '@/features/auth/AuthProvider';
 import { useWeekStart } from '@/features/calendar/calendarPrefs';
 import { ClassViewToggle } from '@/features/classView/ClassViewToggle';
 import { useViewMode } from '@/features/classView/viewMode';
+import { InstallBanner } from '@/features/install/InstallBanner';
 import { AgendaCalendar } from '@/features/schedule/AgendaCalendar';
 import { CalendarNav } from '@/features/schedule/CalendarNav';
 import {
@@ -92,6 +93,7 @@ export function StudentAgendaScreen() {
     return (
       <Screen>
         {header}
+        <InstallBanner />
         <Card>
           <EmptyState
             title="Todavía no hiciste reservas"
@@ -109,6 +111,7 @@ export function StudentAgendaScreen() {
   return (
     <Screen>
       {header}
+      <InstallBanner />
       <ReserveClassButton businesses={taken.businesses} />
       <ClassViewToggle value={view} onChange={setView} />
       <CalendarNav

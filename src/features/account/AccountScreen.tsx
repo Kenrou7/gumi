@@ -25,6 +25,7 @@ import { ContactSection } from './ContactSection';
 import { DeactivateAccount } from './DeactivateAccount';
 import { DeleteAccount } from './DeleteAccount';
 import { DownloadMyData } from './DownloadMyData';
+import { InstallOption } from '@/features/install/InstallOption';
 import { useTeacherBlocked } from './useTeacherBlocked';
 import { EmailSection } from './EmailSection';
 import { GoogleSection } from './GoogleSection';
@@ -171,6 +172,7 @@ export function AccountScreen() {
       </Section>
       <Section title="Cuenta">
         <DownloadMyData />
+        <InstallOption />
         <DangerZone description="Son acciones serias: leé bien el aviso antes de confirmar.">
           <DeactivateAccount blocked={blocked} />
           <DeleteAccount blocked={blocked} />
