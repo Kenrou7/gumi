@@ -19,6 +19,7 @@ import { useUserId } from '@/features/auth/AuthProvider';
 import { loadMyBusiness } from '@/features/business/businessApi';
 import { useViewMode } from '@/features/classView/viewMode';
 import { SETUP_PARAM, setupTarget } from '@/features/readiness/readinessLogic';
+import { InstallBanner } from '@/features/install/InstallBanner';
 import { SetupChecklist } from '@/features/readiness/SetupChecklist';
 import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
 import { phrase } from '@/features/vocabulary/vocabulary';
@@ -279,6 +280,7 @@ export function ScheduleScreen() {
           ) : undefined
         }
       />
+      <InstallBanner />
       {noBusiness ? (
         <EmptyState
           title="Todavía no tenés comercio"

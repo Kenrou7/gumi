@@ -16,6 +16,7 @@ import { MotionProvider } from '@/design/MotionProvider';
 import { ThemeProvider, useTheme } from '@/design/ThemeProvider';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { startInstallListener } from '@/features/install/installStore';
 import { initAnalytics } from '@/lib/analytics/analytics';
 import { initMonitoring, reportError } from '@/lib/monitoring/sentry';
 import { QueryProvider } from '@/lib/query/QueryProvider';
@@ -26,6 +27,8 @@ import { useWebPageIdentity } from '@/ui/useWebPageIdentity';
 // Before anything renders, so errors while the app starts are reported too.
 initMonitoring();
 initAnalytics();
+// Chrome sends the install event once, early: listen before any screen mounts.
+startInstallListener();
 
 /** A screen that crashes shows Expo Router's error screen; this also reports the crash. */
 export function ErrorBoundary(props: ErrorBoundaryProps) {
