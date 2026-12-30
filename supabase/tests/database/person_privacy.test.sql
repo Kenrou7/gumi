@@ -47,6 +47,10 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'get_checkout_payment_info', 'get_payment_info', 'get_public_business', 'get_public_prices', 'get_public_schedule',
     'get_session_history',
     'get_service_free_starts',  -- solo instantes libres de un servicio, sin personas
+    'get_business_booking_mode_by_slug',  -- solo el formato de reserva (texto)
+    'preview_booking_mode_change',  -- solo conteos y qué falta; solo staff
+    'release_empty_class_session',  -- trigger interno, sin datos hacia afuera
+    'set_booking_mode',  -- cambia el formato; solo staff; devuelve conteos
     'get_pending_payment_requests', 'get_pending_requests', 'get_session_roster',
     'get_sessions_attendees', 'get_student_contact', 'get_students_overview',
     'get_student_credit_expiries',  -- staff del comercio: solo cantidades y fechas, sin identidades

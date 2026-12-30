@@ -50,6 +50,8 @@ import { NextClassCard } from './NextClassCard';
 import { PanelModal } from './PanelModal';
 import { SessionDetail } from './SessionDetail';
 import { SessionList, emptyWeek } from './SessionList';
+import type { BookingMode } from '@/features/bookingMode/bookingModeLogic';
+
 import { SlotForm } from './SlotForm';
 import {
   cellToSlotDefaults,
@@ -73,6 +75,8 @@ type Base = {
   instructorId: string;
   defaultCapacity: number;
   slots: Slot[];
+  /** Free-hours shops only see the classes that stayed; new schedules are not added here. */
+  bookingMode: BookingMode;
 };
 
 type SlotEditor = { slot: Slot | null; initial?: Partial<SlotDraft> };
@@ -88,7 +92,13 @@ async function loadBase(userId: string): Promise<Base | null> {
     loadDefaultCapacity(client, business.id),
     loadSlots(client, business.id),
   ]);
-  return { businessId: business.id, instructorId, defaultCapacity, slots };
+  return {
+    businessId: business.id,
+    instructorId,
+    defaultCapacity,
+    slots,
+    bookingMode: business.bookingMode,
+  };
 }
 
 /** "YYYY-MM-DD" of a wall-clock date (Buenos Aires fields). */
@@ -275,7 +285,7 @@ export function ScheduleScreen() {
       <ScreenHeader
         title="Agenda"
         action={
-          base ? (
+          base && base.bookingMode === 'fixed' ? (
             <AddSlotButton clearBell={mode !== 'week'} onPress={() => setEditor({ slot: null })} />
           ) : undefined
         }
@@ -289,7 +299,7 @@ export function ScheduleScreen() {
       ) : null}
       {base ? (
         <>
-          {readiness ? (
+          {readiness && base.bookingMode === 'fixed' ? (
             <SetupChecklist
               facts={readiness}
               vocabulary={vocabulary}

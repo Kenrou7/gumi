@@ -34,6 +34,7 @@ const input = {
   contactPhone: '+54 11 5555-1234',
   description: '',
   cancellationEnabled: true,
+  bookingMode: 'fixed' as const,
 };
 
 describe('isSlugAvailable', () => {
@@ -61,7 +62,17 @@ describe('createBusiness', () => {
       p_cancellation_enabled: true,
       p_latitude: undefined,
       p_longitude: undefined,
+      p_booking_mode: 'fixed',
     });
+  });
+
+  it('sends the chosen way of booking', async () => {
+    const { client, rpc } = fakeClient({ data: 'biz-1' });
+    await createBusiness(client, { ...input, bookingMode: 'free' });
+    expect(rpc).toHaveBeenCalledWith(
+      'create_business',
+      expect.objectContaining({ p_booking_mode: 'free' }),
+    );
   });
 
   it('sends the confirmed point along with the address', async () => {
@@ -110,6 +121,7 @@ describe('loadMyBusiness', () => {
         paused_at: null,
         latitude: null,
         longitude: null,
+        booking_mode: 'free',
       },
     });
     await expect(loadMyBusiness(client, 'u1')).resolves.toEqual({
@@ -125,6 +137,7 @@ describe('loadMyBusiness', () => {
       requiresValidation: true,
       logoPath: null,
       pausedAt: null,
+      bookingMode: 'free',
       location: null,
     });
   });

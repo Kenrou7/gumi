@@ -6,7 +6,9 @@ import { businessUrl } from '@/config/links';
 import { acceptHealthPledge } from '@/features/auth/authApi';
 import { useAuth, useUserId } from '@/features/auth/AuthProvider';
 import { HealthPledgeConsent } from '@/features/legal/HealthPledgeConsent';
-import { DEFAULT_BOOKER } from '@/features/vocabulary/vocabulary';
+import { BookingModeCards } from '@/features/bookingMode/BookingModeCards';
+import { DEFAULT_BOOKING_MODE, type BookingMode } from '@/features/bookingMode/bookingModeLogic';
+import { DEFAULT_BOOKER, phrase } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { PanelModal } from '@/features/schedule/PanelModal';
@@ -31,7 +33,7 @@ import {
 } from './validation';
 
 type Step = 0 | 1 | 2;
-const STEP_TITLES = ['Tu comercio', 'Cómo te encuentran', 'Cancelaciones'] as const;
+const STEP_TITLES = ['Tu comercio', 'Cómo te encuentran', 'Cómo reservan'] as const;
 const EMPTY: BusinessProfileInput = {
   name: '',
   address: '',
@@ -52,6 +54,7 @@ export function CreateBusinessScreen() {
   const [autoSlug, setAutoSlug] = useState(true);
   const [typedSlug, setTypedSlug] = useState('');
   const [cancellationEnabled, setCancellationEnabled] = useState(true);
+  const [bookingMode, setBookingMode] = useState<BookingMode>(DEFAULT_BOOKING_MODE);
   const [errors, setErrors] = useState<BusinessProfileErrors>({});
   const [slugError, setSlugError] = useState<string | undefined>();
   const [pledged, setPledged] = useState(false);
@@ -147,7 +150,12 @@ export function CreateBusinessScreen() {
       // First the pledge: if the business fails to save, nothing else is left half done, and an
       // owner without a pledge is asked for it on their next sign-in.
       await acceptHealthPledge(getSupabase(), userId);
-      await createBusiness(getSupabase(), { ...profile, slug: finalSlug, cancellationEnabled });
+      await createBusiness(getSupabase(), {
+        ...profile,
+        slug: finalSlug,
+        cancellationEnabled,
+        bookingMode,
+      });
       await refresh(); // the person is now a teacher: the gate moves them to their area
     } catch (error) {
       console.error('No se pudo crear el comercio', error);
@@ -198,6 +206,14 @@ export function CreateBusinessScreen() {
         ) : null}
         {step === 2 ? (
           <>
+            <Text accessibilityRole="header" className="font-heading text-title text-ink">
+              {phrase('¿Cómo reservan tus {word}?', DEFAULT_BOOKER, 2)}
+            </Text>
+            <BookingModeCards
+              value={bookingMode}
+              onChange={setBookingMode}
+              booker={DEFAULT_BOOKER}
+            />
             <CancellationField enabled={cancellationEnabled} onChange={setCancellationEnabled} />
             <HealthPledgeConsent
               checked={pledged}

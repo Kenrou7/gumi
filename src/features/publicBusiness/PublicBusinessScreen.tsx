@@ -62,6 +62,9 @@ import {
 import { BusinessHeader } from './BusinessHeader';
 import { BusinessMap } from './BusinessMap';
 import { CreditsPill } from './CreditsPill';
+import { loadBookingModeBySlug } from '@/features/bookingMode/bookingModeApi';
+import type { BookingMode } from '@/features/bookingMode/bookingModeLogic';
+
 import { SessionCard } from './SessionCard';
 import { PublicCalendar } from './PublicCalendar';
 import { MyUpcomingBookings } from './MyUpcomingBookings';
@@ -85,6 +88,8 @@ type Loaded =
       paymentInfo: PaymentInfo | null;
       /** My bookings here that still hold a spot, soonest first; empty when signed out. */
       myUpcoming: MyBooking[];
+      /** With free hours, the list below is only the classes that stayed standing. */
+      bookingMode: BookingMode;
     };
 
 /** What the page shows: the class list, the booking summary, or how to pay a request. */
@@ -166,7 +171,7 @@ export function BusinessSchedule({
 
   async function fetchPage(): Promise<Loaded> {
     const client = getSupabase();
-    const [business, sessions, prices, credits, payments, paymentInfo, myBookings] =
+    const [business, sessions, prices, credits, payments, paymentInfo, myBookings, bookingMode] =
       await Promise.all([
         loadPublicBusiness(client, slug),
         loadPublicSchedule(client, slug),
@@ -175,6 +180,7 @@ export function BusinessSchedule({
         identity === 'ready' ? loadMyPaymentRequests(client, slug) : Promise.resolve([]),
         identity === 'ready' ? loadCheckoutPaymentInfo(client, slug) : Promise.resolve(null),
         identity === 'ready' ? loadMyBookings(client, slug) : Promise.resolve([]),
+        loadBookingModeBySlug(client, slug),
       ]);
     if (business === PAUSED_BUSINESS) return { state: 'paused' };
     const now = new Date();
@@ -189,6 +195,7 @@ export function BusinessSchedule({
           payments,
           paymentInfo,
           myUpcoming,
+          bookingMode,
         }
       : { state: 'missing' };
   }
@@ -421,6 +428,7 @@ export function BusinessSchedule({
   }
   const now = new Date();
   const days = groupByDay(sessions, now);
+  const freeHours = loaded.bookingMode === 'free';
   const preview = business.isStaff;
   const hasPrices = loaded.prices.length > 0;
   // A class that filled up or started while it sat in the summary drops out of it.
@@ -551,10 +559,14 @@ export function BusinessSchedule({
           onCancelled={refreshPage}
         />
       )}
-      <Text accessibilityRole="header" className="font-heading text-title text-ink">
-        Próximos horarios
-      </Text>
-      {days.length === 0 ? (
+      {freeHours && days.length === 0 ? null : (
+        <Text accessibilityRole="header" className="font-heading text-title text-ink">
+          {freeHours
+            ? phrase('{Word} que siguen en pie', vocabulary.bookable, 2)
+            : 'Próximos horarios'}
+        </Text>
+      )}
+      {freeHours && days.length === 0 ? null : days.length === 0 ? (
         <EmptyState
           title={phrase('Todavía no hay {word} cargad{a/o}', vocabulary.bookable, 2)}
           body="Cuando el comercio publique los horarios, los vas a ver acá."

@@ -57,6 +57,8 @@ export async function createBusiness(
     pickSuggestion?: boolean;
     /** 'default' keeps the new shop's own words (turnos, clientes). */
     words?: 'default';
+    /** How the shop takes bookings; 'fixed' (horarios fijos) is what the form preselects. */
+    bookingMode?: 'free';
   },
 ) {
   // Everyone starts as a student; the teacher area opens after creating a business.
@@ -74,6 +76,9 @@ export async function createBusiness(
     }
   }
   await page.getByRole('button', { name: 'Siguiente' }).click();
+  if (business.bookingMode === 'free') {
+    await page.getByRole('radio', { name: /^Horas libres/ }).click();
+  }
   await confirmHealthPledge(page);
   await page.getByRole('button', { name: 'Crear comercio' }).click();
   if (business.words !== 'default') await useClassWords(page, business.slug);

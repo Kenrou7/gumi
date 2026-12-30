@@ -11,7 +11,11 @@ test('servicios: alta, detalle, edición, desactivar, borrar y reglas de horario
 }) => {
   await signInAsNewUser(page, uniqueEmail('profe'), '/');
   await onboard(page, 'Profe Servicios');
-  await createBusiness(page, { name: `Estudio Servicios ${RUN_ID}`, slug: SLUG });
+  await createBusiness(page, {
+    name: `Estudio Servicios ${RUN_ID}`,
+    slug: SLUG,
+    bookingMode: 'free',
+  });
   await openBusinessSection(page, 'Datos del comercio');
 
   await test.step('un servicio nuevo se agrega desde un modal y queda en una fila compacta', async () => {

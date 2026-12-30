@@ -8,6 +8,7 @@ import { getSupabase } from '@/lib/supabase/client';
 import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
 import { PricingSection } from '@/features/pricing/PricingSection';
 import { BusinessLinkAndQr } from '@/features/publicBusiness/BusinessLinkAndQr';
+import { BookingModeSection } from '@/features/bookingMode/BookingModeSection';
 import { AvailabilitySection } from '@/features/availability/AvailabilitySection';
 import { ServicesSection } from '@/features/services/ServicesSection';
 import { TagsSection } from '@/features/tags/TagsSection';
@@ -146,23 +147,33 @@ export function MyBusinessScreen() {
               />
             )}
           />
-          <Card>
-            <Text accessibilityRole="header" className="font-heading text-title text-ink">
-              Agenda de horarios
-            </Text>
-            <Text className="font-body text-body text-inkSoft">
-              Los días y horas en que se pueden reservar. Se gestionan desde la Agenda.
-            </Text>
-            <Button
-              label="Agregar horario"
-              icon="add"
-              variant="secondary"
-              accessibilityHint="Abre la Agenda con el formulario para cargar un horario"
-              onPress={() => router.push(`/comercio?${SETUP_PARAM}=horario` as Href)}
-            />
-          </Card>
-          <ServicesSection businessId={business.id} />
-          <AvailabilitySection businessId={business.id} />
+          <BookingModeSection
+            businessId={business.id}
+            mode={business.bookingMode}
+            onChanged={(bookingMode) => setBusiness({ ...business, bookingMode })}
+          />
+          {business.bookingMode === 'fixed' ? (
+            <Card>
+              <Text accessibilityRole="header" className="font-heading text-title text-ink">
+                Agenda de horarios
+              </Text>
+              <Text className="font-body text-body text-inkSoft">
+                Los días y horas en que se pueden reservar. Se gestionan desde la Agenda.
+              </Text>
+              <Button
+                label="Agregar horario"
+                icon="add"
+                variant="secondary"
+                accessibilityHint="Abre la Agenda con el formulario para cargar un horario"
+                onPress={() => router.push(`/comercio?${SETUP_PARAM}=horario` as Href)}
+              />
+            </Card>
+          ) : (
+            <>
+              <ServicesSection businessId={business.id} />
+              <AvailabilitySection businessId={business.id} />
+            </>
+          )}
           <PricingSection
             businessId={business.id}
             focusRequested={target === 'precio'}
@@ -189,7 +200,9 @@ export function MyBusinessScreen() {
               </>
             )}
           />
-          <DefaultCapacitySection businessId={business.id} />
+          {business.bookingMode === 'fixed' ? (
+            <DefaultCapacitySection businessId={business.id} />
+          ) : null}
           <PaymentInfoSection
             businessId={business.id}
             focusRequested={target === 'cobro'}

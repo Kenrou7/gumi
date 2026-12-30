@@ -33,6 +33,8 @@ const SESSION_ROW = {
   my_booking_status: null,
 };
 
+let bookingMode = 'fixed';
+
 function answerRpc(
   bookResult: { data?: unknown; error?: { message: string } | null },
   isStaff = false,
@@ -59,6 +61,8 @@ function answerRpc(
         });
       case 'get_public_schedule':
         return Promise.resolve({ data: [scheduleRow], error: null });
+      case 'get_business_booking_mode_by_slug':
+        return Promise.resolve({ data: bookingMode, error: null });
       case 'get_public_prices':
         return Promise.resolve({ data: [], error: null });
       case 'get_my_credits':
@@ -214,7 +218,27 @@ describe('BusinessSchedule: mis próximos turnos', () => {
 describe('BusinessSchedule: el profe mirando su propio comercio', () => {
   beforeEach(() => {
     mockRpc.mockReset();
+    bookingMode = 'fixed';
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  it('with free hours, lists the classes that stayed apart from the usual schedule', async () => {
+    bookingMode = 'free';
+    answerRpc({});
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
+
+    expect(await screen.findByText('Reservas que siguen en pie')).toBeTruthy();
+    expect(screen.queryByText('Próximos horarios')).toBeNull();
+  });
+
+  it('with free hours and no classes left, shows no schedule block at all', async () => {
+    bookingMode = 'free';
+    answerRpc({}, false, true, [], [], { ...SESSION_ROW, cancelled: true });
+    await render(withQueries(<BusinessSchedule slug="estudio" />));
+
+    expect(await screen.findByText(/Estudio/)).toBeTruthy();
+    expect(screen.queryByText('Próximos horarios')).toBeNull();
+    expect(screen.queryByText(/Todavía no hay/)).toBeNull();
   });
 
   it('shows the "Así te ven tus clientes" preview and no book button', async () => {
