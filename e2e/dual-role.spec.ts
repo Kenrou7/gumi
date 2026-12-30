@@ -71,9 +71,17 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await expect(taken).toBeVisible();
     const pickFilter = async (option: string) => {
       await teacher.getByRole('button', { name: /^Qué reservas ver/ }).click();
-      await teacher.getByRole('radio', { name: option }).click();
+      await teacher.getByRole('option', { name: option }).click();
     };
+    await teacher.getByRole('button', { name: /^Qué reservas ver/ }).click();
+    await expect(teacher.getByRole('option', { name: 'Todas' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await teacher.keyboard.press('Escape');
+    await expect(teacher.getByRole('option', { name: 'Doy' })).toHaveCount(0);
     await pickFilter('Tomo');
+    await expect(teacher.getByRole('option', { name: 'Doy' })).toHaveCount(0);
     await expect(mine).toHaveCount(0);
     await expect(taken).toBeVisible();
     await pickFilter('Doy');
