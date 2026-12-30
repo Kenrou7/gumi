@@ -194,6 +194,17 @@ describe('deploy workflow', () => {
     }
   });
 
+  it('checks the Resend key logs in before pushing Auth, and that Auth ends up with it', () => {
+    // tDP5oZt8: production had a key Resend rejected and the job was green.
+    const job = jobLines('auth-config').join('\n');
+    const login = job.indexOf('node scripts/check-smtp-auth.mjs login');
+    const push = job.indexOf('supabase config push');
+    const remote = job.indexOf('node scripts/check-smtp-auth.mjs remote');
+    expect(login).toBeGreaterThan(-1);
+    expect(login).toBeLessThan(push);
+    expect(remote).toBeGreaterThan(push);
+  });
+
   it('keeps the optional jobs independent of each other', () => {
     expect(needsOf('functions')).toBe('migrate');
     expect(needsOf('auth-config')).toBe('migrate');
