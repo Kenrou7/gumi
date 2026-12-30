@@ -321,10 +321,17 @@ jobs:
           site="${SITE_URL%/}"
           echo "SITE_URL=$site" >> "$GITHUB_ENV"
           echo "SITE_URL_WILDCARD=$site/**" >> "$GITHUB_ENV"
+      # Resend rejecting the key only shows up when someone asks for a code (tDP5oZt8): check the
+      # SMTP login before pushing it, so a bad key leaves this job red.
+      - name: Probar la clave SMTP de Resend
+        run: node scripts/check-smtp-auth.mjs login
       - name: Qué cambia en el proyecto
         run: supabase config diff --remote="$SUPABASE_PROJECT_REF"
       - name: Sincronizar Auth con el repo
         run: supabase config push --remote="$SUPABASE_PROJECT_REF" --yes
+      # config diff never shows the password; check the project ended up with this same key.
+      - name: Revisar que Auth usa esa clave
+        run: node scripts/check-smtp-auth.mjs remote
 
   web:
     name: Web en Cloudflare Pages

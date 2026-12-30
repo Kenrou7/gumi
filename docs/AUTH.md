@@ -36,3 +36,13 @@ El workflow Deploy (job "Configuración de Auth de Supabase", después de las mi
 - **No se sincroniza:** lo que `config.jsonc` no declara queda como esté en el dashboard.
 - **Secretos necesarios:** `SUPABASE_ACCESS_TOKEN` y `RESEND_API_KEY` (sin este el Deploy falla: subir sin contraseña dejaría Auth sin mandar mails).
 - **Cambiar algo de Auth:** editar `config.jsonc`, no el dashboard: el próximo Deploy lo pisa.
+
+## La clave SMTP de Resend
+
+- **Antes de sincronizar**, el job prueba que `RESEND_API_KEY` entra a `smtp.resend.com:465` (login SMTP, sin mandar mails: `node scripts/check-smtp-auth.mjs login`). Si Resend la rechaza, el job queda en rojo con "Resend rechaza RESEND_API_KEY como clave SMTP" y no sube nada.
+- **Después**, revisa que la contraseña SMTP del proyecto sea esa misma clave (`… remote`): la Management API devuelve `smtp_pass` como HMAC-SHA256 con el ref del proyecto, el mismo que usa `config push` (CLI 3.5.0) para decidir si la manda. `config diff` dice que no la compara, pero `push` sí la sube cuando cambió, aunque sea lo único (y dice "up to date" si es la misma).
+- **Cambiar la clave** (vencida, revocada o rechazada), en los dos lugares:
+  1. Resend → API Keys: crear una clave con permiso de envío y dominio `gumi.ar`, una por entorno (no reusar la de dev ni la de `delete-account`).
+  2. GitHub → Settings → Secrets and variables → Actions: `RESEND_API_KEY` del repo (producción) o del Environment `development` (dev).
+  3. Supabase → proyecto → Authentication → SMTP: pegarla como contraseña. Con esto vuelve a andar al instante; el próximo Deploy igual la subiría desde GitHub.
+- **Cómo se ve el error:** en la app, al pedir el código aparece un error y el mail no sale. En los logs de Auth, `POST /auth/v1/otp` con 500 y `535 "Authentication credentials invalid"`: `supabase logs --remote=<ref> --service auth --since 24h --level error` (los logs tienen mails de personas: no pegarlos en cartas ni issues).
