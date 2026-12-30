@@ -99,6 +99,13 @@ else
   failed=1
 fi
 
+# send-push (web push): sin datos ni sesión, repasa la cola. Un 200 con `sent` prueba de verdad que
+# la función arranca con sus secrets VAPID (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT: con
+# uno faltante o mal formado responde 500) y que la service role puede pedir el lote
+# (`claim_push_batch`). Si había avisos pendientes de gente con push activado, también los manda.
+check "send-push (secrets VAPID y cola)" 200 "application/json" 'has("sent")' \
+  -X POST "$base/send-push" -H 'Content-Type: application/json' --data-binary '{}'
+
 # Sentry: manda un evento de prueba por el mismo camino que usa la web (envelope del DSN) y espera
 # que el proyecto lo acepte; un DSN equivocado o un proyecto borrado se ve acá y no con un error real.
 # Va al ambiente "smoke" con huella fija: queda un solo issue, que se puede ignorar.

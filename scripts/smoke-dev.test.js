@@ -50,6 +50,7 @@ function fakeSupabase(broken = {}) {
         res.writeHead(200, { 'Content-Type': 'image/png' });
         return res.end(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
       }
+      if (route === 'send-push' && req.method === 'POST') return json(res, 200, { sent: 0 });
       if (route === 'geocode-address' && signedIn) {
         return json(res, 200, { suggestions: [{ latitude: -34.60372, longitude: -58.38159 }] });
       }
@@ -127,6 +128,11 @@ describe('smoke-dev.sh', () => {
       { 'delete-account': (res) => json(res, 400, { error: 'confirmation_required' }) },
     ],
     ['a function is not deployed', { 'copy-google-avatar': (res) => json(res, 404, {}) }],
+    [
+      'send-push has no VAPID keys',
+      { 'send-push': (res) => json(res, 500, { error: 'misconfigured' }) },
+    ],
+    ['send-push is not deployed', { 'send-push': (res) => json(res, 404, {}) }],
     [
       'Sentry rejects the test event',
       { '/api/7/envelope/': (res) => json(res, 403, { detail: 'Invalid DSN' }) },

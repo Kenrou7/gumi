@@ -42,6 +42,9 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'mark_notification_read', 'notify_booking_inserted', 'notify_booking_status_changed', 'notify_session_changed',
     'purge_old_notifications', 'notify_credits_granted', 'notify_new_student', 'notify_class_full',
     'notify_expiring_credit_packs',
+    -- web push (E46VHMVg): suscripciones de cada persona y el lote que solo lee la Edge Function (service_role)
+    'save_push_subscription', 'delete_push_subscriptions', 'claim_push_batch', 'request_push_drain',
+    'push_has_pending', 'push_tick', 'notify_push_on_notifications',
     'ensure_class_sessions','ensure_student_membership', 'export_my_data', 'feedback_enforce_daily_limit',
     'generate_class_sessions', 'get_my_bookings', 'get_my_businesses', 'list_business_tags', 'get_my_credit_history', 'get_my_credits', 'get_my_payment_requests',
     'get_checkout_payment_info', 'get_payment_info', 'get_public_business', 'get_public_prices', 'get_public_schedule',
@@ -98,6 +101,7 @@ create function pg_temp.reviewed_person_tables() returns text[] language sql as 
     'membership',         -- la propia alumna o el staff del comercio
     'payment_request',    -- el propio alumno o el staff
     'profile',            -- la propia persona o el staff de un comercio donde es miembro
+    'push_subscription',  -- solo la propia persona (y la Edge Function de envío con service_role)
     'notification',       -- solo su destinatario (el nombre del alumno, solo el profe de esa clase)
     'staff_notification', -- el profe de la clase
     'service_appointment' -- la propia persona o el staff (provisorio: la carta 4/5, reservar, revisa quién ve la identidad)

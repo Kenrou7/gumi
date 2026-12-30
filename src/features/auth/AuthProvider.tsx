@@ -11,6 +11,7 @@ import {
 
 import { setAnalyticsUser, track } from '@/lib/analytics/analytics';
 import { reportError, setMonitoringUser } from '@/lib/monitoring/sentry';
+import { forgetThisDevice } from '@/features/push/pushDevice';
 import { getSupabase } from '@/lib/supabase/client';
 
 import type { AccessState } from './accessState';
@@ -123,7 +124,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { status: 'loading' };
   }, [account, sessionState.loaded, userId]);
 
-  const signOut = useCallback(() => signOutApi(client), [client]);
+  const signOut = useCallback(async () => {
+    // Before the session ends (the delete needs it): this device must not keep showing this
+    // account's notices on a lock screen. A failure here must not trap the person signed in.
+    await forgetThisDevice(client).catch((cause: unknown) =>
+      console.error('No se pudo desactivar los avisos de este dispositivo', cause),
+    );
+    await signOutApi(client);
+  }, [client]);
   const value = useMemo(() => ({ access, refresh, signOut }), [access, refresh, signOut]);
 
   return (

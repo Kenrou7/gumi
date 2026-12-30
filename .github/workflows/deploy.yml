@@ -110,6 +110,8 @@ jobs:
           db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${password}@${SUPABASE_POOLER_HOST}:5432/postgres"
           echo "::add-mask::$db_url"
           supabase db push --db-url "$db_url" --yes
+          # Where the database wakes the send-push function (web push). Same URL every deploy.
+          bash scripts/configure-push.sh "$db_url"
 
   seed:
     name: Datos de prueba (solo dev)
@@ -364,6 +366,10 @@ jobs:
       # ellas la web funciona igual pero no mide nada; el host también lo lee pages-headers.mjs (CSP).
       EXPO_PUBLIC_POSTHOG_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_KEY }}
       EXPO_PUBLIC_POSTHOG_HOST: ${{ vars.EXPO_PUBLIC_POSTHOG_HOST }}
+      # Clave pública VAPID del web push (la privada es un secret de la Edge Function send-push).
+      # Un par por entorno: la variable del Environment `development` pisa a la del repo. Sin ella
+      # la web funciona igual pero no ofrece los avisos con push.
+      EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY }}
       # Shows the "Entorno de prueba" strip and the noindex rules in dev only.
       EXPO_PUBLIC_ENV: ${{ github.ref_name == 'dev' && 'development' || 'production' }}
       # The deployed commit: sent along with feedback reports so a bug maps to a version.

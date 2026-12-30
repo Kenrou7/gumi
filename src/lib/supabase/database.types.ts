@@ -169,6 +169,7 @@ export type Database = {
           created_at: string;
           id: string;
           payment_request_id: string | null;
+          reminded_for: string | null;
           seats: number;
           session_id: string;
           status: Database['public']['Enums']['booking_status'];
@@ -182,6 +183,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           payment_request_id?: string | null;
+          reminded_for?: string | null;
           seats?: number;
           session_id: string;
           status?: Database['public']['Enums']['booking_status'];
@@ -194,6 +196,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           payment_request_id?: string | null;
+          reminded_for?: string | null;
           seats?: number;
           session_id?: string;
           status?: Database['public']['Enums']['booking_status'];
@@ -899,6 +902,7 @@ export type Database = {
           data: NonNullable<Json>;
           id: string;
           kind: Database['public']['Enums']['notification_kind'];
+          push_sent_at: string | null;
           read_at: string | null;
           session_id: string | null;
           user_id: string;
@@ -911,6 +915,7 @@ export type Database = {
           data?: NonNullable<Json>;
           id?: string;
           kind: Database['public']['Enums']['notification_kind'];
+          push_sent_at?: string | null;
           read_at?: string | null;
           session_id?: string | null;
           user_id: string;
@@ -922,6 +927,7 @@ export type Database = {
           data?: NonNullable<Json>;
           id?: string;
           kind?: Database['public']['Enums']['notification_kind'];
+          push_sent_at?: string | null;
           read_at?: string | null;
           session_id?: string | null;
           user_id?: string;
@@ -1342,6 +1348,53 @@ export type Database = {
         };
         Relationships: [];
       };
+      push_config: {
+        Row: {
+          drain_url: string;
+          singleton: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          drain_url: string;
+          singleton?: boolean;
+        };
+        Update: {
+          drain_url?: string;
+          singleton?: boolean;
+        };
+        Relationships: [];
+      };
+      push_subscription: {
+        Row: {
+          auth: string | null;
+          channel: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          p256dh: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth?: string | null;
+          channel?: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          p256dh?: string | null;
+          user_id: string;
+        };
+        Update: {
+          auth?: string | null;
+          channel?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          p256dh?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       service: {
         Row: {
           active: boolean;
@@ -1608,6 +1661,22 @@ export type Database = {
         Args: { p_period_id?: string; p_session_id: string; p_uid: string };
         Returns: number;
       };
+      claim_push_batch: {
+        Args: { p_limit?: number };
+        Returns: {
+          actor_name: string;
+          auth: string;
+          business_name: string;
+          channel: string;
+          data: Json;
+          endpoint: string;
+          item_id: string;
+          kind: string;
+          p256dh: string;
+          session_starts_at: string;
+          session_title: string;
+        }[];
+      };
       close_days: {
         Args: { p_business_id: string; p_from: string; p_reason?: string; p_to: string };
         Returns: {
@@ -1656,6 +1725,7 @@ export type Database = {
       delete_class_session: { Args: { p_session_id: string }; Returns: undefined };
       delete_closed_period: { Args: { p_period_id: string }; Returns: number };
       delete_price_option: { Args: { p_option_id: string }; Returns: undefined };
+      delete_push_subscriptions: { Args: { p_endpoints: string[] }; Returns: number };
       ensure_class_sessions: { Args: { p_business_id: string }; Returns: number };
       ensure_student_membership: { Args: { p_business_id: string }; Returns: undefined };
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -2003,6 +2073,10 @@ export type Database = {
       };
       price_option_is_sold: { Args: { p_id: string }; Returns: boolean };
       purge_old_notifications: { Args: Record<PropertyKey, never>; Returns: number };
+      push_has_pending: { Args: Record<PropertyKey, never>; Returns: boolean };
+      push_notification_window: { Args: Record<PropertyKey, never>; Returns: string };
+      push_reminder_lead: { Args: Record<PropertyKey, never>; Returns: string };
+      push_tick: { Args: Record<PropertyKey, never>; Returns: undefined };
       reactivate_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       reject_payment_request: { Args: { p_request_id: string }; Returns: undefined };
       reject_pending_booking: { Args: { p_booking_id: string }; Returns: undefined };
@@ -2015,6 +2089,7 @@ export type Database = {
         Args: { p_business_id: string; p_ends: string[]; p_starts: string[]; p_weekday: number };
         Returns: undefined;
       };
+      request_push_drain: { Args: Record<PropertyKey, never>; Returns: undefined };
       reschedule_class_session: {
         Args: {
           p_capacity: number;
@@ -2022,6 +2097,10 @@ export type Database = {
           p_session_id: string;
           p_starts_at: string;
         };
+        Returns: undefined;
+      };
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string };
         Returns: undefined;
       };
       search_key: { Args: { p_text: string }; Returns: string };
