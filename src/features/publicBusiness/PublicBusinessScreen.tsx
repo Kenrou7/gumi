@@ -47,6 +47,8 @@ import {
   type MyBooking,
 } from '@/features/myBookings/bookingsLogic';
 
+import { offerPushAfterBooking } from '@/features/push/pushPromptStore';
+
 import { bookActionFor, pendingBookingOutcome } from './bookAction';
 import { DataSharingNotice } from './DataSharingNotice';
 import { rememberPendingBooking } from './pendingBusiness';
@@ -280,6 +282,7 @@ export function BusinessSchedule({
       // Reaching here means the shop has no prices, so only a student with credits can book
       // (the database refuses the rest): it is always confirmed against a credit.
       const { bookingId, status } = await bookSession(getSupabase(), session.id);
+      offerPushAfterBooking();
       if (status === 'pending') {
         showToast(VALIDATION_MESSAGE, 'success');
         return;
@@ -321,6 +324,7 @@ export function BusinessSchedule({
         plan?.lines ?? [],
       );
       setBasket([]);
+      offerPushAfterBooking();
       if (result.requestId) {
         setView({ name: 'pay', requestId: result.requestId });
       } else if (result.confirmed === 0) {

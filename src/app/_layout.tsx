@@ -17,6 +17,7 @@ import { ThemeProvider, useTheme } from '@/design/ThemeProvider';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { startInstallListener } from '@/features/install/installStore';
+import { PushHost } from '@/features/push/PushHost';
 import { initAnalytics } from '@/lib/analytics/analytics';
 import { initMonitoring, reportError } from '@/lib/monitoring/sentry';
 import { QueryProvider } from '@/lib/query/QueryProvider';
@@ -69,6 +70,7 @@ export default function RootLayout() {
             <AuthProvider>
               <QueryProvider>
                 <AuthGate />
+                <PushHost />
               </QueryProvider>
             </AuthProvider>
           </ToastProvider>

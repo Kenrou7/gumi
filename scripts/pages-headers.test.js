@@ -84,4 +84,13 @@ describe('buildHeadersFile', () => {
     expect(file).toContain('geolocation=(self)');
     expect(file).toContain('camera=()');
   });
+
+  it('never lets the browser cache the service worker (a stale one would keep old push code)', () => {
+    expect(buildHeadersFile('x')).toContain('\n/sw.js\n  Cache-Control: no-cache\n');
+  });
+
+  // Notifications and push are not features a Permissions-Policy can block: nothing to allow here.
+  it('does not block the notification permission', () => {
+    expect(buildHeadersFile('x')).not.toMatch(/Permissions-Policy:.*(notifications|push)/);
+  });
 });

@@ -501,8 +501,11 @@
   },
 
   // business-map es pública: la página del comercio se ve sin sesión y un <img> no manda JWT.
+  // send-push la despierta la base (pg_net) sin sesión; no recibe datos, solo reparte la cola (ver el
+  // comentario de su index.ts).
   "functions": {
     "business-map": { "verify_jwt": false },
+    "send-push": { "verify_jwt": false },
   },
 
   "analytics": {

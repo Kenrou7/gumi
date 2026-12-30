@@ -47,6 +47,9 @@ export default defineConfig({
       CI: '1', // Expo: no interactive prompts
       EXPO_PUBLIC_SUPABASE_URL: SUPABASE_URL,
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: SUPABASE_PUBLISHABLE_KEY,
+      // A made-up public VAPID key (65 bytes): enough for Ajustes to offer the push switch.
+      EXPO_PUBLIC_VAPID_PUBLIC_KEY:
+        'BAcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc',
     },
   },
 });

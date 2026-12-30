@@ -230,6 +230,8 @@ select is(
         'legal_current_version', -- versión vigente de términos y privacidad: global, la ven todos los logueados
         'plan',              -- catálogo público de planes y límites: lo ven todos los logueados
         'profile',           -- por usuario (user_id)
+        'push_config',       -- una fila con la URL de send-push, solo service role
+        'push_subscription', -- por usuario (user_id): cada persona ve solo las suyas
         'vocabulary_option']::text[], -- catálogo del menú de palabras (clase, turno…): lo ven todos los logueados
   'las únicas tablas sin business_id son las clasificadas a mano');
 

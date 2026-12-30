@@ -13,6 +13,7 @@ import {
 } from '@/features/calendar/calendarPrefs';
 import { REMINDER_OPTIONS, useReminder } from '@/features/calendar/reminder';
 import { DEFAULT_VIEW_OPTIONS, useDefaultViewChoice } from '@/features/classView/viewMode';
+import { PushSettingsCard } from '@/features/push/PushSettingsCard';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { SegmentedControl } from '@/ui/SegmentedControl';
@@ -58,6 +59,7 @@ export function SettingsScreen() {
           la opción de reducir movimiento de tu teléfono o navegador. Se guarda en este dispositivo.
         </Text>
       </Card>
+      <PushSettingsCard />
       <Card>
         <Text accessibilityRole="header" className="font-heading text-lead text-ink">
           Avisarme antes de la reserva
