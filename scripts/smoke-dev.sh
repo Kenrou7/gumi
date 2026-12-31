@@ -9,7 +9,8 @@
 #   SUPABASE_PUBLISHABLE_KEY  clave pública del proyecto (para iniciar sesión)
 #   SEED_TEST_PASSWORD     contraseña de las cuentas de prueba del seed
 #   SMOKE_TEST_EMAIL       cuenta de prueba con la que se inicia sesión (por defecto profe@gumi.test)
-#   SMOKE_BUSINESS_SLUG    comercio de los datos de prueba con coordenadas (por defecto gumi)
+#   APP_URL               la web de dev (https://dev.gumi.ar): se le pide la página del comercio
+#   SMOKE_BUSINESS_SLUG   comercio de los datos de prueba con coordenadas (por defecto gumi)
 #   EXPO_PUBLIC_VAPID_PUBLIC_KEY  clave pública VAPID de la web, para compararla con la de send-push
 #   SMOKE_PLACE, SMOKE_SEED  lugar de Geoapify a probar / semilla del azar (ver smoke-lib.sh)
 #   SENTRY_DSN            DSN del proyecto de Sentry (región UE): se le manda un evento de prueba
@@ -25,6 +26,7 @@ else
 fi
 : "${SUPABASE_PUBLISHABLE_KEY:?Falta SUPABASE_PUBLISHABLE_KEY}"
 : "${SEED_TEST_PASSWORD:?Falta SEED_TEST_PASSWORD}"
+: "${APP_URL:?Falta APP_URL (variable EXPO_PUBLIC_APP_URL)}"
 : "${SENTRY_DSN:?Falta SENTRY_DSN (variable EXPO_PUBLIC_SENTRY_DSN)}"
 base="${supabase_url}/functions/v1"
 slug="${SMOKE_BUSINESS_SLUG:-gumi}"
@@ -51,6 +53,23 @@ check "business-map (comercio con coordenadas)" 200 "image/" "" \
   "$base/business-map?slug=$slug"
 check "business-map (slug inexistente)" 404 "application/json" '.error == "not_found"' \
   "$base/business-map?slug=no-existe-smoke"
+
+# Vista previa del link de un comercio (Pages Function functions/[slug].js): lo que lee WhatsApp
+# sin correr JavaScript tiene que traer el nombre del comercio, no la genérica ("Gumi" a secas).
+business_link_preview() {
+  local out status html tag
+  out="$(curl -sS --max-time 30 -A WhatsApp/2.23 -w '\n%{http_code}' "${APP_URL%/}/$slug" || printf '\n000')"
+  status="${out##*$'\n'}"
+  html="${out%$'\n'*}"
+  tag="$(grep -Eo '<meta property="og:title" content="[^"]*"' <<<"$html" | head -1 || true)"
+  if [ "$status" = 200 ] && [[ "$tag" == *" · Gumi\"" ]]; then
+    echo "ok   vista previa de /$slug: 200 $tag"
+  else
+    echo "::error::vista previa de /$slug en $APP_URL: respondió $status y ${tag:-sin og:title}, esperaba el nombre del comercio (la Function functions/[slug].js no anda o no llega a Supabase)"
+    failed=1
+  fi
+}
+business_link_preview
 
 # Vista previa de la dirección: POST con coordenadas (sin guardar nada), solo con sesión.
 check "business-map vista previa (sin sesión)" 401 "application/json" "" \

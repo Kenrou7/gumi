@@ -229,9 +229,10 @@ jobs:
     # fakes, so they never see dev's permissions or secrets (jisCNox7: the map answered 500 in dev
     # with every test green). Its own job: red when something is off, but it never holds the web.
     # After test-accounts so the test login uses the password this deploy just set.
-    needs: [functions, test-accounts]
+    # After the web too: it also asks dev.gumi.ar for the link preview of a business.
+    needs: [functions, test-accounts, web]
     if: >-
-      always() && needs.functions.result == 'success' && (
+      always() && needs.functions.result == 'success' && needs.web.result == 'success' && (
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       github.ref == 'refs/heads/dev')
     runs-on: ubuntu-latest

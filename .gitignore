@@ -21,3 +21,6 @@ wip/
 
 expo-env.d.ts
 # @end expo-cli
+
+# Carpeta temporal de wrangler (pages dev)
+.wrangler/
