@@ -103,9 +103,11 @@ function creditsLine(business: MyBusiness): string {
 function CaptionPart({ icon, text }: { icon: IconName; text: string }) {
   const colors = useColors();
   return (
-    <View className="flex-row items-center gap-1">
+    // react-native-web Views don't shrink by default: without `shrink max-w-full` a long address
+    // keeps its one-line width and spills out of the card.
+    <View className="max-w-full shrink flex-row items-center gap-1">
       <Ionicons aria-hidden name={icon} size={14} color={colors.inkSoft} />
-      <Text className="shrink font-body text-caption text-inkSoft">{text}</Text>
+      <Text className="min-w-0 shrink font-body text-caption text-inkSoft">{text}</Text>
     </View>
   );
 }
