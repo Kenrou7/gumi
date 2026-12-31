@@ -23,6 +23,7 @@ describe('myBusinessesApi', () => {
           next_expiry: '2027-01-12T12:00:00Z',
           latitude: -34.6,
           longitude: -58.4,
+          tags: ['torno'],
         },
       ],
     });
@@ -38,6 +39,7 @@ describe('myBusinessesApi', () => {
         address: 'Salta 123',
         location: { latitude: -34.6, longitude: -58.4 },
         nextExpiry: '2027-01-12T12:00:00Z',
+        tags: ['torno'],
       },
     ]);
   });

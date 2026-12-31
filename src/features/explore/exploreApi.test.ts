@@ -33,7 +33,7 @@ describe('listPublicBusinesses', () => {
         },
       ],
     });
-    await expect(listPublicBusinesses(client, '  palermo ', 40)).resolves.toEqual([
+    await expect(listPublicBusinesses(client, '  palermo ', 40, 'torno')).resolves.toEqual([
       {
         slug: 'box',
         name: 'Box',
@@ -57,6 +57,7 @@ describe('listPublicBusinesses', () => {
       p_query: 'palermo',
       p_limit: EXPLORE_PAGE_SIZE,
       p_offset: 40,
+      p_tag: 'torno',
     });
   });
 

@@ -41,9 +41,9 @@ describe('flavorFor', () => {
 
 describe('upcomingClassesLabel', () => {
   it.each([
-    [0, 'Sin clases esta semana'],
-    [1, '1 clase esta semana'],
-    [5, '5 clases esta semana'],
+    [0, 'Sin horarios esta semana'],
+    [1, '1 horario esta semana'],
+    [5, '5 horarios esta semana'],
   ])('%i → %s', (count, label) => {
     expect(upcomingClassesLabel(count)).toBe(label);
   });

@@ -40,7 +40,7 @@ export function AppTabs() {
           {screensUnder('alumno/')}
         </Tabs.Protected>
         <Tabs.Protected guard={canEnterArea(access, 'profe')}>
-          {screensUnder('profe/')}
+          {screensUnder('comercio/')}
         </Tabs.Protected>
         {ALL_NAV_ITEMS.filter((item) => !item.route.includes('/')).map(screenFor)}
         <Tabs.Screen name={BUSINESS_ROUTE} />

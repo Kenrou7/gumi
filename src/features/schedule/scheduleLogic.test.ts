@@ -74,6 +74,7 @@ describe('groupByWeekday', () => {
     startTime,
     durationMinutes: 60,
     capacity: null,
+    activityId: 'act1',
   });
 
   it('orders Monday first, Sunday last, sorted by time and skipping empty days', () => {
@@ -98,6 +99,7 @@ describe('slotToDraft', () => {
         startTime: '07:00',
         durationMinutes: 45,
         capacity: null,
+        activityId: 'act1',
       }),
     ).toEqual({
       title: 'Yoga',

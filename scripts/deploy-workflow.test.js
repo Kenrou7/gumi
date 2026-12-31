@@ -171,6 +171,17 @@ describe('deploy workflow', () => {
     expect(job.match(/secrets\.CLOUDFLARE_API_TOKEN/g)).toHaveLength(3);
   });
 
+  it('runs the real email-change check in the smoke, even when the Edge Function step fails', () => {
+    const job = jobLines('smoke').join('\n');
+    expect(job).toContain('node scripts/smoke-email-change.mjs');
+    expect(job).toContain('vars.TEST_INBOX_USER');
+    expect(job).toContain('secrets.TEST_INBOX_APP_PASSWORD');
+    // Dev only (the job already is), and installed without running package scripts.
+    expect(job).toContain('npm ci --ignore-scripts');
+    const step = job.slice(job.indexOf('Cambio de mail con mails reales'));
+    expect(step).toContain('success() || failure()');
+  });
+
   it('gives the smoke the Sentry DSN to send its test event', () => {
     expect(jobLines('smoke').join('\n')).toContain('vars.EXPO_PUBLIC_SENTRY_DSN');
   });
@@ -180,6 +191,62 @@ describe('deploy workflow', () => {
       const lines = jobLines(job).join('\n');
       expect(lines).toContain('vars.EXPO_PUBLIC_POSTHOG_KEY');
       expect(lines).toContain('vars.EXPO_PUBLIC_POSTHOG_HOST');
+    }
+  });
+
+  it('checks the Resend key logs in before pushing Auth, and that Auth ends up with it', () => {
+    // tDP5oZt8: production had a key Resend rejected and the job was green.
+    const job = jobLines('auth-config').join('\n');
+    const login = job.indexOf('node scripts/check-smtp-auth.mjs login');
+    const push = job.indexOf('supabase config push');
+    const remote = job.indexOf('node scripts/check-smtp-auth.mjs remote');
+    expect(login).toBeGreaterThan(-1);
+    expect(login).toBeLessThan(push);
+    expect(remote).toBeGreaterThan(push);
+  });
+
+  it('checks the Google secret before pushing Auth', () => {
+    const job = jobLines('auth-config').join('\n');
+    const google = job.indexOf('node scripts/check-google-secret.mjs');
+    expect(google).toBeGreaterThan(-1);
+    expect(google).toBeLessThan(job.indexOf('supabase config push'));
+    expect(job).toContain('GOOGLE_AUTH_ENABLED: ${{ vars.EXPO_PUBLIC_GOOGLE_AUTH_ENABLED }}');
+  });
+
+  it('tests the production keys for real after publishing, only on main, without gating the web', () => {
+    const job = jobLines('smoke-prod').join('\n');
+    expect(needsOf('smoke-prod')).toBe('[functions, web]');
+    expect(job).toContain('environment: production');
+    expect(job).toContain("github.ref == 'refs/heads/main'");
+    expect(job).toContain('scripts/check-deploy-target.sh');
+    expect(job).toContain('bash scripts/smoke-prod.sh');
+    expect(job).toContain('vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY');
+    expect(needsOf('web')).toBe('migrate');
+  });
+
+  it('gives the dev smoke the web VAPID key to compare with the function one', () => {
+    expect(jobLines('smoke').join('\n')).toContain('vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY');
+  });
+
+  it('repeats the key checks every day and by hand, each one even if another fails', () => {
+    const daily = fs.readFileSync(
+      path.join(__dirname, '../.github/workflows/daily-keys.yml'),
+      'utf8',
+    );
+    expect(daily).toContain('schedule:');
+    expect(daily).toContain('workflow_dispatch:');
+    expect(daily).toContain('environment: production');
+    expect(daily).toContain('scripts/check-deploy-target.sh');
+    const steps = [
+      'smoke-prod.sh',
+      'check-smtp-auth.mjs login',
+      'check-smtp-auth.mjs remote',
+      'check-google-secret.mjs',
+    ];
+    for (const step of steps) {
+      const at = daily.indexOf(step);
+      expect(at).toBeGreaterThan(-1);
+      expect(daily.slice(daily.lastIndexOf('- name:', at), at)).toContain('success() || failure()');
     }
   });
 

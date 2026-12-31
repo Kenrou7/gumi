@@ -15,7 +15,9 @@ end $$;
 
 insert into public.profile (user_id, full_name, phone) values
   (:ana, 'Ana Export', '+54 9 11 5555-0001'), (:beto, 'Beto Secreto', '+54 9 11 5555-0002');
-insert into public.legal_acceptance (user_id, kind, version) values (:ana, 'terms', 'v1'), (:beto, 'terms', 'v1');
+-- Términos y privacidad vigentes de cada una (hace falta para reservar).
+insert into public.legal_acceptance (user_id, kind, version)
+  select p.user_id, c.kind, c.version from public.profile p cross join public.legal_current_version c;
 insert into public.feedback (user_id, kind, message) values (:ana, 'problem', 'Mi reporte'), (:beto, 'problem', 'Reporte ajeno');
 insert into public.class_session (id, business_id, instructor_id, title, starts_at, ends_at, capacity) values
   ('00000000-0000-4000-8000-0000000000f1', :biz, :instr, 'Clase compartida', now() + interval '3 days', now() + interval '3 days 1 hour', 5);
@@ -33,7 +35,7 @@ select is(d #>> '{profile,full_name}', 'Ana Export', 'trae su perfil') from expo
 select is(jsonb_array_length(d -> 'bookings'), 1, 'trae su reserva (una sola)') from export;
 select is(d #>> '{bookings,0,class}', 'Clase compartida', 'la reserva dice de qué clase es') from export;
 select cmp_ok(jsonb_array_length(d -> 'credit_movements'), '>=', 1, 'trae sus movimientos de créditos') from export;
-select is(jsonb_array_length(d -> 'legal_acceptances'), 1, 'trae solo sus aceptaciones legales') from export;
+select is(jsonb_array_length(d -> 'legal_acceptances'), 2, 'trae solo sus aceptaciones legales (términos y privacidad)') from export;
 select is(jsonb_array_length(d -> 'memberships'), 1, 'trae sus comercios') from export;
 select is(jsonb_array_length(d -> 'feedback'), 1, 'trae solo sus reportes y sugerencias') from export;
 select is(position('Beto' in d::text) + position('5555-0002' in d::text), 0,

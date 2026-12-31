@@ -5,6 +5,7 @@ import { useSessionIdentity } from '@/features/auth/AuthProvider';
 import { isGoogleSignInAvailable } from '@/features/auth/authApi';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
+import { ConfirmModal } from '@/ui/ConfirmModal';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { linkGoogle, unlinkGoogle } from './accountApi';
@@ -68,7 +69,7 @@ export function GoogleSection() {
           desvincular. Si entrás una vez con un código por mail, vas a poder hacerlo.
         </Text>
       ) : null}
-      {state === 'linked' && !confirming ? (
+      {state === 'linked' ? (
         <>
           <Text className="font-body text-caption text-inkSoft">
             Tu cuenta está vinculada a Google. Si la desvinculás, seguís entrando con un código por
@@ -82,18 +83,15 @@ export function GoogleSection() {
         </>
       ) : null}
       {state === 'linked' && confirming ? (
-        <View className="gap-2">
-          <Text className="font-body text-body text-ink">¿Desvincular tu cuenta de Google?</Text>
-          <View className="flex-row flex-wrap gap-2">
-            <Button label="Sí, desvincular" loading={busy} onPress={() => void unlink()} />
-            <Button
-              label="No, dejarla"
-              variant="ghost"
-              disabled={busy}
-              onPress={() => setConfirming(false)}
-            />
-          </View>
-        </View>
+        <ConfirmModal
+          title="¿Desvincular Google?"
+          message="¿Desvincular tu cuenta de Google? Seguís entrando con un código por mail."
+          confirmLabel="Sí, desvincular"
+          dismissLabel="No, dejarla"
+          busy={busy}
+          onConfirm={() => void unlink()}
+          onClose={() => setConfirming(false)}
+        />
       ) : null}
     </View>
   );

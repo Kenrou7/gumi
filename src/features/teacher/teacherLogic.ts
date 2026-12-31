@@ -1,7 +1,10 @@
+import { packName } from '@/features/pricing/pricingLogic';
+import { phrase, type Word } from '@/features/vocabulary/vocabulary';
+
 export const DEFAULT_PACK_DAYS = 30;
 export const DEFAULT_PACK_QUANTITY = 4;
 const MAX_CREDITS = 500;
-const MAX_DAYS = 730;
+export const MAX_PACK_DAYS = 730;
 
 /** A whole number within bounds, or null when the text is not one. */
 function parseInteger(raw: string, min: number, max: number): number | null {
@@ -20,10 +23,10 @@ export function validatePack(draft: PackDraft): {
   errors: Partial<Record<keyof PackDraft, string>>;
 } {
   const quantity = parseInteger(draft.quantity, 1, MAX_CREDITS);
-  const days = parseInteger(draft.days, 1, MAX_DAYS);
+  const days = parseInteger(draft.days, 1, MAX_PACK_DAYS);
   const errors: Partial<Record<keyof PackDraft, string>> = {};
   if (quantity === null) errors.quantity = `Poné un número de 1 a ${MAX_CREDITS}.`;
-  if (days === null) errors.days = `Poné un número de días de 1 a ${MAX_DAYS}.`;
+  if (days === null) errors.days = `Poné un número de días de 1 a ${MAX_PACK_DAYS}.`;
   if (quantity === null || days === null) return { errors };
   return { value: { quantity, days }, errors };
 }
@@ -32,41 +35,6 @@ export type AdjustmentInput = { delta: number; note: string };
 
 export const MAX_ADJUST_CREDITS = MAX_CREDITS;
 
-/** The − [n] + stepper: stays within 1 and `max`. */
-export function stepQuantity(current: number, step: 1 | -1, max: number): number {
-  return Math.min(Math.max(current + step, 1), Math.max(max, 1));
-}
-
-export type AddCreditsDraft = { quantity: number; days: string; note: string };
-
-/** Adding: a whole quantity and the days until expiry; the reason is optional. */
-export function validateAddCredits(draft: AddCreditsDraft): {
-  value?: { adjustment: AdjustmentInput; days: number };
-  errors: { days?: string };
-} {
-  const days = parseInteger(draft.days, 1, MAX_DAYS);
-  if (days === null) return { errors: { days: `Poné un número de días de 1 a ${MAX_DAYS}.` } };
-  return {
-    value: { adjustment: { delta: draft.quantity, note: draft.note.trim() }, days },
-    errors: {},
-  };
-}
-
-export type RemoveCreditsDraft = { quantity: number; note: string };
-
-/** Removing: can't take more than the balance and the reason is mandatory. */
-export function validateRemoveCredits(
-  draft: RemoveCreditsDraft,
-  balance: number,
-): { value?: AdjustmentInput; errors: { quantity?: string; note?: string } } {
-  const errors: { quantity?: string; note?: string } = {};
-  if (draft.quantity > balance) errors.quantity = `Solo tiene ${creditsLabel(balance)}.`;
-  const note = draft.note.trim();
-  if (note === '') errors.note = 'Contanos el motivo.';
-  if (errors.quantity || errors.note) return { errors };
-  return { value: { delta: -draft.quantity, note }, errors };
-}
-
 /** "¿Quitarle 2 créditos a Ana? Le queda 1." */
 export function removalConfirmation(name: string, quantity: number, balance: number): string {
   const left = balance - quantity;
@@ -74,21 +42,22 @@ export function removalConfirmation(name: string, quantity: number, balance: num
   return `¿Quitarle ${creditsLabel(quantity)} a ${name}? ${remaining}`;
 }
 
+// Templates: `phrase` fills in the word of what is booked (clase, turno, sesión…).
 const TEACHER_ERRORS: Record<string, string> = {
   not_pending: 'Esa solicitud ya estaba resuelta.',
-  session_past: 'Esa clase ya pasó.',
-  session_cancelled: 'Esa clase fue cancelada.',
-  already_booked: 'Esa persona ya tiene lugar en la clase.',
+  session_past: '{Esa/Ese} {word} ya pasó.',
+  session_cancelled: '{Esa/Ese} {word} fue cancelad{a/o}.',
+  already_booked: 'Esa persona ya tiene lugar en {la/el} {word}.',
   no_credits: 'No tiene créditos. Cargale un pack primero.',
   insufficient_credits: 'No tiene tantos créditos para restar.',
-  not_a_member: 'Esa persona no es alumna de tu comercio.',
-  session_not_started: 'La asistencia se marca cuando empieza la clase.',
+  not_a_member: 'Esa persona no está en tu comercio.',
+  session_not_started: 'La asistencia se marca cuando empieza {la/el} {word}.',
   not_markable: 'Esa reserva no se puede marcar.',
 };
 
-export function describeTeacherError(error: unknown): string {
+export function describeTeacherError(error: unknown, word: Word): string {
   const message = error instanceof Error ? error.message : '';
-  return TEACHER_ERRORS[message] ?? 'No pudimos hacerlo. Probá de nuevo.';
+  return phrase(TEACHER_ERRORS[message] ?? 'No pudimos hacerlo. Probá de nuevo.', word);
 }
 
 type RosterStatus = 'pending' | 'confirmed' | 'attended' | 'no_show';
@@ -165,6 +134,7 @@ type ApprovalPrice = {
 export function approvalOptions(
   prices: ApprovalPrice[],
   formatPrice: (amount: number) => string,
+  word: Word,
 ): ApprovalOption[] {
   const active = prices.filter((price) => price.active);
   const ordered = [
@@ -173,19 +143,19 @@ export function approvalOptions(
   ];
   return ordered.map((price) => ({
     id: price.id,
-    label: `${price.name} ${formatPrice(price.priceArs)}`,
+    label: `${packName(price, word)} ${formatPrice(price.priceArs)}`,
     quantity: price.quantity,
     days: price.validityDays ?? DEFAULT_PACK_DAYS,
     people: price.peoplePerClass,
   }));
 }
 
-/** What is loaded when the teacher doesn't pick: the single class, else the first price, else 1 credit. */
+/** What is loaded when the teacher doesn't pick: the single price, else the first price, else 1 credit. */
 export function defaultApproval(options: ApprovalOption[]): ApprovalOption {
   return (
     options[0] ?? {
       id: 'default',
-      label: 'Clase suelta',
+      label: 'Un crédito',
       quantity: 1,
       days: DEFAULT_PACK_DAYS,
       people: 1,
@@ -194,9 +164,10 @@ export function defaultApproval(options: ApprovalOption[]): ApprovalOption {
 }
 
 /** "Al aprobar le cargás 1 crédito (vence en 30 días) y se confirma esta clase." */
-export function approvalSummary(pack: PackInput): string {
+export function approvalSummary(pack: PackInput, word: Word): string {
   const days = pack.days === 1 ? '1 día' : `${pack.days} días`;
-  return `Al aprobar le cargás ${creditsLabel(pack.quantity)} (vence en ${days}) y se confirma esta clase.`;
+  const credits = `${creditsLabel(pack.quantity)} (vence en ${days})`;
+  return phrase(`Al aprobar le cargás ${credits} y se confirma est{a/e} {word}.`, word);
 }
 
 /** "Tiene 0 créditos" / "Tiene 1 crédito". */

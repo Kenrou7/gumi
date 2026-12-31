@@ -20,3 +20,21 @@ export async function latestCode(email: string): Promise<string> {
     .toBe(true);
   return code as string;
 }
+
+/** Waits until Mailpit holds a mail to `email` whose subject contains `subject`; returns its text. */
+export async function mailWithSubject(email: string, subject: string): Promise<string> {
+  let text: string | undefined;
+  await expect
+    .poll(async () => {
+      const list = await fetch(
+        `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email} subject:"${subject}"`)}`,
+      );
+      const { messages } = (await list.json()) as { messages: { ID: string }[] };
+      if (messages.length === 0) return false;
+      const mail = await fetch(`${MAILPIT}/api/v1/message/${messages[0]?.ID}`);
+      text = ((await mail.json()) as { Text: string }).Text;
+      return true;
+    })
+    .toBe(true);
+  return text as string;
+}

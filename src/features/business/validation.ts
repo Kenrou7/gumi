@@ -3,7 +3,7 @@ import type { Coordinates } from './locationLogic';
 export const NAME_MAX = 80;
 export const SLUG_MIN = 3;
 export const SLUG_MAX = 40;
-export const DESCRIPTION_MAX = 280;
+export const DESCRIPTION_MAX = 500;
 export const ADDRESS_MAX = 200;
 /** Same pattern as the `contact_phone` check in the database. */
 const PHONE_PATTERN = /^\+?[0-9 ()-]{6,20}$/;
@@ -15,10 +15,36 @@ export function slugify(name: string): string {
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
+    .replace(/['’]/g, '') // "Dani's" → "danis", not "dani-s"
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, SLUG_MAX)
     .replace(/-+$/g, '');
+}
+
+/**
+ * What the link field accepts on every keystroke: lowercase letters, numbers and dashes, same length
+ * as typed. It never merges or trims dashes, so a trailing "-" survives and the cursor does not jump;
+ * the full cleanup (`slugify`) runs when leaving the field or saving.
+ */
+export function cleanSlugInput(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9-]/g, '-')
+    .slice(0, SLUG_MAX);
+}
+
+/** The cleaned-up link to offer when what was typed has repeated or edge dashes ("hola----chau"), else null. */
+export function slugSuggestion(typed: string): string | null {
+  const clean = slugify(typed);
+  return clean.length > 0 && clean !== typed ? clean : null;
+}
+
+export function slugFormatMessage(suggestion: string): string {
+  return `Tu link tiene un formato inválido (sin guiones repetidos ni al borde). Te sugerimos ${suggestion}.`;
 }
 
 export type BusinessProfileInput = {

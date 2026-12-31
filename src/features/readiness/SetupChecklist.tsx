@@ -3,12 +3,15 @@ import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
+import type { BusinessVocabulary } from '@/features/vocabulary/businessVocabulary';
 import { Card } from '@/ui/Card';
 
 import { readinessSteps, type ReadinessFacts, type ReadinessStep } from './readinessLogic';
 
 type SetupChecklistProps = {
   facts: ReadinessFacts;
+  /** The shop's words ("clases", "alumnos"…). */
+  vocabulary: Pick<BusinessVocabulary, 'booker' | 'bookable'>;
   /** Opens the new-class form in place (the checklist already lives in the Agenda). */
   onAddClass: () => void;
 };
@@ -17,9 +20,10 @@ type SetupChecklistProps = {
 const hoverTitle = (title: string) => ({ title }) as object;
 
 /** "Para abrir reservas": the three steps; each pending one leads to the form that completes it. */
-export function SetupChecklist({ facts, onAddClass }: SetupChecklistProps) {
+export function SetupChecklist({ facts, vocabulary, onAddClass }: SetupChecklistProps) {
   const router = useRouter();
-  const steps = readinessSteps(facts);
+  const { booker, bookable } = vocabulary;
+  const steps = readinessSteps(facts, bookable);
   if (steps.every((step) => step.done)) return null;
 
   function open(step: ReadinessStep) {
@@ -33,11 +37,11 @@ export function SetupChecklist({ facts, onAddClass }: SetupChecklistProps) {
         Para abrir reservas
       </Text>
       <Text className="font-body text-caption text-inkSoft">
-        Hasta que estén los tres pasos, tus alumnos no ven tus clases.
+        {`Hasta que estén los tres pasos, tus ${booker.plural} no ven tus ${bookable.plural}.`}
       </Text>
       {steps.map((step) =>
         step.done ? (
-          <DoneStep key={step.id} step={step} />
+          <DoneStep key={step.id} step={step} onPress={() => open(step)} />
         ) : (
           <PendingStep key={step.id} step={step} onPress={() => open(step)} />
         ),
@@ -46,17 +50,21 @@ export function SetupChecklist({ facts, onAddClass }: SetupChecklistProps) {
   );
 }
 
-function DoneStep({ step }: { step: ReadinessStep }) {
+/** Done steps stay links while something is missing: the list doubles as a setup menu. */
+function DoneStep({ step, onPress }: { step: ReadinessStep; onPress: () => void }) {
   const colors = useColors();
   return (
-    <View
-      accessible
-      accessibilityLabel={`${step.title}: hecho`}
-      className="min-h-touch flex-row items-center gap-3"
+    <Pressable
+      accessibilityRole="link"
+      accessibilityHint={step.destination}
+      onPress={onPress}
+      className="min-h-touch flex-row items-center gap-3 rounded-input"
+      {...hoverTitle(step.destination)}
     >
       <Ionicons aria-hidden name="checkmark-circle" size={24} color={colors.mint} />
       <Text className="flex-1 font-bodyBold text-body text-ink">{step.title} · Hecho</Text>
-    </View>
+      <Ionicons aria-hidden name="chevron-forward" size={20} color={colors.inkSoft} />
+    </Pressable>
   );
 }
 
@@ -66,7 +74,7 @@ function PendingStep({ step, onPress }: { step: ReadinessStep; onPress: () => vo
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${step.action} (falta: ${step.title})`}
+      // No custom label: the name comes from the visible text (WCAG label-in-name).
       accessibilityHint={step.destination}
       onPress={onPress}
       className="min-h-touch flex-row items-center gap-3 rounded-input"

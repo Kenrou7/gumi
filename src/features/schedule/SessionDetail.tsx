@@ -2,14 +2,18 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { RosterPanel } from '@/features/teacher/RosterPanel';
+import { activityWord } from '@/features/vocabulary/businessVocabulary';
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import type { CalendarSession } from './calendarLogic';
 import { ConfirmChoice } from './ConfirmChoice';
-import { PanelModal } from './PanelModal';
+import { confirmDiscard, PanelModal } from './PanelModal';
 import { DeleteSteps } from './DeleteSteps';
 import { ScopeChoice } from './ScopeChoice';
 import { SessionEditForm } from './SessionEditForm';
@@ -54,6 +58,9 @@ export function SessionDetail({
   onRosterChanged,
 }: Props) {
   const showToast = useToast();
+  const vocabulary = useBusinessVocabulary(businessId);
+  const word = activityWord(vocabulary, session.activityId ?? null);
+  const { booker } = vocabulary;
   const [step, setStep] = useState<Step>('detail');
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -85,20 +92,24 @@ export function SessionDetail({
   }
 
   const cancelClass = () =>
-    run(async () => {
-      const bookings = await cancelSession(getSupabase(), session.id);
-      if (bookings === 0) return 'Cancelamos la clase.';
-      return `Cancelamos la clase y ${bookings} ${bookings === 1 ? 'reserva' : 'reservas'}.`;
-    }, 'No pudimos cancelar la clase');
+    run(
+      async () => {
+        const bookings = await cancelSession(getSupabase(), session.id);
+        const done = phrase('Cancelamos {la/el} {word}', word);
+        if (bookings === 0) return `${done}.`;
+        return `${done} y ${bookings} ${bookings === 1 ? 'reserva' : 'reservas'}.`;
+      },
+      phrase('No pudimos cancelar {la/el} {word}', word),
+    );
 
   const deleteThisClass = () =>
     run(
       async () => {
         await deleteSession(getSupabase(), session.id);
-        return 'Borramos la clase.';
+        return phrase('Borramos {la/el} {word}.', word);
       },
-      'No pudimos borrar la clase',
-      deleteSessionErrorMessage,
+      phrase('No pudimos borrar {la/el} {word}', word),
+      (error) => deleteSessionErrorMessage(error, word),
     );
 
   const deleteSchedule = () =>
@@ -110,15 +121,16 @@ export function SessionDetail({
 
   return (
     <PanelModal onClose={onClose} dirty={dirty}>
-      <Text accessibilityRole="header" className="font-heading text-title text-ink">
-        {session.title}
-      </Text>
+      <ModalHeader
+        title={session.title}
+        onClose={dirty ? () => confirmDiscard(onClose) : onClose}
+      />
       <Text className="font-bodyStrong text-body text-ink">
         {formatSessionStart(session.startsAt)}
       </Text>
       <Text className="font-body text-body text-inkSoft">
         {cancelled
-          ? 'Clase cancelada'
+          ? phrase('{Word} cancelad{a/o}', word)
           : `Reservados: ${session.booked} de ${session.capacity} lugares`}
       </Text>
 
@@ -129,6 +141,7 @@ export function SessionDetail({
       {step === 'edit-session' ? (
         <SessionEditForm
           session={session}
+          word={word}
           suggestedTime={suggested}
           onSaved={onChanged}
           onBack={back}
@@ -138,6 +151,7 @@ export function SessionDetail({
 
       {step === 'edit-scope' ? (
         <ScopeChoice
+          word={word}
           title="Editar"
           onThisClass={
             canEditSession
@@ -147,7 +161,10 @@ export function SessionDetail({
                 }
               : undefined
           }
-          thisClassBlocker={cancelled ? 'Esta clase está cancelada.' : 'Esta clase ya empezó.'}
+          thisClassBlocker={phrase(
+            cancelled ? 'Est{a/e} {word} está cancelad{a/o}.' : 'Est{a/e} {word} ya empezó.',
+            word,
+          )}
           allWeeksEnabled={templateId !== null}
           onAllWeeks={() => templateId && onEditSchedule(templateId)}
           onBack={back}
@@ -158,6 +175,8 @@ export function SessionDetail({
         <DeleteSteps
           step={step}
           session={session}
+          word={word}
+          booker={booker}
           started={started}
           busy={busy}
           onStep={setStep}
@@ -171,7 +190,7 @@ export function SessionDetail({
       {step === 'confirm-cancel' ? (
         <ConfirmChoice
           message="Se cancelan las reservas y se devuelven los créditos."
-          confirmLabel="Cancelar clase"
+          confirmLabel={phrase('Cancelar {word}', word)}
           dismissLabel="Volver"
           busy={busy}
           onConfirm={() => void cancelClass()}
@@ -204,14 +223,14 @@ export function SessionDetail({
             {canOfferDelete(session, started) ? (
               <IconButton
                 icon="trash-outline"
-                label="Borrar clase"
+                label={phrase('Borrar {word}', word)}
                 onPress={() => setStep(firstDeleteStep(session))}
               />
             ) : null}
             {cancelled || started ? null : (
               <IconButton
-                icon="calendar-clear-outline"
-                label="Cancelar esta clase"
+                icon="calendar-remove"
+                label={phrase('Cancelar est{a/e} {word}', word)}
                 onPress={() => setStep('confirm-cancel')}
               />
             )}
@@ -219,7 +238,7 @@ export function SessionDetail({
           {staleTime && canEditSession ? (
             <View className="gap-2">
               <Text className="font-body text-caption text-inkSoft">
-                Esta clase quedó a una hora distinta de la del horario semanal ({staleTime}).
+                {`${phrase('Est{a/e} {word} quedó a una hora distinta de la del horario semanal', word)} (${staleTime}).`}
               </Text>
               <View className="flex-row">
                 <Button
@@ -236,7 +255,6 @@ export function SessionDetail({
           {started && !cancelled ? (
             <Text className="font-body text-caption text-inkSoft">Ya empezó</Text>
           ) : null}
-          <Button label="Cerrar" variant="ghost" onPress={onClose} />
         </>
       ) : null}
     </PanelModal>

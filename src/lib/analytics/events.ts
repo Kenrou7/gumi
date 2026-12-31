@@ -21,6 +21,19 @@ export function stripUrl(value: unknown): unknown {
 }
 
 type Bag = Record<string, unknown>;
+
+/**
+ * `before_send` that stamps every event with `environment` and cleans its URLs. dev and production
+ * share one PostHog project, so the stamp must not depend on what the SDK persisted:
+ * `posthog.reset()` (sign-out) wipes registered super properties.
+ */
+export function prepareEvent(environment: string): <T extends Scrubbable>(event: T) => T {
+  return (event) => {
+    if (!event) return event;
+    event.properties = { ...event.properties, environment };
+    return scrubUrls(event);
+  };
+}
 type Scrubbable = { properties?: Bag; $set?: Bag; $set_once?: Bag } | null;
 
 function scrubBag(bag: Bag | undefined): void {

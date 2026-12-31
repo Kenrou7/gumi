@@ -34,6 +34,7 @@ const input = {
   contactPhone: '+54 11 5555-1234',
   description: '',
   cancellationEnabled: true,
+  bookingMode: 'fixed' as const,
 };
 
 describe('isSlugAvailable', () => {
@@ -61,7 +62,17 @@ describe('createBusiness', () => {
       p_cancellation_enabled: true,
       p_latitude: undefined,
       p_longitude: undefined,
+      p_booking_mode: 'fixed',
     });
+  });
+
+  it('sends the chosen way of booking', async () => {
+    const { client, rpc } = fakeClient({ data: 'biz-1' });
+    await createBusiness(client, { ...input, bookingMode: 'free' });
+    expect(rpc).toHaveBeenCalledWith(
+      'create_business',
+      expect.objectContaining({ p_booking_mode: 'free' }),
+    );
   });
 
   it('sends the confirmed point along with the address', async () => {
@@ -105,10 +116,12 @@ describe('loadMyBusiness', () => {
         cancellation_enabled: false,
         cancellation_hours: 24,
         listed_in_explore: false,
+        requires_validation: true,
         logo_path: null,
         paused_at: null,
         latitude: null,
         longitude: null,
+        booking_mode: 'free',
       },
     });
     await expect(loadMyBusiness(client, 'u1')).resolves.toEqual({
@@ -121,8 +134,10 @@ describe('loadMyBusiness', () => {
       cancellationEnabled: false,
       cancellationHours: 24,
       listedInExplore: false,
+      requiresValidation: true,
       logoPath: null,
       pausedAt: null,
+      bookingMode: 'free',
       location: null,
     });
   });
@@ -152,6 +167,7 @@ describe('updateBusiness', () => {
       name: '  Nuevo ',
       description: '  ',
       listedInExplore: false,
+      requiresValidation: true,
       location: { latitude: -34.60376, longitude: -58.38162 },
     });
     const update = calls.find((call) => call.fn === 'update');
@@ -162,6 +178,7 @@ describe('updateBusiness', () => {
       description: null,
       cancellation_enabled: true,
       listed_in_explore: false,
+      requires_validation: true,
       latitude: -34.60376,
       longitude: -58.38162,
     });

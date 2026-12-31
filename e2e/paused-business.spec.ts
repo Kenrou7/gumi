@@ -31,7 +31,7 @@ test('un comercio pausado no aparece en Mis comercios, el link dice "pausado" y 
     await onboard(student, 'Alumna Pausada');
     await student.goto(`/${SLUG}`);
     await reserveAndPay(student);
-    await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
+    await expect(student.getByText(/Pendiente: el comercio/).first()).toBeVisible();
     await student.getByRole('tab', { name: 'Comercios' }).click();
     await expect(student.getByText(NAME).first()).toBeVisible();
   });

@@ -23,8 +23,8 @@ export function flavorFor(slug: string): ShopFlavor {
   return FLAVORS[hash % FLAVORS.length] ?? 'sunken';
 }
 
-/** "3 clases esta semana", in words, so the count never depends on a color or icon. */
+/** "3 horarios esta semana", in words, so the count never depends on a color or icon. */
 export function upcomingClassesLabel(count: number): string {
-  if (count <= 0) return 'Sin clases esta semana';
-  return count === 1 ? '1 clase esta semana' : `${count} clases esta semana`;
+  if (count <= 0) return 'Sin horarios esta semana';
+  return count === 1 ? '1 horario esta semana' : `${count} horarios esta semana`;
 }

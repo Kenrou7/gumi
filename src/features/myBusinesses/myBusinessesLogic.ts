@@ -15,6 +15,8 @@ export type MyBusiness = {
   location: Coordinates | null;
   /** When the soonest-expiring pack that still has credits runs out (ISO), if any. */
   nextExpiry: string | null;
+  /** Tags the shop put on itself, alphabetical. */
+  tags: string[];
 };
 
 export type LedgerReason =
@@ -34,7 +36,7 @@ const REASON_LABELS: Record<LedgerReason, string> = {
   booking: 'Reserva',
   cancel_refund: 'Devolución por cancelación',
   late_cancel: 'Cancelación fuera de plazo',
-  manual_adjustment: 'Ajuste de tu profe',
+  manual_adjustment: 'Ajuste del comercio',
   expiration: 'Créditos vencidos',
 };
 

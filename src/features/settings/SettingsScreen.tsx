@@ -13,6 +13,7 @@ import {
 } from '@/features/calendar/calendarPrefs';
 import { REMINDER_OPTIONS, useReminder } from '@/features/calendar/reminder';
 import { DEFAULT_VIEW_OPTIONS, useDefaultViewChoice } from '@/features/classView/viewMode';
+import { PushSettingsCard } from '@/features/push/PushSettingsCard';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { SegmentedControl } from '@/ui/SegmentedControl';
@@ -58,12 +59,13 @@ export function SettingsScreen() {
           la opción de reducir movimiento de tu teléfono o navegador. Se guarda en este dispositivo.
         </Text>
       </Card>
+      <PushSettingsCard />
       <Card>
         <Text accessibilityRole="header" className="font-heading text-lead text-ink">
-          Avisarme antes de la clase
+          Avisarme antes de la reserva
         </Text>
         <SegmentedControl
-          label="Avisarme antes de la clase"
+          label="Avisarme antes de la reserva"
           options={REMINDER_OPTIONS}
           value={reminder}
           onChange={setReminder}
@@ -79,14 +81,15 @@ export function SettingsScreen() {
           Calendario
         </Text>
         <SegmentedControl
-          label="Vista por defecto de las clases"
+          label="Vista por defecto de las reservas"
           options={DEFAULT_VIEW_OPTIONS}
           value={defaultView}
           onChange={setDefaultView}
         />
         <Text className="font-body text-caption text-inkSoft">
-          Cómo se abren las clases. “Automática”: calendario para profes, lista para alumnos. Al
-          cambiarla se olvida la vista que elegiste con el selector. Se guarda en este dispositivo.
+          Cómo se abren las reservas. “Automática”: calendario en la agenda de tu comercio y lista
+          en las reservas que hacés en otros comercios. Al cambiarla se olvida la vista que elegiste
+          con el selector. Se guarda en este dispositivo.
         </Text>
         <SegmentedControl
           label="La semana empieza el"

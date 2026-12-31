@@ -1,6 +1,8 @@
 import {
   initialScrollMinutes,
   isNowMarker,
+  isPastCell,
+  isPastDay,
   msUntilNextMinute,
   showsNowLine,
   toMinute,
@@ -22,6 +24,23 @@ describe('visibleDays', () => {
     expect(week).toHaveLength(7);
     expect(week[0]).toEqual(new Date(2026, 11, 14));
     expect(visibleDays(at(20, 12), 'week', 0)[0]).toEqual(new Date(2026, 11, 20));
+  });
+});
+
+describe('isPastCell', () => {
+  it('is past once its hour has ended, not while it is running', () => {
+    expect(isPastCell(at(20, 9), at(20, 10, 0))).toBe(true);
+    expect(isPastCell(at(20, 9), at(20, 9, 59))).toBe(false);
+    expect(isPastCell(at(20, 10), at(20, 10, 30))).toBe(false);
+    expect(isPastCell(at(21, 9), at(20, 10))).toBe(false);
+  });
+});
+
+describe('isPastDay', () => {
+  it('is true only for days before today', () => {
+    expect(isPastDay(new Date(2026, 11, 19), at(20, 0, 1))).toBe(true);
+    expect(isPastDay(new Date(2026, 11, 20), at(20, 23, 59))).toBe(false);
+    expect(isPastDay(new Date(2026, 11, 21), at(20, 12))).toBe(false);
   });
 });
 

@@ -2,14 +2,23 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { PanelModal } from '@/features/schedule/PanelModal';
+import { capitalize, phrase, type Word } from '@/features/vocabulary/vocabulary';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
+import { ModalHeader } from '@/ui/ModalHeader';
 
 import { draftToValues, initialDraft, isDraftDirty } from './packDraft';
 import { PackForm } from './PackForm';
 import type { PackActions } from './PackMenu';
 import type { PackValues, PriceOption } from './pricingApi';
-import { formatArs, packSummary, peopleLabel, validatePack, type PackErrors } from './pricingLogic';
+import {
+  classesLabel,
+  formatArs,
+  packName,
+  packSummary,
+  validatePack,
+  type PackErrors,
+} from './pricingLogic';
 
 export type PackModalMode = 'view' | 'edit';
 
@@ -19,6 +28,9 @@ type PackModalProps = Pick<PackActions, 'onToggleActive' | 'onDelete'> & {
   initialMode: PackModalMode;
   /** Price of one single class, to show how much a pack saves; null when there is none. */
   singlePrice: number | null;
+  /** What the shop sells ("clases") and who buys ("alumnos"). */
+  bookable: Word;
+  booker: Word;
   onSave: (values: PackValues) => Promise<void>;
   onClose: () => void;
 };
@@ -32,22 +44,40 @@ function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 
-function PackDetails({ pack, singlePrice }: { pack: PriceOption; singlePrice: number | null }) {
-  const people = peopleLabel(pack.peoplePerClass);
+type DetailsProps = {
+  pack: PriceOption;
+  singlePrice: number | null;
+  bookable: Word;
+  booker: Word;
+};
+
+function PackDetails({ pack, singlePrice, bookable, booker }: DetailsProps) {
   return (
     <View className="gap-3">
-      <Detail label="Clases" value={String(pack.quantity)} />
+      <Detail
+        label={capitalize(bookable.plural)}
+        value={classesLabel(pack.quantity, pack.peoplePerClass, bookable)}
+      />
       <Detail label="Precio total" value={formatArs(pack.priceArs)} />
       <Detail
-        label="Precio por clase"
-        value={packSummary(singlePrice, pack.priceArs, pack.quantity, pack.peoplePerClass)}
+        label={phrase('Precio por {word}', bookable)}
+        value={packSummary(
+          singlePrice,
+          pack.priceArs,
+          pack.quantity,
+          pack.peoplePerClass,
+          bookable,
+        )}
       />
       <Detail label="Vence a los" value={`${pack.validityDays} días`} />
-      {people ? <Detail label="Personas" value={people} /> : null}
       {pack.conditions ? <Detail label="Condiciones" value={pack.conditions} /> : null}
       <Detail
         label="Estado"
-        value={pack.active ? 'Visible para tus alumnos' : 'Desactivado: tus alumnos no lo ven'}
+        value={
+          pack.active
+            ? phrase('Visible para tus {word}', booker, 2)
+            : phrase('Desactivado: tus {word} no lo ven', booker, 2)
+        }
       />
     </View>
   );
@@ -58,6 +88,8 @@ export function PackModal({
   pack,
   initialMode,
   singlePrice,
+  bookable,
+  booker,
   onSave,
   onToggleActive,
   onDelete,
@@ -70,7 +102,7 @@ export function PackModal({
   const editing = mode === 'edit';
 
   async function submit() {
-    const found = validatePack(draft);
+    const found = validatePack(draft, bookable);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setBusy(true);
@@ -92,18 +124,16 @@ export function PackModal({
     }
   }
 
-  const title = pack ? pack.name : 'Nuevo pack';
+  const title = pack ? packName(pack, bookable) : 'Nuevo pack';
   return (
     <PanelModal
       onClose={busy ? () => undefined : editing ? cancelEdit : onClose}
       dirty={editing && isDraftDirty(draft, pack)}
     >
-      <Text accessibilityRole="header" className="font-heading text-title text-ink">
-        {title}
-      </Text>
+      <ModalHeader title={title} disabled={busy} onClose={editing ? cancelEdit : onClose} />
       {editing || !pack ? (
         <>
-          <PackForm draft={draft} errors={errors} onChange={setDraft} />
+          <PackForm draft={draft} errors={errors} word={bookable} onChange={setDraft} />
           <View className="flex-row flex-wrap gap-2">
             <Button label="Aceptar" loading={busy} onPress={() => void submit()} />
             <Button label="Cancelar" variant="ghost" disabled={busy} onPress={cancelEdit} />
@@ -111,23 +141,26 @@ export function PackModal({
         </>
       ) : (
         <>
-          <PackDetails pack={pack} singlePrice={singlePrice} />
+          <PackDetails pack={pack} singlePrice={singlePrice} bookable={bookable} booker={booker} />
           <View className="flex-row flex-wrap items-center gap-2">
             <IconButton
               icon="pencil"
-              label={`Editar ${pack.name}`}
+              label={`Editar ${packName(pack, bookable)}`}
               onPress={() => setMode('edit')}
             />
             <IconButton
               icon={pack.active ? 'eye-off-outline' : 'eye-outline'}
-              label={`${pack.active ? 'Desactivar' : 'Activar'} ${pack.name}`}
+              label={`${pack.active ? 'Desactivar' : 'Activar'} ${packName(pack, bookable)}`}
               onPress={onToggleActive}
             />
             {onDelete ? (
-              <IconButton icon="trash-outline" label={`Borrar ${pack.name}`} onPress={onDelete} />
+              <IconButton
+                icon="trash-outline"
+                label={`Borrar ${packName(pack, bookable)}`}
+                onPress={onDelete}
+              />
             ) : null}
           </View>
-          <Button label="Cerrar" variant="ghost" onPress={onClose} />
         </>
       )}
     </PanelModal>

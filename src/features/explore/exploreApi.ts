@@ -17,16 +17,18 @@ export type ExploreBusiness = {
 
 export const EXPLORE_PAGE_SIZE = 20;
 
-/** A page of listed, active shops matching the free-text query (name or address). */
+/** A page of listed, active shops matching the free-text query (name or address) and the tag ('' = any). */
 export async function listPublicBusinesses(
   client: TypedSupabaseClient,
   query: string,
   offset: number,
+  tag = '',
 ): Promise<ExploreBusiness[]> {
   const { data, error } = await client.rpc('list_public_businesses', {
     p_query: query.trim(),
     p_limit: EXPLORE_PAGE_SIZE,
     p_offset: offset,
+    p_tag: tag,
   });
   if (error) throw new Error(error.message);
   return (data ?? []).map((row) => ({

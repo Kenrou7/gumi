@@ -48,6 +48,7 @@ describe('loadSlots', () => {
           start_time: '18:00:00',
           duration_minutes: 60,
           capacity: null,
+          activity_id: 'act1',
         },
       ],
     });
@@ -59,6 +60,7 @@ describe('loadSlots', () => {
         startTime: '18:00',
         durationMinutes: 60,
         capacity: null,
+        activityId: 'act1',
       },
     ]);
   });
@@ -67,7 +69,7 @@ describe('loadSlots', () => {
 describe('createSlot / updateSlot', () => {
   it('normalises the draft: trimmed title, padded time, empty capacity = null', async () => {
     const { client, calls } = fakeClient({});
-    await createSlot(client, 'b1', 'i1', draft);
+    await createSlot(client, 'b1', 'i1', draft, 'act1');
     expect(calls.find((c) => c.fn === 'insert')?.args[0]).toEqual({
       business_id: 'b1',
       instructor_id: 'i1',
@@ -76,6 +78,7 @@ describe('createSlot / updateSlot', () => {
       start_time: '09:00',
       duration_minutes: 60,
       capacity: null,
+      activity_id: 'act1',
     });
     await updateSlot(client, 's1', { ...draft, capacity: '8' });
     expect(calls.find((c) => c.fn === 'update')?.args[0]).toMatchObject({ capacity: 8 });
@@ -83,9 +86,9 @@ describe('createSlot / updateSlot', () => {
 
   it('refuses an invalid start time before calling the database', async () => {
     const { client, calls } = fakeClient({});
-    await expect(createSlot(client, 'b1', 'i1', { ...draft, startTime: 'x' })).rejects.toThrow(
-      'invalid start time',
-    );
+    await expect(
+      createSlot(client, 'b1', 'i1', { ...draft, startTime: 'x' }, 'act1'),
+    ).rejects.toThrow('invalid start time');
     expect(calls).toHaveLength(0);
   });
 });

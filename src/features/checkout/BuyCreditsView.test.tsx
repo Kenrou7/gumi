@@ -7,6 +7,8 @@ import { ToastProvider } from '@/ui/toast/ToastProvider';
 import { BuyCreditsView } from './BuyCreditsView';
 import type { PricedOption } from './checkoutLogic';
 
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
+
 const OPTIONS: PricedOption[] = [
   { id: 'single', kind: 'single', quantity: 1, priceArs: 30000 },
   { id: 'pack4', kind: 'pack', quantity: 4, priceArs: 110000 },
@@ -32,6 +34,7 @@ async function renderBuy(paymentInfo: PaymentInfo | null = INFO) {
   await render(
     <ToastProvider>
       <BuyCreditsView
+        word={CLASE}
         credits={3}
         options={OPTIONS}
         paymentInfo={paymentInfo}
@@ -73,6 +76,35 @@ describe('BuyCreditsView', () => {
     expect(screen.getByLabelText('Total a pagar: $ 110.000')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar y ver cómo pagar' }));
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ id: 'pack4' }));
+  });
+
+  it('asks to choose in the bar, and shows no payment data', async () => {
+    await renderBuy();
+    expect(screen.getByText('Elegí qué comprar')).toBeTruthy();
+    expect(screen.queryByText('Datos de pago')).toBeNull();
+    expect(screen.queryByText('gumi.estudio')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: /pack de 4/ }));
+    expect(screen.queryByText('Elegí qué comprar')).toBeNull();
+  });
+
+  it('comes with the only option already chosen', async () => {
+    const onConfirm = jest.fn();
+    await render(
+      <ToastProvider>
+        <BuyCreditsView
+          word={CLASE}
+          credits={0}
+          options={[OPTIONS[1] as PricedOption]}
+          paymentInfo={INFO}
+          busy={false}
+          onConfirm={onConfirm}
+          onBack={jest.fn()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByLabelText('Total a pagar: $ 110.000')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar y ver cómo pagar' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it('blocks the purchase when the teacher has not loaded payment data', async () => {

@@ -55,6 +55,21 @@ describe('AddToCalendar', () => {
     );
   });
 
+  it('shows the options in a modal that closes with the X', async () => {
+    await render(
+      <ToastProvider>
+        <AddToCalendar event={EVENT} />
+      </ToastProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Google Calendar' })).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Agregar al calendario' }));
+    expect(screen.getByRole('button', { name: 'Google Calendar' })).toBeTruthy();
+
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cerrar' }).at(-1)!);
+    expect(screen.queryByRole('button', { name: 'Google Calendar' })).toBeNull();
+  });
+
   it('hides the .ics download on native apps', async () => {
     await renderAndOpen();
 

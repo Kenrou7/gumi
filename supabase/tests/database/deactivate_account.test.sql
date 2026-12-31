@@ -17,6 +17,9 @@ end $$;
 
 insert into public.profile (user_id, full_name) values
   (:ana, 'Ana'), (:beto, 'Beto'), (:teacher, 'Profe');
+insert into public.legal_acceptance (user_id, kind, version)
+  select p.user_id, c.kind, c.version from public.profile p cross join public.legal_current_version c
+  on conflict do nothing;
 
 insert into public.class_session (id, business_id, instructor_id, title, starts_at, ends_at, capacity) values
   ('00000000-0000-4000-8000-0000000000f1', :biz, :instr, 'Futura', now() + interval '3 days', now() + interval '3 days 1 hour', 5),

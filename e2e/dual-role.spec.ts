@@ -36,12 +36,12 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     await expect(teacher.getByText('Pilates ajeno').first()).toBeVisible();
     await reserveAndPay(teacher);
     // The class is booked right away (pending the other teacher's confirmation of the payment).
-    await expect(teacher.getByText(/Pendiente: tu profe/).first()).toBeVisible();
+    await expect(teacher.getByText(/Pendiente: el comercio/).first()).toBeVisible();
   });
 
   await test.step('su propio comercio: vista previa sin Reservar y fuera de Explorar', async () => {
     await teacher.goto(`/e2e-dual-${RUN_ID}`);
-    await expect(teacher.getByText('Así te ven tus alumnos')).toBeVisible();
+    await expect(teacher.getByText(/Así te ven tus (alumnos|clientes)/)).toBeVisible();
     await expect(teacher.getByRole('button', { name: 'Reservar' })).toHaveCount(0);
     await teacher.goto('/explorar');
     // Explorar pages 20 shops ordered by name: search so a crowded local DB doesn't hide ours.
@@ -51,7 +51,7 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
   });
 
   await test.step('el otro profe ve la reserva pendiente en el globito de Mi comercio', async () => {
-    await otherTeacher.goto('/profe');
+    await otherTeacher.goto('/comercio');
     await expect(otherTeacher.getByRole('tab', { name: 'Mi comercio, 1 pendiente' })).toBeVisible();
     // Al abrir el grupo, el ítem Solicitudes dice dónde está lo pendiente.
     await otherTeacher.getByRole('tab', { name: 'Mi comercio, 1 pendiente' }).click();
@@ -69,13 +69,25 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     const taken = teacher.getByRole('button', { name: /^Pilates ajeno.*Pendiente/ });
     await expect(mine).toBeVisible();
     await expect(taken).toBeVisible();
-    await teacher.getByRole('radio', { name: 'Tomo' }).click();
+    const pickFilter = async (option: string) => {
+      await teacher.getByRole('button', { name: /^Qué reservas ver/ }).click();
+      await teacher.getByRole('option', { name: option }).click();
+    };
+    await teacher.getByRole('button', { name: /^Qué reservas ver/ }).click();
+    await expect(teacher.getByRole('option', { name: 'Todas' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await teacher.keyboard.press('Escape');
+    await expect(teacher.getByRole('option', { name: 'Doy' })).toHaveCount(0);
+    await pickFilter('Tomo');
+    await expect(teacher.getByRole('option', { name: 'Doy' })).toHaveCount(0);
     await expect(mine).toHaveCount(0);
     await expect(taken).toBeVisible();
-    await teacher.getByRole('radio', { name: 'Doy' }).click();
+    await pickFilter('Doy');
     await expect(taken).toHaveCount(0);
     await expect(mine).toBeVisible();
-    await teacher.getByRole('radio', { name: 'Todas' }).click();
+    await pickFilter('Todas');
   });
 
   await test.step('una sola barra: Agenda y Mi comercio sin cambiar de lado', async () => {
@@ -93,12 +105,18 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
     );
     await expect(teacher).not.toHaveURL(/\/alumno\/turnos$/);
     await openBusinessSection(teacher, 'Solicitudes');
-    await expect(teacher).toHaveURL(/\/profe\/solicitudes$/);
+    await expect(teacher).toHaveURL(/\/comercio\/solicitudes$/);
     await teacher.getByRole('tab', { name: 'Perfil' }).click();
     await expect(teacher.getByRole('button', { name: 'Crear mi comercio' })).toHaveCount(0);
     await expect(teacher.getByRole('tab', { name: 'Mis clases' })).toHaveCount(0);
     await teacher.goto('/profe/perfil');
     await expect(teacher).toHaveURL(/\/perfil$/);
+    // The old business addresses never dead-end: a cold load lands on the business Agenda
+    // (the gate sends every deep link but Perfil/Ajustes home), not on a missing page.
+    await teacher.goto('/profe/solicitudes');
+    await expect(teacher).toHaveURL(/\/comercio$/);
+    await teacher.goto('/profe');
+    await expect(teacher).toHaveURL(/\/comercio$/);
   });
 
   await test.step('Ajustes está en la barra y no enlaza de vuelta a Perfil', async () => {
@@ -121,7 +139,7 @@ test('un profe abre el link de otro comercio, reserva y usa Mis turnos y Mi come
   await test.step('el logo de Gumi arriba de la barra lateral lleva a la Agenda', async () => {
     await teacher.getByRole('tab', { name: 'Ajustes' }).click();
     await teacher.getByRole('link', { name: 'Gumi', exact: true }).click();
-    await expect(teacher).toHaveURL(/\/profe$/);
+    await expect(teacher).toHaveURL(/\/comercio$/);
   });
 
   await test.step('cerrar sesión vive solo en Perfil, y el nombre se edita ahí', async () => {

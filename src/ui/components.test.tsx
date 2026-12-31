@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { Button } from './Button';
+import { DangerZone } from './DangerZone';
 import { EmptyState } from './EmptyState';
-import { QuantityStepper } from './QuantityStepper';
+import { QuantityStepper, snapToStep } from './QuantityStepper';
 import { ScreenHeader } from './ScreenHeader';
 import { StatusChip } from './StatusChip';
 import { TextField } from './TextField';
@@ -61,6 +62,37 @@ describe('TextField', () => {
 
     expect(onChangeText).toHaveBeenCalledWith('Lu');
   });
+
+  it('shows a clear button only when there is text, and it empties the field', async () => {
+    const onChangeText = jest.fn();
+    const { rerender } = await render(
+      <TextField
+        label="Dirección"
+        clearLabel="Borrar dirección"
+        value=""
+        onChangeText={onChangeText}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Borrar dirección' })).toBeNull();
+
+    await rerender(
+      <TextField
+        label="Dirección"
+        clearLabel="Borrar dirección"
+        value="Av. Montes de Oca 1"
+        onChangeText={onChangeText}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Borrar dirección' }));
+
+    expect(onChangeText).toHaveBeenCalledWith('');
+  });
+
+  it('has no clear button unless asked for', async () => {
+    await render(<TextField label="Nombre" value="Lu" onChangeText={jest.fn()} />);
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
 });
 
 describe('StatusChip', () => {
@@ -78,6 +110,22 @@ describe('ScreenHeader', () => {
 
     expect(screen.getByRole('header', { name: 'Agenda' })).toBeTruthy();
     expect(screen.getByText('Tus clases de la semana.')).toBeTruthy();
+  });
+});
+
+describe('DangerZone', () => {
+  it('says it in words, not only with the red border, and keeps its actions usable', async () => {
+    const onPress = jest.fn();
+    await render(
+      <DangerZone description="Son acciones serias.">
+        <Button label="Eliminar mi cuenta" onPress={onPress} />
+      </DangerZone>,
+    );
+
+    expect(screen.getByRole('header', { name: 'Zona de peligro' })).toBeTruthy();
+    expect(screen.getByText('Son acciones serias.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar mi cuenta' }));
+    expect(onPress).toHaveBeenCalled();
   });
 });
 
@@ -120,5 +168,59 @@ describe('QuantityStepper', () => {
     await render(<QuantityStepper label="Cantidad" value={2} max={2} onChange={() => {}} />);
 
     expect(screen.getByRole('button', { name: 'Más. Cantidad' })).toBeDisabled();
+  });
+
+  it('moves by its step, stays inside the limits and formats the value', async () => {
+    const onChange = jest.fn();
+    await render(
+      <QuantityStepper
+        label="Preparación"
+        value={118}
+        min={0}
+        max={120}
+        step={5}
+        format={(n) => `${n} min`}
+        onChange={onChange}
+      />,
+    );
+
+    expect(screen.getByText('118 min')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Más. Preparación' }));
+    expect(onChange).toHaveBeenLastCalledWith(120);
+    await fireEvent.press(screen.getByRole('button', { name: 'Menos. Preparación' }));
+    expect(onChange).toHaveBeenLastCalledWith(113);
+  });
+});
+
+describe('QuantityStepper typed value', () => {
+  it('snaps to the nearest multiple of the step inside the limits', () => {
+    expect(snapToStep('32', 5, 0, 120)).toBe(30);
+    expect(snapToStep('33', 5, 0, 120)).toBe(35);
+    expect(snapToStep('0', 5, 0, 120)).toBe(0);
+    expect(snapToStep('500', 5, 0, 120)).toBe(120);
+    expect(snapToStep('', 5, 0, 120)).toBeNull();
+  });
+
+  it('commits the typed number when the field loses focus', async () => {
+    const onChange = jest.fn();
+    await render(
+      <QuantityStepper
+        label="Preparación"
+        value={30}
+        min={0}
+        max={120}
+        step={5}
+        format={(n) => `${n} min`}
+        typeable
+        onChange={onChange}
+      />,
+    );
+    const input = screen.getByLabelText('Preparación');
+
+    await fireEvent(input, 'focus');
+    await fireEvent.changeText(input, '7');
+    await fireEvent(input, 'blur');
+
+    expect(onChange).toHaveBeenLastCalledWith(5);
   });
 });

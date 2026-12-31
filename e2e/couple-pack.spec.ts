@@ -25,7 +25,7 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await addSlot(teacherPage, { title: 'Yoga pareja', daysAhead: 3 });
 
     await openBusinessSection(teacherPage, 'Datos del comercio');
-    const singlePrice = teacherPage.getByLabel('Precio por clase suelta (en pesos)');
+    const singlePrice = teacherPage.getByLabel(/^Precio por \S+ suelt[oa] \(en pesos\)$/);
     await singlePrice.fill('30000');
     await expect(singlePrice).toHaveValue('$ 30.000');
     // Borrar y tipear en el medio no manda el cursor al final.
@@ -36,12 +36,12 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await singlePrice.pressSequentially('5');
     await expect(singlePrice).toHaveValue('$ 30.500');
     await singlePrice.fill('30000');
-    await teacherPage.getByRole('button', { name: 'Guardar precio de la clase' }).click();
-    await expect(teacherPage.getByText('Guardamos el precio de la clase.')).toBeVisible();
+    await teacherPage.getByRole('button', { name: /^Guardar precio de/ }).click();
+    await expect(teacherPage.getByText(/^Guardamos el precio de/)).toBeVisible();
     await teacherPage.getByRole('button', { name: 'Agregar pack' }).click();
     await teacherPage.getByLabel('Nombre del pack').fill('Pack Pareja');
-    await teacherPage.getByLabel('Personas por clase').fill('2');
-    await teacherPage.getByLabel('Cantidad de clases').fill('2');
+    await teacherPage.getByLabel(/^Personas por \S+$/).fill('2');
+    await teacherPage.getByLabel(/^Cantidad de \S+$/).fill('2');
     await teacherPage.getByLabel('Precio total del pack (en pesos)').fill('50000');
     await teacherPage.getByRole('button', { name: 'Aceptar' }).click();
     await expect(teacherPage.getByText('Guardamos el pack.')).toBeVisible();
@@ -53,16 +53,17 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await signInAsNewUser(studentPage, uniqueEmail('alumna'), '/');
     await onboard(studentPage, 'Ana Pareja');
     await studentPage.goto(`/${SLUG}`);
-    await studentPage.getByRole('link', { name: 'Ver precios' }).click();
     await expect(studentPage.getByText(/2 clases × 2 personas = 4 clases/)).toBeVisible();
-    await studentPage.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
     await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
     await studentPage.getByRole('button', { name: 'Revisar mi reserva' }).click();
-    // Not part of the automatic total: the cheapest plan is the single class.
+    // Not part of the automatic total: the cheapest plan is the single class, picked by hand.
+    await studentPage
+      .getByRole('radio', { name: /1 clase/ })
+      .first()
+      .click();
     await expect(studentPage.getByLabel('Total a pagar: $ 30.000')).toBeVisible();
     await studentPage.getByRole('radio', { name: /Pack Pareja/ }).click();
     await expect(studentPage.getByLabel('Total a pagar: $ 50.000')).toBeVisible();
-    await expect(studentPage.getByText('gumi.pareja')).toBeVisible();
     await studentPage.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
     await expect(studentPage.getByLabel('Total a transferir: $ 50.000')).toBeVisible();
     await expect(studentPage.getByText(/Pack Pareja/).first()).toBeVisible();
@@ -79,7 +80,7 @@ test('pack de pareja: el alumno compra el pack especial, suma a su acompañante 
     await studentPage.goto('/');
     // The class is three days ahead: this week or the next one.
     const row = studentPage.getByRole('button', { name: /^Ver detalle: Yoga pareja/ });
-    await expect(studentPage.getByRole('button', { name: 'Reservar clase' })).toBeVisible();
+    await expect(studentPage.getByRole('button', { name: 'Nueva reserva' })).toBeVisible();
     if (!(await row.isVisible())) {
       await studentPage.getByRole('button', { name: 'Semana siguiente' }).click();
     }

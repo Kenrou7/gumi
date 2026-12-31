@@ -5,7 +5,7 @@
 -- alguien decida quién la ve (y la pruebe acá o en roster_privacy.test.sql).
 --   npm run db:test
 begin;
-select plan(17);
+select plan(20);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -33,26 +33,42 @@ end $$;
 -- Funciones security definer de public.
 create function pg_temp.reviewed_functions() returns text[] language sql as $$
   select array[
+    'payment_event_apply_refund', 'payment_log_event', 'payment_request_log_event',
+    'payment_request_stamp_versions', 'price_option_record_version',  -- triggers de pagos/packs: sin datos de personas
     'add_over_capacity', 'adjust_credits', 'anonymize_user', 'approve_pending_booking', 'assert_staff', 'book_session',
     'cancel_booking', 'cancel_class_session', 'class_template_resync', 'confirm_payment_request',
-    'booking_guard_deactivated', 'booking_undo_minutes', 'cancel_future_bookings', 'create_business', 'create_credit_purchase', 'create_payment_request', 'deactivate_my_account',
+    'booking_guard_deactivated', 'legal_acceptance_guard', 'booking_undo_minutes', 'cancel_future_bookings', 'create_business', 'create_credit_purchase', 'create_payment_request', 'deactivate_my_account',
     'create_notification', 'get_my_notifications', 'get_unread_notification_count', 'mark_all_notifications_read',
     'mark_notification_read', 'notify_booking_inserted', 'notify_booking_status_changed', 'notify_session_changed',
     'purge_old_notifications', 'notify_credits_granted', 'notify_new_student', 'notify_class_full',
     'notify_expiring_credit_packs',
+    -- web push (E46VHMVg): suscripciones de cada persona y el lote que solo lee la Edge Function (service_role)
+    'save_push_subscription', 'delete_push_subscriptions', 'claim_push_batch', 'request_push_drain',
+    'push_has_pending', 'push_tick', 'notify_push_on_notifications',
     'ensure_class_sessions','ensure_student_membership', 'export_my_data', 'feedback_enforce_daily_limit',
-    'generate_class_sessions', 'get_my_bookings', 'get_my_businesses', 'get_my_credit_history', 'get_my_credits', 'get_my_payment_requests',
+    'generate_class_sessions', 'get_my_bookings', 'get_my_businesses', 'list_business_tags', 'get_my_credit_history', 'get_my_credits', 'get_my_payment_requests',
     'get_checkout_payment_info', 'get_payment_info', 'get_public_business', 'get_public_prices', 'get_public_schedule',
     'get_session_history',
+    'get_service_free_starts',  -- solo instantes libres de un servicio, sin personas
+    'get_business_booking_mode_by_slug',  -- solo el formato de reserva (texto)
+    'preview_booking_mode_change',  -- solo conteos y qué falta; solo staff
+    'release_empty_class_session',  -- trigger interno, sin datos hacia afuera
+    'set_booking_mode',  -- cambia el formato; solo staff; devuelve conteos
     'get_pending_payment_requests', 'get_pending_requests', 'get_session_roster',
     'get_sessions_attendees', 'get_student_contact', 'get_students_overview',
+    'get_student_credit_expiries',  -- staff del comercio: solo cantidades y fechas, sin identidades
     'grant_pack', 'is_business_member', 'is_business_staff', 'is_logo_folder_staff', 'is_session_instructor', 'is_slug_available',
     'join_business', 'leave_business', 'list_public_businesses', 'mark_attendance', 'my_role', 'next_usable_pack',
     'reactivate_my_account', 'reject_payment_request', 'reject_pending_booking', 'release_stale_pending_bookings',
     'reorder_price_options', 'delete_price_option', 'get_sold_price_option_ids', 'price_option_is_sold',
     'reschedule_class_session', 'set_booking_seats', 'delete_class_session',
+    -- cerrar días: solo cuentas de clases y reservas, sin identidades; staff del comercio
+    'cancel_session_core', 'assert_closable_range', 'preview_close_days', 'close_days', 'delete_closed_period',
     'forbid_booking_when_paused', 'has_active_business', 'set_business_paused',
-    'business_booking_ready', 'student_can_book', 'forbid_pending_booking_when_not_ready'
+    'business_booking_ready', 'validate_booking', 'student_can_book', 'forbid_pending_booking_when_not_ready',
+    -- vocabulario del comercio (7jiF5TQF): solo palabras, ningún dato de personas
+    'default_activity_id', 'class_template_fill_activity', 'class_session_fill_activity',
+    'class_template_sync_activity', 'get_or_create_activity', 'set_business_bookable_word', 'get_business_vocabulary', 'get_business_vocabulary_by_slug'
   ]
 $$;
 
@@ -85,8 +101,10 @@ create function pg_temp.reviewed_person_tables() returns text[] language sql as 
     'membership',         -- la propia alumna o el staff del comercio
     'payment_request',    -- el propio alumno o el staff
     'profile',            -- la propia persona o el staff de un comercio donde es miembro
+    'push_subscription',  -- solo la propia persona (y la Edge Function de envío con service_role)
     'notification',       -- solo su destinatario (el nombre del alumno, solo el profe de esa clase)
-    'staff_notification'  -- el profe de la clase
+    'staff_notification', -- el profe de la clase
+    'service_appointment' -- la propia persona o el staff (provisorio: la carta 4/5, reservar, revisa quién ve la identidad)
   ]
 $$;
 
@@ -246,6 +264,21 @@ select is(
      and a.mode in ('t', 'o', 'b')
      and a.name in ('user_id', 'full_name', 'email', 'phone', 'avatar_path', 'student_name')),
   '{}'::text[], 'las funciones públicas no devuelven datos de alumnos');
+
+-- ===== 7. Contacto (nombre, mail y teléfono): solo el staff del comercio y solo de sus miembros
+-- Es lo que avisa la pantalla de reserva ("El comercio va a ver tu nombre, mail y teléfono").
+select pg_temp.login(:teacher);
+select is(
+  (select count(*)::int from public.get_student_contact(:biz, :beto) where phone is not null and contact_email is not null),
+  1, 'el profe del comercio ve el mail y el teléfono de un miembro');
+select is(pg_temp.probe(format('select * from public.get_student_contact(%L, %L)', :biz, :owner_b)),
+  'empty', 'el profe del comercio no ve el contacto de quien no es miembro');
+select pg_temp.logout();
+
+select pg_temp.login(:owner_b);
+select is(pg_temp.probe(format('select * from public.get_student_contact(%L, %L)', :biz, :beto)),
+  '42501', 'el profe de otro comercio no ve el contacto, aunque conozca el id');
+select pg_temp.logout();
 
 select * from finish();
 rollback;

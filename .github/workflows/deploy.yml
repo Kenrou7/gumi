@@ -110,6 +110,8 @@ jobs:
           db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${password}@${SUPABASE_POOLER_HOST}:5432/postgres"
           echo "::add-mask::$db_url"
           supabase db push --db-url "$db_url" --yes
+          # Where the database wakes the send-push function (web push). Same URL every deploy.
+          bash scripts/configure-push.sh "$db_url"
 
   seed:
     name: Datos de prueba (solo dev)
@@ -233,7 +235,7 @@ jobs:
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       github.ref == 'refs/heads/dev')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     environment: development
     env:
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
@@ -243,6 +245,9 @@ jobs:
       SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
       POSTHOG_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_KEY }}
       POSTHOG_HOST: ${{ vars.EXPO_PUBLIC_POSTHOG_HOST }}
+      EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY }}
+      TEST_INBOX_USER: ${{ vars.TEST_INBOX_USER }}
+      TEST_INBOX_APP_PASSWORD: ${{ secrets.TEST_INBOX_APP_PASSWORD }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -251,6 +256,46 @@ jobs:
         run: bash scripts/check-deploy-target.sh
       - name: Llamar a las Edge Functions de dev
         run: bash scripts/smoke-dev.sh
+      # Cambio de mail de punta a punta con Resend y una casilla Gmail real. Corre aunque el paso
+      # anterior falle, para ver los dos problemas en la misma corrida.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: success() || failure()
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependencias
+        if: success() || failure()
+        run: npm ci --ignore-scripts
+      - name: Cambio de mail con mails reales
+        if: success() || failure()
+        run: node scripts/smoke-email-change.mjs
+
+  smoke-prod:
+    name: Prueba real de las claves (solo producción)
+    # The keys that fail without leaving anything red (Geoapify, VAPID, the Resend key of
+    # delete-account), called for real once the functions and the web are published. The same checks
+    # run every day (daily-keys.yml). Its own job: red when a key is off, never holds the web.
+    needs: [functions, web]
+    if: >-
+      always() && needs.functions.result == 'success' && needs.web.result == 'success' && (
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      APP_URL: ${{ vars.EXPO_PUBLIC_APP_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+      - name: Revisar a qué entorno apunta
+        run: DEPLOY_ENV=production bash scripts/check-deploy-target.sh
+      - name: Probar las claves de producción
+        run: bash scripts/smoke-prod.sh
 
   auth-config:
     name: Configuración de Auth de Supabase
@@ -304,10 +349,21 @@ jobs:
           site="${SITE_URL%/}"
           echo "SITE_URL=$site" >> "$GITHUB_ENV"
           echo "SITE_URL_WILDCARD=$site/**" >> "$GITHUB_ENV"
+      # Resend rejecting the key only shows up when someone asks for a code (tDP5oZt8): check the
+      # SMTP login before pushing it, so a bad key leaves this job red.
+      - name: Probar la clave SMTP de Resend
+        run: node scripts/check-smtp-auth.mjs login
+      # Same for Google: a wrong secret only shows up when someone taps "Entrar con Google".
+      # invalid_client = bad key (red), invalid_grant = good key (the invented code is what failed).
+      - name: Probar el secret de Google
+        run: node scripts/check-google-secret.mjs
       - name: Qué cambia en el proyecto
         run: supabase config diff --remote="$SUPABASE_PROJECT_REF"
       - name: Sincronizar Auth con el repo
         run: supabase config push --remote="$SUPABASE_PROJECT_REF" --yes
+      # config diff never shows the password; check the project ended up with this same key.
+      - name: Revisar que Auth usa esa clave
+        run: node scripts/check-smtp-auth.mjs remote
 
   web:
     name: Web en Cloudflare Pages
@@ -349,6 +405,10 @@ jobs:
       # ellas la web funciona igual pero no mide nada; el host también lo lee pages-headers.mjs (CSP).
       EXPO_PUBLIC_POSTHOG_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_KEY }}
       EXPO_PUBLIC_POSTHOG_HOST: ${{ vars.EXPO_PUBLIC_POSTHOG_HOST }}
+      # Clave pública VAPID del web push (la privada es un secret de la Edge Function send-push).
+      # Un par por entorno: la variable del Environment `development` pisa a la del repo. Sin ella
+      # la web funciona igual pero no ofrece los avisos con push.
+      EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY }}
       # Shows the "Entorno de prueba" strip and the noindex rules in dev only.
       EXPO_PUBLIC_ENV: ${{ github.ref_name == 'dev' && 'development' || 'production' }}
       # The deployed commit: sent along with feedback reports so a bug maps to a version.

@@ -6,6 +6,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { businessUrl } from '@/config/links';
 import { useColors } from '@/design/ThemeProvider';
 import { PanelModal } from '@/features/schedule/PanelModal';
+import { TagChips } from '@/features/tags/TagChips';
 import { BusinessLogo } from '@/ui/BusinessLogo';
 import { IconButton } from '@/ui/IconButton';
 import { MenuRow } from '@/ui/MenuRow';
@@ -22,6 +23,8 @@ type BusinessHeaderProps = {
   business: PublicBusiness;
   /** The owner looking at their own page: adds "Editar comercio" to the menu. */
   preview: boolean;
+  /** "Desde $ 6.250 por turno (pack de 8)"; null when the shop has no prices. */
+  fromPrice?: string | null;
 };
 
 function openUrl(url: string) {
@@ -60,7 +63,7 @@ function DetailLine({ icon, text, url, label }: DetailLineProps) {
 }
 
 /** Logo next to the name with the "⋮" menu on the right, then address and phone as small lines. */
-export function BusinessHeader({ slug, business, preview }: BusinessHeaderProps) {
+export function BusinessHeader({ slug, business, preview, fromPrice = null }: BusinessHeaderProps) {
   const router = useRouter();
   const showToast = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -103,6 +106,8 @@ export function BusinessHeader({ slug, business, preview }: BusinessHeaderProps)
           onPress={() => setMenuOpen(true)}
         />
       </View>
+      {fromPrice ? <Text className="font-bodyBold text-body text-ink">{fromPrice}</Text> : null}
+      <TagChips tags={business.tags} linkable />
       {business.address ? (
         <DetailLine
           icon="location-outline"
@@ -143,7 +148,7 @@ export function BusinessHeader({ slug, business, preview }: BusinessHeaderProps)
             <MenuRow
               icon="pencil-outline"
               label="Editar comercio"
-              onPress={choose(() => router.push('/profe/comercio'))}
+              onPress={choose(() => router.push('/comercio/datos'))}
             />
           ) : null}
         </PanelModal>

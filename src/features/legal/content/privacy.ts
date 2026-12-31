@@ -6,7 +6,7 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
   return {
     kind: 'privacy',
     title: 'Política de privacidad',
-    version: '2026-12-23',
+    version: '2026-12-30',
     path: '/privacidad',
     summary:
       'Qué datos tuyos guardamos, para qué los usamos, con quién los compartimos y cómo podés consultarlos, corregirlos o pedir que los borremos.',
@@ -30,7 +30,7 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
           'Técnicos: la sesión iniciada, tu dirección IP y los registros técnicos que generan nuestros proveedores de servidores (Supabase y Cloudflare) cada vez que la app se conecta, que usamos para que el servicio funcione, sea seguro y para investigar fallas o abusos.',
           'Errores: cuando la app falla, se envía un reporte técnico a Sentry (qué falló, en qué pantalla, dispositivo y navegador). Lo configuramos para que los reportes no incluyan datos personales.',
           'Uso de la app: con PostHog medimos cómo se usa Gumi (qué pantallas se abren y qué acciones se hacen), con un identificador de tu cuenta o de tu dispositivo y datos del dispositivo y del navegador, para entender qué funciona y mejorar la app.',
-          'Notificaciones: si activás las notificaciones en la app del celular, guardamos el identificador (token) de tu dispositivo para mandarte los avisos.',
+          'Notificaciones: si activás las notificaciones en la app del celular, guardamos el identificador (token) de tu dispositivo para mandarte los avisos. Si activás los avisos en el navegador, guardamos la suscripción de ese navegador (su dirección en el servicio de push y sus claves) para mandarte los avisos y el recordatorio de tus reservas; la podés desactivar cuando quieras desde Ajustes y se borra al cerrar sesión.',
         ],
       },
       {
@@ -62,7 +62,7 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
       {
         heading: 'Con quién los compartimos',
         paragraphs: [
-          'Con el comercio al que te sumaste, que ve tu nombre, tus reservas y tus créditos en ese comercio. Si lo cargaste, también ve tu teléfono de WhatsApp.',
+          'Con el comercio al que te sumaste (al hacer tu primera reserva), que ve tu nombre, tu mail, tus reservas y tus créditos en ese comercio, para contactarte y gestionar tus turnos. Si lo cargaste, también ve tu teléfono de WhatsApp. Solo lo ve ese comercio y solo de sus clientes.',
           'Con proveedores que nos ayudan a prestar el servicio, que actúan en nuestro nombre, siguen nuestras instrucciones y solo reciben lo necesario para hacerlo:',
           'Supabase: base de datos, cuentas y servidores. Guarda todos los datos de la app y registra la IP de cada conexión.',
           'Cloudflare: alojamiento de la web. Recibe la IP y los datos técnicos de cada visita.',
@@ -71,7 +71,7 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
           'Geoapify: recibe lo que el comercio escribe en el campo de dirección, para sugerirle direcciones, y las coordenadas del comercio, para mostrar el mapa.',
           'Sentry: reportes de errores, sin datos personales.',
           'PostHog: medición del uso de la app (identificadores, eventos de uso, dispositivo y navegador).',
-          'Notificaciones del celular: si las activás, el identificador de tu dispositivo y el texto de cada aviso pasan por Expo y por Firebase Cloud Messaging de Google (Android) o por Apple (iPhone), según tu teléfono.',
+          'Notificaciones del celular: si las activás, el identificador de tu dispositivo y el texto de cada aviso pasan por Expo y por Firebase Cloud Messaging de Google (Android) o por Apple (iPhone), según tu teléfono. Los avisos en el navegador pasan por el servicio de push de tu navegador (Google, Mozilla o Apple).',
           'Mercado Pago: cuando se habiliten los pagos dentro de la app, recibirá los datos necesarios para procesarlos. Hoy no interviene.',
           'Con autoridades, cuando una ley o una orden judicial lo exija.',
         ],
@@ -88,6 +88,7 @@ export function buildPrivacy(entity: LegalEntity): LegalDocument {
         heading: 'Cuánto tiempo los guardamos',
         paragraphs: [
           'Mientras tu cuenta esté activa. Si la desactivás, queda oculta y podés reactivarla cuando quieras. Si la eliminás desde Perfil, en el momento borramos tu nombre, mail, teléfono y foto; las reservas y movimientos de créditos que los comercios necesitan para su historial se conservan sin identificarte, como "Alumno eliminado", y los créditos sin usar se pierden. Se guardan solo por el plazo que exijan obligaciones legales o fiscales.',
+          'Los registros de pagos y de lo que se vendió (qué pack, a qué precio, en qué fecha) no se borran con la cuenta. Los pagos que le hacés a un comercio quedan con tu identidad anonimizada mientras el comercio esté activo, y cuando el comercio cierra se le ofrece descargarlos y después se borran o se anonimizan. Los pagos que un comercio le hace a Gumi por un plan se conservan 10 años desde el 31 de diciembre del año del pago, porque la ley fiscal lo exige, aunque se elimine la cuenta o el comercio (Ley 25.326, artículo 16). Nunca te pedimos datos fiscales como alumno.',
         ],
       },
       {

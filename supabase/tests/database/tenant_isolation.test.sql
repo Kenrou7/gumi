@@ -39,6 +39,8 @@ values ('00000000-0000-4000-8000-000000000001', 'gumi.alias', 'Profe Gumi', '549
 insert into public.payment_request (id, business_id, user_id, total_ars, lines)
 values ('00000000-0000-4000-8000-000000000071', '00000000-0000-4000-8000-000000000001',
         '00000000-0000-4000-8000-0000000000b2', 5000, '[]');
+insert into public.payment (business_id, list_price_ars, amount_ars)
+values ('00000000-0000-4000-8000-000000000001', 5000, 5000);
 insert into public.staff_notification (business_id, kind, booking_id, user_id, session_id)
 select business_id, 'pending_booking', id, user_id, session_id from public.booking
 where id = '00000000-0000-4000-8000-000000000041';
@@ -49,6 +51,21 @@ from public.class_session where business_id = '00000000-0000-4000-8000-000000000
 -- Un día salteado lejos del horizonte de generación (no saca ninguna clase de las que se usan abajo).
 insert into public.class_session_skip (business_id, template_id, day)
 values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000021', current_date + 200);
+insert into public.closed_period (id, business_id, from_day, to_day, reason)
+values ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-000000000001',
+        current_date + 300, current_date + 301, 'Vacaciones');
+
+insert into public.availability_window (business_id, weekday, start_time, end_time)
+values ('00000000-0000-4000-8000-000000000001', 5, '08:00', '09:00');
+insert into public.service (id, business_id, name, duration_minutes, price_ars)
+values ('00000000-0000-4000-8000-0000000005a1', '00000000-0000-4000-8000-000000000001', 'Descontracturante', 60, 65000)
+on conflict do nothing;
+insert into public.service_appointment (business_id, service_id, user_id, starts_at, ends_at, blocked_until)
+values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000005a1',
+        '00000000-0000-4000-8000-0000000000b2', now() + interval '3 days', now() + interval '3 days 1 hour',
+        now() + interval '3 days 1 hour 15 minutes');
+insert into public.availability_exception (business_id, day, kind)
+values ('00000000-0000-4000-8000-000000000001', current_date + 300, 'closed');
 
 select set_config('t.session1', (select id::text from public.class_session
   where business_id = '00000000-0000-4000-8000-000000000001' order by starts_at limit 1), true),
@@ -139,6 +156,7 @@ create function pg_temp.probe_arg(p_name text, p_type text) returns text languag
     when p_name = 'p_request_id' then quote_literal('00000000-0000-4000-8000-000000000071') || '::uuid'
     when p_name = 'p_ids' then format('array[%L]::uuid[]', '00000000-0000-4000-8000-000000000061')
     when p_name = 'p_user_id' then quote_literal('00000000-0000-4000-8000-0000000000b1') || '::uuid'
+    when p_name = 'p_period_id' then quote_literal('00000000-0000-4000-8000-0000000000e1') || '::uuid'
     when p_name = 'p_option_id' then quote_literal('00000000-0000-4000-8000-0000000000c1') || '::uuid'
     when p_name = 'p_slug' then quote_literal('estudio-gumi')
     else 'null::' || p_type
@@ -172,6 +190,7 @@ create function pg_temp.member_rpcs() returns text[] language sql as $$
     'set_booking_seats',       -- el alumno suma acompañante a lo suyo; la RPC valida que sea el dueño de la reserva
     'ensure_class_sessions',   -- staff o alumno activo del comercio (solo genera la grilla)
     'get_payment_info',        -- devuelve filas solo a miembros activos/staff; si no, vacío (se prueba aparte)
+    'get_business_vocabulary', -- palabras del comercio (clase/alumnos…), públicas como la página; sin datos de personas
     'is_business_staff',       -- predicados: devuelven boolean, no datos
     'is_business_member',
     'is_session_instructor'
@@ -183,7 +202,7 @@ create function pg_temp.id_rpcs() returns table (oid oid, proname name) language
   from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prokind = 'f'
     and has_function_privilege('authenticated', p.oid, 'execute')
-    and p.proargnames && array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids']
+    and p.proargnames && array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_period_id']
 $$;
 
 -- RPC de id que fallaron al llamarlas como el usuario actual (esperado: 42501).
@@ -208,8 +227,12 @@ select is(
         'business',          -- el propio comercio (su id es el tenant)
         'feedback',          -- por usuario (user_id), sin lectura desde el cliente
         'legal_acceptance',  -- por usuario (user_id), nunca compartida
+        'legal_current_version', -- versión vigente de términos y privacidad: global, la ven todos los logueados
         'plan',              -- catálogo público de planes y límites: lo ven todos los logueados
-        'profile']::text[],  -- por usuario (user_id)
+        'profile',           -- por usuario (user_id)
+        'push_config',       -- una fila con la URL de send-push, solo service role
+        'push_subscription', -- por usuario (user_id): cada persona ve solo las suyas
+        'vocabulary_option']::text[], -- catálogo del menú de palabras (clase, turno…): lo ven todos los logueados
   'las únicas tablas sin business_id son las clasificadas a mano');
 
 -- El test no es vacío: todas las tablas con tenant tienen datos del comercio A.
@@ -307,7 +330,8 @@ select is(
   (select array_agg(distinct p.proname::text order by p.proname::text) from pg_proc p, unnest(p.proargnames, p.proargtypes::oid[]) a(n, t)
    where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
      and a.t in ('uuid'::regtype::oid, 'uuid[]'::regtype::oid)
-     and a.n <> all (array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_user_id', 'p_option_id', 'p_notification_id'])),
+     and a.n <> all (array['p_business_id', 'p_session_id', 'p_session_ids', 'p_booking_id', 'p_request_id', 'p_ids', 'p_user_id', 'p_option_id', 'p_notification_id', 'p_period_id',
+                          'p_service_id'])), -- get_service_free_starts: pública por diseño, solo devuelve instantes libres
   null::text[], 'toda RPC con ids usa parámetros que el test sabe probar (si no, sumarlos a probe_arg)');
 
 -- ===== 5. Funciones públicas: columnas que devuelven (snapshot; sumar un campo obliga a revisarlo)
@@ -315,7 +339,7 @@ select is(
   (select jsonb_object_agg(p.proname, pg_get_function_result(p.oid)) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname in
      ('get_public_business', 'get_public_prices', 'get_public_schedule', 'list_public_businesses')),
-  '{"get_public_prices": "TABLE(id uuid, kind price_kind, quantity integer, price_ars integer, validity_days integer, name text, conditions text, is_special boolean, people_per_class integer)", "get_public_business": "TABLE(name text, address text, contact_phone text, description text, logo_path text, is_staff boolean, is_paused boolean, bookings_open boolean, latitude numeric, longitude numeric)", "get_public_schedule": "TABLE(session_id uuid, title text, starts_at timestamp with time zone, ends_at timestamp with time zone, capacity integer, spots_left integer, cancelled boolean, booked_by_me boolean, my_booking_status booking_status, instructor_name text, instructor_avatar_path text)", "list_public_businesses": "TABLE(slug text, name text, description text, address text, upcoming_classes integer, logo_path text, latitude numeric, longitude numeric)"}'::jsonb,
+  '{"get_public_prices": "TABLE(id uuid, kind price_kind, quantity integer, price_ars integer, validity_days integer, name text, conditions text, is_special boolean, people_per_class integer)", "get_public_business": "TABLE(name text, address text, contact_phone text, description text, logo_path text, is_staff boolean, is_paused boolean, bookings_open boolean, latitude numeric, longitude numeric, tags text[])", "get_public_schedule": "TABLE(session_id uuid, title text, starts_at timestamp with time zone, ends_at timestamp with time zone, capacity integer, spots_left integer, cancelled boolean, booked_by_me boolean, my_booking_status booking_status, instructor_name text, instructor_avatar_path text)", "list_public_businesses": "TABLE(slug text, name text, description text, address text, upcoming_classes integer, logo_path text, latitude numeric, longitude numeric)"}'::jsonb,
   'columnas de las funciones públicas (sumar un campo sensible, ej. mail o user_id, rompe esto)');
 
 -- ===== 6. SQL injection

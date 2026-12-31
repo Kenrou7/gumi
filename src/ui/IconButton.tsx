@@ -1,10 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable } from 'react-native';
+import { lazy, Suspense } from 'react';
+import { Pressable, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
 import { sizes } from '@/design/tokens';
 
-type IconName = keyof typeof Ionicons.glyphMap;
+import { loadCancelBookingIcon } from './loadCancelBookingIcon';
+
+// Ionicons has no calendar with a cross, so "cancel a booking" comes from Material Community.
+const CANCEL_ICON = 'calendar-remove';
+const CancelBookingIcon = lazy(loadCancelBookingIcon);
+type IconName = keyof typeof Ionicons.glyphMap | typeof CANCEL_ICON;
 
 type IconButtonProps = {
   icon: IconName;
@@ -32,7 +38,13 @@ export function IconButton({ icon, label, onPress, disabled = false }: IconButto
       className={`min-h-touch items-center justify-center rounded-full ${disabled ? 'opacity-50' : ''}`}
       {...hoverTitle(label)}
     >
-      <Ionicons name={icon} size={22} color={colors.raspberry} />
+      {icon === CANCEL_ICON ? (
+        <Suspense fallback={<View style={{ width: 24, height: 24 }} />}>
+          <CancelBookingIcon color={colors.raspberry} />
+        </Suspense>
+      ) : (
+        <Ionicons name={icon} size={22} color={colors.raspberry} />
+      )}
     </Pressable>
   );
 }

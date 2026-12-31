@@ -20,6 +20,31 @@ test('cerrar sesión en todos los dispositivos pide confirmación y saca a la pe
   await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible();
 });
 
+test('en Perfil, la Zona de peligro va antes y cerrar sesión queda al final', async ({
+  browser,
+}) => {
+  const page = await (await browser.newContext()).newPage();
+  await signInAsNewUser(page, uniqueEmail('orden-cuenta'), '/');
+  await onboard(page, 'Orden Cuenta');
+  await page.getByRole('tab', { name: 'Perfil' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Zona de peligro' })).toBeVisible();
+  const inOrder = [
+    page.getByRole('button', { name: 'Descargar mis datos' }),
+    page.getByRole('button', { name: 'Desactivar mi cuenta' }),
+    page.getByRole('button', { name: 'Eliminar mi cuenta' }),
+    page.getByRole('button', { name: 'Cerrar sesión', exact: true }),
+    page.getByRole('button', { name: 'Cerrar sesión en todos los dispositivos' }),
+  ];
+  const tops: number[] = [];
+  for (const button of inOrder) {
+    const box = await button.boundingBox();
+    expect(box).not.toBeNull();
+    tops.push(box?.y ?? 0);
+  }
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+});
+
 test('cerrar en todos desde un dispositivo saca al otro al volver a la app', async ({
   browser,
 }) => {

@@ -9,6 +9,7 @@ const E2E_DIST = 'dist-e2e';
 
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
   // One flow with shared state (teacher and student act in order): no parallelism.
   fullyParallel: false,
   workers: 1,
@@ -46,6 +47,9 @@ export default defineConfig({
       CI: '1', // Expo: no interactive prompts
       EXPO_PUBLIC_SUPABASE_URL: SUPABASE_URL,
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: SUPABASE_PUBLISHABLE_KEY,
+      // A made-up public VAPID key (65 bytes): enough for Ajustes to offer the push switch.
+      EXPO_PUBLIC_VAPID_PUBLIC_KEY:
+        'BAcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc',
     },
   },
 });

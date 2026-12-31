@@ -6,17 +6,25 @@ import { businessUrl } from '@/config/links';
 import { acceptHealthPledge } from '@/features/auth/authApi';
 import { useAuth, useUserId } from '@/features/auth/AuthProvider';
 import { HealthPledgeConsent } from '@/features/legal/HealthPledgeConsent';
+import { BookingModeCards } from '@/features/bookingMode/BookingModeCards';
+import { DEFAULT_BOOKING_MODE, type BookingMode } from '@/features/bookingMode/bookingModeLogic';
+import { DEFAULT_BOOKER, phrase } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { Card } from '@/ui/Card';
+import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { createBusiness, isSlugAvailable } from './businessApi';
-import { CancellationField, ContactFields, NameField } from './BusinessFields';
+import { CancellationField, ContactFields, NameField, SwitchRow } from './BusinessFields';
 import {
+  cleanSlugInput,
+  slugFormatMessage,
+  slugSuggestion,
   slugify,
   validateBusinessProfile,
   validateSlug,
@@ -25,7 +33,7 @@ import {
 } from './validation';
 
 type Step = 0 | 1 | 2;
-const STEP_TITLES = ['Tu comercio', 'Cómo te encuentran', 'Cancelaciones'] as const;
+const STEP_TITLES = ['Tu comercio', 'Cómo te encuentran', 'Cómo reservan'] as const;
 const EMPTY: BusinessProfileInput = {
   name: '',
   address: '',
@@ -42,23 +50,64 @@ export function CreateBusinessScreen() {
   const showToast = useToast();
   const [step, setStep] = useState<Step>(0);
   const [profile, setProfile] = useState(EMPTY);
-  const [typedSlug, setTypedSlug] = useState<string | null>(null);
+  // While on, the link follows the name; editing the link by hand turns it off.
+  const [autoSlug, setAutoSlug] = useState(true);
+  const [typedSlug, setTypedSlug] = useState('');
   const [cancellationEnabled, setCancellationEnabled] = useState(true);
+  const [bookingMode, setBookingMode] = useState<BookingMode>(DEFAULT_BOOKING_MODE);
   const [errors, setErrors] = useState<BusinessProfileErrors>({});
   const [slugError, setSlugError] = useState<string | undefined>();
   const [pledged, setPledged] = useState(false);
   const [pledgeError, setPledgeError] = useState(false);
   const [busy, setBusy] = useState(false);
-  // Until the person edits the link, it follows the name.
-  const slug = typedSlug ?? slugify(profile.name);
+  // The cleaned-up link offered when the typed one has a bad format; asked before it replaces anything.
+  const [suggestion, setSuggestion] = useState<string | null>(null);
+  const slug = autoSlug ? slugify(profile.name) : typedSlug;
+  const finalSlug = slugify(slug);
 
-  async function checkFirstStep(): Promise<boolean> {
+  function typeSlug(text: string) {
+    setAutoSlug(false);
+    setSuggestion(null);
+    setSlugError(undefined);
+    setTypedSlug(cleanSlugInput(text));
+  }
+
+  /** Leaving the field only flags a bad format: the person's text is never rewritten behind their back. */
+  function flagSlugFormat() {
+    const suggested = autoSlug ? null : slugSuggestion(typedSlug);
+    setSlugError(suggested ? slugFormatMessage(suggested) : undefined);
+  }
+
+  /** Agreeing to the suggestion is agreeing to go on: it is checked and the step advances. */
+  async function acceptSuggestion() {
+    const accepted = suggestion;
+    setSuggestion(null);
+    setSlugError(undefined);
+    if (!accepted) return;
+    setTypedSlug(accepted);
+    await advance(() => checkFirstStep(accepted));
+  }
+
+  function toggleAutoSlug(on: boolean) {
+    // Turning it off keeps the current link as the starting point to edit.
+    if (!on) setTypedSlug(slug);
+    setAutoSlug(on);
+  }
+
+  async function checkFirstStep(candidate: string = slug): Promise<boolean> {
     const found = validateBusinessProfile({ ...EMPTY, name: profile.name });
     setErrors(found);
-    const format = validateSlug(slug);
+    const checked = slugify(candidate);
+    const suggested = autoSlug ? null : slugSuggestion(candidate);
+    if (suggested) {
+      setSlugError(undefined); // the confirmation below says it; no need to say it twice
+      setSuggestion(suggested);
+      return false;
+    }
+    const format = validateSlug(checked);
     setSlugError(format ?? undefined);
     if (found.name || format) return false;
-    if (!(await isSlugAvailable(getSupabase(), slug))) {
+    if (!(await isSlugAvailable(getSupabase(), checked))) {
       setSlugError('Ese link ya está en uso. Probá con otro.');
       return false;
     }
@@ -71,11 +120,14 @@ export function CreateBusinessScreen() {
     return Object.keys(found).length === 0;
   }
 
-  async function next() {
+  function next() {
+    return advance(() => (step === 0 ? checkFirstStep() : Promise.resolve(checkSecondStep())));
+  }
+
+  async function advance(check: () => Promise<boolean>) {
     setBusy(true);
     try {
-      const ok = step === 0 ? await checkFirstStep() : checkSecondStep();
-      if (ok) setStep((step + 1) as Step);
+      if (await check()) setStep((step + 1) as Step);
     } catch (error) {
       console.error('No se pudo validar el link', error);
       showToast('No pudimos verificar el link. Probá de nuevo.', 'error');
@@ -98,7 +150,12 @@ export function CreateBusinessScreen() {
       // First the pledge: if the business fails to save, nothing else is left half done, and an
       // owner without a pledge is asked for it on their next sign-in.
       await acceptHealthPledge(getSupabase(), userId);
-      await createBusiness(getSupabase(), { ...profile, slug, cancellationEnabled });
+      await createBusiness(getSupabase(), {
+        ...profile,
+        slug: finalSlug,
+        cancellationEnabled,
+        bookingMode,
+      });
       await refresh(); // the person is now a teacher: the gate moves them to their area
     } catch (error) {
       console.error('No se pudo crear el comercio', error);
@@ -122,13 +179,25 @@ export function CreateBusinessScreen() {
               hint={
                 slugError
                   ? undefined
-                  : `${businessUrl(slug || '…').replace(/^https?:\/\//, '')} · lo comparten tus alumnos.`
+                  : `${businessUrl(slug || '…').replace(/^https?:\/\//, '')} · lo comparten tus ${DEFAULT_BOOKER.plural}.`
               }
               value={slug}
-              onChangeText={(text) => setTypedSlug(slugify(text))}
+              onChangeText={typeSlug}
+              onBlur={flagSlugFormat}
               error={slugError}
               autoCapitalize="none"
               autoCorrect={false}
+            />
+            <SwitchRow
+              title="Armar el link a partir del nombre"
+              detail={
+                autoSlug
+                  ? 'El link cambia si cambiás el nombre.'
+                  : 'Prendelo para generar el link de nuevo desde el nombre.'
+              }
+              accessibilityLabel="Armar el link a partir del nombre"
+              value={autoSlug}
+              onChange={toggleAutoSlug}
             />
           </>
         ) : null}
@@ -137,6 +206,14 @@ export function CreateBusinessScreen() {
         ) : null}
         {step === 2 ? (
           <>
+            <Text accessibilityRole="header" className="font-heading text-title text-ink">
+              {phrase('¿Cómo reservan tus {word}?', DEFAULT_BOOKER, 2)}
+            </Text>
+            <BookingModeCards
+              value={bookingMode}
+              onChange={setBookingMode}
+              booker={DEFAULT_BOOKER}
+            />
             <CancellationField enabled={cancellationEnabled} onChange={setCancellationEnabled} />
             <HealthPledgeConsent
               checked={pledged}
@@ -166,6 +243,23 @@ export function CreateBusinessScreen() {
           )}
         </View>
       </Card>
+      {suggestion ? (
+        <PanelModal onClose={() => setSuggestion(null)}>
+          <View className="flex-row items-center justify-between gap-2">
+            <Text accessibilityRole="header" className="flex-1 font-heading text-title text-ink">
+              Revisá tu link
+            </Text>
+            <IconButton icon="close" label="Cerrar" onPress={() => setSuggestion(null)} />
+          </View>
+          <Text className="font-body text-body text-ink">
+            {`Tu link tiene un formato inválido. Te sugerimos ${suggestion}. ¿Estás de acuerdo?`}
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            <Button label={`Sí, usar ${suggestion}`} onPress={acceptSuggestion} />
+            <Button label="No, lo corrijo yo" variant="ghost" onPress={() => setSuggestion(null)} />
+          </View>
+        </PanelModal>
+      ) : null}
     </Screen>
   );
 }

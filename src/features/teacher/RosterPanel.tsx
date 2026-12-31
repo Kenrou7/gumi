@@ -5,9 +5,13 @@ import { useUserId } from '@/features/auth/AuthProvider';
 import { queryKeys } from '@/lib/query/keys';
 import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
 import { useLiveQuery } from '@/lib/query/useLiveQuery';
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Avatar } from '@/ui/Avatar';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { Button } from '@/ui/Button';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
@@ -60,6 +64,7 @@ export function RosterPanel({
   open,
 }: Props) {
   const showToast = useToast();
+  const { booker, bookable } = useBusinessVocabulary(businessId);
   // Latest callback in a ref so a new function identity doesn't reload the roster.
   const onLoadedRef = useRef(onLoaded);
   useEffect(() => {
@@ -96,9 +101,9 @@ export function RosterPanel({
 
   useEffect(() => {
     loadPriceOptions(getSupabase(), businessId)
-      .then((prices) => setOptions(approvalOptions(prices, formatArs)))
+      .then((prices) => setOptions(approvalOptions(prices, formatArs, bookable)))
       .catch((error) => console.error('No se pudieron cargar los precios', error));
-  }, [businessId]);
+  }, [businessId, bookable]);
 
   async function act(action: () => Promise<void>, message?: string) {
     setBusy(true);
@@ -108,8 +113,8 @@ export function RosterPanel({
       await reload();
       onChanged?.();
     } catch (error) {
-      console.error('No se pudo actualizar la clase', error);
-      showToast(describeTeacherError(error), 'error');
+      console.error('No se pudo actualizar la lista', error);
+      showToast(describeTeacherError(error, bookable), 'error');
     } finally {
       setBusy(false);
     }
@@ -121,7 +126,7 @@ export function RosterPanel({
       setStudents(await loadStudents(getSupabase(), businessId));
     } catch (error) {
       console.error('No se pudo cargar los alumnos', error);
-      showToast('No pudimos cargar tus alumnos.', 'error');
+      showToast(`No pudimos cargar tus ${booker.plural}.`, 'error');
       setAdding(false);
     }
   }
@@ -193,21 +198,33 @@ export function RosterPanel({
         ))
       )}
 
-      {open && !adding ? (
+      {open ? (
         <Button
-          label="Anotar a un alumno"
+          label={phrase('Anotar a {una/un} {word}', booker)}
           variant="ghost"
           onPress={() => void startAdding()}
-          accessibilityHint="Funciona aunque la clase esté llena"
+          accessibilityHint={phrase('Funciona aunque {la/el} {word} esté {llena/lleno}', bookable)}
         />
       ) : null}
       {adding ? (
-        <View className="gap-2">
-          <TextField label="Buscar alumno" value={search} onChangeText={setSearch} />
+        <PanelModal onClose={busy ? () => undefined : () => setAdding(false)}>
+          <ModalHeader
+            title={phrase('Anotar a {una/un} {word}', booker)}
+            disabled={busy}
+            onClose={() => setAdding(false)}
+          />
+          <TextField
+            label={`Buscar ${booker.singular}`}
+            clearLabel="Borrar búsqueda"
+            value={search}
+            onChangeText={setSearch}
+          />
           {students === null ? (
             <Text className="font-body text-small text-inkSoft">Cargando…</Text>
           ) : candidates.length === 0 ? (
-            <Text className="font-body text-small text-inkSoft">No hay alumnos para anotar.</Text>
+            <Text className="font-body text-small text-inkSoft">
+              No hay {booker.plural} para anotar.
+            </Text>
           ) : (
             candidates.slice(0, 8).map((student) => (
               <View key={student.userId} className="gap-1">
@@ -240,8 +257,7 @@ export function RosterPanel({
               </View>
             ))
           )}
-          <Button label="Cerrar" variant="ghost" onPress={() => setAdding(false)} />
-        </View>
+        </PanelModal>
       ) : null}
     </View>
   );

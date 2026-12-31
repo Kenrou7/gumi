@@ -96,7 +96,9 @@ export function googleLinkState(linkedProviders: string[]): GoogleLinkState {
 
 /** What pausing the account does, spelled out before the person confirms. Never empty. */
 export function deactivationWarning(upcomingBookings: number): string {
-  const lines = ['Tu cuenta queda oculta para los profes y se cierra tu sesión.'];
+  const lines = [
+    'Tu cuenta queda oculta para los comercios donde te sumaste y se cierra tu sesión.',
+  ];
   if (upcomingBookings > 0) {
     lines.push(
       upcomingBookings === 1
@@ -130,7 +132,8 @@ export function isDeleteConfirmed(typed: string): boolean {
 export function deletionWarning(upcomingBookings: number): string {
   const lines = [
     'Se borran tu nombre, mail, teléfono y foto. No se puede deshacer.',
-    'Tus profes siguen viendo las clases y los créditos del pasado como "Alumno eliminado".',
+    // Fixed on purpose: "Alumno eliminado" is the literal name the database stores (and the privacy policy quotes).
+    'Los comercios donde te sumaste siguen viendo las reservas y los créditos del pasado como "Alumno eliminado".',
     'Los créditos que no usaste se pierden.',
   ];
   if (upcomingBookings > 0) {
@@ -163,7 +166,7 @@ export function deleteAccountErrorMessage(error: unknown): string {
 }
 
 /** Where a teacher pauses the business (Datos del comercio): the way out of the account blocks. */
-export const TEACHER_BUSINESS_HREF = '/profe/comercio';
+export const TEACHER_BUSINESS_HREF = '/comercio/datos';
 
 /** Why a teacher with an active business can't deactivate or delete the account yet. */
 export function teacherBlockedMessage(action: 'desactivar' | 'eliminar'): string {

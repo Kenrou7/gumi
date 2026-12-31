@@ -55,6 +55,10 @@ function buildHeadersFile(csp, { noindex = false } = {}) {
   return [
     'https://:project.pages.dev/*',
     '  X-Robots-Tag: noindex',
+    // The service worker is checked against the server on every start, so a new version (it
+    // handles push) is never held back by the browser's HTTP cache.
+    '/sw.js',
+    '  Cache-Control: no-cache',
     '/*',
     `  Content-Security-Policy: ${csp}`,
     ...(noindex ? ['  X-Robots-Tag: noindex, nofollow'] : []),

@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
 
-/** Old address, kept so saved links still work: Perfil is now the single route /perfil. */
-export default function LegacyTeacherProfileRedirect() {
+/** Old /profe address, kept so saved links keep working (temporary). */
+export default function LegacyProfileRedirect() {
   return <Redirect href="/perfil" />;
 }
