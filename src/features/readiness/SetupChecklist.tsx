@@ -41,7 +41,7 @@ export function SetupChecklist({ facts, vocabulary, onAddClass }: SetupChecklist
       </Text>
       {steps.map((step) =>
         step.done ? (
-          <DoneStep key={step.id} step={step} />
+          <DoneStep key={step.id} step={step} onPress={() => open(step)} />
         ) : (
           <PendingStep key={step.id} step={step} onPress={() => open(step)} />
         ),
@@ -50,17 +50,21 @@ export function SetupChecklist({ facts, vocabulary, onAddClass }: SetupChecklist
   );
 }
 
-function DoneStep({ step }: { step: ReadinessStep }) {
+/** Done steps stay links while something is missing: the list doubles as a setup menu. */
+function DoneStep({ step, onPress }: { step: ReadinessStep; onPress: () => void }) {
   const colors = useColors();
   return (
-    <View
-      accessible
-      accessibilityLabel={`${step.title}: hecho`}
-      className="min-h-touch flex-row items-center gap-3"
+    <Pressable
+      accessibilityRole="link"
+      accessibilityHint={step.destination}
+      onPress={onPress}
+      className="min-h-touch flex-row items-center gap-3 rounded-input"
+      {...hoverTitle(step.destination)}
     >
       <Ionicons aria-hidden name="checkmark-circle" size={24} color={colors.mint} />
       <Text className="flex-1 font-bodyBold text-body text-ink">{step.title} · Hecho</Text>
-    </View>
+      <Ionicons aria-hidden name="chevron-forward" size={20} color={colors.inkSoft} />
+    </Pressable>
   );
 }
 

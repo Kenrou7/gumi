@@ -40,7 +40,11 @@ test('el profe nuevo completa cada paso desde su link y la lista se va achicando
     await loadClasses.click();
     await fillNewSlot(teacher, { title: 'Alfarería pasos', daysAhead: 3 });
     await expect(loadClasses).toHaveCount(0);
-    await expect(teacher.getByLabel(/ en la agenda: hecho$/)).toBeVisible();
+    // A done step stays a link: it reopens the form to load another one.
+    await teacher.getByRole('link', { name: / en la agenda · Hecho/ }).click();
+    await expect(teacher.getByLabel('Nombre del horario')).toBeVisible();
+    await teacher.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(teacher.getByLabel('Nombre del horario')).toHaveCount(0);
   });
 
   await test.step('"datos de cobro" lleva al alias', async () => {
