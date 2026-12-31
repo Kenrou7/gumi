@@ -55,6 +55,12 @@ export function missingMessages(missing: readonly MissingPiece[]): string[] {
   return missing.map((piece) => MISSING_TEXT[piece]);
 }
 
+/** The piece to load first: the order the shop meets them in (service, then hours, then slots). */
+export function firstMissing(missing: readonly MissingPiece[]): MissingPiece | null {
+  const order: MissingPiece[] = ['services', 'windows', 'templates'];
+  return order.find((piece) => missing.includes(piece)) ?? null;
+}
+
 /** What the change does, in the words of the business. Zero counts leave their line out. */
 export function changeLines(
   target: BookingMode,

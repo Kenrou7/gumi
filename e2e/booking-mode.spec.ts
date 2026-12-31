@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { addSlot, createBusiness, onboard, openBusinessSection } from './support/flows';
-import { adminClient, signInAsNewUser, uniqueEmail } from './support/users';
+import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
 const SLUG = `e2e-formato-${RUN_ID}`;
@@ -21,33 +21,32 @@ test('formato de reserva: se elige al crear, se prepara antes de activar y el ca
     await expect(page.getByRole('heading', { name: 'Disponibilidad' })).toHaveCount(0);
   });
 
-  await test.step('sin servicio ni franjas no se puede pasar a horas libres, y dice qué falta', async () => {
+  await test.step('sin servicio ni franjas avisa qué falta y, al aceptar, abre el formulario para cargarlo', async () => {
     await page.getByRole('button', { name: 'Editar cómo reservan' }).click();
     await page.getByRole('radio', { name: /^Horas libres/ }).click();
     await page.getByRole('button', { name: 'Aceptar' }).click();
-    await expect(page.getByText('Todavía no se puede activar.')).toBeVisible();
+    await expect(page.getByText(/^Para pasar a horas libres primero falta cargar/)).toBeVisible();
     await expect(page.getByText('• Cargá al menos un servicio activo.')).toBeVisible();
     await expect(page.getByText('• Cargá al menos una franja de disponibilidad.')).toBeVisible();
-    await page.getByRole('button', { name: 'Cancelar' }).click();
+    await page.getByRole('button', { name: 'Aceptar' }).click();
+
+    await page.getByLabel('Nombre del servicio').fill('Torno');
+    await page.getByLabel('Duración: horas').fill('1');
+    await page.getByLabel('Duración: minutos').fill('0');
+    await page.getByLabel('Precio (en pesos)').fill('40000');
+    await page.getByRole('button', { name: 'Aceptar' }).click();
+
+    // Con el servicio cargado, el aviso sigue con lo que falta.
+    await expect(page.getByText('• Cargá al menos una franja de disponibilidad.')).toBeVisible();
+    await expect(page.getByText('• Cargá al menos un servicio activo.')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Aceptar' }).click();
+    await page.getByRole('button', { name: 'Agregar franja' }).click();
+    await page.getByLabel('Desde, franja 1').fill('1600');
+    await page.getByLabel('Hasta, franja 1').fill('2000');
+    await page.getByRole('button', { name: 'Aceptar' }).click();
   });
 
   await test.step('con lo mínimo cargado, la confirmación cuenta qué pasa y el cambio es inmediato', async () => {
-    const admin = adminClient();
-    const { data: business } = await admin.from('business').select('id').eq('slug', SLUG).single();
-    const id = business?.id ?? '';
-    await admin.from('service').insert({
-      business_id: id,
-      name: 'Torno',
-      duration_minutes: 60,
-      price_ars: 40000,
-    });
-    await admin
-      .from('availability_window')
-      .insert({ business_id: id, weekday: 5, start_time: '16:00', end_time: '20:00' });
-
-    await page.getByRole('button', { name: 'Editar cómo reservan' }).click();
-    await page.getByRole('radio', { name: /^Horas libres/ }).click();
-    await page.getByRole('button', { name: 'Aceptar' }).click();
     await expect(
       page.getByText('No se cancela ninguna reserva ni se tocan los créditos.'),
     ).toBeVisible();

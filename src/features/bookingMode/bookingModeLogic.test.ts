@@ -4,6 +4,7 @@ import {
   bookingModeErrorMessage,
   changeLines,
   creditHolders,
+  firstMissing,
   missingMessages,
   modeCopy,
   readBookingMode,
@@ -67,6 +68,18 @@ describe('missingMessages', () => {
       'Cargá al menos una franja de disponibilidad.',
     ]);
     expect(missingMessages(['templates'])).toEqual(['Cargá al menos un horario en la Agenda.']);
+  });
+});
+
+describe('firstMissing', () => {
+  it('loads the service before the hours, whatever order the database answers in', () => {
+    expect(firstMissing(['windows', 'services'])).toBe('services');
+    expect(firstMissing(['windows'])).toBe('windows');
+    expect(firstMissing(['templates'])).toBe('templates');
+  });
+
+  it('has nothing to load when nothing is missing', () => {
+    expect(firstMissing([])).toBeNull();
   });
 });
 

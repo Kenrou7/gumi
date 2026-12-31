@@ -76,6 +76,8 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 
 - Cada comercio reserva de UNA forma (`business.booking_mode`: horarios fijos u horas libres); las pantallas y la base muestran y ofrecen solo lo de ese formato, y cambiarlo nunca cancela reservas ni toca créditos (carta KVgkpNia, charlado el 29/12; reemplaza la decisión del 24/12 de que clases y servicios conviven).
 
+- Si falta algo para activar una opción, no se muestra un error: un aviso en modal dice qué falta y al aceptar se abre el formulario para cargarlo, y al guardar el flujo sigue solo (KVgkpNia devuelta: pasar a horas libres tiraba "cargá un servicio" sin decir dónde).
+
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
 
