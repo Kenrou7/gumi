@@ -42,6 +42,22 @@ function privateRobotsPaths(dist) {
   });
 }
 
+// What functions/[slug].js needs to look a business up: the public address and key (the same
+// ones the app bundle carries; never a secret).
+function writePreviewConfig(dist, appUrl) {
+  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error(
+      'Faltan EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY para la vista previa de cada comercio.',
+    );
+  }
+  writeFileSync(
+    join(dist, 'preview-config.json'),
+    JSON.stringify({ appUrl, supabaseUrl, supabaseKey }),
+  );
+}
+
 function main(dist) {
   const appUrl = process.env.EXPO_PUBLIC_APP_URL;
   if (!appUrl) throw new Error('Falta EXPO_PUBLIC_APP_URL para el sitemap y las vistas previas.');
@@ -52,6 +68,7 @@ function main(dist) {
       injectHead(readFileSync(path, 'utf8'), { appUrl, pathname: pathnameOf(file) }),
     );
   }
+  writePreviewConfig(dist, appUrl);
   const noindex = process.env.EXPO_PUBLIC_ENV === 'development';
   writeFileSync(
     join(dist, 'robots.txt'),

@@ -21,6 +21,12 @@ function fakeSupabase(broken = {}, keyState = { failedChecks: 0, places: [] }) {
       if (broken[route]) return broken[route](res, url, req);
       const signedIn = req.headers.authorization === `Bearer ${TOKEN}`;
       if (handleKeyRoutes({ route, url, req, raw, res }, keyState)) return;
+      if (url.pathname === '/gumi') {
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        return res.end(
+          '<html><head><meta property="og:title" content="Estudio Gumi · Gumi"/></head></html>',
+        );
+      }
       if (url.pathname === '/auth/v1/token') {
         return JSON.parse(raw).password === PASSWORD
           ? json(res, 200, { access_token: TOKEN })
@@ -68,6 +74,8 @@ async function runSmoke(broken, env = {}) {
           SMOKE_SUPABASE_URL: `http://127.0.0.1:${port}`,
           SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
           SEED_TEST_PASSWORD: PASSWORD,
+          // The web of dev is served by the same fake.
+          APP_URL: `http://127.0.0.1:${port}`,
           // Sentry's envelope endpoint is served by the same fake.
           SENTRY_DSN: `http://clave@127.0.0.1:${port}/7`,
           // PostHog's capture endpoint too.
@@ -116,6 +124,15 @@ describe('smoke-dev.sh', () => {
     [
       'the map answers 500',
       { 'business-map': (res) => json(res, 500, { error: 'misconfigured' }) },
+    ],
+    [
+      'the business link still shows the generic preview',
+      {
+        '/gumi': (res) => {
+          res.writeHead(200, { 'Content-Type': 'text/html' });
+          res.end('<html><head><meta property="og:title" content="Gumi"/></head></html>');
+        },
+      },
     ],
     [
       'an unknown slug is not a not_found error',
