@@ -9,7 +9,13 @@ import { Button } from '@/ui/Button';
 import { ModalHeader } from '@/ui/ModalHeader';
 
 import { readDeviceState, resyncThisDevice } from './pushDevice';
-import { PUSH_OWNER_KEY, PUSH_PROMPT_DISMISSED_KEY, shouldOfferAfterBooking } from './pushLogic';
+import { PermissionHelp } from './PermissionHelp';
+import {
+  permissionProblem,
+  PUSH_OWNER_KEY,
+  PUSH_PROMPT_DISMISSED_KEY,
+  shouldOfferAfterBooking,
+} from './pushLogic';
 import { usePushOfferRequests } from './pushPromptStore';
 import { usePushDevice } from './usePushDevice';
 
@@ -41,7 +47,7 @@ function useOfferAfterBooking() {
 
 function PushPromptModal({ onClose }: { onClose: () => void }) {
   const { enable, busy } = usePushDevice();
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   function remember() {
     AsyncStorage.setItem(PUSH_PROMPT_DISMISSED_KEY, '1').catch((cause: unknown) =>
@@ -50,27 +56,27 @@ function PushPromptModal({ onClose }: { onClose: () => void }) {
   }
 
   async function activate() {
-    const allowed = await enable();
-    // A "no" in the browser dialog counts as an answer: don't ask again after the next booking.
-    remember();
-    if (allowed) onClose();
-    else setFailed(true);
+    setProblem(null);
+    const result = await enable();
+    if (result === 'enabled') {
+      remember();
+      onClose();
+      return;
+    }
+    // Not remembered: the person did not choose "no", the permission is what failed. Once they
+    // fix it the offer comes back (and the modal stays open with the steps meanwhile).
+    setProblem(permissionProblem(result));
+  }
+
+  // Closing with the permission still failing is not a "no": ask again after the next booking.
+  function dismiss() {
+    if (!problem) remember();
+    onClose();
   }
 
   return (
-    <PanelModal
-      onClose={() => {
-        remember();
-        onClose();
-      }}
-    >
-      <ModalHeader
-        title="¿Te avisamos?"
-        onClose={() => {
-          remember();
-          onClose();
-        }}
-      />
+    <PanelModal onClose={dismiss}>
+      <ModalHeader title="¿Te avisamos?" onClose={dismiss} />
       <Text className="font-body text-body text-ink">
         Activá los avisos en este dispositivo y te mandamos una notificación 30 minutos antes de
         cada reserva y cuando algo cambie, aunque tengas la app cerrada.
@@ -78,11 +84,7 @@ function PushPromptModal({ onClose }: { onClose: () => void }) {
       <Text className="font-body text-caption text-inkSoft">
         Podés desactivarlos cuando quieras desde Ajustes.
       </Text>
-      {failed ? (
-        <Text accessibilityRole="alert" className="font-body text-body text-ink">
-          No se activaron. Si cambiás de idea, podés hacerlo desde Ajustes.
-        </Text>
-      ) : null}
+      {problem ? <PermissionHelp problem={problem} /> : null}
       <Button
         label="Activar avisos"
         icon="notifications-outline"

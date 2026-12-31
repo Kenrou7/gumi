@@ -6,7 +6,8 @@ import { IosStepsModal } from '@/features/install/InstallModals';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 
-import { settingsView } from './pushLogic';
+import { PermissionHelp } from './PermissionHelp';
+import { devicePlatform, permissionProblem, settingsView, systemStep } from './pushLogic';
 import { usePushDevice } from './usePushDevice';
 
 const TITLE = 'Avisos en este dispositivo';
@@ -15,13 +16,38 @@ function Explanation({ children }: { children: string }) {
   return <Text className="font-body text-caption text-inkSoft">{children}</Text>;
 }
 
+/** What the "Probar aviso" tap showed: the browser got it, or even that failed. */
+function TestOutcome({ outcome }: { outcome: boolean | null | undefined }) {
+  if (outcome === undefined) return null;
+  const text = outcome
+    ? `Mandamos el aviso de prueba. Si no lo ves en pantalla, el navegador lo recibió pero el sistema lo esconde. ${systemStep(devicePlatform(navigator.userAgent))} Revisá también "No molestar".`
+    : 'El navegador no pudo mostrar el aviso de prueba. Probá desactivar y volver a activar los avisos.';
+  return (
+    <Text accessibilityRole="alert" className="font-body text-caption text-ink">
+      {text}
+    </Text>
+  );
+}
+
 /** Ajustes: turn push on or off for this browser. Hidden in the native apps (they get their own). */
 export function PushSettingsCard() {
-  const { state, enable, disable } = usePushDevice();
+  const { state, enable, disable, test, refresh } = usePushDevice();
   const [showSteps, setShowSteps] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [testOutcome, setTestOutcome] = useState<boolean | null | undefined>(undefined);
   if (Platform.OS !== 'web' || !state) return null;
 
   const view = settingsView(state);
+
+  async function turnOn() {
+    const result = await enable();
+    setProblem(result === 'enabled' ? null : permissionProblem(result));
+  }
+
+  async function sendTest() {
+    setTestOutcome(undefined);
+    setTestOutcome(await test());
+  }
   return (
     <Card>
       <Text accessibilityRole="header" className="font-heading text-lead text-ink">
@@ -38,8 +64,20 @@ export function PushSettingsCard() {
             }
             accessibilityLabel="Recibir avisos en este dispositivo"
             value={state.subscribed}
-            onChange={(on) => void (on ? enable() : disable())}
+            onChange={(on) => void (on ? turnOn() : disable())}
           />
+          {problem && !state.subscribed ? <PermissionHelp problem={problem} /> : null}
+          {state.subscribed ? (
+            <>
+              <Button
+                label="Probar aviso"
+                variant="secondary"
+                icon="notifications-outline"
+                onPress={() => void sendTest()}
+              />
+              <TestOutcome outcome={testOutcome} />
+            </>
+          ) : null}
           <Explanation>
             Se activan y se desactivan en cada dispositivo por separado. Cerrar sesión los frena
             hasta que vuelvas a ingresar.
@@ -47,10 +85,15 @@ export function PushSettingsCard() {
         </>
       ) : null}
       {view === 'blocked' ? (
-        <Explanation>
-          Bloqueaste los avisos de Gumi en este navegador. Para activarlos, permitilos desde los
-          permisos del sitio (el candado junto a la dirección) y volvé a abrir esta pantalla.
-        </Explanation>
+        <>
+          <PermissionHelp problem="Los avisos de Gumi están bloqueados en este navegador." />
+          <Button
+            label="Ya lo arreglé"
+            variant="secondary"
+            icon="refresh-outline"
+            onPress={refresh}
+          />
+        </>
       ) : null}
       {view === 'install' ? (
         <>

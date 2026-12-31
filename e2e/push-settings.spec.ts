@@ -29,6 +29,32 @@ test('Ajustes ofrece activar los avisos en este dispositivo, apagados al empezar
   ).not.toBeChecked();
 });
 
+for (const [answer, message] of [
+  ['denied', 'El navegador no nos dejó mandarte avisos.'],
+  ['default', 'No se abrió el pedido de permiso, o quedó sin responder.'],
+] as const) {
+  test(`si el permiso queda en "${answer}", Ajustes lo dice y explica cómo arreglarlo`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+    const page = await context.newPage();
+    await page.addInitScript((result) => {
+      Object.defineProperty(Notification, 'permission', { get: () => 'default' });
+      Notification.requestPermission = () => Promise.resolve(result);
+    }, answer);
+    await signInAsNewUser(page, uniqueEmail(`push-${answer}`), '/');
+    await onboard(page, 'Persona Push Permiso');
+    await page.goto('/ajustes');
+
+    const toggle = page.getByRole('switch', { name: 'Recibir avisos en este dispositivo' });
+    await toggle.click();
+
+    await expect(page.getByText(message)).toBeVisible();
+    await expect(page.getByText(/candado junto a la dirección/)).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+  });
+}
+
 test('iPhone en el navegador: explica cómo instalar Gumi en vez de ofrecer un botón que no anda', async ({
   browser,
 }) => {

@@ -6,7 +6,15 @@ import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import { deletePushSubscription, savePushSubscription, type PushKeys } from './pushApi';
 import { isIosDevice } from '@/features/install/installLogic';
-import { pushSupport, urlBase64ToUint8Array, type DeviceState, type PushEnv } from './pushLogic';
+import {
+  PERMISSION_TIMEOUT_MS,
+  pushSupport,
+  urlBase64ToUint8Array,
+  withTimeout,
+  type DeviceState,
+  type EnableResult,
+  type PushEnv,
+} from './pushLogic';
 
 const SERVICE_WORKER_URL = '/sw.js';
 
@@ -81,13 +89,19 @@ async function subscribeWithKey(
 
 /**
  * Asks for the permission and subscribes this browser. Has to run from a tap: browsers ignore
- * the permission request otherwise. Returns false when the person said no.
+ * the permission request otherwise. Says how it ended (see EnableResult).
  */
-export async function enableThisDevice(client: TypedSupabaseClient): Promise<boolean> {
+export async function enableThisDevice(client: TypedSupabaseClient): Promise<EnableResult> {
   const { vapidKey } = readPushEnv();
   if (!vapidKey) throw new Error('Falta EXPO_PUBLIC_VAPID_PUBLIC_KEY en este build');
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') return false;
+  // The dialog can stay unanswered for ever (or never open): don't hold the button for it.
+  const permission = await withTimeout<NotificationPermission>(
+    Notification.requestPermission(),
+    PERMISSION_TIMEOUT_MS,
+    'default',
+  );
+  if (permission === 'denied') return 'denied';
+  if (permission !== 'granted') return 'ignored';
   const registration = await navigator.serviceWorker.register(SERVICE_WORKER_URL);
   await navigator.serviceWorker.ready;
   const subscription = await subscribeWithKey(registration, vapidKey);
@@ -98,7 +112,25 @@ export async function enableThisDevice(client: TypedSupabaseClient): Promise<boo
     await subscription.unsubscribe();
     throw cause;
   }
-  return true;
+  return 'enabled';
+}
+
+/**
+ * Shows a notice from this browser's own service worker, no server involved. Tells apart the two
+ * places it can fail: the browser never got it (`false`), or it got it and the system is the one
+ * not drawing it (`true` and the person sees nothing).
+ */
+export async function showTestNotice(): Promise<boolean> {
+  const registration = await navigator.serviceWorker.register(SERVICE_WORKER_URL);
+  await navigator.serviceWorker.ready;
+  const tag = 'gumi-test';
+  await registration.showNotification('Gumi', {
+    body: 'Así se ven los avisos en este dispositivo.',
+    tag,
+    icon: '/icon-192.png',
+    data: { path: '/avisos' },
+  });
+  return (await registration.getNotifications({ tag })).length > 0;
 }
 
 /** Turns push off for this device only: the server stops sending, and the browser forgets it. */
