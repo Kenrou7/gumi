@@ -9,6 +9,7 @@ import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
 import { PricingSection } from '@/features/pricing/PricingSection';
 import { BusinessLinkAndQr } from '@/features/publicBusiness/BusinessLinkAndQr';
 import { BookingModeSection } from '@/features/bookingMode/BookingModeSection';
+import { useFreeHoursEnabled } from '@/features/bookingMode/useFreeHoursEnabled';
 import { AvailabilitySection } from '@/features/availability/AvailabilitySection';
 import { ServicesSection } from '@/features/services/ServicesSection';
 import { TagsSection } from '@/features/tags/TagsSection';
@@ -48,6 +49,7 @@ import { PauseSection } from './PauseSection';
 export function MyBusinessScreen() {
   const userId = useUserId();
   const { booker } = useOwnVocabulary();
+  const freeHoursEnabled = useFreeHoursEnabled();
   const [business, setBusiness] = useState<Business | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -147,11 +149,14 @@ export function MyBusinessScreen() {
               />
             )}
           />
-          <BookingModeSection
-            businessId={business.id}
-            mode={business.bookingMode}
-            onChanged={(bookingMode) => setBusiness({ ...business, bookingMode })}
-          />
+          {freeHoursEnabled || business.bookingMode === 'free' ? (
+            <BookingModeSection
+              businessId={business.id}
+              mode={business.bookingMode}
+              freeHoursEnabled={freeHoursEnabled}
+              onChanged={(bookingMode) => setBusiness({ ...business, bookingMode })}
+            />
+          ) : null}
           {business.bookingMode === 'fixed' ? (
             <Card>
               <Text accessibilityRole="header" className="font-heading text-title text-ink">

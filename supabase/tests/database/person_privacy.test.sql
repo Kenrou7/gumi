@@ -51,6 +51,7 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'get_session_history',
     'get_service_free_starts',  -- solo instantes libres de un servicio, sin personas
     'get_business_booking_mode_by_slug',  -- solo el formato de reserva (texto)
+    'is_feature_enabled',  -- solo un sí/no de un interruptor global, sin personas
     'preview_booking_mode_change',  -- solo conteos y qué falta; solo staff
     'release_empty_class_session',  -- trigger interno, sin datos hacia afuera
     'set_booking_mode',  -- cambia el formato; solo staff; devuelve conteos

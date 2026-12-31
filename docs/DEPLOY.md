@@ -56,6 +56,7 @@ Si una carta suma, cambia o deja de usar un secret, variable o comando que neces
 |---|---|---|
 | Migraciones de Supabase | `supabase db push --db-url …` y, después, `scripts/configure-push.sh` (`psql`: guarda en `push_config` la URL de `send-push` del proyecto, derivada de `SUPABASE_PROJECT_REF`) | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST` |
 | Contraseña de las cuentas de prueba (solo dev, en cada Deploy) | `psql` vía `scripts/set-test-passwords.sh` | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST`, `SEED_TEST_PASSWORD` |
+| Funciones que producción tiene apagadas (solo dev, en cada Deploy; job `test-accounts`) | `psql` vía `scripts/enable-dev-features.sh` (pone `feature_*` en 1 en `app_setting`; se niega con `DEPLOY_ENV=production`) | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST`: ninguno nuevo |
 | Datos de prueba (solo dev, a mano) | `psql … -f supabase/seed.sql` y `scripts/set-test-passwords.sh` | `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, var `SUPABASE_POOLER_HOST`, `SEED_TEST_PASSWORD` |
 | Edge Functions de Supabase | `supabase functions deploy --use-api` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` |
 | Prueba real de las Edge Functions (solo dev, después de publicarlas) | `scripts/smoke-dev.sh` (`curl` a las funciones y login de `profe@gumi.test`) | `SUPABASE_PROJECT_REF`, `SEED_TEST_PASSWORD`, vars `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL`, `EXPO_PUBLIC_SENTRY_DSN` (evento de prueba a Sentry), `EXPO_PUBLIC_POSTHOG_KEY` y `EXPO_PUBLIC_POSTHOG_HOST` (evento de prueba a PostHog; opcionales: sin ellas se saltea con un aviso) |
@@ -185,3 +186,9 @@ Token de Cloudflare con permiso de edición de Cloudflare Pages en la cuenta de 
 La web se publica en `https://gumi.ar` (registrado en nic.ar). El DNS está en la misma cuenta de Cloudflare que el proyecto de Pages (`CLOUDFLARE_ACCOUNT_ID`): Pages solo conecta el dominio raíz si la zona está en esa cuenta.
 En Pages → Custom domains están `gumi.ar` y `www.gumi.ar`; `gumi-3na.pages.dev` sigue respondiendo.
 La URL pública sale de la variable `EXPO_PUBLIC_APP_URL` (`https://gumi.ar`): la usan la app (links y QR) y el job de Auth (Site URL y URLs de redirección de Supabase). Para cambiar de dominio: conectarlo en Pages, esperar a que abra, cambiar la variable y correr el Deploy.
+
+## Interruptores de funciones (`app_setting`, filas `feature_*`)
+
+Una función a medio hacer sale apagada a producción y se prende sin Deploy. Hoy: `feature_free_hours` ("Horas libres", hasta que exista reservar un servicio, Servicios 4/5). Las migraciones los crean en 0 en **todos** los entornos; local y los tests los prenden en `supabase/seed.sql`, y dev en cada Deploy (`scripts/enable-dev-features.sh`, que nunca corre contra producción). La base los valida (`is_feature_enabled`); la web solo oculta la opción, y si no puede leerlo lo toma como apagado.
+
+Prender en producción (SQL editor del proyecto de producción): `update public.app_setting set int_value = 1 where key = 'feature_free_hours';`. Apagar: el mismo con `0`. Un interruptor nuevo: una migración con `insert … values ('feature_<nombre>', 0)` y su nombre en `useFreeHoursEnabled.ts` (`Feature`).

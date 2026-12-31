@@ -8,6 +8,7 @@ import { useAuth, useUserId } from '@/features/auth/AuthProvider';
 import { HealthPledgeConsent } from '@/features/legal/HealthPledgeConsent';
 import { BookingModeCards } from '@/features/bookingMode/BookingModeCards';
 import { DEFAULT_BOOKING_MODE, type BookingMode } from '@/features/bookingMode/bookingModeLogic';
+import { useFreeHoursEnabled } from '@/features/bookingMode/useFreeHoursEnabled';
 import { DEFAULT_BOOKER, phrase } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
@@ -55,6 +56,8 @@ export function CreateBusinessScreen() {
   const [typedSlug, setTypedSlug] = useState('');
   const [cancellationEnabled, setCancellationEnabled] = useState(true);
   const [bookingMode, setBookingMode] = useState<BookingMode>(DEFAULT_BOOKING_MODE);
+  // Off: the format is not asked and the shop starts with fixed hours (the database also checks).
+  const freeHoursEnabled = useFreeHoursEnabled();
   const [errors, setErrors] = useState<BusinessProfileErrors>({});
   const [slugError, setSlugError] = useState<string | undefined>();
   const [pledged, setPledged] = useState(false);
@@ -154,7 +157,7 @@ export function CreateBusinessScreen() {
         ...profile,
         slug: finalSlug,
         cancellationEnabled,
-        bookingMode,
+        bookingMode: freeHoursEnabled ? bookingMode : DEFAULT_BOOKING_MODE,
       });
       await refresh(); // the person is now a teacher: the gate moves them to their area
     } catch (error) {
@@ -206,14 +209,18 @@ export function CreateBusinessScreen() {
         ) : null}
         {step === 2 ? (
           <>
-            <Text accessibilityRole="header" className="font-heading text-title text-ink">
-              {phrase('¿Cómo reservan tus {word}?', DEFAULT_BOOKER, 2)}
-            </Text>
-            <BookingModeCards
-              value={bookingMode}
-              onChange={setBookingMode}
-              booker={DEFAULT_BOOKER}
-            />
+            {freeHoursEnabled ? (
+              <>
+                <Text accessibilityRole="header" className="font-heading text-title text-ink">
+                  {phrase('¿Cómo reservan tus {word}?', DEFAULT_BOOKER, 2)}
+                </Text>
+                <BookingModeCards
+                  value={bookingMode}
+                  onChange={setBookingMode}
+                  booker={DEFAULT_BOOKER}
+                />
+              </>
+            ) : null}
             <CancellationField enabled={cancellationEnabled} onChange={setCancellationEnabled} />
             <HealthPledgeConsent
               checked={pledged}

@@ -2017,6 +2017,7 @@ export type Database = {
       has_active_business: { Args: { p_user_id: string }; Returns: boolean };
       is_business_member: { Args: { p_business_id: string }; Returns: boolean };
       is_business_staff: { Args: { p_business_id: string }; Returns: boolean };
+      is_feature_enabled: { Args: { p_feature: string }; Returns: boolean };
       is_logo_folder_staff: { Args: { p_object_name: string }; Returns: boolean };
       is_reserved_slug: { Args: { p_slug: string }; Returns: boolean };
       is_session_instructor: { Args: { p_session_id: string }; Returns: boolean };

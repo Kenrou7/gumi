@@ -12,13 +12,22 @@ type Props = {
   /** Word of who books in this business, for the descriptions. */
   booker: Word;
   disabled?: boolean;
+  /** Off: only fixed hours are offered. Defaults to on (the Crear comercio screen hides the whole block). */
+  freeHoursEnabled?: boolean;
 };
 
 /** "¿Cómo reservan tus clientes?": two cards with an example each; the chosen one has the edge. */
-export function BookingModeCards({ value, onChange, booker, disabled = false }: Props) {
+export function BookingModeCards({
+  value,
+  onChange,
+  booker,
+  disabled = false,
+  freeHoursEnabled = true,
+}: Props) {
+  const offered = freeHoursEnabled ? MODES : MODES.filter((mode) => mode === 'fixed');
   return (
     <View accessibilityRole="radiogroup" className="gap-3 self-stretch">
-      {MODES.map((mode) => {
+      {offered.map((mode) => {
         const copy = modeCopy(mode, booker);
         const selected = mode === value;
         return (

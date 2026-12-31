@@ -3,6 +3,8 @@
  * Keys start with the account id: a different account never reads another one's cache.
  */
 export const queryKeys = {
+  /** A global on/off switch of the database (same answer for every account). */
+  feature: (name: string) => ['feature', name] as const,
   myBusiness: (userId: string) => ['account', userId, 'my-business'] as const,
   /** Requests, payments and balances shown in Solicitudes. */
   requests: (userId: string) => ['account', userId, 'requests'] as const,
