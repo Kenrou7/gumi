@@ -89,3 +89,6 @@ values ('00000000-0000-4000-8000-000000000001', 'gumi.estudio', 'Profe Gumi', '5
 
 -- Los datos de prueba no deben arrancar con avisos (los triggers los generan al sembrar).
 delete from public.notification;
+
+-- Local, tests y dev: "Horas libres" prendido (en producción la migración lo deja apagado).
+update public.app_setting set int_value = 1 where key = 'feature_free_hours';

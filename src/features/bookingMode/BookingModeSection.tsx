@@ -39,6 +39,8 @@ import { BookingModeCards } from './BookingModeCards';
 type Props = {
   businessId: string;
   mode: BookingMode;
+  /** Off: a shop already on free hours can only go back to fixed hours. */
+  freeHoursEnabled: boolean;
   onChanged: (mode: BookingMode) => void;
 };
 
@@ -53,7 +55,7 @@ const MAX_NAMES = 5;
 const FIRST_WEEKDAY = 1;
 
 /** "¿Cómo reservan tus clientes?": the format of the shop, with the pencil and a confirm step. */
-export function BookingModeSection({ businessId, mode, onChanged }: Props) {
+export function BookingModeSection({ businessId, mode, freeHoursEnabled, onChanged }: Props) {
   const showToast = useToast();
   const userId = useUserId();
   const queryClient = useQueryClient();
@@ -127,7 +129,7 @@ export function BookingModeSection({ businessId, mode, onChanged }: Props) {
       <SectionHeader
         title={title}
         editLabel="Editar cómo reservan"
-        onEdit={() => setStep({ kind: 'choose', choice: mode })}
+        onEdit={() => setStep({ kind: 'choose', choice: freeHoursEnabled ? mode : 'fixed' })}
       />
       <ReadValue label={current.title} value={current.description} />
       {step?.kind === 'setup' && step.piece === 'services' ? (
@@ -178,6 +180,7 @@ export function BookingModeSection({ businessId, mode, onChanged }: Props) {
               step={step}
               busy={busy}
               booker={booker}
+              freeHoursEnabled={freeHoursEnabled}
               onChange={(choice) => setStep({ kind: 'choose', choice })}
               onAccept={() => void review(step.choice)}
               onCancel={() => setStep(null)}
@@ -204,12 +207,14 @@ function ChooseStep({
   step,
   busy,
   booker,
+  freeHoursEnabled,
   onChange,
   onAccept,
   onCancel,
 }: {
   step: Extract<Step, { kind: 'choose' }>;
   busy: boolean;
+  freeHoursEnabled: boolean;
   booker: Parameters<typeof BookingModeCards>[0]['booker'];
   onChange: (mode: BookingMode) => void;
   onAccept: () => void;
@@ -217,7 +222,13 @@ function ChooseStep({
 }) {
   return (
     <>
-      <BookingModeCards value={step.choice} onChange={onChange} booker={booker} disabled={busy} />
+      <BookingModeCards
+        value={step.choice}
+        onChange={onChange}
+        booker={booker}
+        disabled={busy}
+        freeHoursEnabled={freeHoursEnabled}
+      />
       <View className="flex-row flex-wrap gap-2">
         <Button label="Aceptar" loading={busy} onPress={onAccept} />
         <Button label="Cancelar" variant="ghost" disabled={busy} onPress={onCancel} />
