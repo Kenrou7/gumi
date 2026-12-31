@@ -455,7 +455,12 @@ jobs:
         run: node scripts/pages-vendor-assets.mjs dist
       - name: Marca y buscadores (íconos, vista previa, canonical, robots.txt, sitemap.xml)
         run: node scripts/pages-seo.mjs dist
-      # Después del paso anterior: cada archivo suelto (favicon, manifest, robots.txt…) necesita su
+      # Antes de _redirects y _headers: suma el 404.html (sus scripts entran a la CSP) y copia las
+      # pantallas de la versión publicada, para que una pestaña abierta antes de este Deploy siga
+      # navegando. No falla el Deploy: si no puede leer la web publicada, avisa y sigue.
+      - name: Conservar los archivos de la versión anterior y 404 real
+        run: node scripts/pages-keep-assets.mjs dist
+      # Después de "Marca y buscadores": cada archivo suelto (favicon, manifest, robots.txt…) necesita su
       # regla, o el /:slug de los comercios lo atrapa y devuelve la página de un comercio.
       - name: Rutas de Pages (links de cada comercio)
         run: node scripts/pages-redirects.mjs dist

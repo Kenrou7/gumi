@@ -70,6 +70,6 @@ export function setMonitoringUser(userId: string | null): void {
 }
 
 /** Reports an error that the UI caught and handled but that should still reach us. */
-export function reportError(error: unknown): void {
-  withSdk((Sentry) => Sentry.captureException(error));
+export function reportError(error: unknown, tags?: Record<string, string>): void {
+  withSdk((Sentry) => Sentry.captureException(error, tags ? { tags } : undefined));
 }
