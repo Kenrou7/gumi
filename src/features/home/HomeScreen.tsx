@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { homeLogo } from '@/design/tokens';
 import { PublicDeletionLinks } from '@/features/account/PublicDeletionLinks';
+import { TeachPrompt } from '@/features/explore/TeachPrompt';
 import { Button } from '@/ui/Button';
 import { GummyBlob } from '@/ui/GummyBlob';
 import { Screen } from '@/ui/Screen';
@@ -32,6 +33,9 @@ export function HomeScreen() {
         <Text className="text-center font-body text-body text-ink">
           ¿Querés reservar? <TextLink label="Explorá comercios" href="/explorar" />
         </Text>
+        <View className="w-full max-w-measureNarrow">
+          <TeachPrompt />
+        </View>
         <View className="flex-row flex-wrap justify-center gap-5">
           <TextLink standalone label="Términos y condiciones" href="/terminos" />
           <TextLink standalone label="Política de privacidad" href="/privacidad" />
