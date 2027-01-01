@@ -10,6 +10,7 @@ function shop(slug: string): ExploreBusiness {
     upcomingClasses: 0,
     logoPath: null,
     location: null,
+    featured: false,
   };
 }
 

@@ -87,6 +87,9 @@ values ('00000000-0000-4000-8000-000000000001', 'alfarería'),
 insert into public.payment_info (business_id, payment_key, holder_name, whatsapp)
 values ('00000000-0000-4000-8000-000000000001', 'gumi.estudio', 'Profe Gumi', '5491155551234');
 
+-- Conteo guardado de clientes activos (lo que lee Explorar); en dev lo renueva pg_cron cada noche.
+select public.refresh_active_client_counts();
+
 -- Los datos de prueba no deben arrancar con avisos (los triggers los generan al sembrar).
 delete from public.notification;
 

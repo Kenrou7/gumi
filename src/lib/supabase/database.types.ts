@@ -1975,7 +1975,6 @@ export type Database = {
           warning_days: number;
         }[];
       };
-      get_public_accepting_clients: { Args: { p_slug: string }; Returns: boolean };
       get_public_business: {
         Args: { p_slug: string };
         Returns: {

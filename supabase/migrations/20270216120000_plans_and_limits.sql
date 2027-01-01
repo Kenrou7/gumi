@@ -325,16 +325,6 @@ end $$;
 revoke all on function public.get_plan_status(uuid) from public, anon;
 grant execute on function public.get_plan_status(uuid) to authenticated;
 
--- Para la pantalla del alumno que llega por el link: ¿el comercio está sumando clientes?
-create function public.get_public_accepting_clients(p_slug text)
-returns boolean
-language sql stable security definer set search_path = ''
-as $$
-  select coalesce((select public.accepts_new_clients(b.id) from public.business b where b.slug = p_slug), true)
-$$;
-revoke all on function public.get_public_accepting_clients(text) from public;
-grant execute on function public.get_public_accepting_clients(text) to anon, authenticated;
-
 -- Sello "Destacado": de las slugs dadas, cuáles lo son.
 create function public.get_featured_slugs(p_slugs text[])
 returns text[]

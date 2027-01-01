@@ -1,3 +1,4 @@
+import { PACK_LIMIT_MESSAGE } from '@/features/plans/planLogic';
 import { track } from '@/lib/analytics/analytics';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
@@ -176,6 +177,7 @@ export async function deletePack(client: TypedSupabaseClient, id: string): Promi
 /** Spanish message for a failed save; the constraint name says which field was rejected. */
 export function priceErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
+  if (message.includes('pack_limit_reached')) return PACK_LIMIT_MESSAGE;
   if (message.includes('option_sold')) {
     return 'Este pack ya se vendió, no se puede borrar. Desactivalo para que no se vea.';
   }

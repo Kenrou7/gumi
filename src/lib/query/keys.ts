@@ -12,6 +12,9 @@ export const queryKeys = {
   /** What the shop still needs to open reservations (agenda checklist, hints, bar bubble). */
   readiness: (userId: string) => ['account', userId, 'readiness'] as const,
   pendingCount: (userId: string) => ['account', userId, 'pending-count'] as const,
+  /** Plan, limits and notices of a business (staff only). */
+  planStatus: (userId: string, businessId: string) =>
+    ['account', userId, 'plan-status', businessId] as const,
   /** The bell's list of notices and its unread count (both under one prefix). */
   notifications: (userId: string) => ['account', userId, 'notifications'] as const,
   unreadCount: (userId: string) => ['account', userId, 'notifications', 'unread'] as const,

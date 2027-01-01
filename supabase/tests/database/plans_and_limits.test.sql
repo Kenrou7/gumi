@@ -2,7 +2,7 @@
 -- el interruptor 'feature_plans' (apagado no corre nada). Usa el seed (comercio 1, profe a1,
 -- Ana b1 con un pack cargado = la única clienta activa).
 begin;
-select plan(44);
+select plan(43);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -127,7 +127,6 @@ values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000
 insert into public.profile (user_id, full_name) values ('00000000-0000-4000-8000-0000000000d1', 'Nuevo');
 select pg_temp.login('00000000-0000-4000-8000-0000000000d1');
 select throws_ok($$select public.join_business('estudio-gumi')$$, 'P0001', 'member_limit_reached', 'un cliente nuevo no entra');
-select is(public.get_public_accepting_clients('estudio-gumi'), false, 'la pantalla del link sabe que no suma clientes');
 reset role;
 select pg_temp.login(:ana::uuid);
 select lives_ok($$select public.join_business('estudio-gumi')$$, 'uno que ya está sigue adentro');

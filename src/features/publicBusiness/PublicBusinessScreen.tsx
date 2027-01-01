@@ -62,6 +62,7 @@ import {
   type PublicBusiness,
 } from './publicApi';
 import { BusinessHeader } from './BusinessHeader';
+import { isNotAcceptingError, NotAcceptingNotice } from './NotAcceptingNotice';
 import { BusinessMap } from './BusinessMap';
 import { CreditsPill } from './CreditsPill';
 import { loadBookingModeBySlug } from '@/features/bookingMode/bookingModeApi';
@@ -161,6 +162,8 @@ export function BusinessSchedule({
   const [buyOptionId, setBuyOptionId] = useState<string | null>(null);
   // The pending payment whose detail modal is open.
   const [detailId, setDetailId] = useState<string | null>(null);
+  // The shop refused a new client (plan limit): explain it on the page.
+  const [notAccepting, setNotAccepting] = useState(false);
   // A ref, not state: two taps in the same frame must not both start a booking.
   const booking = useRef(false);
   const pendingHandled = useRef(false);
@@ -294,6 +297,7 @@ export function BusinessSchedule({
       });
     } catch (error) {
       console.error('No se pudo reservar', error);
+      if (isNotAcceptingError(error)) setNotAccepting(true);
       showToast(bookingErrorMessage(error, vocabulary), 'error');
     }
   }
@@ -342,6 +346,10 @@ export function BusinessSchedule({
       }
     } catch (error) {
       console.error('No se pudo reservar', error);
+      if (isNotAcceptingError(error)) {
+        setNotAccepting(true);
+        setView({ name: 'list' });
+      }
       showToast(
         paymentErrorMessage(error, bookingErrorMessage(error, vocabulary), vocabulary.bookable),
         'error',
@@ -524,6 +532,12 @@ export function BusinessSchedule({
         preview={preview}
         fromPrice={unitPrice ? fromPriceText(unitPrice, vocabulary.bookable) : null}
       />
+      {notAccepting ? (
+        <NotAcceptingNotice
+          bookers={vocabulary.booker.plural}
+          contactPhone={business.contactPhone}
+        />
+      ) : null}
       {preview ? <SetupNotice /> : null}
       {preview ? (
         <Card tone="highlight">

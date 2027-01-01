@@ -9,6 +9,8 @@ import { HealthPledgeConsent } from '@/features/legal/HealthPledgeConsent';
 import { BookingModeCards } from '@/features/bookingMode/BookingModeCards';
 import { DEFAULT_BOOKING_MODE, type BookingMode } from '@/features/bookingMode/bookingModeLogic';
 import { useFreeHoursEnabled } from '@/features/bookingMode/useFreeHoursEnabled';
+import { TrialOfferModal } from '@/features/plans/TrialOfferModal';
+import { usePlansEnabled } from '@/features/plans/usePlansEnabled';
 import { DEFAULT_BOOKER, phrase } from '@/features/vocabulary/vocabulary';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
@@ -58,6 +60,8 @@ export function CreateBusinessScreen() {
   const [bookingMode, setBookingMode] = useState<BookingMode>(DEFAULT_BOOKING_MODE);
   // Off: the format is not asked and the shop starts with fixed hours (the database also checks).
   const freeHoursEnabled = useFreeHoursEnabled();
+  const plansEnabled = usePlansEnabled();
+  const [trialOfferFor, setTrialOfferFor] = useState<string | null>(null);
   const [errors, setErrors] = useState<BusinessProfileErrors>({});
   const [slugError, setSlugError] = useState<string | undefined>();
   const [pledged, setPledged] = useState(false);
@@ -153,12 +157,18 @@ export function CreateBusinessScreen() {
       // First the pledge: if the business fails to save, nothing else is left half done, and an
       // owner without a pledge is asked for it on their next sign-in.
       await acceptHealthPledge(getSupabase(), userId);
-      await createBusiness(getSupabase(), {
+      const businessId = await createBusiness(getSupabase(), {
         ...profile,
         slug: finalSlug,
         cancellationEnabled,
         bookingMode: freeHoursEnabled ? bookingMode : DEFAULT_BOOKING_MODE,
       });
+      if (plansEnabled) {
+        // The trial is offered once, right here; the gate moves them on when they answer.
+        setTrialOfferFor(businessId);
+        setBusy(false);
+        return;
+      }
       await refresh(); // the person is now a teacher: the gate moves them to their area
     } catch (error) {
       console.error('No se pudo crear el comercio', error);
@@ -250,6 +260,16 @@ export function CreateBusinessScreen() {
           )}
         </View>
       </Card>
+      {trialOfferFor ? (
+        <TrialOfferModal
+          businessId={trialOfferFor}
+          onStarted={() => undefined}
+          onClose={() => {
+            setTrialOfferFor(null);
+            void refresh();
+          }}
+        />
+      ) : null}
       {suggestion ? (
         <PanelModal onClose={() => setSuggestion(null)}>
           <View className="flex-row items-center justify-between gap-2">

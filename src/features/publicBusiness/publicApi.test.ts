@@ -153,7 +153,7 @@ describe('bookingErrorMessage', () => {
     ['session_cancelled', /cancelada/],
     ['no_credits_too_late', /créditos/],
     ['membership_blocked', /no acepta reservas tuyas/],
-    ['member_limit_reached', /no tiene más lugares/],
+    ['member_limit_reached', /no está sumando/],
     ['profile_required', /Completá tu perfil/],
     ['staff_cannot_book', /Sos parte del equipo/],
   ])('explains %s', (code, expected) => {
