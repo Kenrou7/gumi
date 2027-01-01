@@ -74,5 +74,10 @@
     "supabase": "^3.5.0",
     "typescript": "~6.0.3",
     "wrangler": "4.176.2"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.4"
+    }
   }
 }
