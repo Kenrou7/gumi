@@ -52,7 +52,7 @@ export async function copyGoogleAvatar(
 
 /**
  * supabase-js only says "non-2xx status code"; the function's JSON body has the real reason
- * (`error` + `detail`), so the person and a bug report can see why the copy failed.
+ * (`error`, a code only: internal details stay in the function logs).
  */
 async function describeFunctionError(error: {
   message: string;
@@ -61,9 +61,8 @@ async function describeFunctionError(error: {
   const context = error.context;
   if (!(context instanceof Response)) return error.message;
   try {
-    const body = (await context.clone().json()) as { error?: string; detail?: string };
-    const parts = [body.error, body.detail].filter(Boolean);
-    return parts.length > 0 ? parts.join(': ') : error.message;
+    const body = (await context.clone().json()) as { error?: string };
+    return body.error ?? error.message;
   } catch {
     return `${error.message} (${context.status})`;
   }
