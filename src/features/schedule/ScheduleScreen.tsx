@@ -30,7 +30,7 @@ import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
 import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
 import { useColors } from '@/design/ThemeProvider';
-import { sizes } from '@/design/tokens';
+import { bellClearance } from '@/ui/bellClearance';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
@@ -121,7 +121,7 @@ function AddSlotButton({ onPress, clearBell }: { onPress: () => void; clearBell:
       accessibilityLabel="Agregar horario"
       onPress={onPress}
       // On phones the floating bell sits at the top right: leave it its own space.
-      style={clearBell ? { marginRight: sizes.touch + 8 } : undefined}
+      style={clearBell ? bellClearance : undefined}
       className="h-touch w-touch items-center justify-center rounded-pill bg-raspberry"
       {...({ title: 'Agregar horario' } as object)}
     >
