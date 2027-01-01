@@ -78,6 +78,7 @@
   "overrides": {
     "miniflare": {
       "ws": "8.23.4"
-    }
+    },
+    "parse5": "8.1.1"
   }
 }
