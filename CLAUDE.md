@@ -14,6 +14,7 @@ El plan completo, las reglas de negocio y las fases están en `docs/PLAN.md`: le
 - Toda tabla nueva lleva RLS activado y políticas explícitas; nunca exponer la service role key al cliente.
 - Operaciones que tocan cupos o créditos (reservar, cancelar, lista de espera, ajustes) van en funciones RPC transaccionales de Postgres, con tests.
 - Multi-tenant: toda fila de negocio lleva `business_id`; pensar siempre en varios profes por comercio (v2).
+- Migraciones compatibles hacia atrás: toda migración tiene que seguir funcionando con la versión de la web que está en producción, porque quien tiene Gumi abierta durante un Deploy sigue usándola contra la base nueva (92hs0UZX, GQApO3L2). Primero se agrega lo nuevo (columna, función, parámetro con valor por defecto); borrar o renombrar va en una migración posterior, cuando ya nadie use lo viejo (30 días, igual que los archivos). Si no se puede cumplir (ej. un arreglo de seguridad), la migración lleva `-- breaking-change-ok: <motivo>` y el ✅ lo dice. `src/lib/migrations/breakingMigrations.test.ts` (parte de `npm run check`) falla con migraciones nuevas que borran o renombran sin ese comentario.
 - Precios, límites de planes y códigos promo viven en la base, nunca hardcodeados.
 - Zona horaria: America/Argentina/Buenos_Aires. Moneda: ARS.
 - Diseño: usar la skill `frontend-design` en toda carta con UI.
