@@ -67,7 +67,8 @@ reset role;
 insert into public.subscription (business_id, plan_id)
 select :biz::uuid, id from public.plan where code = 'free'
 on conflict do nothing; -- el seed ya puede traerla
-update public.plan set max_active_members = 3 where code = 'free';
+-- Ana (del seed) es la única clienta activa: con tope 1 el comercio queda lleno.
+update public.plan set max_active_members = 1 where code = 'free';
 select pg_temp.login(:diego::uuid);
 select throws_ok($$select public.join_business('estudio-gumi')$$, 'P0001', 'member_limit_reached',
   'con el comercio lleno no se suma más gente');

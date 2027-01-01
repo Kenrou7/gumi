@@ -1,6 +1,8 @@
 -- Precios del comercio: RLS (solo el profe escribe), validaciones y reorden de packs.
 -- Usa el seed (comercio 1, slug estudio-gumi; el profe a1 y la alumna b1).
 begin;
+-- Los packs de este test superan el tope del plan Gratis: los planes se prueban en plans_and_limits.test.sql.
+update public.app_setting set int_value = 0 where key = 'feature_plans';
 -- El seed deja el comercio listo para reservar; este test parte sin precios ni datos de cobro.
 delete from public.price_option;
 delete from public.payment_info;

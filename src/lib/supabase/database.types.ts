@@ -321,6 +321,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      business_client_stats: {
+        Row: {
+          active_clients: number;
+          business_id: string;
+          refreshed_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active_clients: number;
+          business_id: string;
+          refreshed_at?: string;
+        };
+        Update: {
+          active_clients?: number;
+          business_id?: string;
+          refreshed_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'business_client_stats_business_id_fkey';
+            columns: ['business_id'];
+            isOneToOne: true;
+            referencedRelation: 'business';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       business_tag: {
         Row: {
           business_id: string;
@@ -1164,8 +1191,11 @@ export type Database = {
           code: string;
           configurable_cancellation: boolean;
           created_at: string;
+          featured: boolean;
           id: string;
+          limit_is_hard: boolean;
           max_active_members: number | null;
+          max_packs: number | null;
           name: string;
           price_ars: number;
         };
@@ -1174,8 +1204,11 @@ export type Database = {
           code: string;
           configurable_cancellation?: boolean;
           created_at?: string;
+          featured?: boolean;
           id?: string;
+          limit_is_hard?: boolean;
           max_active_members?: number | null;
+          max_packs?: number | null;
           name: string;
           price_ars: number;
         };
@@ -1183,8 +1216,11 @@ export type Database = {
           code?: string;
           configurable_cancellation?: boolean;
           created_at?: string;
+          featured?: boolean;
           id?: string;
+          limit_is_hard?: boolean;
           max_active_members?: number | null;
+          max_packs?: number | null;
           name?: string;
           price_ars?: number;
         };
@@ -1545,6 +1581,8 @@ export type Database = {
           plan_id: string;
           started_at: string;
           status: Database['public']['Enums']['subscription_status'];
+          trial_ends_at: string | null;
+          trial_started_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1553,6 +1591,8 @@ export type Database = {
           plan_id: string;
           started_at?: string;
           status?: Database['public']['Enums']['subscription_status'];
+          trial_ends_at?: string | null;
+          trial_started_at?: string | null;
         };
         Update: {
           business_id?: string;
@@ -1560,6 +1600,8 @@ export type Database = {
           plan_id?: string;
           started_at?: string;
           status?: Database['public']['Enums']['subscription_status'];
+          trial_ends_at?: string | null;
+          trial_started_at?: string | null;
         };
         Relationships: [
           {
@@ -1611,6 +1653,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accepts_new_clients: { Args: { p_business_id: string }; Returns: boolean };
       add_over_capacity: {
         Args: { p_charge?: boolean; p_session_id: string; p_user_id: string };
         Returns: string;
@@ -1626,6 +1669,7 @@ export type Database = {
         Returns: Json;
       };
       anonymize_user: { Args: { p_user_id: string }; Returns: number };
+      app_setting_int: { Args: { p_default: number; p_key: string }; Returns: number };
       approve_pending_booking: {
         Args: { p_booking_id: string; p_days?: number; p_people?: number; p_quantity: number };
         Returns: undefined;
@@ -1644,6 +1688,8 @@ export type Database = {
       };
       booking_undo_minutes: { Args: Record<PropertyKey, never>; Returns: number };
       business_booking_ready: { Args: { p_business_id: string }; Returns: boolean };
+      business_exhibited: { Args: { p_business_id: string }; Returns: boolean };
+      business_featured: { Args: { p_business_id: string }; Returns: boolean };
       business_windows_on: {
         Args: { p_business_id: string; p_day: string };
         Returns: {
@@ -1686,6 +1732,7 @@ export type Database = {
         }[];
       };
       confirm_payment_request: { Args: { p_request_id: string }; Returns: undefined };
+      count_active_clients: { Args: { p_business_id: string }; Returns: number };
       create_business: {
         Args: {
           p_address?: string;
@@ -1726,6 +1773,28 @@ export type Database = {
       delete_closed_period: { Args: { p_period_id: string }; Returns: number };
       delete_price_option: { Args: { p_option_id: string }; Returns: undefined };
       delete_push_subscriptions: { Args: { p_endpoints: string[] }; Returns: number };
+      dev_expire_premium_trial: { Args: { p_business_id: string }; Returns: undefined };
+      effective_plan: {
+        Args: { p_business_id: string };
+        Returns: {
+          code: string;
+          configurable_cancellation: boolean;
+          created_at: string;
+          featured: boolean;
+          id: string;
+          limit_is_hard: boolean;
+          max_active_members: number | null;
+          max_packs: number | null;
+          name: string;
+          price_ars: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'plan';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       ensure_class_sessions: { Args: { p_business_id: string }; Returns: number };
       ensure_student_membership: { Args: { p_business_id: string }; Returns: undefined };
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -1763,6 +1832,7 @@ export type Database = {
           whatsapp: string;
         }[];
       };
+      get_featured_slugs: { Args: { p_slugs: string[] }; Returns: string[] };
       get_my_bookings: {
         Args: { p_slug: string };
         Returns: {
@@ -1884,6 +1954,28 @@ export type Database = {
           user_id: string;
         }[];
       };
+      get_plan_status: {
+        Args: { p_business_id: string };
+        Returns: {
+          accepting_clients: boolean;
+          active_clients: number;
+          active_packs: number;
+          dev_tools: boolean;
+          enabled: boolean;
+          exhibited: boolean;
+          featured: boolean;
+          max_active_members: number;
+          max_packs: number;
+          plan_code: string;
+          plan_name: string;
+          price_ars: number;
+          state: string;
+          trial_available: boolean;
+          trial_ends_at: string;
+          warning_days: number;
+        }[];
+      };
+      get_public_accepting_clients: { Args: { p_slug: string }; Returns: boolean };
       get_public_business: {
         Args: { p_slug: string };
         Returns: {
@@ -2079,6 +2171,7 @@ export type Database = {
       push_reminder_lead: { Args: Record<PropertyKey, never>; Returns: string };
       push_tick: { Args: Record<PropertyKey, never>; Returns: undefined };
       reactivate_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      refresh_active_client_counts: { Args: Record<PropertyKey, never>; Returns: number };
       reject_payment_request: { Args: { p_request_id: string }; Returns: undefined };
       reject_pending_booking: { Args: { p_booking_id: string }; Returns: undefined };
       release_stale_pending_bookings: { Args: Record<PropertyKey, never>; Returns: number };
@@ -2122,6 +2215,7 @@ export type Database = {
         Returns: undefined;
       };
       set_business_paused: { Args: { p_business_id: string; p_paused: boolean }; Returns: number };
+      start_premium_trial: { Args: { p_business_id: string; p_consent: boolean }; Returns: string };
       student_can_book: { Args: { p_business_id: string; p_user_id: string }; Returns: boolean };
       validate_booking: { Args: { p_booking_id: string }; Returns: undefined };
     };

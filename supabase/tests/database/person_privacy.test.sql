@@ -67,6 +67,10 @@ create function pg_temp.reviewed_functions() returns text[] language sql as $$
     'cancel_session_core', 'assert_closable_range', 'preview_close_days', 'close_days', 'delete_closed_period',
     'forbid_booking_when_paused', 'has_active_business', 'set_business_paused',
     'business_booking_ready', 'validate_booking', 'student_can_book', 'forbid_pending_booking_when_not_ready',
+    -- planes y límites (Suscripciones 1/4): conteos y datos del comercio; ninguna identidad de cliente
+    'accepts_new_clients', 'app_setting_int', 'business_exhibited', 'business_featured', 'count_active_clients',
+    'dev_expire_premium_trial', 'effective_plan', 'enforce_pack_limit', 'get_featured_slugs', 'get_plan_status',
+    'get_public_accepting_clients', 'refresh_active_client_counts', 'start_premium_trial',
     -- vocabulario del comercio (7jiF5TQF): solo palabras, ningún dato de personas
     'default_activity_id', 'class_template_fill_activity', 'class_session_fill_activity',
     'class_template_sync_activity', 'get_or_create_activity', 'set_business_bookable_word', 'get_business_vocabulary', 'get_business_vocabulary_by_slug'
