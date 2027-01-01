@@ -4,8 +4,9 @@ import { useColors } from '@/design/ThemeProvider';
 
 import { STATUS_APPEARANCE, statusColors, type BookingStatus } from './status';
 
-export function StatusChip({ status }: { status: BookingStatus }) {
-  const { label } = STATUS_APPEARANCE[status];
+/** `label` overrides the default wording (e.g. "Quedan 2 lugares" in the lemon tone). */
+export function StatusChip({ status, label: custom }: { status: BookingStatus; label?: string }) {
+  const label = custom ?? STATUS_APPEARANCE[status].label;
   const { text, background } = statusColors(status, useColors());
 
   return (

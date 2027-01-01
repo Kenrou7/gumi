@@ -38,7 +38,7 @@ test('lo que hace un lado lo ve el otro sin recargar: la reserva del alumno lleg
     await openBusinessSection(teacherPage, 'Solicitudes');
     await expect(teacherPage.getByText('No hay solicitudes pendientes')).toBeVisible();
     await reserveAndPay(studentPage);
-    await expect(studentPage.getByText(/Pendiente: tu profe/).first()).toBeVisible();
+    await expect(studentPage.getByText(/Pendiente: el comercio/).first()).toBeVisible();
     await expect(teacherPage.getByText('Alumno Vivo')).toBeVisible(LIVE);
   });
 
@@ -46,6 +46,6 @@ test('lo que hace un lado lo ve el otro sin recargar: la reserva del alumno lleg
     await openBusinessSection(teacherPage, 'Solicitudes');
     await teacherPage.getByRole('button', { name: 'Confirmar pago' }).click();
     // Confirming the payment loads the credit and confirms the pending booking.
-    await expect(studentPage.getByText(/Pendiente: tu profe/)).toBeHidden(LIVE);
+    await expect(studentPage.getByText(/Pendiente: el comercio/)).toBeHidden(LIVE);
   });
 });

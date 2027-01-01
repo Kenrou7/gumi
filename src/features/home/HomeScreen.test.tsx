@@ -17,7 +17,7 @@ describe('HomeScreen', () => {
   it('explains what the app is for', async () => {
     await render(<HomeScreen />);
 
-    expect(screen.getByText('Tus clases y turnos, en un solo lugar.')).toBeTruthy();
+    expect(screen.getByText('Tus reservas, en un solo lugar.')).toBeTruthy();
   });
 
   it('"Ingresar" opens the sign-in screen', async () => {

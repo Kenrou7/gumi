@@ -1,5 +1,6 @@
-import { StudentsScreen } from '@/features/teacher/StudentsScreen';
+import { Redirect } from 'expo-router';
 
-export default function TeacherStudentsRoute() {
-  return <StudentsScreen />;
+/** Old /profe address, kept so saved links keep working (temporary). */
+export default function LegacyClientsRedirect() {
+  return <Redirect href="/comercio/clientes" />;
 }

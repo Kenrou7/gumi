@@ -1,26 +1,19 @@
-import { Text, View } from 'react-native';
-
-import { typeScale } from '@/design/tokens';
-
-import { formatClock } from './calendarLogic';
+import { View } from 'react-native';
 
 const DOT = 10;
 const LINE = 2;
-/** Centres the time pill on the line (half the caption's line height). */
-const PILL_OFFSET = typeScale.caption[1] / 2;
 
 type Props = {
   /** Position from the calendar widget (top of the minute in today's column). */
   style: unknown;
-  nowWall: Date;
 };
 
 /**
- * Current-time line across today's column: a dot where it starts, the line, and the time in a
- * pill at the end, so it never depends on colour alone. Decorative for screen readers (the day
+ * Current-time line across today's column: a dot where it starts and the line (no clock label;
+ * its position is the information). Decorative for screen readers (the day
  * header already says "Hoy") and transparent to taps, so the cells and classes under it still work.
  */
-export function NowLine({ style, nowWall }: Props) {
+export function NowLine({ style }: Props) {
   return (
     <View
       pointerEvents="none"
@@ -56,12 +49,6 @@ export function NowLine({ style, nowWall }: Props) {
         className="absolute rounded-pill bg-raspberry"
         style={{ left: 0, top: -DOT / 2, width: DOT, height: DOT }}
       />
-      <View
-        className="absolute rounded-pill bg-raspberry px-2"
-        style={{ right: 2, top: -PILL_OFFSET }}
-      >
-        <Text className="font-bodyBold text-caption text-white">{formatClock(nowWall)}</Text>
-      </View>
     </View>
   );
 }

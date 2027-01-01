@@ -1,0 +1,48 @@
+name: Lighthouse
+
+# Puntajes de Lighthouse (modo celular) de portada, comercio, Explorar e Ingresar contra los mínimos
+# de scripts/lighthouse-budget.json. Aparte del CI y del Deploy a propósito: Lighthouse es ruidoso
+# y un puntaje flojo nunca debe frenar una publicación (7zRvHXuy). Corre cada semana sobre dev y a
+# pedido; el resultado se ve en la pestaña Actions.
+on:
+  schedule:
+    - cron: '0 7 * * 1' # lunes 04:00 Argentina
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Lighthouse (dev)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: dev
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        with:
+          version: 3.5.0
+      - name: Start local Supabase (with the seed, so the business and Explorar have data)
+        run: supabase start -x studio,imgproxy,logflare,vector,postgres-meta,supavisor
+      - name: Build the web against the local Supabase
+        run: |
+          status="$(supabase status -o json)"
+          EXPO_PUBLIC_SUPABASE_URL="$(jq -r .API_URL <<<"$status")" \
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(jq -r .PUBLISHABLE_KEY <<<"$status")" \
+          npm run build:web
+      - name: Serve the export and run Lighthouse
+        run: |
+          node scripts/serve-dist.mjs dist 4173 &
+          curl --retry 20 --retry-delay 1 --retry-connrefused -sSf -o /dev/null http://127.0.0.1:4173
+          node scripts/lighthouse.mjs http://127.0.0.1:4173 3

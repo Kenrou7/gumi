@@ -1,6 +1,7 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
-import { weekdayLabelInDays } from './dates';
+import { spokenDayInDays, weekdayLabelInDays } from './dates';
+import { adminClient } from './users';
 
 /**
  * Shared UI steps. Locate things by role and accessible name (buttons, tabs, fields),
@@ -49,7 +50,16 @@ export async function openBusinessSection(page: Page, section: BusinessSection) 
  */
 export async function createBusiness(
   page: Page,
-  business: { name: string; slug: string; address?: string; pickSuggestion?: boolean },
+  business: {
+    name: string;
+    slug: string;
+    address?: string;
+    pickSuggestion?: boolean;
+    /** 'default' keeps the new shop's own words (turnos, clientes). */
+    words?: 'default';
+    /** How the shop takes bookings; 'fixed' (horarios fijos) is what the form preselects. */
+    bookingMode?: 'free';
+  },
 ) {
   // Everyone starts as a student; the teacher area opens after creating a business.
   await page.getByRole('tab', { name: 'Perfil' }).click();
@@ -66,8 +76,39 @@ export async function createBusiness(
     }
   }
   await page.getByRole('button', { name: 'Siguiente' }).click();
+  if (business.bookingMode === 'free') {
+    await page.getByRole('radio', { name: /^Horas libres/ }).click();
+  }
   await confirmHealthPledge(page);
   await page.getByRole('button', { name: 'Crear comercio' }).click();
+  if (business.words !== 'default') await useClassWords(page, business.slug);
+}
+
+/**
+ * A new shop speaks of "turnos" and "clientes"; the specs were written for "clases" and
+ * "alumnos", so they start from those (vocabulary.spec.ts covers the defaults and the change).
+ */
+async function useClassWords(page: Page, slug: string) {
+  const admin = adminClient();
+  await expect
+    .poll(async () => {
+      const { data } = await admin
+        .from('business')
+        .update({
+          bookable_singular: 'clase',
+          bookable_plural: 'clases',
+          bookable_gender: 'f',
+          booker_singular: 'alumno',
+          booker_plural: 'alumnos',
+          booker_gender: 'm',
+        })
+        .eq('slug', slug)
+        .select('id');
+      return data?.length ?? 0;
+    })
+    .toBe(1);
+  // The pages already open read the words before this change.
+  await page.reload();
 }
 
 /** The owner's mandatory "no voy a pedir ni cargar datos de salud" box. */
@@ -76,6 +117,23 @@ export async function confirmHealthPledge(page: Page) {
 }
 
 type SlotInput = { title: string; daysAhead: number };
+
+/** Picks the day `days` from now in a date field's month grid (moves to the next month if needed). */
+export async function pickDay(page: Page, fieldLabel: string, days: number) {
+  await page.getByRole('button', { name: fieldLabel, exact: true }).click();
+  const day = page.getByRole('button', { name: spokenDayInDays(days), exact: true });
+  if (!(await day.isVisible())) await page.getByRole('button', { name: 'Mes siguiente' }).click();
+  await day.click();
+}
+
+/** Opens the "Días cerrados" modal of the agenda: an icon on wide screens, the "⋮" menu on phones. */
+export async function openClosedDays(page: Page) {
+  const direct = page.getByRole('button', { name: 'Días cerrados', exact: true });
+  if (!(await direct.isVisible())) {
+    await page.getByRole('button', { name: 'Más opciones de la agenda' }).click();
+  }
+  await direct.click();
+}
 
 export async function addSlot(page: Page, slot: SlotInput) {
   // Clicking the action (the first click also waits for the schedule to be ready).
@@ -86,7 +144,7 @@ export async function addSlot(page: Page, slot: SlotInput) {
 /** Fills and saves the "Nuevo horario" form, already open (from the button or a link). */
 export async function fillNewSlot(page: Page, slot: SlotInput) {
   await page.getByRole('radio', { name: weekdayLabelInDays(slot.daysAhead) }).click();
-  await page.getByLabel('Nombre de la clase').fill(slot.title);
+  await page.getByLabel('Nombre del horario').fill(slot.title);
   await page.getByLabel('Hora de inicio').fill('10:00');
   await page.getByRole('button', { name: 'Guardar horario' }).click();
   // The previous slot's toast may still be on screen: check the newest one.
@@ -100,8 +158,10 @@ export async function fillNewSlot(page: Page, slot: SlotInput) {
 export async function reserveAndPay(page: Page) {
   await page.getByRole('button', { name: 'Reservar' }).first().click();
   await page.getByRole('button', { name: 'Revisar mi reserva' }).click();
+  // Nothing is preselected: pick the first option (the cheapest) by hand.
+  await page.getByRole('radio').first().click();
   await page.getByRole('button', { name: 'Confirmar y ver cómo pagar' }).click();
-  await expect(page.getByRole('button', { name: 'Mandar comprobante por WhatsApp' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Avisar que pagué' })).toBeVisible();
   await page.getByRole('button', { name: 'Volver a las clases' }).click();
 }
 
@@ -111,9 +171,9 @@ export async function reserveAndPay(page: Page) {
  */
 export async function openBookings(page: Page, alias = 'gumi.e2e') {
   await openBusinessSection(page, 'Datos del comercio');
-  await page.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
-  await page.getByRole('button', { name: 'Guardar precio de la clase' }).click();
-  await expect(page.getByText('Guardamos el precio de la clase.')).toBeVisible();
+  await page.getByLabel(/^Precio por \S+ suelt[oa] \(en pesos\)$/).fill('30000');
+  await page.getByRole('button', { name: /^Guardar precio de/ }).click();
+  await expect(page.getByText(/^Guardamos el precio de/)).toBeVisible();
   await savePaymentInfo(page, alias);
 }
 
@@ -159,4 +219,24 @@ export async function chooseImage(
   await expect(picture).toBeVisible();
   await expect(picture).not.toHaveAttribute('aria-busy', 'true');
   await expect(page.getByText(saved.toast).first()).toBeVisible();
+}
+
+/**
+ * The list shows one week and keeps the last one on screen while the next loads: on each week,
+ * give the target time to show up before moving on.
+ */
+export async function findInWeeks(page: Page, target: Locator): Promise<Locator> {
+  const heading = page.getByRole('heading', { name: /^Semana del / });
+  for (let week = 0; week < 3; week += 1) {
+    try {
+      await expect(target).toBeVisible({ timeout: 4_000 });
+      return target;
+    } catch {
+      const shown = (await heading.textContent()) ?? '';
+      await page.getByRole('button', { name: 'Semana siguiente' }).click();
+      await expect(heading).not.toHaveText(shown);
+    }
+  }
+  await expect(target).toBeVisible();
+  return target;
 }

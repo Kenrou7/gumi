@@ -34,7 +34,7 @@ test('la campana avisa a cada lado: el profe ve la solicitud con el nombre y la 
 
   await test.step('el alumno reserva sin créditos y al profe le llega el aviso con el nombre', async () => {
     await reserveAndPay(studentPage);
-    await expect(studentPage.getByText(/Pendiente: tu profe/).first()).toBeVisible();
+    await expect(studentPage.getByText(/Pendiente: el comercio/).first()).toBeVisible();
     await teacherPage.reload();
     // Dos avisos: el alumno nuevo (se sumó al reservar) y su solicitud.
     await expect(teacherPage.getByRole('button', { name: 'Avisos, 2 sin leer' })).toBeVisible();

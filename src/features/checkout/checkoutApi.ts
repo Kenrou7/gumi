@@ -1,3 +1,5 @@
+import { phrase, type Word } from '@/features/vocabulary/vocabulary';
+import { track } from '@/lib/analytics/analytics';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 import type { ClassRef, PlanLine } from './checkoutLogic';
@@ -26,7 +28,18 @@ export async function createPaymentRequest(
   throwIfError(error);
   const row = data?.[0];
   if (!row) throw new Error('unexpected payment request result');
+  trackBookings(row.confirmed_count, row.pending_count);
   return { requestId: row.request_id, confirmed: row.confirmed_count, pending: row.pending_count };
+}
+
+/** One `booking_created` per booking, like `bookSession`, so PostHog charts count bookings. */
+function trackBookings(confirmed: number, pending: number): void {
+  for (let i = 0; i < confirmed; i++) {
+    track({ name: 'booking_created', properties: { status: 'confirmed' } });
+  }
+  for (let i = 0; i < pending; i++) {
+    track({ name: 'booking_created', properties: { status: 'pending' } });
+  }
 }
 
 /** Buys one price option without booking anything; returns the request to pay. */
@@ -149,22 +162,23 @@ export async function rejectPayment(client: TypedSupabaseClient, requestId: stri
 }
 
 const PAYMENT_ERRORS: Record<string, string> = {
-  payment_info_missing: 'Tu profe todavía no cargó cómo cobrar. Escribile para coordinar el pago.',
+  payment_info_missing:
+    'El comercio todavía no cargó cómo cobrar. Escribile para coordinar el pago.',
   business_not_ready: 'Este comercio todavía no abrió las reservas.',
   invalid_lines: 'Los precios cambiaron. Revisá el resumen y probá de nuevo.',
   payment_not_needed: 'Tus créditos alcanzan: no hace falta pagar. Revisá el resumen.',
-  payment_required: 'Elegí cómo pagar las clases que no cubren tus créditos.',
-  invalid_sessions: 'Revisá las clases que elegiste y probá de nuevo.',
+  payment_required: 'Elegí cómo pagar l{a/o} {word} que no cubren tus créditos.',
+  invalid_sessions: 'Revisá l{a/o} {word} que elegiste y probá de nuevo.',
   purchase_pending:
-    'Ya tenés una compra pendiente de confirmar. Esperá a que tu profe la confirme.',
+    'Ya tenés una compra pendiente de confirmar. Esperá a que el comercio la confirme.',
   request_not_found: 'No encontramos ese pedido.',
   not_pending: 'Ese pedido ya estaba resuelto.',
-  nothing_pending: 'Las clases de este pedido ya se liberaron: no hay nada para confirmar.',
+  nothing_pending: 'L{a/o} {word} de este pedido ya se liberaron: no hay nada para confirmar.',
 };
 
 /** Spanish message for a failed payment-request call; falls back to `fallback`. */
-export function paymentErrorMessage(error: unknown, fallback: string): string {
+export function paymentErrorMessage(error: unknown, fallback: string, word: Word): string {
   const message = error instanceof Error ? error.message : '';
   const code = Object.keys(PAYMENT_ERRORS).find((key) => message.includes(key));
-  return (code && PAYMENT_ERRORS[code]) || fallback;
+  return (code && phrase(PAYMENT_ERRORS[code] ?? fallback, word, 2)) || fallback;
 }

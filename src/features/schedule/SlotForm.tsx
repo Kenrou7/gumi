@@ -1,9 +1,22 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import {
+  useBusinessVocabulary,
+  useInvalidateVocabulary,
+} from '@/features/vocabulary/useBusinessVocabulary';
+import {
+  DEFAULT_BOOKABLE,
+  NEUTRAL_BOOKING,
+  capitalize,
+  sameWord,
+} from '@/features/vocabulary/vocabulary';
+import { getOrCreateActivity } from '@/features/vocabulary/vocabularyApi';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
+import { DurationField } from '@/ui/DurationField';
 import { TextField } from '@/ui/TextField';
+import { TimeField } from '@/ui/TimeField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { createSlot, updateSlot } from './scheduleApi';
@@ -43,10 +56,16 @@ export function SlotForm({
   onDirtyChange,
 }: Props) {
   const showToast = useToast();
-  const [draft, setDraft] = useState<SlotDraft>(
-    slot ? slotToDraft(slot) : { ...EMPTY_SLOT, ...initial },
+  const invalidateVocabulary = useInvalidateVocabulary();
+  const vocabulary = useBusinessVocabulary(businessId);
+  // A new schedule uses the shop's word (else the neutral "turno") and is named after it until the owner types.
+  const word = sameWord(vocabulary.bookable, NEUTRAL_BOOKING)
+    ? DEFAULT_BOOKABLE
+    : vocabulary.bookable;
+  const [draft, setDraft] = useState<SlotDraft>(() =>
+    slot ? slotToDraft(slot) : { ...EMPTY_SLOT, title: capitalize(word.singular), ...initial },
   );
-  useReportDirty(draft, onDirtyChange);
+  useReportDirty({ draft }, onDirtyChange);
   const [errors, setErrors] = useState<SlotErrors>({});
   const [busy, setBusy] = useState(false);
 
@@ -57,8 +76,14 @@ export function SlotForm({
     setBusy(true);
     try {
       const client = getSupabase();
-      if (slot) await updateSlot(client, slot.id, draft);
-      else await createSlot(client, businessId, instructorId, draft);
+      // The word is edited only in the shop's data: an edited slot keeps its own.
+      if (slot) {
+        await updateSlot(client, slot.id, draft);
+      } else {
+        const activityId = await getOrCreateActivity(client, businessId, word);
+        await createSlot(client, businessId, instructorId, draft, activityId);
+      }
+      await invalidateVocabulary();
       await onDone();
     } catch (error) {
       console.error('No se pudo guardar el horario', error);
@@ -94,27 +119,23 @@ export function SlotForm({
         })}
       </View>
       <TextField
-        label="Nombre de la clase"
+        label="Nombre del horario"
         value={draft.title}
         onChangeText={(title) => setDraft({ ...draft, title })}
         error={errors.title}
       />
-      <TextField
+      <TimeField
         label="Hora de inicio"
         hint="Ej.: 18:30"
         value={draft.startTime}
-        onChangeText={(startTime) => setDraft({ ...draft, startTime })}
+        onChange={(startTime) => setDraft({ ...draft, startTime })}
         error={errors.startTime}
-        keyboardType="numbers-and-punctuation"
-        maxLength={5}
       />
-      <TextField
-        label="Duración (minutos)"
+      <DurationField
+        label="Duración"
         value={draft.durationMinutes}
-        onChangeText={(durationMinutes) => setDraft({ ...draft, durationMinutes })}
+        onChange={(durationMinutes) => setDraft({ ...draft, durationMinutes })}
         error={errors.durationMinutes}
-        keyboardType="number-pad"
-        maxLength={3}
       />
       <TextField
         label="Cupo de este horario"

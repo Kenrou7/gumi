@@ -30,7 +30,7 @@ export function iconFor(kind: NotificationKind): IconName {
 
 /** The class in words: "Alfarería (lun 14 dic 18:00)"; falls back when the class is unknown. */
 function classLabel(n: AppNotification): string {
-  const title = n.sessionTitle ?? 'la clase';
+  const title = n.sessionTitle ?? 'la reserva';
   return n.sessionStartsAt ? `${title} (${formatSessionStart(n.sessionStartsAt)})` : title;
 }
 
@@ -47,7 +47,7 @@ function dayLabel(iso: string): string {
 /** One sentence per notice, written for whoever receives it. */
 export function notificationText(n: AppNotification): string {
   const where = classLabel(n);
-  const who = n.actorName ?? 'Un alumno';
+  const who = n.actorName ?? 'Alguien';
   switch (n.kind) {
     case 'booking_confirmed':
       return `Tu reserva se confirmó: ${where}.`;
@@ -70,7 +70,7 @@ export function notificationText(n: AppNotification): string {
     case 'credits_granted':
       return `${n.businessName} te cargó ${creditsLabel(n.quantity)}${n.note ? `: ${n.note}` : '.'}`;
     case 'new_student':
-      return `${n.actorName ?? 'Un alumno'} se sumó a ${n.businessName}.`;
+      return `${n.actorName ?? 'Alguien'} se sumó a ${n.businessName}.`;
     case 'class_full':
       return `Se llenó ${where}.`;
     case 'student_cancelled':
@@ -82,8 +82,8 @@ export function notificationText(n: AppNotification): string {
 
 /** Screen a notice opens: the teacher's requests, or the agenda of the account's side. */
 export function notificationHref(kind: NotificationKind, access: AccessState): Href | null {
-  if (kind === 'new_request') return '/profe/solicitudes';
-  if (kind === 'new_student') return '/profe/alumnos';
+  if (kind === 'new_request') return '/comercio/solicitudes';
+  if (kind === 'new_student') return '/comercio/clientes';
   return homePathFor(access);
 }
 

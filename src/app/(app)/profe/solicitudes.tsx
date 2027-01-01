@@ -1,5 +1,6 @@
-import { RequestsScreen } from '@/features/teacher/RequestsScreen';
+import { Redirect } from 'expo-router';
 
-export default function TeacherRequestsRoute() {
-  return <RequestsScreen />;
+/** Old /profe address, kept so saved links keep working (temporary). */
+export default function LegacyRequestsRedirect() {
+  return <Redirect href="/comercio/solicitudes" />;
 }

@@ -20,11 +20,11 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await onboard(teacher, 'Profe Comprar');
     await createBusiness(teacher, { name: NAME, slug: SLUG });
     await openBusinessSection(teacher, 'Datos del comercio');
-    await teacher.getByLabel('Precio por clase suelta (en pesos)').fill('30000');
-    await teacher.getByRole('button', { name: 'Guardar precio de la clase' }).click();
-    await expect(teacher.getByText('Guardamos el precio de la clase.')).toBeVisible();
+    await teacher.getByLabel(/^Precio por \S+ suelt[oa] \(en pesos\)$/).fill('30000');
+    await teacher.getByRole('button', { name: /^Guardar precio de/ }).click();
+    await expect(teacher.getByText(/^Guardamos el precio de/)).toBeVisible();
     await teacher.getByRole('button', { name: 'Agregar pack' }).click();
-    await teacher.getByLabel('Cantidad de clases').fill('4');
+    await teacher.getByLabel(/^Cantidad de \S+$/).fill('4');
     await teacher.getByLabel('Precio total del pack (en pesos)').fill('110000');
     await teacher.getByRole('button', { name: 'Aceptar' }).click();
     await expect(teacher.getByText('Guardamos el pack.')).toBeVisible();
@@ -35,7 +35,8 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await signInAsNewUser(student, uniqueEmail('alumna'), '/');
     await onboard(student, 'Ana Comprar');
     await student.goto(`/${SLUG}`);
-    await student.getByRole('button', { name: 'Comprar', exact: true }).click();
+    // Buying lives in the price list: each row has its own "Comprar".
+    await student.getByRole('button', { name: /^Comprar \S+ suelt[oa]$/ }).click();
     // Each pack says how many classes it includes and how much it saves per class.
     await expect(student.getByText('$ 110.000 · 4 clases')).toBeVisible();
     await expect(
@@ -52,7 +53,7 @@ test('comprar créditos sin reservar: el alumno paga, el profe confirma y el sal
     await student.getByRole('button', { name: 'Volver', exact: true }).click();
     // While pending she sees it and can't buy twice.
     await expect(student.getByText(/Compra pendiente: .* · 1 clase/)).toBeVisible();
-    await expect(student.getByRole('button', { name: 'Comprar', exact: true })).toHaveCount(0);
+    await expect(student.getByRole('button', { name: /^Comprar / })).toHaveCount(0);
   });
 
   await test.step('profe: la compra aparece sin clases y la confirma', async () => {

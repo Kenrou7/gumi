@@ -31,6 +31,20 @@ export function canBook(status: BookingStatus): boolean {
   return status === 'open';
 }
 
+/** At or below this many free spots the row says so; above it, "there is room" is obvious. */
+export const FEW_SPOTS = 3;
+
+/** The row's tag, only for exceptions: few spots, full, cancelled, mine or past. Null = just book. */
+export function rowBadge(
+  session: PublicSession,
+  now: Date,
+): { status: BookingStatus; label?: string } | null {
+  const status = sessionStatus(session, now);
+  if (status !== 'open') return { status };
+  if (session.spotsLeft <= FEW_SPOTS) return { status: 'full', label: spotsLabel(session) };
+  return null;
+}
+
 export function spotsLabel(session: PublicSession): string {
   if (session.spotsLeft <= 0) return 'Sin lugares';
   return session.spotsLeft === 1 ? 'Queda 1 lugar' : `Quedan ${session.spotsLeft} lugares`;
@@ -44,7 +58,10 @@ const timeFormat = new Intl.DateTimeFormat('es-AR', {
 });
 
 /** A bookable class as the calendar draws it (the student never sees who else is going). */
-export function toCalendarSession(session: PublicSession): CalendarSession {
+export function toCalendarSession(
+  session: PublicSession,
+  business?: { name: string; slug: string },
+): CalendarSession {
   return {
     id: session.id,
     templateId: null,
@@ -56,7 +73,17 @@ export function toCalendarSession(session: PublicSession): CalendarSession {
     attendees: [],
     status: session.cancelled ? 'cancelled' : 'scheduled',
     rescheduled: false,
+    // My own booking is drawn as "taken" so it never looks like a free slot in the grid.
+    taken:
+      session.myBooking && business
+        ? { status: session.myBooking, businessName: business.name, businessSlug: business.slug }
+        : undefined,
   };
+}
+
+/** The list view leaves out what I already booked (it is shown above as my upcoming bookings). */
+export function withoutMyBookings(sessions: PublicSession[]): PublicSession[] {
+  return sessions.filter((s) => s.myBooking === null);
 }
 
 /** "18:00 – 19:00" in Buenos Aires time. */

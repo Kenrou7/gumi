@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, Text, useWindowDimensions } from 'react-native';
 
 import {
   applyAgendaFilter,
@@ -16,16 +17,20 @@ import { TakenExtras } from '@/features/agenda/TakenExtras';
 import { loadTaken } from '@/features/agenda/takenApi';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { loadMyBusiness } from '@/features/business/businessApi';
-import { ClassViewToggle } from '@/features/classView/ClassViewToggle';
 import { useViewMode } from '@/features/classView/viewMode';
 import { SETUP_PARAM, setupTarget } from '@/features/readiness/readinessLogic';
+import { InstallBanner } from '@/features/install/InstallBanner';
 import { SetupChecklist } from '@/features/readiness/SetupChecklist';
+import { useBusinessVocabulary } from '@/features/vocabulary/useBusinessVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { useReadiness, useRefreshReadiness } from '@/features/readiness/useReadiness';
 import { SessionHistory } from '@/features/teacher/SessionHistory';
 import { queryKeys } from '@/lib/query/keys';
 import { useInvalidateBookings } from '@/lib/query/useInvalidateBookings';
 import { useLiveQuery } from '@/lib/query/useLiveQuery';
 import { getSupabase } from '@/lib/supabase/client';
+import { useColors } from '@/design/ThemeProvider';
+import { sizes } from '@/design/tokens';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
@@ -35,13 +40,18 @@ import { useToast } from '@/ui/toast/ToastProvider';
 
 import { useWeekStart } from '@/features/calendar/calendarPrefs';
 
+import { AgendaToolbar } from './AgendaToolbar';
 import { AgendaCalendar } from './AgendaCalendar';
+import { ClosedDays } from './ClosedDays';
+import { loadClosedPeriods } from './closedDaysApi';
+import { ClosedPeriodsContext } from './closedDaysContext';
 import { CalendarNav } from './CalendarNav';
-import { DefaultCapacityCard } from './DefaultCapacityCard';
 import { NextClassCard } from './NextClassCard';
 import { PanelModal } from './PanelModal';
 import { SessionDetail } from './SessionDetail';
-import { SessionList } from './SessionList';
+import { SessionList, emptyWeek } from './SessionList';
+import type { BookingMode } from '@/features/bookingMode/bookingModeLogic';
+
 import { SlotForm } from './SlotForm';
 import {
   cellToSlotDefaults,
@@ -65,6 +75,8 @@ type Base = {
   instructorId: string;
   defaultCapacity: number;
   slots: Slot[];
+  /** Free-hours shops only see the classes that stayed; new schedules are not added here. */
+  bookingMode: BookingMode;
 };
 
 type SlotEditor = { slot: Slot | null; initial?: Partial<SlotDraft> };
@@ -80,12 +92,42 @@ async function loadBase(userId: string): Promise<Base | null> {
     loadDefaultCapacity(client, business.id),
     loadSlots(client, business.id),
   ]);
-  return { businessId: business.id, instructorId, defaultCapacity, slots };
+  return {
+    businessId: business.id,
+    instructorId,
+    defaultCapacity,
+    slots,
+    bookingMode: business.bookingMode,
+  };
+}
+
+/** "YYYY-MM-DD" of a wall-clock date (Buenos Aires fields). */
+function dayIso(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 function today(): Date {
   const wall = toWallClock(new Date());
   return new Date(wall.getFullYear(), wall.getMonth(), wall.getDate());
+}
+
+/** Small filled "+" next to the title: adding a schedule is occasional, so it stays compact. */
+function AddSlotButton({ onPress, clearBell }: { onPress: () => void; clearBell: boolean }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Agregar horario"
+      onPress={onPress}
+      // On phones the floating bell sits at the top right: leave it its own space.
+      style={clearBell ? { marginRight: sizes.touch + 8 } : undefined}
+      className="h-touch w-touch items-center justify-center rounded-pill bg-raspberry"
+      {...({ title: 'Agregar horario' } as object)}
+    >
+      <Ionicons name="add" size={26} color={colors.white} />
+    </Pressable>
+  );
 }
 
 /** Teacher's agenda: week/day calendar of the concrete classes, with the schedule editor on top. */
@@ -103,6 +145,7 @@ export function ScheduleScreen() {
   const [editor, setEditor] = useState<SlotEditor | null>(null);
   const [editorDirty, setEditorDirty] = useState(false);
   const [openTakenId, setOpenTakenId] = useState<string | null>(null);
+  const [panel, setPanel] = useState<'closed' | 'history' | null>(null);
   const [filter, setFilter] = useState<AgendaFilter>('all');
   const queryClient = useQueryClient();
   const invalidateBookings = useInvalidateBookings();
@@ -124,6 +167,7 @@ export function ScheduleScreen() {
   const state = baseQuery.isError && !baseQuery.data ? 'failed' : null;
   const noBusiness = baseQuery.data === null;
   const businessId = base?.businessId;
+  const vocabulary = useBusinessVocabulary(businessId);
 
   // "?abrir=horario" (from the "Para abrir reservas" links): open the new-class form once the
   // agenda is loaded, then drop the param so a reload or a later visit does not reopen it.
@@ -150,10 +194,23 @@ export function ScheduleScreen() {
       ),
   });
   const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
+
+  const closedQuery = useQuery({
+    queryKey: queryKeys.closedPeriods(userId ?? '', businessId ?? ''),
+    enabled: userId !== null && businessId !== undefined,
+    queryFn: () => loadClosedPeriods(getSupabase(), businessId ?? '', dayIso(today())),
+  });
+  if (closedQuery.isError) console.error('No pudimos cargar los días cerrados', closedQuery.error);
+  const closedPeriods = useMemo(() => closedQuery.data ?? [], [closedQuery.data]);
   const sessionsError = sessionsQuery.isError ? sessionsQuery.errorUpdatedAt : 0;
   useEffect(() => {
-    if (sessionsError) showToast('No pudimos cargar las clases de esta semana.', 'error');
-  }, [sessionsError, showToast]);
+    if (sessionsError) {
+      showToast(
+        phrase('No pudimos cargar l{a/o} {word} de esta semana.', vocabulary.bookable, 2),
+        'error',
+      );
+    }
+  }, [sessionsError, showToast, vocabulary.bookable]);
 
   // The classes this teacher takes as a student elsewhere; a failure just leaves them out.
   const taken = useLiveQuery({
@@ -185,6 +242,9 @@ export function ScheduleScreen() {
     showToast(message, 'success');
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.scheduleBase(userId ?? '') }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.closedPeriods(userId ?? '', businessId ?? ''),
+      }),
       invalidateBookings(),
       refreshReadiness(),
     ]);
@@ -211,7 +271,7 @@ export function ScheduleScreen() {
   if (state === 'failed') {
     return (
       <Screen>
-        <ScreenHeader title="Agenda" subtitle="Tus horarios y clases." />
+        <ScreenHeader title="Agenda" />
         <Card>
           <Text className="font-body text-body text-ink">No pudimos cargar tu agenda.</Text>
           <Button label="Reintentar" variant="secondary" onPress={() => void baseQuery.refetch()} />
@@ -222,7 +282,15 @@ export function ScheduleScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Agenda" subtitle="Tus horarios y clases." />
+      <ScreenHeader
+        title="Agenda"
+        action={
+          base && base.bookingMode === 'fixed' ? (
+            <AddSlotButton clearBell={mode !== 'week'} onPress={() => setEditor({ slot: null })} />
+          ) : undefined
+        }
+      />
+      <InstallBanner />
       {noBusiness ? (
         <EmptyState
           title="Todavía no tenés comercio"
@@ -231,37 +299,56 @@ export function ScheduleScreen() {
       ) : null}
       {base ? (
         <>
-          {readiness ? (
-            <SetupChecklist facts={readiness} onAddClass={() => setEditor({ slot: null })} />
+          {readiness && base.bookingMode === 'fixed' ? (
+            <SetupChecklist
+              facts={readiness}
+              vocabulary={vocabulary}
+              onAddClass={() => setEditor({ slot: null })}
+            />
           ) : null}
           <NextClassCard businessId={base.businessId} onOpen={setSelected} />
-          <Text accessibilityRole="header" className="font-heading text-title text-ink">
-            Calendario
-          </Text>
-          <ClassViewToggle value={view} onChange={setView} />
-          {filterShown ? <AgendaFilterControl value={filter} onChange={setFilter} /> : null}
-          <CalendarNav
-            date={date}
-            mode={navMode}
-            weekStart={weekStart}
-            onPrevious={() => setDate(shiftDate(date, navMode, -1))}
-            onNext={() => setDate(shiftDate(date, navMode, 1))}
-            onToday={() => setDate(today())}
+          <AgendaToolbar
+            view={view}
+            onViewChange={setView}
+            filter={
+              filterShown ? <AgendaFilterControl value={filter} onChange={setFilter} /> : null
+            }
+            wide={mode === 'week'}
+            historyLabel={`Historial de ${vocabulary.bookable.plural}`}
+            onClosedDays={() => setPanel('closed')}
+            onHistory={() => setPanel('history')}
+            nav={
+              <CalendarNav
+                date={date}
+                mode={navMode}
+                weekStart={weekStart}
+                onPrevious={() => setDate(shiftDate(date, navMode, -1))}
+                onNext={() => setDate(shiftDate(date, navMode, 1))}
+                onToday={() => setDate(today())}
+              />
+            }
           />
-          {view === 'calendar' ? (
-            <AgendaCalendar
-              sessions={shownSessions}
-              date={date}
-              mode={mode}
-              weekStart={weekStart}
-              onPressSession={openSession}
-              onPressEmptyCell={(wall) =>
-                setEditor({ slot: null, initial: cellToSlotDefaults(wall) })
-              }
-            />
-          ) : (
-            <SessionList sessions={shownSessions} now={new Date()} onPressSession={openSession} />
-          )}
+          <ClosedPeriodsContext.Provider value={closedPeriods}>
+            {view === 'calendar' ? (
+              <AgendaCalendar
+                sessions={shownSessions}
+                date={date}
+                mode={mode}
+                weekStart={weekStart}
+                onPressSession={openSession}
+                onPressEmptyCell={(wall) =>
+                  setEditor({ slot: null, initial: cellToSlotDefaults(wall) })
+                }
+              />
+            ) : (
+              <SessionList
+                sessions={shownSessions}
+                now={new Date()}
+                empty={emptyWeek(vocabulary.bookable)}
+                onPressSession={openSession}
+              />
+            )}
+          </ClosedPeriodsContext.Provider>
           {base.slots.length === 0 ? (
             <Text className="font-body text-body text-inkSoft">
               {view === 'calendar'
@@ -269,23 +356,22 @@ export function ScheduleScreen() {
                 : 'Todavía no cargaste horarios. Agregá el primero.'}
             </Text>
           ) : null}
-          <View className="flex-row">
-            <Button
-              label="Agregar horario"
-              variant="secondary"
-              onPress={() => setEditor({ slot: null })}
+          {panel === 'closed' ? (
+            <ClosedDays
+              businessId={base.businessId}
+              vocabulary={vocabulary}
+              todayIso={dayIso(today())}
+              periods={closedPeriods}
+              onClose={() => setPanel(null)}
+              onChanged={afterChange}
             />
-          </View>
+          ) : null}
 
           {taken ? <TakenExtras taken={taken} showPrevious={view === 'list'} /> : null}
 
-          <DefaultCapacityCard
-            businessId={base.businessId}
-            initial={base.defaultCapacity}
-            onSaved={() => afterChange('Guardamos el cupo.')}
-          />
-
-          <SessionHistory businessId={base.businessId} />
+          {panel === 'history' ? (
+            <SessionHistory businessId={base.businessId} onClose={() => setPanel(null)} />
+          ) : null}
 
           {openTakenBooking && openTakenSession?.taken ? (
             <TakenClassDetail

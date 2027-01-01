@@ -1,0 +1,71 @@
+import { parseWholeNumber, validatePrice } from '@/features/pricing/pricingLogic';
+
+export const MAX_SERVICE_NAME_LENGTH = 60;
+export const MIN_DURATION_MINUTES = 5;
+export const MAX_DURATION_MINUTES = 480;
+/** Durations go in blocks of 5 minutes (matches the database check). */
+export const DURATION_STEP_MINUTES = 5;
+export const DEFAULT_DURATION_MINUTES = 60;
+export const MAX_PREP_MINUTES = 120;
+/** Preparation goes in blocks of 5 minutes (matches the database check). */
+export const PREP_STEP_MINUTES = 5;
+
+export { formatDuration } from '@/ui/durationLogic';
+
+export type ServiceDraft = {
+  name: string;
+  durationMinutes: string;
+  price: string;
+};
+export type ServiceErrors = Partial<Record<keyof ServiceDraft, string>>;
+
+export type ServiceInput = { name: string; durationMinutes: number; priceArs: number };
+
+/** Form checks for a service. The database repeats them (and the unique name) as the last word. */
+export function validateService(draft: ServiceDraft): ServiceErrors {
+  const errors: ServiceErrors = {};
+  const name = draft.name.trim();
+  if (name.length === 0) errors.name = 'Poné el nombre del servicio.';
+  else if (name.length > MAX_SERVICE_NAME_LENGTH) {
+    errors.name = `El nombre tiene hasta ${MAX_SERVICE_NAME_LENGTH} caracteres.`;
+  }
+  const minutes = parseWholeNumber(draft.durationMinutes);
+  if (
+    minutes === null ||
+    minutes < MIN_DURATION_MINUTES ||
+    minutes > MAX_DURATION_MINUTES ||
+    minutes % DURATION_STEP_MINUTES !== 0
+  ) {
+    errors.durationMinutes = `La duración va de ${MIN_DURATION_MINUTES} a ${MAX_DURATION_MINUTES} minutos, de a ${DURATION_STEP_MINUTES}.`;
+  }
+  const price = validatePrice(draft.price);
+  if (price) errors.price = price;
+  return errors;
+}
+
+/** A validated draft as what gets saved. */
+export function draftToInput(draft: ServiceDraft): ServiceInput {
+  return {
+    name: draft.name.trim(),
+    durationMinutes: parseWholeNumber(draft.durationMinutes) ?? 0,
+    priceArs: parseWholeNumber(draft.price) ?? 0,
+  };
+}
+
+export type SchedulingRulesDraft = { prepMinutes: number };
+export type SchedulingRulesErrors = Partial<Record<'prepMinutes', string>>;
+
+export function validateSchedulingRules(draft: SchedulingRulesDraft): SchedulingRulesErrors {
+  const { prepMinutes } = draft;
+  const valid =
+    Number.isInteger(prepMinutes) &&
+    prepMinutes >= 0 &&
+    prepMinutes <= MAX_PREP_MINUTES &&
+    prepMinutes % PREP_STEP_MINUTES === 0;
+  if (!valid) {
+    return {
+      prepMinutes: `La preparación va de 0 a ${MAX_PREP_MINUTES} minutos, de a ${PREP_STEP_MINUTES}.`,
+    };
+  }
+  return {};
+}

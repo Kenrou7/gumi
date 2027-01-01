@@ -110,6 +110,9 @@ insert into auth.users (instance_id, id, aud, role, email) values
   ('00000000-0000-0000-0000-000000000000', :diego, 'authenticated', 'authenticated', 'diego@gumi.test'),
   ('00000000-0000-0000-0000-000000000000', :eva, 'authenticated', 'authenticated', 'eva@gumi.test');
 insert into public.profile (user_id, full_name) values (:carla, 'Carla Nueva'), (:diego, 'Diego Nuevo');
+insert into public.legal_acceptance (user_id, kind, version)
+  select p.user_id, c.kind, c.version from public.profile p cross join public.legal_current_version c
+  on conflict do nothing;
 -- Diego ya era alumno y el profe lo bloqueó.
 insert into public.membership (business_id, user_id, full_name, status) values (:biz, :diego, 'Diego Nuevo', 'blocked');
 
@@ -142,6 +145,9 @@ select throws_ok($$select * from public.book_session('00000000-0000-4000-8000-00
 -- un error en la reserva deshace el alta: Eva con perfil, clase pasada, sigue sin membresía
 reset role;
 insert into public.profile (user_id, full_name) values (:eva, 'Eva Nueva');
+insert into public.legal_acceptance (user_id, kind, version)
+  select p.user_id, c.kind, c.version from public.profile p cross join public.legal_current_version c
+  on conflict do nothing;
 select pg_temp.login(:eva);
 select throws_ok($$select * from public.book_session('00000000-0000-4000-8000-0000000000f3')$$, 'P0001', 'session_past',
   'clase pasada para alguien nuevo: rechazada');

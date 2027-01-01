@@ -10,6 +10,7 @@ import { tabBarPositionFor } from '@/navigation/tabBarPlacement';
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DangerZone } from '@/ui/DangerZone';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { EditModal } from '@/ui/EditModal';
@@ -24,6 +25,7 @@ import { ContactSection } from './ContactSection';
 import { DeactivateAccount } from './DeactivateAccount';
 import { DeleteAccount } from './DeleteAccount';
 import { DownloadMyData } from './DownloadMyData';
+import { InstallOption } from '@/features/install/InstallOption';
 import { useTeacherBlocked } from './useTeacherBlocked';
 import { EmailSection } from './EmailSection';
 import { GoogleSection } from './GoogleSection';
@@ -152,7 +154,7 @@ export function AccountScreen() {
         <Card>
           <Text className="font-bodyStrong text-body text-ink">¿Das clases?</Text>
           <Text className="font-body text-body text-inkSoft">
-            Creá tu comercio y dejá que tus alumnos reserven turno.
+            Creá tu comercio y dejá que reserven.
           </Text>
           <Button
             label="Crear mi comercio"
@@ -169,11 +171,15 @@ export function AccountScreen() {
         <ReportProblem />
       </Section>
       <Section title="Cuenta">
+        <DownloadMyData />
+        <InstallOption />
+        <DangerZone description="Son acciones serias: leé bien el aviso antes de confirmar.">
+          <DeactivateAccount blocked={blocked} />
+          <DeleteAccount blocked={blocked} />
+        </DangerZone>
+        {/* Sign-out always goes last in any account menu (pL4atq1v). */}
         <SignOutButton />
         <SignOutEverywhere />
-        <DownloadMyData />
-        <DeactivateAccount blocked={blocked} />
-        <DeleteAccount blocked={blocked} />
       </Section>
     </Screen>
   );

@@ -10,7 +10,7 @@ test('en 360 px los selectores de Ajustes pasan a lista y se puede elegir "1 dí
   await signInAsNewUser(page, uniqueEmail('selector'), '/');
   await onboard(page, 'Alumna Selector');
   await page.goto('/ajustes');
-  const group = page.getByRole('radiogroup', { name: 'Avisarme antes de la clase' });
+  const group = page.getByRole('radiogroup', { name: 'Avisarme antes de la reserva' });
   const option = (name: string) => group.getByRole('radio', { name });
   await option('1 día antes').click();
   await expect(option('1 día antes')).toBeChecked();

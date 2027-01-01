@@ -1,11 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { EXPLORE_FILTER_KEY } from '@/features/explore/exploreFilterPrefs';
 import type { MyBusiness } from '@/features/myBusinesses/myBusinessesLogic';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { Button } from '@/ui/Button';
+import { ModalHeader } from '@/ui/ModalHeader';
 
 import { reserveTarget } from './agendaLogic';
 
@@ -25,7 +27,7 @@ export function ReserveClassButton({ businesses, primary = true }: Props) {
     if (target.kind === 'business') {
       router.push(`/${target.slug}`);
     } else if (target.kind === 'choose') {
-      setChoosing((open) => !open);
+      setChoosing(true);
     } else {
       // Nothing to pick from yet: open Comercios on "Todos", not on an empty "Mis comercios".
       await AsyncStorage.setItem(EXPLORE_FILTER_KEY, 'all');
@@ -36,22 +38,27 @@ export function ReserveClassButton({ businesses, primary = true }: Props) {
   return (
     <View className="gap-3 self-start">
       <Button
-        label="Reservar clase"
+        label="Nueva reserva"
         variant={primary ? 'primary' : 'secondary'}
         onPress={() => void press()}
       />
       {choosing ? (
-        <View className="gap-2" accessibilityRole="menu" accessibilityLabel="Elegí un comercio">
-          <Text className="font-bodyBold text-body text-ink">¿En qué comercio?</Text>
-          {businesses.map((business) => (
-            <Button
-              key={business.slug}
-              label={business.name}
-              variant="secondary"
-              onPress={() => router.push(`/${business.slug}`)}
-            />
-          ))}
-        </View>
+        <PanelModal onClose={() => setChoosing(false)}>
+          <ModalHeader title="¿En qué comercio?" onClose={() => setChoosing(false)} />
+          <View className="gap-2" accessibilityRole="menu" accessibilityLabel="Elegí un comercio">
+            {businesses.map((business) => (
+              <Button
+                key={business.slug}
+                label={business.name}
+                variant="secondary"
+                onPress={() => {
+                  setChoosing(false);
+                  router.push(`/${business.slug}`);
+                }}
+              />
+            ))}
+          </View>
+        </PanelModal>
       ) : null}
     </View>
   );

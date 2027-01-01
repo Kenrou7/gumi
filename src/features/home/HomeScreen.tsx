@@ -24,13 +24,13 @@ export function HomeScreen() {
           </Text>
         </View>
         <Text className="max-w-measureNarrow text-center font-body text-lead text-ink">
-          Tus clases y turnos, en un solo lugar.
+          Tus reservas, en un solo lugar.
         </Text>
         <View className="w-full max-w-measureNarrow">
           <Button label="Ingresar" block onPress={() => router.push('/ingresar')} />
         </View>
         <Text className="text-center font-body text-body text-ink">
-          ¿Buscás clases? <TextLink label="Explorá comercios" href="/explorar" />
+          ¿Querés reservar? <TextLink label="Explorá comercios" href="/explorar" />
         </Text>
         <View className="flex-row flex-wrap justify-center gap-5">
           <TextLink standalone label="Términos y condiciones" href="/terminos" />

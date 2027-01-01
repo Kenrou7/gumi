@@ -112,7 +112,7 @@ export function NotificationsScreen() {
       {query.data && notices.length === 0 ? (
         <EmptyState
           title="No tenés avisos"
-          body="Acá te contamos si te confirman una reserva, cambia una clase o alguien pide lugar."
+          body="Acá te contamos si te confirman una reserva, cambia un horario o alguien pide lugar."
           flavor="mintSoft"
         />
       ) : null}

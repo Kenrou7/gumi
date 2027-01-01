@@ -55,6 +55,12 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 
 - Ningún grupo de opciones se sale de la pantalla en 360 px con letra grande; si no entra, pasa a lista (`SegmentedControl` lo hace solo; en Ajustes, Recordatorio de clases se salía en un Moto Edge 50 Pro, XAyKov6N).
 
+- Toda fecha se elige con el selector de calendario compartido (`src/ui/DateField.tsx`), nunca escribiéndola a mano en un campo de texto; y lo que queda cerrado o inactivo en el calendario se marca en toda la columna del día, no solo con una etiqueta arriba (Dit76Gav).
+
+- Toda hora se elige con `TimeField` (`src/ui/TimeField.tsx`: un input chico con máscara, siempre 24 h) y toda duración con `DurationField` (dos cajitas, horas y minutos), nunca minutos sueltos; se guardan igual. Sin opciones predefinidas ni selectores: un input compacto del tamaño de su contenido, no a todo el ancho (4quhvsYy: se rechazaron las opciones rápidas y la grilla).
+
+- Un campo que no aplica en el estado actual se oculta, no se muestra deshabilitado: un input deshabilitado con el puntero encima parece editable (eYtWPl1p: «Vencen en» al quitar créditos).
+
 - Ejemplos: barrio Barracas, actividad Alfarería. Todo placeholder, ayuda, galería o dato de prueba que ve el usuario usa esos dos, nunca otro barrio ni otra actividad (YmuKMd5q).
 
 - En todo menú o lista de opciones de la cuenta, Cerrar sesión es siempre la última opción; las acciones peligrosas (desactivar, eliminar) van juntas en una "Zona de peligro" marcada con borde y título, no sueltas entre las demás (pL4atq1v).
@@ -63,6 +69,14 @@ Reglas que surgieron de cartas devueltas o aclaraciones. Cortas y generales; si 
 - Todo campo de precio usa el componente de precio compartido: "$" adelante, "." de miles y "," decimal mientras se escribe; nunca un input numérico suelto (Aqxc8Sgf).
 - Un cambio visual se mira en una captura antes del ✅: lo de marca (logo, texto sobre una forma) va centrado en su espacio y no más grande de lo necesario (esgoosB7: el logo de la barra quedó corrido a la izquierda y ocupaba mucho).
 - Todo modal se cierra con un botón de ícono X arriba a la derecha (tooltip y `accessibilityLabel` "Cerrar"), nunca con un "Cerrar" de texto abajo de las acciones (pedido en el detalle de los packs).
+- Todo lo que interrumpe la pantalla para una tarea aparte (crear o editar un elemento, elegir de una lista, confirmar, ver un detalle, cargar datos de un paso) va en un modal (`EditModal` para editar una sección, `PanelModal` para el resto), nunca como campos o tarjetas que aparecen dentro de un formulario o una lista y empujan lo demás. En la pantalla queda solo su tarea principal. Antes de sumar un bloque que aparece y desaparece, preguntarse si corresponde un modal (Dani, 26/12: muchos flujos se resolvían sumando componentes al formulario y quedaban desprolijos).
+  - Excepción ("elegir de una lista"): un filtro corto de pocas opciones (ej. Todas / Doy / Tomo en la Agenda) va en un desplegable que flota pegado a su botón (`AgendaFilterControl`), con la opción actual con tilde; cierra al elegir, al tocar afuera y con Escape. No en un modal centrado (bsWThTHD).
+
+- Lo obligatorio que aparece con la cuenta ya en uso (textos legales nuevos) va como modal que no se cierra sobre la pantalla actual, nunca como redirección a otra ruta: las rutas públicas la saltaban y la persona perdía lo que estaba haciendo (12lNjZAb). La salida de quien no acepta (descargar, darse de baja) queda a la vista pero secundaria, sin estilo de peligro. Lo que la UI exige, la base también (`legal_acceptance_guard`); subir la versión de un texto legal pide actualizar `legal_current_version` en una migración (lo verifica `legalVersionSync.test.ts`).
+
+- Cada comercio reserva de UNA forma (`business.booking_mode`: horarios fijos u horas libres); las pantallas y la base muestran y ofrecen solo lo de ese formato, y cambiarlo nunca cancela reservas ni toca créditos (carta KVgkpNia, charlado el 29/12; reemplaza la decisión del 24/12 de que clases y servicios conviven).
+
+- Si falta algo para activar una opción, no se muestra un error: un aviso en modal dice qué falta y al aceptar se abre el formulario para cargarlo, y al guardar el flujo sigue solo (KVgkpNia devuelta: pasar a horas libres tiraba "cargá un servicio" sin decir dónde).
 
 ## Aprender de las correcciones
 Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de cerrarla: agregar a "Criterios de Dani" lo aprendido si es generalizable (una línea con el porqué, sin duplicar) y mencionarlo en el ✅. Si la regla nueva contradice una existente, preguntar con ❓ en vez de elegir.
@@ -70,4 +84,9 @@ Al retomar una carta rechazada o al recibir una aclaración de Dani, antes de ce
 @~/.claude/skills/kanbot/rules/train.md
 
 - Una función que pide un permiso del navegador (ubicación, cámara) se prueba contra los headers reales (`Permissions-Policy` en `scripts/pages-headers-lib.cjs`): el e2e local no los tiene y no ve el bloqueo (N3njgPKO: la ubicación nunca pedía permiso en dev).
+- Todo pedido de permiso del navegador (avisos, ubicación, cámara) cubre sus tres finales: concedido, denegado y sin respuesta (el diálogo no abre o queda abierto). Los dos últimos se dicen a la vista con los pasos para arreglarlo (sitio, navegador y sistema), no gastan el ofrecimiento y nunca dejan el botón cargando para siempre (E46VHMVg: en Android el pedido no se abría, el modal se daba por respondido y no decía nada).
 - Todo archivo suelto que se sirve en la raíz (favicon, manifest, robots.txt…) necesita su regla en `_redirects` (`scripts/pages-redirects-lib.cjs`): en Pages la ruta `/:slug` de los comercios corre antes que los archivos y los pisa. Un cambio de marca/SEO se da por visto solo si el archivo se abre en dev.gumi.ar (6P7Jy3Kk: el favicon y el ícono se veían como una letra genérica).
+
+- Vocabulario por comercio (7jiF5TQF): lo que se reserva (clase/turno/sesión…) es de cada actividad y quienes reservan (alumnos/clientes/pacientes) de cada comercio; por defecto "turno" y "clientes". Todo texto nuevo de una pantalla de comercio usa esas palabras con `phrase()` (`src/features/vocabulary`) y `useBusinessVocabulary`; nunca "clase"/"alumno" fijos. Las pantallas que mezclan comercios usan "reserva". Las dos palabras se editan igual desde Mi comercio (la de lo que se reserva se aplica a todos los horarios; cada horario puede elegir la suya), y un ajuste no puede existir para una sola (7jiF5TQF devuelta: Precios, agenda, avisos y la pestaña seguían con "alumno"/"clase" fijos). Antes de cerrar una carta con UI, buscar `alumn|clase` en `src` y revisar cada texto visible.
+
+- Un contador − / + también se puede escribir: el número es un input que, al perder el foco, se redondea al múltiplo más cercano dentro de los límites (vix2dmIQ: bajar de 30 a 5 min no puede ser 5 toques).

@@ -1,22 +1,21 @@
 import { Text, View } from 'react-native';
 
 import { PanelModal } from '@/features/schedule/PanelModal';
-import { Button } from '@/ui/Button';
+import type { Word } from '@/features/vocabulary/vocabulary';
+import { ModalHeader } from '@/ui/ModalHeader';
 
 import { buildPriceComparison, type ComparisonRow } from './priceComparison';
 import type { PriceOption } from './pricingApi';
 import { formatArs } from './pricingLogic';
 
-type Props = { prices: PriceOption[]; onClose: () => void };
+type Props = { prices: PriceOption[]; word: Word; onClose: () => void };
 
 /** "Ver precios": every option stacked (total, per class, saving), special packs apart. */
-export function PricesSheet({ prices, onClose }: Props) {
-  const { regular, specials } = buildPriceComparison(prices);
+export function PricesSheet({ prices, word, onClose }: Props) {
+  const { regular, specials } = buildPriceComparison(prices, word);
   return (
     <PanelModal onClose={onClose}>
-      <Text accessibilityRole="header" className="font-heading text-title text-ink">
-        Precios
-      </Text>
+      <ModalHeader title="Precios" onClose={onClose} />
       {regular.map((row) => (
         <ComparisonItem key={row.id} row={row} />
       ))}
@@ -30,7 +29,6 @@ export function PricesSheet({ prices, onClose }: Props) {
           ))}
         </>
       ) : null}
-      <Button label="Cerrar" variant="secondary" onPress={onClose} />
     </PanelModal>
   );
 }

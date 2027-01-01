@@ -29,6 +29,7 @@ export type SlotErrors = Partial<
 
 const TIME_PATTERN = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 
+// The title is only a placeholder: SlotForm replaces it with the shop's word before showing it.
 export const EMPTY_SLOT: SlotDraft = {
   title: 'Clase',
   weekday: 1,
@@ -52,7 +53,7 @@ function parsePositiveInt(raw: string): number | null {
 export function validateSlot(draft: SlotDraft): SlotErrors {
   const errors: SlotErrors = {};
   const title = draft.title.trim();
-  if (title.length === 0) errors.title = 'Poné un nombre para la clase.';
+  if (title.length === 0) errors.title = 'Poné un nombre para el horario.';
   else if (title.length > TITLE_MAX) errors.title = `Máximo ${TITLE_MAX} caracteres.`;
   if (normalizeTime(draft.startTime) === null) errors.startTime = 'Usá el formato 18:30.';
   const duration = parsePositiveInt(draft.durationMinutes);
@@ -82,6 +83,8 @@ export type Slot = {
   startTime: string; // "HH:MM"
   durationMinutes: number;
   capacity: number | null;
+  /** The word of what is booked here ("clase", "turno"…), see `activity`. */
+  activityId: string;
 };
 
 /** "18:00" + 90 → "19:30". Wraps past midnight. */

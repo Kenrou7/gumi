@@ -1,6 +1,6 @@
 -- Alta de comercio: RPC transaccional, un comercio por dueño, edición acotada y datos públicos.
 begin;
-select plan(25);
+select plan(27);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -52,6 +52,8 @@ select throws_ok($$insert into public.business (name, slug, owner_id) values ('D
 
 -- Edición: el slug no se toca
 select lives_ok($$update public.business set description = 'Nueva descripción'$$, 'el dueño edita su perfil');
+select lives_ok($$update public.business set description = repeat('x', 500)$$, 'la descripción admite 500 caracteres');
+select throws_ok($$update public.business set description = repeat('x', 501)$$, '23514', null, 'la descripción no pasa de 500');
 select throws_ok($$update public.business set slug = 'otro-link'$$, '42501', null, 'el slug no se edita');
 select throws_ok($$update public.business set cancellation_hours = 1$$, '42501', null,
   'las horas de cancelación del plan Gratis no se editan');

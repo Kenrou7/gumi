@@ -51,7 +51,7 @@ test('tirar hacia abajo arriba de todo trae los datos nuevos; un gesto corto no'
     await onboard(student, 'Alumno Tirar');
     await student.goto(`/${SLUG}`);
     await reserveAndPay(student);
-    await expect(student.getByText(/Pendiente: tu profe/).first()).toBeVisible();
+    await expect(student.getByText(/Pendiente: el comercio/).first()).toBeVisible();
   });
 
   await test.step('un gesto corto no actualiza', async () => {

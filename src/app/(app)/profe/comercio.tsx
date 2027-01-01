@@ -1,5 +1,6 @@
-import { MyBusinessScreen } from '@/features/business/MyBusinessScreen';
+import { Redirect } from 'expo-router';
 
-export default function BusinessRoute() {
-  return <MyBusinessScreen />;
+/** Old /profe address, kept so saved links keep working (temporary). */
+export default function LegacyBusinessDataRedirect() {
+  return <Redirect href="/comercio/datos" />;
 }

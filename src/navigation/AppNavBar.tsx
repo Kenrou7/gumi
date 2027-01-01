@@ -4,6 +4,8 @@ import type { ProfileBadge } from '@/features/account/accountApi';
 import type { AccessState } from '@/features/auth/accessState';
 import { missingSteps } from '@/features/readiness/readinessLogic';
 import { useReadiness } from '@/features/readiness/useReadiness';
+import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
+import { capitalize } from '@/features/vocabulary/vocabulary';
 import { usePendingCount } from '@/features/teacher/usePendingCount';
 
 import { BottomNavBar } from './BottomNavBar';
@@ -13,6 +15,7 @@ import {
   pendingByRoute,
   selectedRouteFor,
   totalPending,
+  withBookersTitle,
   type NavLayout,
   type PendingByRoute,
 } from './navModel';
@@ -54,10 +57,11 @@ export function AppNavBar({ state, navigateToTab, insets, access, position }: Pr
   const setupMissing = missingSteps(useReadiness(teacher) ?? ALL_DONE).length;
   const byRoute = pendingByRoute(usePendingCount(teacher), setupMissing);
   const profile = useProfileBadge(current === PROFILE_ROUTE);
+  const { booker } = useOwnVocabulary(teacher);
   if (!ready) return null;
 
   const model: NavBarModel = {
-    nav: navFor(access.role),
+    nav: withBookersTitle(navFor(access.role), capitalize(booker.plural)),
     current,
     selected: selectedRouteFor(current, position),
     pendingByRoute: byRoute,

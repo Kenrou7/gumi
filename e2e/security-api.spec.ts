@@ -17,6 +17,7 @@ const PUBLIC_RPCS = new Set([
   'get_public_prices',
   'get_public_schedule',
   'is_slug_available',
+  'list_business_tags',
   'list_public_businesses',
 ]);
 

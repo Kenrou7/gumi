@@ -1,8 +1,11 @@
 import { Text, View } from 'react-native';
 
+import { phrase, type Word } from '@/features/vocabulary/vocabulary';
 import { Button } from '@/ui/Button';
 
+/** The word of the class, for the "this class" wording. */
 type Props = {
+  word: Word;
   /** What is being changed, e.g. "Editar" or "Borrar". */
   title: string;
   /** "Todas las semanas" is unavailable when the class has no recurring schedule anymore. */
@@ -18,6 +21,7 @@ type Props = {
 
 /** Edit/delete scope: only this class, or the whole recurring schedule. */
 export function ScopeChoice({
+  word,
   title,
   allWeeksEnabled,
   allWeeksBusy,
@@ -32,7 +36,7 @@ export function ScopeChoice({
         {title}: ¿qué alcance?
       </Text>
       <Button
-        label="Solo esta clase"
+        label={phrase('Solo est{a/e} {word}', word)}
         variant="secondary"
         block
         disabled={!onThisClass}
@@ -51,7 +55,7 @@ export function ScopeChoice({
       />
       {!allWeeksEnabled ? (
         <Text className="font-body text-caption text-inkSoft">
-          Esta clase ya no tiene un horario semanal.
+          {phrase('Est{a/e} {word} ya no tiene un horario semanal.', word)}
         </Text>
       ) : null}
       <Button label="Volver" variant="ghost" onPress={onBack} />

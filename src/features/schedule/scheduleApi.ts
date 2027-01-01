@@ -15,7 +15,7 @@ function trimSeconds(time: string): string {
 export async function loadSlots(client: TypedSupabaseClient, businessId: string): Promise<Slot[]> {
   const { data, error } = await client
     .from('class_template')
-    .select('id, title, weekday, start_time, duration_minutes, capacity')
+    .select('id, title, weekday, start_time, duration_minutes, capacity, activity_id')
     .eq('business_id', businessId)
     .eq('active', true);
   throwIfError(error);
@@ -26,6 +26,7 @@ export async function loadSlots(client: TypedSupabaseClient, businessId: string)
     startTime: trimSeconds(row.start_time),
     durationMinutes: row.duration_minutes,
     capacity: row.capacity,
+    activityId: row.activity_id,
   }));
 }
 
@@ -63,19 +64,28 @@ export async function createSlot(
   businessId: string,
   instructorId: string,
   draft: SlotDraft,
+  activityId: string,
 ): Promise<void> {
-  const { error } = await client
-    .from('class_template')
-    .insert({ business_id: businessId, instructor_id: instructorId, ...toRow(draft) });
+  const { error } = await client.from('class_template').insert({
+    business_id: businessId,
+    instructor_id: instructorId,
+    ...toRow(draft),
+    activity_id: activityId,
+  });
   throwIfError(error);
 }
 
+/** `activityId` omitted = keeps the slot's current word. */
 export async function updateSlot(
   client: TypedSupabaseClient,
   id: string,
   draft: SlotDraft,
+  activityId?: string,
 ): Promise<void> {
-  const { error } = await client.from('class_template').update(toRow(draft)).eq('id', id);
+  const { error } = await client
+    .from('class_template')
+    .update({ ...toRow(draft), ...(activityId ? { activity_id: activityId } : {}) })
+    .eq('id', id);
   throwIfError(error);
 }
 
@@ -128,7 +138,9 @@ export async function loadSessionsInRange(
 ): Promise<CalendarSession[]> {
   const { data, error } = await client
     .from('class_session')
-    .select('id, template_id, title, starts_at, ends_at, capacity, status, original_starts_at')
+    .select(
+      'id, template_id, activity_id, title, starts_at, ends_at, capacity, status, original_starts_at',
+    )
     .eq('business_id', businessId)
     .gte('starts_at', from.toISOString())
     .lt('starts_at', to.toISOString())
@@ -145,6 +157,7 @@ export async function loadSessionsInRange(
     return {
       id: row.id,
       templateId: row.template_id,
+      activityId: row.activity_id,
       title: row.title,
       startsAt: row.starts_at,
       endsAt: row.ends_at,

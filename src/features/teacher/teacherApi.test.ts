@@ -4,9 +4,12 @@ import {
   addOverCapacity,
   adjustCredits,
   approveRequest,
+  loadCreditExpiries,
   loadPendingRequests,
   loadRoster,
+  loadStudentContact,
   loadStudents,
+  validateRequest,
 } from './teacherApi';
 
 function fakeClient(result: { data?: unknown; error?: { message: string } | null }) {
@@ -15,6 +18,23 @@ function fakeClient(result: { data?: unknown; error?: { message: string } | null
 }
 
 describe('teacherApi', () => {
+  it('maps the credits per expiry day', async () => {
+    const { client, rpc } = fakeClient({
+      data: [
+        { expires_on: '2027-01-15', credits: 3 },
+        { expires_on: '2027-01-30', credits: 2 },
+      ],
+    });
+    await expect(loadCreditExpiries(client, 'biz', 'u1')).resolves.toEqual([
+      { expiresOn: '2027-01-15', credits: 3 },
+      { expiresOn: '2027-01-30', credits: 2 },
+    ]);
+    expect(rpc).toHaveBeenCalledWith('get_student_credit_expiries', {
+      p_business_id: 'biz',
+      p_user_id: 'u1',
+    });
+  });
+
   it('maps pending requests', async () => {
     const { client, rpc } = fakeClient({
       data: [
@@ -60,6 +80,14 @@ describe('teacherApi', () => {
     });
   });
 
+  it('validates a booking with the student credits and surfaces errors', async () => {
+    const { client, rpc } = fakeClient({});
+    await validateRequest(client, 'b1');
+    expect(rpc).toHaveBeenCalledWith('validate_booking', { p_booking_id: 'b1' });
+    const failing = fakeClient({ error: { message: 'no_credits' } });
+    await expect(validateRequest(failing.client, 'b1')).rejects.toThrow('no_credits');
+  });
+
   it('flags blocked students and keeps a null expiry', async () => {
     const { client } = fakeClient({
       data: [{ user_id: 'u1', full_name: 'Ana', status: 'blocked', credits: 0, next_expiry: null }],
@@ -67,6 +95,23 @@ describe('teacherApi', () => {
     expect(await loadStudents(client, 'biz')).toEqual([
       { userId: 'u1', fullName: 'Ana', blocked: true, credits: 0, nextExpiry: null },
     ]);
+  });
+
+  it('reads a student contact, with empty values as null', async () => {
+    const { client, rpc } = fakeClient({ data: [{ phone: '', contact_email: 'ana@mail.com' }] });
+    expect(await loadStudentContact(client, 'biz', 'u1')).toEqual({
+      phone: null,
+      email: 'ana@mail.com',
+    });
+    expect(rpc).toHaveBeenCalledWith('get_student_contact', {
+      p_business_id: 'biz',
+      p_user_id: 'u1',
+    });
+  });
+
+  it('answers with no contact when the student is not found', async () => {
+    const { client } = fakeClient({ data: [] });
+    expect(await loadStudentContact(client, 'biz', 'u1')).toEqual({ phone: null, email: null });
   });
 
   it('sends the signed delta and reason', async () => {

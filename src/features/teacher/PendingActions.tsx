@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
 import { getSupabase } from '@/lib/supabase/client';
+import { PanelModal } from '@/features/schedule/PanelModal';
 import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/ToastProvider';
 
-import { approveRequest, rejectRequest } from './teacherApi';
+import { approveRequest, rejectRequest, validateRequest } from './teacherApi';
 import {
   approvalSummary,
   balanceLabel,
@@ -55,6 +59,7 @@ function PriceChoice({ option, selected, onPress }: ChoiceProps) {
  */
 export function PendingActions({ bookingId, fullName, options, credits, onResolved }: Props) {
   const showToast = useToast();
+  const { bookable } = useOwnVocabulary();
   const [pickedId, setPickedId] = useState<string | null>(null);
   const selected = options.find((option) => option.id === pickedId) ?? defaultApproval(options);
   const [editing, setEditing] = useState(false);
@@ -75,7 +80,7 @@ export function PendingActions({ bookingId, fullName, options, credits, onResolv
       await onResolved(doneMessage);
     } catch (error) {
       console.error('No se pudo resolver la solicitud', error);
-      showToast(describeTeacherError(error), 'error');
+      showToast(describeTeacherError(error, bookable), 'error');
     } finally {
       setBusy(false);
     }
@@ -99,33 +104,41 @@ export function PendingActions({ bookingId, fullName, options, credits, onResolv
 
   const pack = editing ? validatePack(draft).value : selected;
 
+  const reject = () =>
+    void run(
+      () => rejectRequest(getSupabase(), bookingId),
+      `Rechazamos la solicitud de ${fullName}.`,
+    );
+
+  // The student already has credits (the shop validates every booking): one tap confirms and
+  // takes a credit; no pack to load.
+  if (credits !== null && credits > 0) {
+    return (
+      <View className="gap-3 self-stretch">
+        <Text className="font-body text-small text-inkSoft">{balanceLabel(credits)}</Text>
+        <View className="flex-row gap-2">
+          <Button
+            label="Confirmar reserva"
+            loading={busy}
+            onPress={() =>
+              void run(
+                () => validateRequest(getSupabase(), bookingId),
+                `Confirmamos la reserva de ${fullName}.`,
+              )
+            }
+          />
+          <Button label="Rechazar" variant="ghost" disabled={busy} onPress={reject} />
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View className="gap-3 self-stretch">
       {credits === null ? null : (
         <Text className="font-body text-small text-inkSoft">{balanceLabel(credits)}</Text>
       )}
-      {editing ? (
-        <View className="flex-row gap-3 self-stretch">
-          <View className="flex-1">
-            <TextField
-              label="Créditos"
-              keyboardType="number-pad"
-              value={draft.quantity}
-              error={errors.quantity}
-              onChangeText={(quantity) => setDraft({ ...draft, quantity })}
-            />
-          </View>
-          <View className="flex-1">
-            <TextField
-              label="Vencen en (días)"
-              keyboardType="number-pad"
-              value={draft.days}
-              error={errors.days}
-              onChangeText={(days) => setDraft({ ...draft, days })}
-            />
-          </View>
-        </View>
-      ) : options.length > 0 ? (
+      {options.length > 0 ? (
         <View accessibilityRole="radiogroup" accessibilityLabel="Qué cargarle" className="gap-2">
           {options.map((option) => (
             <PriceChoice
@@ -137,25 +150,51 @@ export function PendingActions({ bookingId, fullName, options, credits, onResolv
           ))}
         </View>
       ) : null}
-      <Text className="font-body text-caption text-inkSoft">
-        {pack ? approvalSummary(pack) : 'Poné cuántos créditos y cuántos días.'}
-      </Text>
+      {editing ? (
+        <PanelModal onClose={() => setEditing(false)}>
+          <ModalHeader title={`Editar pack · ${fullName}`} onClose={() => setEditing(false)} />
+          <View className="flex-row gap-3 self-stretch">
+            <View className="flex-1">
+              <TextField
+                label="Créditos"
+                keyboardType="number-pad"
+                value={draft.quantity}
+                error={errors.quantity}
+                onChangeText={(quantity) => setDraft({ ...draft, quantity })}
+              />
+            </View>
+            <View className="flex-1">
+              <TextField
+                label="Vencen en (días)"
+                keyboardType="number-pad"
+                value={draft.days}
+                error={errors.days}
+                onChangeText={(days) => setDraft({ ...draft, days })}
+              />
+            </View>
+          </View>
+          <Text className="font-body text-caption text-inkSoft">
+            {pack ? approvalSummary(pack, bookable) : 'Poné cuántos créditos y cuántos días.'}
+          </Text>
+          <View className="flex-row gap-2">
+            <Button label="Aprobar" loading={busy} onPress={approve} />
+            <Button
+              label="Cancelar"
+              variant="ghost"
+              disabled={busy}
+              onPress={() => setEditing(false)}
+            />
+          </View>
+        </PanelModal>
+      ) : (
+        <Text className="font-body text-caption text-inkSoft">
+          {pack ? approvalSummary(pack, bookable) : 'Poné cuántos créditos y cuántos días.'}
+        </Text>
+      )}
       <View className="flex-row gap-2">
         <Button label="Aprobar" loading={busy} onPress={approve} />
-        {editing ? null : (
-          <Button label="Editar" variant="secondary" disabled={busy} onPress={startEditing} />
-        )}
-        <Button
-          label="Rechazar"
-          variant="ghost"
-          disabled={busy}
-          onPress={() =>
-            void run(
-              () => rejectRequest(getSupabase(), bookingId),
-              `Rechazamos la solicitud de ${fullName}.`,
-            )
-          }
-        />
+        <IconButton icon="pencil" label="Editar" disabled={busy} onPress={startEditing} />
+        <Button label="Rechazar" variant="ghost" disabled={busy} onPress={reject} />
       </View>
     </View>
   );

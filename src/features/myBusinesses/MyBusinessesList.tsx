@@ -9,6 +9,8 @@ import { NearbyPrompt } from '@/features/nearby/NearbyPrompt';
 import { distanceLabel } from '@/features/nearby/nearbyLogic';
 import { useUserLocation } from '@/features/nearby/userLocation';
 import { PanelModal } from '@/features/schedule/PanelModal';
+import { TagFilter } from '@/features/tags/TagFilter';
+import { filterByTag, tagsInUse } from '@/features/tags/tagLogic';
 import { BUY_PARAM } from '@/features/checkout/checkoutLogic';
 import { formatSessionStart } from '@/features/schedule/scheduleLogic';
 import { useUserId } from '@/features/auth/AuthProvider';
@@ -22,6 +24,7 @@ import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
 import { MenuRow } from '@/ui/MenuRow';
+import { ModalHeader } from '@/ui/ModalHeader';
 import { TextLink } from '@/ui/TextLink';
 import { useToast } from '@/ui/toast/ToastProvider';
 
@@ -100,9 +103,11 @@ function creditsLine(business: MyBusiness): string {
 function CaptionPart({ icon, text }: { icon: IconName; text: string }) {
   const colors = useColors();
   return (
-    <View className="flex-row items-center gap-1">
+    // react-native-web Views don't shrink by default: without `shrink max-w-full` a long address
+    // keeps its one-line width and spills out of the card.
+    <View className="max-w-full shrink flex-row items-center gap-1">
       <Ionicons aria-hidden name={icon} size={14} color={colors.inkSoft} />
-      <Text className="shrink font-body text-caption text-inkSoft">{text}</Text>
+      <Text className="min-w-0 shrink font-body text-caption text-inkSoft">{text}</Text>
     </View>
   );
 }
@@ -110,11 +115,8 @@ function CaptionPart({ icon, text }: { icon: IconName; text: string }) {
 function HistorySheet({ business, onClose }: { business: MyBusiness; onClose: () => void }) {
   return (
     <PanelModal onClose={onClose}>
-      <Text accessibilityRole="header" className="font-bodyBold text-lead text-ink">
-        Movimientos de {business.name}
-      </Text>
+      <ModalHeader title={`Movimientos de ${business.name}`} onClose={onClose} />
       <HistoryList slug={business.slug} />
-      <Button label="Cerrar" variant="ghost" onPress={onClose} />
     </PanelModal>
   );
 }
@@ -248,6 +250,7 @@ function BusinessCard({ business, distance, onLeft }: BusinessCardProps) {
 export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?: () => void }) {
   const userId = useUserId() ?? '';
   const [sort, setSort] = useMyBusinessesSort();
+  const [tag, setTag] = useState('');
   const { location: origin, request: requestLocation } = useUserLocation();
   const list = useLiveQuery({
     queryKey: queryKeys.myBusinesses(userId),
@@ -270,12 +273,18 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
   if (!businesses) {
     return <Text className="text-center font-body text-body text-inkSoft">Buscando…</Text>;
   }
-  const shown = sortMyBusinesses(filterMyBusinesses(businesses, query), sort, origin);
-  if (shown.length === 0) {
+  const tagOptions = tagsInUse(businesses);
+  const activeTag = tagOptions.includes(tag) ? tag : '';
+  const shown = sortMyBusinesses(
+    filterByTag(filterMyBusinesses(businesses, query), activeTag),
+    sort,
+    origin,
+  );
+  if (shown.length === 0 && activeTag === '') {
     return query.trim() === '' ? (
       <EmptyState
         title="Todavía no tenés comercios"
-        body="Cuando reserves tu primera clase, el comercio aparece acá con tus créditos."
+        body="Cuando hagas tu primera reserva, el comercio aparece acá con tus créditos."
         action={onSeeAll ? { label: 'Ver todos', onPress: onSeeAll } : undefined}
       />
     ) : (
@@ -303,7 +312,11 @@ export function MyBusinessesList({ query, onSeeAll }: { query: string; onSeeAll?
           onPress={() => setSort({ ...sort, direction: toggleDirection(sort.direction) })}
         />
       </View>
+      <TagFilter tags={tagOptions} value={activeTag} onChange={setTag} />
       <NearbyPrompt />
+      {shown.length === 0 ? (
+        <EmptyState title="No encontramos comercios" body="Probá con otra etiqueta o palabra." />
+      ) : null}
       {shown.map((business) => (
         <BusinessCard
           key={business.businessId}

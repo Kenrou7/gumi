@@ -1,3 +1,5 @@
+import { NEUTRAL_BOOKING, capitalize, phrase, type Word } from '@/features/vocabulary/vocabulary';
+
 /** What a shop needs before its students can see and book classes ("Para abrir reservas"). */
 export type ReadinessFacts = { hasClasses: boolean; hasPrice: boolean; hasPayment: boolean };
 
@@ -14,44 +16,45 @@ export type ReadinessStep = {
   title: string;
   done: boolean;
   /** Where the teacher sets it up, with the form already open. */
-  href: `/profe?abrir=${SetupTarget}` | `/profe/comercio?abrir=${SetupTarget}`;
+  href: `/comercio?abrir=${SetupTarget}` | `/comercio/datos?abrir=${SetupTarget}`;
   /** The link text that leads there. */
   action: string;
   /** Where the link goes, for screen readers and the mouse tooltip. */
   destination: string;
 };
 
-export function readinessSteps(facts: ReadinessFacts): ReadinessStep[] {
+export function readinessSteps(facts: ReadinessFacts, word: Word): ReadinessStep[] {
   return [
     {
       id: 'classes',
-      title: 'Clases en la agenda',
+      title: `${capitalize(word.plural)} en la agenda`,
       done: facts.hasClasses,
-      href: '/profe?abrir=horario',
+      href: '/comercio?abrir=horario',
       action: 'Cargar horarios',
-      destination: 'Abre el formulario para crear una clase',
+      destination: `Abre el formulario para crear ${phrase('{una/un} {word}', word)}`,
     },
     {
       id: 'price',
-      title: 'Al menos un precio (clase suelta o pack)',
+      title: phrase('Al menos un precio ({word} {suelta/suelto} o pack)', word),
       done: facts.hasPrice,
-      href: '/profe/comercio?abrir=precio',
+      href: '/comercio/datos?abrir=precio',
       action: 'Cargar precios',
-      destination: 'Lleva a Precios, al precio por clase suelta',
+      destination: phrase('Lleva a Precios, al precio por {word} {suelta/suelto}', word),
     },
     {
       id: 'payment',
       title: 'Datos de cobro (alias o CBU)',
       done: facts.hasPayment,
-      href: '/profe/comercio?abrir=cobro',
+      href: '/comercio/datos?abrir=cobro',
       action: 'Cargar datos de cobro',
       destination: 'Lleva a Cómo te pagan, al alias o CBU',
     },
   ];
 }
 
+// Only which steps are missing, never their wording, so no word is needed.
 export function missingSteps(facts: ReadinessFacts): ReadinessStep[] {
-  return readinessSteps(facts).filter((step) => !step.done);
+  return readinessSteps(facts, NEUTRAL_BOOKING).filter((step) => !step.done);
 }
 
 /** The form a screen opens from its "?abrir=" param; undefined for anything else. */
@@ -60,15 +63,15 @@ export function setupTarget(value: string | string[] | undefined): SetupTarget |
   return first === 'horario' || first === 'precio' || first === 'cobro' ? first : undefined;
 }
 
-const MISSING_NAME: Record<StepId, string> = {
-  classes: 'clases en la agenda',
+const missingName = (word: Word): Record<StepId, string> => ({
+  classes: `${word.plural} en la agenda`,
   price: 'al menos un precio',
   payment: 'los datos de cobro',
-};
+});
 
 /** "cargar al menos un precio y los datos de cobro", joined like a sentence. */
-export function missingSentence(facts: ReadinessFacts): string {
-  const names = missingSteps(facts).map((step) => MISSING_NAME[step.id]);
+export function missingSentence(facts: ReadinessFacts, word: Word): string {
+  const names = missingSteps(facts).map((step) => missingName(word)[step.id]);
   if (names.length === 0) return '';
   if (names.length === 1) return `cargar ${names[0]}`;
   return `cargar ${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;

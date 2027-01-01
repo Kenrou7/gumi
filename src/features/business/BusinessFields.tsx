@@ -1,6 +1,8 @@
 import { Switch, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
+import { useOwnVocabulary } from '@/features/vocabulary/useOwnVocabulary';
+import { phrase } from '@/features/vocabulary/vocabulary';
 import { TextField } from '@/ui/TextField';
 
 import { AddressField } from './AddressField';
@@ -32,12 +34,13 @@ export function NameField({ value, onChange, errors }: FieldsProps) {
 
 /** Address, WhatsApp and short description (all optional). */
 export function ContactFields({ value, onChange, errors }: FieldsProps) {
+  const { booker } = useOwnVocabulary();
   return (
     <>
       <AddressField value={value} onChange={onChange} errors={errors} />
       <TextField
         label="Teléfono / WhatsApp de contacto"
-        hint="Opcional. Lo van a ver tus alumnos."
+        hint={phrase('Opcional. Lo van a ver tus {word}.', booker, 2)}
         value={value.contactPhone}
         onChangeText={(contactPhone) => onChange({ ...value, contactPhone })}
         error={errors.contactPhone}
@@ -71,6 +74,25 @@ export function CancellationField({ enabled, onChange }: CancellationFieldProps)
       }
       accessibilityLabel="Permitir cancelar con 24 horas de anticipación"
       value={enabled}
+      onChange={onChange}
+    />
+  );
+}
+
+type ValidationFieldProps = { required: boolean; onChange: (required: boolean) => void };
+
+/** Shops with a secretary: every booking waits for the teacher, even if the student has credits. */
+export function RequiresValidationField({ required, onChange }: ValidationFieldProps) {
+  return (
+    <SwitchRow
+      title="Validar cada reserva"
+      detail={
+        required
+          ? 'Cada reserva queda pendiente hasta que la confirmes en Solicitudes.'
+          : 'Las reservas con créditos se confirman solas.'
+      }
+      accessibilityLabel="Validar cada reserva"
+      value={required}
       onChange={onChange}
     />
   );
@@ -116,7 +138,9 @@ export function SwitchRow({ title, detail, accessibilityLabel, value, onChange }
         accessibilityLabel={accessibilityLabel}
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: colors.raspberry }}
+        // Off rail uses `outline` (3:1 on surface/canvas, WCAG 1.4.11) so it reads as a switch in both schemes.
+        trackColor={{ false: colors.outline, true: colors.raspberry }}
+        thumbColor={colors.surface}
       />
     </View>
   );

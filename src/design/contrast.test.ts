@@ -84,8 +84,18 @@ describe.each(SCHEMES)('%s palette accessibility (AA)', (_scheme, colors) => {
     expect(contrastRatio(colors.outline, colors[bg])).toBeGreaterThanOrEqual(AA.ui);
   });
 
+  it.each(['light', 'dark'] as const)('off switch rail (outline) meets 3:1 in %s', (scheme) => {
+    const palette = palettes[scheme];
+    expect(contrastRatio(palette.outline, palette.surface)).toBeGreaterThanOrEqual(AA.ui);
+    expect(contrastRatio(palette.outline, palette.canvas)).toBeGreaterThanOrEqual(AA.ui);
+  });
+
   it.each(['canvas', 'surface'] as const)('raspberry (focus, selection) on %s meets 3:1', (bg) => {
     expect(contrastRatio(colors.raspberry, colors[bg])).toBeGreaterThanOrEqual(AA.ui);
+  });
+
+  it('danger zone border and warning icon on the card meet 3:1', () => {
+    expect(contrastRatio(colors.danger, colors.surface)).toBeGreaterThanOrEqual(AA.ui);
   });
 
   it('input outline is visible against the surface (3:1)', () => {

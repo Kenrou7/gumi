@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useColors } from '@/design/ThemeProvider';
 import { groupByDay } from '@/features/classView/dayGroups';
+import { NEUTRAL_BOOKING, type Word } from '@/features/vocabulary/vocabulary';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
 
@@ -23,10 +24,15 @@ type Props = {
   onPressSession: (session: CalendarSession) => void;
 };
 
-const DEFAULT_EMPTY = {
-  title: 'No hay clases en esta semana',
-  body: 'Probá con otra semana o sumá un horario.',
-};
+/** The teacher's empty week, in the shop's own word. */
+export function emptyWeek(word: Word): { title: string; body: string } {
+  return {
+    title: `No hay ${word.plural} en esta semana`,
+    body: 'Probá con otra semana o sumá un horario.',
+  };
+}
+
+const DEFAULT_EMPTY = emptyWeek(NEUTRAL_BOOKING);
 
 /** The classes of the week as a list by day: same data and same detail panel as the calendar. */
 export function SessionList({ sessions, now, empty = DEFAULT_EMPTY, onPressSession }: Props) {

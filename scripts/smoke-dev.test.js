@@ -8,13 +8,10 @@ const SCRIPT = path.join(__dirname, 'smoke-dev.sh');
 const PASSWORD = 'pw-de-prueba';
 const TOKEN = 'token-de-prueba';
 
-const json = (res, status, body) => {
-  res.writeHead(status, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(body));
-};
+const { VAPID_PUBLIC_KEY, handleKeyRoutes, json } = require('./smoke-fake.cjs');
 
 // Answers like dev when everything is fine; `broken` swaps one route for a wrong answer.
-function fakeSupabase(broken = {}) {
+function fakeSupabase(broken = {}, keyState = { failedChecks: 0, places: [] }) {
   return http.createServer((req, res) => {
     let raw = '';
     req.on('data', (chunk) => (raw += chunk));
@@ -23,6 +20,7 @@ function fakeSupabase(broken = {}) {
       const route = url.pathname.replace('/functions/v1/', '');
       if (broken[route]) return broken[route](res, url, req);
       const signedIn = req.headers.authorization === `Bearer ${TOKEN}`;
+      if (handleKeyRoutes({ route, url, req, raw, res }, keyState)) return;
       if (url.pathname === '/auth/v1/token') {
         return JSON.parse(raw).password === PASSWORD
           ? json(res, 200, { access_token: TOKEN })
@@ -75,6 +73,10 @@ async function runSmoke(broken, env = {}) {
           // PostHog's capture endpoint too.
           POSTHOG_KEY: 'phc_clave',
           POSTHOG_HOST: `http://127.0.0.1:${port}`,
+          // The key checks shared with production: the web uses the function's VAPID key, and the
+          // random place is fixed by a seed.
+          EXPO_PUBLIC_VAPID_PUBLIC_KEY: VAPID_PUBLIC_KEY,
+          SMOKE_SEED: '7',
           ...env,
         },
       });
@@ -94,6 +96,20 @@ describe('smoke-dev.sh', () => {
     expect(output).not.toContain('::error::');
     expect(output).toContain('ok   geocode-address (con sesión de profe@gumi.test): 200');
     expect(code).toBe(0);
+  });
+
+  it('runs the same key checks as production (Geoapify, VAPID, Resend)', async () => {
+    const { code, output } = await runSmoke();
+    expect(output).toContain('ok   geoapify (business-map?check): lugar n.º');
+    expect(output).toContain('ok   vapid: la web y send-push usan la misma clave pública');
+    expect(output).toContain('ok   delete-account (clave de Resend): 200');
+    expect(code).toBe(0);
+  });
+
+  it('fails when the web VAPID key is not the function one', async () => {
+    const { code, output } = await runSmoke({}, { EXPO_PUBLIC_VAPID_PUBLIC_KEY: 'BOtraClave' });
+    expect(output).toContain('::error::vapid: la clave pública de la web');
+    expect(code).not.toBe(0);
   });
 
   it.each([
@@ -127,6 +143,11 @@ describe('smoke-dev.sh', () => {
       { 'delete-account': (res) => json(res, 400, { error: 'confirmation_required' }) },
     ],
     ['a function is not deployed', { 'copy-google-avatar': (res) => json(res, 404, {}) }],
+    [
+      'send-push has no VAPID keys',
+      { 'send-push': (res) => json(res, 500, { error: 'misconfigured' }) },
+    ],
+    ['send-push is not deployed', { 'send-push': (res) => json(res, 404, {}) }],
     [
       'Sentry rejects the test event',
       { '/api/7/envelope/': (res) => json(res, 403, { detail: 'Invalid DSN' }) },

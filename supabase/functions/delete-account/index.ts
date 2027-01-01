@@ -5,7 +5,15 @@
 // devuelve y se manda por mail al de la cuenta.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
+import { createRateLimiter } from '../_shared/rateLimiter.ts';
 import { deletionMail, type DeletionMail, parseSource } from './deletionRequest.ts';
+
+import {
+  RESEND_CHECK_LIMIT,
+  RESEND_CHECK_WINDOW_MS,
+  RESEND_PROBE_BODY,
+  classifyResendStatus,
+} from './resendCheck.ts';
 
 const CONFIRMATION = 'ELIMINAR';
 const RESEND_URL = 'https://api.resend.com/emails';
@@ -90,6 +98,32 @@ async function sendMail(mail: DeletionMail): Promise<boolean> {
   return false;
 }
 
+const resendCheckAllowed = createRateLimiter(RESEND_CHECK_LIMIT, RESEND_CHECK_WINDOW_MS);
+
+/**
+ * Prueba que RESEND_API_KEY autentica sin mandar ningún mail: le pide a Resend un mail sin campos
+ * y mira cómo lo rechaza (ver resendCheck.ts). Con límite de pedidos y sin devolver nunca la clave.
+ */
+async function checkResendKey(): Promise<Response> {
+  const apiKey = Deno.env.get('RESEND_API_KEY');
+  if (!apiKey) return reply(500, { error: 'resend_key_missing' });
+  if (!resendCheckAllowed('check')) return reply(429, { error: 'too_many_requests' });
+  try {
+    const response = await fetch(RESEND_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: RESEND_PROBE_BODY,
+    });
+    const state = classifyResendStatus(response.status);
+    if (state === 'valid') return reply(200, { resend_key: 'valid' });
+    console.error('resend key check failed', response.status, await response.text());
+    return reply(502, { error: `resend_${state}`, resend_status: response.status });
+  } catch (cause) {
+    console.error('resend key check failed', String(cause));
+    return reply(502, { error: 'resend_unreachable' });
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' });
@@ -101,6 +135,10 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  const body = await req.json().catch(() => null);
+  // Smoke del Deploy, sin sesión: solo prueba la clave de Resend, no toca ninguna cuenta.
+  if (body?.check === 'resend') return checkResendKey();
+
   // Quién llama: se valida el token de la sesión; nunca se confía en un id que venga en el cuerpo.
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
   const { data: caller, error: authError } = await admin.auth.getUser(token);
@@ -108,7 +146,6 @@ Deno.serve(async (req) => {
   const userId = caller.user.id;
   const email = caller.user.email ?? null;
 
-  const body = await req.json().catch(() => null);
   if (body?.confirmation !== CONFIRMATION) return reply(400, { error: 'confirmation_required' });
   const source = parseSource(body?.source);
 

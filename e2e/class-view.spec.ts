@@ -47,13 +47,13 @@ test('profe y alumno eligen entre calendario y lista, y reservar funciona en las
     if (!(await block.isVisible())) await nextWeek.click();
     await block.click();
     await studentPage.getByRole('button', { name: 'Reservar' }).click();
-    await expect(studentPage.getByText('1 clase elegida')).toBeVisible();
+    await expect(studentPage.getByText(/^1 (clase|turno) elegid[ao]$/)).toBeVisible();
   });
 
   await test.step('alumno: reserva otra clase desde la lista', async () => {
     await studentPage.getByRole('radio', { name: 'Lista' }).click();
     // The class just picked switches to "Quitar", so the first "Reservar" is the next free class.
     await studentPage.getByRole('button', { name: 'Reservar' }).first().click();
-    await expect(studentPage.getByText('2 clases elegidas')).toBeVisible();
+    await expect(studentPage.getByText(/^2 (clases|turnos) elegid[ao]s$/)).toBeVisible();
   });
 });

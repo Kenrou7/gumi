@@ -9,10 +9,7 @@ describe('publicNavFor', () => {
   });
 
   it('sends someone without a profile to finish it', () => {
-    expect(
-      publicNavFor({ status: 'needsOnboarding', hasProfile: false, pledgeRequired: false })
-        ?.primary,
-    ).toEqual({
+    expect(publicNavFor({ status: 'needsOnboarding' })?.primary).toEqual({
       label: 'Completar perfil',
       href: '/bienvenida',
     });

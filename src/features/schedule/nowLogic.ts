@@ -99,6 +99,19 @@ export function isNowMarker(item: object): item is NowMarker {
   return 'kind' in item && item.kind === 'now';
 }
 
+/** Whether the hour starting at `cell` is over (its end is not after now). */
+export function isPastCell(cell: Date, nowWall: Date): boolean {
+  return cell.getTime() + 3_600_000 <= nowWall.getTime();
+}
+
+/** Whether a whole day is over: it is before today's date. */
+export function isPastDay(day: Date, nowWall: Date): boolean {
+  return (
+    new Date(day.getFullYear(), day.getMonth(), day.getDate()) <
+    new Date(nowWall.getFullYear(), nowWall.getMonth(), nowWall.getDate())
+  );
+}
+
 /** Milliseconds until the next whole minute, so the line moves exactly when the clock does. */
 export function msUntilNextMinute(instant: Date): number {
   return 60_000 - (instant.getTime() % 60_000);

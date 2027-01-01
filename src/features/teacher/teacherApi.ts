@@ -1,5 +1,6 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
+import type { CreditExpiry } from './creditExpiries';
 import type { AdjustmentInput, PackInput } from './teacherLogic';
 
 function throwIfError(error: { message: string } | null): void {
@@ -23,6 +24,23 @@ export type StudentOverview = {
   credits: number;
   nextExpiry: string | null;
 };
+
+export type StudentContact = { phone: string | null; email: string | null };
+
+/** Phone and login mail of a student; the database only answers to the business staff. */
+export async function loadStudentContact(
+  client: TypedSupabaseClient,
+  businessId: string,
+  userId: string,
+): Promise<StudentContact> {
+  const { data, error } = await client.rpc('get_student_contact', {
+    p_business_id: businessId,
+    p_user_id: userId,
+  });
+  throwIfError(error);
+  const row = data?.[0];
+  return { phone: row?.phone || null, email: row?.contact_email || null };
+}
 
 export type RosterEntry = {
   bookingId: string;
@@ -68,6 +86,15 @@ export async function approveRequest(
   throwIfError(error);
 }
 
+/** Confirms a pending booking with the student's own credits (shops that validate each one). */
+export async function validateRequest(
+  client: TypedSupabaseClient,
+  bookingId: string,
+): Promise<void> {
+  const { error } = await client.rpc('validate_booking', { p_booking_id: bookingId });
+  throwIfError(error);
+}
+
 export async function rejectRequest(client: TypedSupabaseClient, bookingId: string): Promise<void> {
   const { error } = await client.rpc('reject_pending_booking', { p_booking_id: bookingId });
   throwIfError(error);
@@ -87,6 +114,20 @@ export async function loadStudents(
     credits: row.credits,
     nextExpiry: row.next_expiry,
   }));
+}
+
+/** Credits the student still has per expiry day, closest first; only the business staff can ask. */
+export async function loadCreditExpiries(
+  client: TypedSupabaseClient,
+  businessId: string,
+  userId: string,
+): Promise<CreditExpiry[]> {
+  const { data, error } = await client.rpc('get_student_credit_expiries', {
+    p_business_id: businessId,
+    p_user_id: userId,
+  });
+  throwIfError(error);
+  return (data ?? []).map((row) => ({ expiresOn: row.expires_on, credits: row.credits }));
 }
 
 export type ConfirmedBooking = { bookingId: string; title: string; startsAt: string };

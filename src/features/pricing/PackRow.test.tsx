@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { PackRow } from './PackRow';
 import type { PriceOption } from './pricingApi';
 
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
+
 const pack: PriceOption = {
   id: 'p4',
   kind: 'pack',
@@ -27,6 +29,7 @@ function renderRow(
 ) {
   return render(
     <PackRow
+      word={CLASE}
       pack={props.pack ?? pack}
       ordering={props.ordering ?? false}
       canMoveUp={props.canMoveUp ?? false}

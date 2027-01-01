@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 
 import { getSupabase } from '@/lib/supabase/client';
 import { Button } from '@/ui/Button';
+import { ConfirmModal } from '@/ui/ConfirmModal';
 import { useToast } from '@/ui/toast/ToastProvider';
 
 import { signOutEverywhere } from './accountApi';
@@ -24,30 +24,24 @@ export function SignOutEverywhere() {
     }
   }
 
-  if (!confirming) {
-    return (
+  return (
+    <>
       <Button
         label="Cerrar sesión en todos los dispositivos"
         variant="ghost"
         onPress={() => setConfirming(true)}
       />
-    );
-  }
-  return (
-    <View className="gap-2">
-      <Text className="font-body text-body text-ink">
-        Vas a salir de Gumi en este y en todos tus otros dispositivos. Para volver a entrar vas a
-        necesitar un código por mail.
-      </Text>
-      <View className="flex-row flex-wrap gap-2">
-        <Button label="Sí, cerrar todas" loading={busy} onPress={() => void confirm()} />
-        <Button
-          label="No, quedarme"
-          variant="ghost"
-          disabled={busy}
-          onPress={() => setConfirming(false)}
+      {confirming ? (
+        <ConfirmModal
+          title="¿Cerrar sesión en todos lados?"
+          message="Vas a salir de Gumi en este y en todos tus otros dispositivos. Para volver a entrar vas a necesitar un código por mail."
+          confirmLabel="Sí, cerrar todas"
+          dismissLabel="No, quedarme"
+          busy={busy}
+          onConfirm={() => void confirm()}
+          onClose={() => setConfirming(false)}
         />
-      </View>
-    </View>
+      ) : null}
+    </>
   );
 }

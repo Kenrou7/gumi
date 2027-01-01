@@ -8,11 +8,10 @@ import {
   describeTeacherError,
   rosterStatusLabels,
   removalConfirmation,
-  stepQuantity,
-  validateAddCredits,
   validatePack,
-  validateRemoveCredits,
 } from './teacherLogic';
+
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
 
 describe('rosterStatusLabels', () => {
   it('marks pending, confirmed and over-capacity bookings', () => {
@@ -55,54 +54,6 @@ describe('validatePack', () => {
   });
 });
 
-describe('stepQuantity', () => {
-  it('never goes below 1 or above the max', () => {
-    expect(stepQuantity(1, -1, 5)).toBe(1);
-    expect(stepQuantity(5, 1, 5)).toBe(5);
-    expect(stepQuantity(2, 1, 5)).toBe(3);
-    expect(stepQuantity(1, 1, 0)).toBe(1);
-  });
-});
-
-describe('validateAddCredits', () => {
-  it('accepts a quantity with days and no reason', () => {
-    expect(validateAddCredits({ quantity: 4, days: '30', note: '  ' }).value).toEqual({
-      adjustment: { delta: 4, note: '' },
-      days: 30,
-    });
-  });
-
-  it.each(['0', '', 'abc', '1.5', '9999'])('rejects days=%s', (days) => {
-    const result = validateAddCredits({ quantity: 1, days, note: '' });
-    expect(result.value).toBeUndefined();
-    expect(result.errors.days).toBeDefined();
-  });
-});
-
-describe('validateRemoveCredits', () => {
-  it('sends a negative delta with the trimmed reason', () => {
-    expect(validateRemoveCredits({ quantity: 2, note: ' Faltó ' }, 3).value).toEqual({
-      delta: -2,
-      note: 'Faltó',
-    });
-  });
-
-  it('requires a reason', () => {
-    expect(validateRemoveCredits({ quantity: 1, note: '  ' }, 3).errors.note).toBeDefined();
-  });
-
-  it('does not remove more than the balance', () => {
-    const result = validateRemoveCredits({ quantity: 4, note: 'x' }, 3);
-    expect(result.value).toBeUndefined();
-    expect(result.errors.quantity).toMatch(/3 créditos/);
-    expect(validateRemoveCredits({ quantity: 1, note: 'x' }, 0).errors.quantity).toBeDefined();
-  });
-
-  it('allows removing exactly the balance', () => {
-    expect(validateRemoveCredits({ quantity: 3, note: 'x' }, 3).value?.delta).toBe(-3);
-  });
-});
-
 describe('removalConfirmation', () => {
   it('names the student and what is left', () => {
     expect(removalConfirmation('Ana', 2, 3)).toBe('¿Quitarle 2 créditos a Ana? Le queda 1.');
@@ -113,9 +64,11 @@ describe('removalConfirmation', () => {
 
 describe('describeTeacherError', () => {
   it('maps known codes and falls back', () => {
-    expect(describeTeacherError(new Error('insufficient_credits'))).toMatch(/no tiene tantos/i);
-    expect(describeTeacherError(new Error('boom'))).toMatch(/probá de nuevo/i);
-    expect(describeTeacherError('x')).toMatch(/probá de nuevo/i);
+    expect(describeTeacherError(new Error('insufficient_credits'), CLASE)).toMatch(
+      /no tiene tantos/i,
+    );
+    expect(describeTeacherError(new Error('boom'), CLASE)).toMatch(/probá de nuevo/i);
+    expect(describeTeacherError('x', CLASE)).toMatch(/probá de nuevo/i);
   });
 });
 
@@ -155,6 +108,7 @@ describe('approvalOptions', () => {
         }),
       ],
       fmt,
+      CLASE,
     );
     expect(options.map((o) => o.id)).toEqual(['s', 'p4']);
     expect(options[0]).toMatchObject({ label: 'Clase suelta $30000', quantity: 1, days: 30 });
@@ -162,18 +116,26 @@ describe('approvalOptions', () => {
   });
 
   it('labels each option with its own name', () => {
-    const [option] = approvalOptions([price({ id: 'promo', name: 'Promo verano' })], fmt);
+    const [option] = approvalOptions([price({ id: 'promo', name: 'Promo verano' })], fmt, CLASE);
     expect(option?.label).toBe('Promo verano $110000');
   });
 
+  it('names the single price with the shop word, whatever is stored', () => {
+    const single = price({ id: 's', kind: 'single', quantity: 1, name: 'Clase suelta' });
+    const sesion = { singular: 'sesión', plural: 'sesiones', gender: 'f' } as const;
+    const turno = { singular: 'turno', plural: 'turnos', gender: 'm' } as const;
+    expect(approvalOptions([single], fmt, sesion)[0]?.label).toBe('Sesión suelta $110000');
+    expect(approvalOptions([single], fmt, turno)[0]?.label).toBe('Turno suelto $110000');
+  });
+
   it('carries the people per class of a couple pack', () => {
-    const [option] = approvalOptions([price({ id: 'pair', peoplePerClass: 2 })], fmt);
+    const [option] = approvalOptions([price({ id: 'pair', peoplePerClass: 2 })], fmt, CLASE);
     expect(option).toMatchObject({ people: 2 });
     expect(defaultApproval([])).toMatchObject({ people: 1 });
   });
 
   it('defaults to the first option, or 1 credit for 30 days without prices', () => {
-    const options = approvalOptions([price({ id: 'p4' })], fmt);
+    const options = approvalOptions([price({ id: 'p4' })], fmt, CLASE);
     expect(defaultApproval(options).id).toBe('p4');
     expect(defaultApproval([])).toMatchObject({ quantity: 1, days: 30 });
   });
@@ -181,10 +143,12 @@ describe('approvalOptions', () => {
 
 describe('approvalSummary and balanceLabel', () => {
   it('words what approving loads', () => {
-    expect(approvalSummary({ quantity: 1, days: 30 })).toBe(
+    expect(approvalSummary({ quantity: 1, days: 30 }, CLASE)).toBe(
       'Al aprobar le cargás 1 crédito (vence en 30 días) y se confirma esta clase.',
     );
-    expect(approvalSummary({ quantity: 4, days: 1 })).toContain('4 créditos (vence en 1 día)');
+    expect(approvalSummary({ quantity: 4, days: 1 }, CLASE)).toContain(
+      '4 créditos (vence en 1 día)',
+    );
   });
 
   it('shows the balance', () => {

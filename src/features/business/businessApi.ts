@@ -1,12 +1,18 @@
 import { track } from '@/lib/analytics/analytics';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
+import { readBookingMode, type BookingMode } from '@/features/bookingMode/bookingModeLogic';
+
 import { readLocation } from './locationLogic';
 import type { BusinessProfileInput } from './validation';
 
 export type BusinessSettings = BusinessProfileInput & { cancellationEnabled: boolean };
 /** What the owner edits in Mi comercio (new shops are listed in Explorar by default). */
-export type EditableBusiness = BusinessSettings & { listedInExplore: boolean };
+export type EditableBusiness = BusinessSettings & {
+  listedInExplore: boolean;
+  /** Every booking waits for the teacher to confirm it (shops with a secretary). */
+  requiresValidation: boolean;
+};
 export type Business = EditableBusiness & {
   id: string;
   slug: string;
@@ -14,8 +20,10 @@ export type Business = EditableBusiness & {
   logoPath: string | null;
   /** When the owner paused the business (no new bookings, hidden from Explorar), or null. */
   pausedAt: string | null;
+  /** How clients book: fixed slots or free hours. Changed only through set_booking_mode. */
+  bookingMode: BookingMode;
 };
-export type NewBusiness = BusinessSettings & { slug: string };
+export type NewBusiness = BusinessSettings & { slug: string; bookingMode: BookingMode };
 
 function throwIfError(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
@@ -41,6 +49,7 @@ export async function createBusiness(
     p_cancellation_enabled: input.cancellationEnabled,
     p_latitude: input.location?.latitude,
     p_longitude: input.location?.longitude,
+    p_booking_mode: input.bookingMode,
   });
   throwIfError(error);
   if (!data) throw new Error('create_business returned no id');
@@ -56,7 +65,7 @@ export async function loadMyBusiness(
   const { data, error } = await client
     .from('business')
     .select(
-      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours, listed_in_explore, logo_path, paused_at, latitude, longitude',
+      'id, name, slug, address, contact_phone, description, cancellation_enabled, cancellation_hours, listed_in_explore, requires_validation, logo_path, paused_at, latitude, longitude, booking_mode',
     )
     .eq('owner_id', userId)
     .maybeSingle();
@@ -73,7 +82,9 @@ export async function loadMyBusiness(
     cancellationHours: data.cancellation_hours,
     logoPath: data.logo_path,
     listedInExplore: data.listed_in_explore,
+    requiresValidation: data.requires_validation,
     pausedAt: data.paused_at,
+    bookingMode: readBookingMode(data.booking_mode),
     location: readLocation(data.latitude, data.longitude),
   };
 }
@@ -92,6 +103,7 @@ export async function updateBusiness(
       description: input.description.trim() || null,
       cancellation_enabled: input.cancellationEnabled,
       listed_in_explore: input.listedInExplore,
+      requires_validation: input.requiresValidation,
       latitude: input.location?.latitude ?? null,
       longitude: input.location?.longitude ?? null,
     })

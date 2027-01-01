@@ -22,11 +22,11 @@ describe('navFor', () => {
 
   it('keeps Comercios for a teacher, plus the business group', () => {
     const nav = navFor('profe');
-    expect(routesOf(nav.main)).toEqual(['profe/index', 'explorar']);
+    expect(routesOf(nav.main)).toEqual(['comercio/index', 'explorar']);
     expect(routesOf(nav.business ?? [])).toEqual([
-      'profe/solicitudes',
-      'profe/alumnos',
-      'profe/comercio',
+      'comercio/solicitudes',
+      'comercio/clientes',
+      'comercio/datos',
     ]);
   });
 
@@ -56,9 +56,9 @@ describe('selectedRouteFor', () => {
 
 describe('isBusinessRoute', () => {
   it('recognizes the routes inside Mi comercio only', () => {
-    expect(isBusinessRoute('profe/solicitudes')).toBe(true);
-    expect(isBusinessRoute('profe/comercio')).toBe(true);
-    expect(isBusinessRoute('profe/index')).toBe(false);
+    expect(isBusinessRoute('comercio/solicitudes')).toBe(true);
+    expect(isBusinessRoute('comercio/datos')).toBe(true);
+    expect(isBusinessRoute('comercio/index')).toBe(false);
     expect(isBusinessRoute('perfil')).toBe(false);
   });
 });
@@ -78,11 +78,11 @@ describe('pending bubble', () => {
 
   it('counts per item and the group bubble is the sum', () => {
     const byRoute = pendingByRoute(2);
-    expect(byRoute['profe/solicitudes']).toBe(2);
+    expect(byRoute['comercio/solicitudes']).toBe(2);
     expect(totalPending(byRoute)).toBe(2);
-    expect(totalPending({ ...byRoute, 'profe/alumnos': 3 })).toBe(5);
+    expect(totalPending({ ...byRoute, 'comercio/clientes': 3 })).toBe(5);
     expect(totalPending(pendingByRoute(0))).toBe(0);
-    expect(pendingByRoute(1, 2)['profe/comercio']).toBe(2);
+    expect(pendingByRoute(1, 2)['comercio/datos']).toBe(2);
     expect(totalPending(pendingByRoute(1, 2))).toBe(3);
   });
 

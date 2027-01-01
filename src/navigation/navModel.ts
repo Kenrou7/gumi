@@ -26,13 +26,17 @@ export const PROFILE_ROUTE = 'perfil';
 export const SETTINGS_ROUTE = 'ajustes';
 
 export const STUDENT_HOME: NavItem = { route: 'alumno/index', title: 'Agenda', icon: 'calendar' };
-export const TEACHER_HOME: NavItem = { route: 'profe/index', title: 'Agenda', icon: 'calendar' };
+export const TEACHER_HOME: NavItem = { route: 'comercio/index', title: 'Agenda', icon: 'calendar' };
 const EXPLORE: NavItem = { route: EXPLORE_ROUTE, title: 'Comercios', icon: 'business' };
 
 export const PROFILE: NavItem = { route: PROFILE_ROUTE, title: 'Perfil', icon: 'person-circle' };
 export const SETTINGS: NavItem = { route: SETTINGS_ROUTE, title: 'Ajustes', icon: 'settings' };
 
-export const REQUESTS_ROUTE = 'profe/solicitudes';
+/** The business's own data (name, prices, payment info…). */
+export const SETUP_ROUTE = 'comercio/datos';
+export const REQUESTS_ROUTE = 'comercio/solicitudes';
+/** The teacher's list of whoever books: its title is the business's own word. */
+export const BOOKERS_ROUTE = 'comercio/clientes';
 
 /** What a teacher runs: grouped under "Mi comercio" so the bar stays short. */
 export const BUSINESS_GROUP = {
@@ -42,8 +46,8 @@ export const BUSINESS_GROUP = {
   icon: 'storefront' as IconName,
   items: [
     { route: REQUESTS_ROUTE, title: 'Solicitudes', icon: 'mail' },
-    { route: 'profe/alumnos', title: 'Alumnos', icon: 'people' },
-    { route: 'profe/comercio', title: 'Datos del comercio', icon: 'information-circle' },
+    { route: BOOKERS_ROUTE, title: 'Clientes', icon: 'people' },
+    { route: SETUP_ROUTE, title: 'Datos del comercio', icon: 'information-circle' },
   ] satisfies NavItem[],
 };
 
@@ -63,6 +67,17 @@ export function navFor(role: Role): NavLayout {
     return { main: [TEACHER_HOME, EXPLORE], business: BUSINESS_GROUP.items };
   }
   return { main: [STUDENT_HOME, EXPLORE], business: null };
+}
+
+/** The same bar with the bookers' item named in the business's word ("Clientes", "Alumnos"…). */
+export function withBookersTitle(layout: NavLayout, title: string): NavLayout {
+  if (!layout.business) return layout;
+  return {
+    ...layout,
+    business: layout.business.map((item) =>
+      item.route === BOOKERS_ROUTE ? { ...item, title } : item,
+    ),
+  };
 }
 
 /** Every route the bar can open, once, for declaring the navigator's screens. */
@@ -97,8 +112,6 @@ export function pendingBadgeText(count: number): string | null {
 
 /** Pending things per business item, by route: requests, and setup steps still missing. */
 export type PendingByRoute = Record<string, number>;
-
-export const SETUP_ROUTE = 'profe/comercio';
 
 export function pendingByRoute(requests: number, setupMissing = 0): PendingByRoute {
   return { [REQUESTS_ROUTE]: requests, [SETUP_ROUTE]: setupMissing };

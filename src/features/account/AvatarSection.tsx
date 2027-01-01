@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useSessionIdentity, useUserId } from '@/features/auth/AuthProvider';
 import { getSupabase } from '@/lib/supabase/client';
 import { Avatar } from '@/ui/Avatar';
-import { Button } from '@/ui/Button';
+import { ConfirmModal } from '@/ui/ConfirmModal';
 import { EditableImage, type ImageOption } from '@/ui/EditableImage';
 import type { EditableImageTexts } from '@/ui/editableImageLogic';
 import { useToast } from '@/ui/toast/ToastProvider';
@@ -125,20 +125,15 @@ export function AvatarSection() {
         <Avatar fullName={name} path={path} size={PHOTO_SIZE} />
       </EditableImage>
       {confirmingGoogle ? (
-        <View className="gap-2">
-          <Text className="font-body text-body text-ink">
-            ¿Reemplazar tu foto actual por la de Google?
-          </Text>
-          <View className="flex-row flex-wrap gap-2">
-            <Button label="Sí, reemplazar" loading={busy} onPress={() => void applyGooglePhoto()} />
-            <Button
-              label="No, dejar la mía"
-              variant="ghost"
-              disabled={busy}
-              onPress={() => setConfirmingGoogle(false)}
-            />
-          </View>
-        </View>
+        <ConfirmModal
+          title="¿Usar tu foto de Google?"
+          message="¿Reemplazar tu foto actual por la de Google?"
+          confirmLabel="Sí, reemplazar"
+          dismissLabel="No, dejar la mía"
+          busy={busy}
+          onConfirm={() => void applyGooglePhoto()}
+          onClose={() => setConfirmingGoogle(false)}
+        />
       ) : null}
     </View>
   );

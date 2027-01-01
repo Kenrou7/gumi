@@ -1,6 +1,8 @@
 import { buildPriceComparison } from './priceComparison';
 import type { PriceOption } from './pricingApi';
 
+const CLASE = { singular: 'clase', plural: 'clases', gender: 'f' } as const;
+
 const option = (over: Partial<PriceOption>): PriceOption => ({
   id: 'x',
   kind: 'pack',
@@ -24,7 +26,7 @@ const single = option({
 
 describe('buildPriceComparison', () => {
   it('puts the single class first and computes per-class price and saving', () => {
-    const { regular } = buildPriceComparison([option({ id: 'p' }), single]);
+    const { regular } = buildPriceComparison([option({ id: 'p' }), single], CLASE);
     expect(regular.map((r) => r.id)).toEqual(['s', 'p']);
     expect(regular[0]).toMatchObject({
       title: 'Clase suelta',
@@ -35,24 +37,30 @@ describe('buildPriceComparison', () => {
     expect(regular[1]).toMatchObject({ perClassArs: 27500, savingsPercent: 8, validityDays: 30 });
   });
   it('shows no saving when there is no single class loaded', () => {
-    const { regular } = buildPriceComparison([option({ id: 'p' })]);
+    const { regular } = buildPriceComparison([option({ id: 'p' })], CLASE);
     expect(regular).toHaveLength(1);
     expect(regular[0]).toMatchObject({ perClassArs: 27500, savingsPercent: null });
   });
   it('keeps special packs apart, with their conditions and people per class', () => {
-    const { regular, specials } = buildPriceComparison([
-      single,
-      option({ id: 'sp', isSpecial: true, conditions: 'Lunes a viernes', peoplePerClass: 2 }),
-    ]);
+    const { regular, specials } = buildPriceComparison(
+      [
+        single,
+        option({ id: 'sp', isSpecial: true, conditions: 'Lunes a viernes', peoplePerClass: 2 }),
+      ],
+      CLASE,
+    );
     expect(regular.map((r) => r.id)).toEqual(['s']);
     expect(specials[0]).toMatchObject({ conditions: 'Lunes a viernes', peoplePerClass: 2 });
   });
   it('spells out the classes and the saving in pesos, for one person and for a couple', () => {
-    const { regular, specials } = buildPriceComparison([
-      single,
-      option({ id: 'p' }),
-      option({ id: 'c', isSpecial: true, priceArs: 200000, peoplePerClass: 2 }),
-    ]);
+    const { regular, specials } = buildPriceComparison(
+      [
+        single,
+        option({ id: 'p' }),
+        option({ id: 'c', isSpecial: true, priceArs: 200000, peoplePerClass: 2 }),
+      ],
+      CLASE,
+    );
     expect(regular[0]).toMatchObject({ classesText: '1 clase', valueText: '$ 30.000 por clase' });
     expect(regular[1]).toMatchObject({
       classesText: '4 clases',
@@ -64,10 +72,10 @@ describe('buildPriceComparison', () => {
     });
   });
   it('shows the per-class price but no saving without a single class', () => {
-    const { regular } = buildPriceComparison([option({ id: 'p' })]);
+    const { regular } = buildPriceComparison([option({ id: 'p' })], CLASE);
     expect(regular[0]?.valueText).toBe('$ 27.500 por clase');
   });
   it('is empty without prices', () => {
-    expect(buildPriceComparison([])).toEqual({ regular: [], specials: [] });
+    expect(buildPriceComparison([], CLASE)).toEqual({ regular: [], specials: [] });
   });
 });
