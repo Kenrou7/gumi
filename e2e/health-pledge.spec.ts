@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { confirmHealthPledge, onboard } from './support/flows';
+import { confirmHealthPledge, onboard, skipTrialOffer } from './support/flows';
 import { adminClient, signInAgain, signInAsNewUser, uniqueEmail, userIdOf } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -26,6 +26,7 @@ test('crear un comercio pide confirmar que no se cargan datos de salud', async (
 
   await confirmHealthPledge(page);
   await page.getByRole('button', { name: 'Crear comercio' }).click();
+  await skipTrialOffer(page);
   await expect(page.getByRole('tab', { name: /^Mi comercio/ })).toBeVisible();
 });
 
@@ -38,6 +39,7 @@ test('un comercio que todavía no confirmó vuelve a aceptar los textos y el com
   await openCreateBusiness(page, `e2e-salud-old-${RUN_ID}`);
   await confirmHealthPledge(page);
   await page.getByRole('button', { name: 'Crear comercio' }).click();
+  await skipTrialOffer(page);
   await expect(page.getByRole('tab', { name: /^Mi comercio/ })).toBeVisible();
 
   // An owner from before the pledge existed: the admin client removes the recorded acceptance.

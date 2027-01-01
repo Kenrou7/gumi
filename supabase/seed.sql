@@ -87,8 +87,13 @@ values ('00000000-0000-4000-8000-000000000001', 'alfarería'),
 insert into public.payment_info (business_id, payment_key, holder_name, whatsapp)
 values ('00000000-0000-4000-8000-000000000001', 'gumi.estudio', 'Profe Gumi', '5491155551234');
 
+-- Conteo guardado de clientes activos (lo que lee Explorar); en dev lo renueva pg_cron cada noche.
+select public.refresh_active_client_counts();
+
 -- Los datos de prueba no deben arrancar con avisos (los triggers los generan al sembrar).
 delete from public.notification;
 
--- Local, tests y dev: "Horas libres" prendido (en producción la migración lo deja apagado).
-update public.app_setting set int_value = 1 where key = 'feature_free_hours';
+-- Local, tests y dev: "Horas libres", planes y herramientas de prueba prendidos (en producción la
+-- migración los deja apagados).
+update public.app_setting set int_value = 1
+where key in ('feature_free_hours', 'feature_plans', 'feature_dev_tools');

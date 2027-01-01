@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
 import { useUserId } from '@/features/auth/AuthProvider';
+import { PlanSection } from '@/features/plans/PlanSection';
 import { SETUP_PARAM, setupTarget } from '@/features/readiness/readinessLogic';
 import { getSupabase } from '@/lib/supabase/client';
 import { PaymentInfoSection } from '@/features/payment/PaymentInfoSection';
@@ -105,6 +106,7 @@ export function MyBusinessScreen() {
               onPress={() => router.push(`/${business.slug}` as Href)}
             />
           </Card>
+          <PlanSection businessId={business.id} />
           <BusinessGroupSection
             business={business}
             onSaved={setBusiness}

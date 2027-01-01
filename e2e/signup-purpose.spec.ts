@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { confirmHealthPledge, createBusiness, fillOnboarding, onboard } from './support/flows';
+import {
+  confirmHealthPledge,
+  createBusiness,
+  fillOnboarding,
+  onboard,
+  skipTrialOffer,
+} from './support/flows';
 import { signInAsNewUser, uniqueEmail } from './support/users';
 
 const RUN_ID = Math.random().toString(36).slice(2, 8);
@@ -25,6 +31,7 @@ test('quien viene a dar clases termina en crear su comercio, sin la tarjeta desp
     await page.getByRole('button', { name: 'Siguiente' }).click();
     await confirmHealthPledge(page);
     await page.getByRole('button', { name: 'Crear comercio' }).click();
+    await skipTrialOffer(page);
     await expect(page.getByRole('tab', { name: /^Mi comercio/ })).toBeVisible();
     await page.getByRole('tab', { name: 'Comercios' }).click();
     await expect(page.getByLabel('Buscar comercio')).toBeVisible();

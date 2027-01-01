@@ -115,7 +115,7 @@ const BOOKING_ERRORS: Record<string, string> = {
   session_cancelled: '{Esa/Ese} {word} fue cancelad{a/o}.',
   session_not_found: 'No encontramos {esa/ese} {word}.',
   membership_blocked: 'Este comercio no acepta reservas tuyas. Hablá con el comercio.',
-  member_limit_reached: 'Este comercio no tiene más lugares para {booker} nuevos.',
+  member_limit_reached: 'Este comercio no está sumando {booker} nuevos por ahora.',
   profile_required: 'Completá tu perfil antes de reservar.',
   staff_cannot_book: 'Sos parte del equipo de este comercio: anotá a tus {booker} desde la agenda.',
   business_not_ready: 'Este comercio todavía no abrió las reservas.',

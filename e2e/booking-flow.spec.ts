@@ -28,7 +28,8 @@ test(
     await test.step('profe: onboarding, comercio y dos horarios', async () => {
       await signInAsNewUser(teacherPage, uniqueEmail('profe'), '/');
       await onboard(teacherPage, 'Profe E2E');
-      await createBusiness(teacherPage, { name: BUSINESS_NAME, slug: SLUG });
+      // The premium trial lifts the free plan's one-pack limit: this flow loads two packs.
+      await createBusiness(teacherPage, { name: BUSINESS_NAME, slug: SLUG, trial: 'start' });
       for (const slot of CLASSES) await addSlot(teacherPage, slot);
     });
 

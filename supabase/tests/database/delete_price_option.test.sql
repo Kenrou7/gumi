@@ -1,6 +1,8 @@
 -- Borrar un pack: solo staff, solo packs, y nunca uno que ya se vendió o espera pago.
 -- Usa el seed (comercio 1; profe a1, alumna b1).
 begin;
+-- Los packs de este test superan el tope del plan Gratis: los planes se prueban en plans_and_limits.test.sql.
+update public.app_setting set int_value = 0 where key = 'feature_plans';
 select plan(11);
 
 create function pg_temp.login(p_uid uuid) returns void language plpgsql as $$

@@ -159,9 +159,8 @@ select is((select count(*)::int from public.membership where business_id = :biz 
 insert into public.subscription (business_id, plan_id)
 select :biz, id from public.plan where code = 'free'
 on conflict do nothing;
-update public.plan set max_active_members = (
-  select count(*) from public.membership where business_id = :biz and status = 'active'
-) where code = 'free';
+-- Clientes activos = quienes recibieron o usaron créditos (Ana, del seed): con tope 1 queda lleno.
+update public.plan set max_active_members = 1 where code = 'free';
 select pg_temp.login(:eva);
 select throws_ok($$select * from public.book_session('00000000-0000-4000-8000-0000000000f7')$$, 'P0001', 'member_limit_reached',
   'con el comercio lleno de alumnos, alguien nuevo no puede reservar');

@@ -32,6 +32,12 @@ export function BusinessRow({ business, distance, onOpen }: BusinessRowProps) {
       <BusinessLogo name={business.name} slug={business.slug} path={business.logoPath} />
       <View className="min-w-0 flex-1 gap-1">
         <Text className="font-heading text-lead text-ink">{business.name}</Text>
+        {business.featured ? (
+          <View className="flex-row items-center gap-1 self-start rounded-pill bg-lemonSoft px-3 py-1">
+            <Ionicons aria-hidden name="star" size={14} color={colors.lemon} />
+            <Text className="font-bodyBold text-caption text-lemon">Destacado</Text>
+          </View>
+        ) : null}
         {business.address ? (
           <View className="flex-row items-center gap-1">
             <Ionicons aria-hidden name="location-outline" size={16} color={colors.inkSoft} />

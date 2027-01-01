@@ -1,4 +1,5 @@
 import { readLocation, type Coordinates } from '@/features/business/locationLogic';
+import { loadFeaturedSlugs } from '@/features/plans/planApi';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 /** One shop in Explorar: only what the business made public. */
@@ -13,6 +14,8 @@ export type ExploreBusiness = {
   logoPath: string | null;
   /** Confirmed point of the address; null when the shop never confirmed one. */
   location: Coordinates | null;
+  /** Alto plan: listed first and marked with the "Destacado" seal. */
+  featured: boolean;
 };
 
 export const EXPLORE_PAGE_SIZE = 20;
@@ -31,6 +34,10 @@ export async function listPublicBusinesses(
     p_tag: tag,
   });
   if (error) throw new Error(error.message);
+  const featured = await featuredSlugs(
+    client,
+    (data ?? []).map((row) => row.slug),
+  );
   return (data ?? []).map((row) => ({
     slug: row.slug,
     name: row.name,
@@ -39,5 +46,16 @@ export async function listPublicBusinesses(
     upcomingClasses: row.upcoming_classes,
     logoPath: row.logo_path,
     location: readLocation(row.latitude, row.longitude),
+    featured: featured.has(row.slug),
   }));
+}
+
+/** A failed seal lookup must not empty Explorar: the list shows without seals and the error is logged. */
+async function featuredSlugs(client: TypedSupabaseClient, slugs: string[]): Promise<Set<string>> {
+  try {
+    return await loadFeaturedSlugs(client, slugs);
+  } catch (error) {
+    console.error('No se pudo leer qué comercios son destacados', error);
+    return new Set();
+  }
 }

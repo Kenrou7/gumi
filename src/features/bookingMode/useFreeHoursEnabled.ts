@@ -4,7 +4,7 @@ import { queryKeys } from '@/lib/query/keys';
 import { getSupabase, type TypedSupabaseClient } from '@/lib/supabase/client';
 
 /** Name of a switch in app_setting (the database stores it as `feature_<name>`). */
-type Feature = 'free_hours';
+export type Feature = 'free_hours' | 'plans';
 
 /** Whether the database has the feature on. The database also enforces it: this only hides UI. */
 export async function loadFeatureEnabled(

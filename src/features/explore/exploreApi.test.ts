@@ -3,7 +3,14 @@ import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import { EXPLORE_PAGE_SIZE, listPublicBusinesses } from './exploreApi';
 
 function clientWith(result: { data?: unknown; error?: { message: string } | null }) {
-  const rpc = jest.fn().mockResolvedValue({ data: null, error: null, ...result });
+  // The seal lookup is a second call: only the list call gets the given result.
+  const rpc = jest.fn((name: string) =>
+    Promise.resolve(
+      name === 'get_featured_slugs'
+        ? { data: ['sur'], error: null }
+        : { data: null, error: null, ...result },
+    ),
+  );
   return { client: { rpc } as unknown as TypedSupabaseClient, rpc };
 }
 
@@ -42,6 +49,7 @@ describe('listPublicBusinesses', () => {
         upcomingClasses: 3,
         logoPath: 'b/1.jpg',
         location: null,
+        featured: false,
       },
       {
         slug: 'sur',
@@ -51,6 +59,7 @@ describe('listPublicBusinesses', () => {
         upcomingClasses: 0,
         logoPath: null,
         location: { latitude: -34.6, longitude: -58.4 },
+        featured: true,
       },
     ]);
     expect(rpc).toHaveBeenCalledWith('list_public_businesses', {
