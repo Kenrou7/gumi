@@ -28,9 +28,11 @@ Reserva, cancelación y promoción de lista de espera = funciones RPC transaccio
 - **Cancelación**: gratis = on/off con 24h; pago = ventana configurable. Cancelación tardía pierde el crédito. **Deshacer**: durante 15 minutos después de reservar (`app_setting.booking_undo_minutes`, en la base) el alumno cancela gratis y recupera el crédito aunque esté fuera de la ventana o el comercio no permita cancelar; solo exige que la clase no haya empezado. Va por `cancel_booking`, sin aprobación; el profe lo ve como cualquier cancelación.
 
 ## Planes
-| | Gratis | Básico $30.000 | Deluxe $50.000 |
+| | Gratis | Intermedio $34.900/mes | Alto $44.900/mes |
 |---|---|---|---|
-| Alumnos activos | 30 | 600 | 4.000 (más allá: plan a medida) |
+| Clientes activos | hasta 30 | hasta 500 | ilimitados |
+| Packs (además de la clase suelta) | 1 | hasta 5 | ilimitados |
+| Destacado en Explorar (primero en la lista y sello) | no | no | sí |
 | Cancelación | on/off 24h | configurable | configurable |
 | Lista de espera, reservas recurrentes | no | sí | sí |
 | Cobro de packs in-app (Mercado Pago) | no | sí | sí |
@@ -38,7 +40,12 @@ Reserva, cancelación y promoción de lista de espera = funciones RPC transaccio
 | Marca | Gumi | logo propio | logo + estilo propio (colores, tipografía) |
 | Estadísticas | no | básicas | avanzadas + exportar |
 | Varios profes (v2) | no | no | sí |
-Límites en la base (tabla `plan`), no en el código.
+Precios finales (Dani es monotributista, sin IVA aparte). Límites en la base (tabla `plan`), no en el código.
+
+**Cliente activo** (Suscripciones 1/4): recibió o usó al menos 1 crédito en el comercio en los últimos 6 meses (`app_setting.active_client_window_months`); una clase suelta cuenta. El conteo se guarda por comercio (`business_client_stats`, lo renueva pg_cron de noche); Explorar lee ese número, la alta de clientes y el panel miran el comercio en vivo.
+**Límites**: el del Gratis es duro: al pasar los 30 el comercio sale de Explorar y no suma clientes nuevos (los que ya tiene siguen reservando) hasta volver a estar dentro. El del Intermedio (500) solo avisa e invita al Alto, sin quitar la exposición. Packs: al bajar de plan conserva los que tiene y no puede crear ni reactivar hasta estar dentro del límite (trigger en `price_option`).
+**Prueba premium**: 14 días del Intermedio (`app_setting.premium_trial_days`), sin tarjeta, solo con consentimiento, una vez por comercio; se ofrece al crear el comercio y queda en "Plan" de Mi comercio y en la etiqueta del panel. Al vencer vuelve al Gratis solo (el plan vigente lo calcula `effective_plan`).
+**Interruptor**: todo esto sale apagado a producción (`app_setting.feature_plans` = 0: sin límites, sin avisos, sin sección Plan) y prendido en dev y local. Ver `docs/DEPLOY.md`.
 
 ## Descuentos y referidos
 - Anual = 10 meses; código promo (ej. `VECINOSEBA`, 30%) se acumula. Básico: 30.000 / 21.000 / 300.000 / 210.000. Deluxe: 50.000 / 35.000 / 500.000 / 350.000.

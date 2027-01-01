@@ -59,6 +59,8 @@ export async function createBusiness(
     words?: 'default';
     /** How the shop takes bookings; 'fixed' (horarios fijos) is what the form preselects. */
     bookingMode?: 'free';
+    /** The premium trial offered right after creating: 'start' accepts it, otherwise "Ahora no". */
+    trial?: 'start';
   },
 ) {
   // Everyone starts as a student; the teacher area opens after creating a business.
@@ -81,6 +83,11 @@ export async function createBusiness(
   }
   await confirmHealthPledge(page);
   await page.getByRole('button', { name: 'Crear comercio' }).click();
+  if (business.trial === 'start') {
+    await page.getByRole('button', { name: 'Probar 14 días gratis' }).click();
+  } else {
+    await skipTrialOffer(page);
+  }
   if (business.words !== 'default') await useClassWords(page, business.slug);
 }
 
@@ -109,6 +116,11 @@ async function useClassWords(page: Page, slug: string) {
     .toBe(1);
   // The pages already open read the words before this change.
   await page.reload();
+}
+
+/** Creating a shop offers the 14-day premium trial once; most flows answer "Ahora no". */
+export async function skipTrialOffer(page: Page) {
+  await page.getByRole('button', { name: 'Ahora no' }).click();
 }
 
 /** The owner's mandatory "no voy a pedir ni cargar datos de salud" box. */

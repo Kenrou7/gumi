@@ -38,7 +38,9 @@ export function PlanSection({ businessId }: { businessId: string }) {
       </Text>
       <View className="gap-1">
         <Text className="font-bodyBold text-body text-ink">
-          {status.planName} · {formatPlanPrice(status.priceArs ?? 0)}
+          {status.priceArs
+            ? `${status.planName} · ${formatPlanPrice(status.priceArs)}`
+            : status.planName}
         </Text>
         {days !== null ? (
           <Text className="font-body text-body text-inkSoft">
