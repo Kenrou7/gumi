@@ -1,9 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import { takeTeachIntent } from '@/features/auth/teachIntent';
 
 import { HomeScreen } from './HomeScreen';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('@/features/auth/AuthProvider', () => ({
+  useAuth: () => ({ access: { status: 'signedOut' } }),
+}));
 
 describe('HomeScreen', () => {
   beforeEach(() => mockPush.mockClear());
@@ -26,6 +32,16 @@ describe('HomeScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Ingresar' }));
 
     expect(mockPush).toHaveBeenCalledWith('/ingresar');
+  });
+
+  it('invites teachers to open a business, through sign-in with the teaching answer saved', async () => {
+    await AsyncStorage.clear();
+    await render(<HomeScreen />);
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Abrí tu comercio gratis' }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/ingresar'));
+    await expect(takeTeachIntent()).resolves.toBe(true);
   });
 
   it.each([

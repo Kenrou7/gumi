@@ -103,7 +103,13 @@ describe('pages-seo.mjs on a built folder', () => {
     fs.mkdirSync(path.join(dist, 'dev'));
     fs.writeFileSync(path.join(dist, 'dev', 'componentes.html'), page);
     execFileSync('node', [path.join(__dirname, 'pages-seo.mjs'), dist], {
-      env: { ...process.env, EXPO_PUBLIC_ENV: '', ...env },
+      env: {
+        ...process.env,
+        EXPO_PUBLIC_ENV: '',
+        EXPO_PUBLIC_SUPABASE_URL: 'https://abc.supabase.co',
+        EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_x',
+        ...env,
+      },
       stdio: 'pipe',
     });
     return dist;
@@ -132,6 +138,21 @@ describe('pages-seo.mjs on a built folder', () => {
     });
     expect(fs.readFileSync(path.join(dist, 'robots.txt'), 'utf8')).toContain('Disallow: /');
     expect(fs.existsSync(path.join(dist, 'sitemap.xml'))).toBe(false);
+  });
+
+  it('writes the public config the business preview Function reads', () => {
+    const dist = build({ EXPO_PUBLIC_APP_URL: 'https://gumi.ar' });
+    expect(JSON.parse(fs.readFileSync(path.join(dist, 'preview-config.json'), 'utf8'))).toEqual({
+      appUrl: 'https://gumi.ar',
+      supabaseUrl: 'https://abc.supabase.co',
+      supabaseKey: 'sb_publishable_x',
+    });
+  });
+
+  it('fails without the Supabase address, which the business preview needs', () => {
+    expect(() =>
+      build({ EXPO_PUBLIC_APP_URL: 'https://gumi.ar', EXPO_PUBLIC_SUPABASE_URL: '' }),
+    ).toThrow();
   });
 
   it('fails without EXPO_PUBLIC_APP_URL instead of publishing relative links', () => {

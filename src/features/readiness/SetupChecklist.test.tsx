@@ -38,18 +38,20 @@ describe('SetupChecklist', () => {
     ]);
   });
 
-  it('says where each link goes and leaves the done steps as plain text', async () => {
+  it('keeps done steps tappable while something is missing', async () => {
+    const onAddClass = jest.fn();
     await render(
       <SetupChecklist
         facts={{ ...none, hasClasses: true }}
         vocabulary={WORDS}
-        onAddClass={jest.fn()}
+        onAddClass={onAddClass}
       />,
     );
 
     expect(screen.queryByRole('link', { name: /Cargar horarios/ })).toBeNull();
-    expect(screen.getByLabelText('Clases en la agenda: hecho')).toBeTruthy();
-    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+    await fireEvent.press(screen.getByRole('link', { name: /Clases en la agenda · Hecho/ }));
+    expect(onAddClass).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: /Cargar precios/ }).props.accessibilityHint).toBe(
       'Lleva a Precios, al precio por clase suelta',
     );
