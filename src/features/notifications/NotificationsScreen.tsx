@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useColors } from '@/design/ThemeProvider';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getSupabase } from '@/lib/supabase/client';
+import { bellClearance } from '@/ui/bellClearance';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { EmptyState } from '@/ui/EmptyState';
@@ -21,44 +22,60 @@ import {
 import { iconFor, notificationHref, notificationText, timeAgo } from './notificationsLogic';
 import { useNotificationsList, useRefreshNotifications } from './useNotifications';
 
-type ItemProps = { notice: AppNotification; now: Date; onOpen: (notice: AppNotification) => void };
+type ItemProps = {
+  notice: AppNotification;
+  now: Date;
+  onOpen: (notice: AppNotification) => void;
+  onMarkRead: (notice: AppNotification) => void;
+};
 
-/** One notice: icon + text + when. Unread ones carry a "Nuevo" tag and bold text, not only color. */
-function NotificationItem({ notice, now, onOpen }: ItemProps) {
+/**
+ * One notice: icon + text + when. Unread ones carry a "Nuevo" tag and bold text, not only color,
+ * and a check to mark them read without opening. The check is a sibling of the opening button
+ * (a button inside a button is not valid for assistive tech).
+ */
+function NotificationItem({ notice, now, onOpen, onMarkRead }: ItemProps) {
   const colors = useColors();
   const unread = notice.readAt === null;
   const text = notificationText(notice);
   const when = timeAgo(notice.createdAt, now);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${unread ? 'Sin leer. ' : ''}${text} ${when}`}
-      onPress={() => onOpen(notice)}
-      className={`min-h-touch flex-row items-start gap-3 self-stretch rounded-card border-2 p-4 ${
+    <View
+      className={`min-h-touch flex-row items-center self-stretch rounded-card border-2 ${
         unread ? 'border-raspberry bg-raspberrySoft' : 'border-hairline bg-surface'
       }`}
     >
-      <Ionicons
-        name={iconFor(notice.kind)}
-        size={24}
-        color={unread ? colors.raspberryPressed : colors.inkSoft}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      />
-      <View className="flex-1 gap-1">
-        <Text className={`text-body text-ink ${unread ? 'font-bodyBold' : 'font-body'}`}>
-          {text}
-        </Text>
-        <View className="flex-row flex-wrap items-center gap-2">
-          {unread ? (
-            <Text className="font-bodyBold text-caption text-raspberryPressed">Nuevo</Text>
-          ) : null}
-          <Text className="font-body text-caption text-inkSoft">
-            {notice.businessName} · {when}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${unread ? 'Sin leer. ' : ''}${text} ${when}`}
+        onPress={() => onOpen(notice)}
+        className="min-h-touch flex-1 flex-row items-start gap-3 p-4"
+      >
+        <Ionicons
+          name={iconFor(notice.kind)}
+          size={24}
+          color={unread ? colors.raspberryPressed : colors.inkSoft}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
+        <View className="flex-1 gap-1">
+          <Text className={`text-body text-ink ${unread ? 'font-bodyBold' : 'font-body'}`}>
+            {text}
           </Text>
+          <View className="flex-row flex-wrap items-center gap-2">
+            {unread ? (
+              <Text className="font-bodyBold text-caption text-raspberryPressed">Nuevo</Text>
+            ) : null}
+            <Text className="font-body text-caption text-inkSoft">
+              {notice.businessName} · {when}
+            </Text>
+          </View>
         </View>
-      </View>
-    </Pressable>
+      </Pressable>
+      {unread ? (
+        <IconButton icon="checkmark" label="Marcar como leído" onPress={() => onMarkRead(notice)} />
+      ) : null}
+    </View>
   );
 }
 
@@ -84,6 +101,15 @@ export function NotificationsScreen() {
     if (href) router.navigate(href);
   }
 
+  async function markRead(notice: AppNotification) {
+    try {
+      await markNotificationRead(getSupabase(), notice.id);
+      await refresh();
+    } catch {
+      showToast('No pudimos marcar el aviso como leído.', 'error');
+    }
+  }
+
   async function readAll() {
     try {
       await markAllNotificationsRead(getSupabase());
@@ -99,7 +125,10 @@ export function NotificationsScreen() {
         title="Avisos"
         action={
           hasUnread ? (
-            <IconButton icon="checkmark-done" label="Marcar todo como leído" onPress={readAll} />
+            // The floating bell covers the top right on phones: keep the action clear of it.
+            <View style={bellClearance}>
+              <IconButton icon="checkmark-done" label="Marcar todo como leído" onPress={readAll} />
+            </View>
           ) : undefined
         }
       />
@@ -117,7 +146,13 @@ export function NotificationsScreen() {
         />
       ) : null}
       {notices.map((notice) => (
-        <NotificationItem key={notice.id} notice={notice} now={new Date()} onOpen={open} />
+        <NotificationItem
+          key={notice.id}
+          notice={notice}
+          now={new Date()}
+          onOpen={open}
+          onMarkRead={markRead}
+        />
       ))}
     </Screen>
   );

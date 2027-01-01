@@ -43,6 +43,14 @@ test('la campana avisa a cada lado: el profe ve la solicitud con el nombre y la 
     await expect(teacherPage.getByText(/Alumno Aviso se sumó a/)).toBeVisible();
   });
 
+  await test.step('el profe marca un aviso como leído sin abrirlo: el globito baja y sigue en la lista', async () => {
+    await teacherPage.getByRole('button', { name: 'Marcar como leído' }).first().click();
+    await expect(teacherPage.getByRole('button', { name: 'Avisos, 1 sin leer' })).toBeVisible();
+    await expect(teacherPage.getByRole('button', { name: 'Marcar como leído' })).toHaveCount(1);
+    await expect(teacherPage.getByRole('button', { name: 'Marcar todo como leído' })).toBeVisible();
+    await expect(teacherPage.getByText(/Alumno Aviso pidió lugar/)).toBeVisible();
+  });
+
   await test.step('el profe confirma el pago: la reserva se confirma', async () => {
     await openBusinessSection(teacherPage, 'Solicitudes');
     await teacherPage.getByRole('button', { name: 'Confirmar pago' }).click();
