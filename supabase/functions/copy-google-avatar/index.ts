@@ -71,9 +71,8 @@ Deno.serve(async (req) => {
     .eq('user_id', userId)
     .maybeSingle();
   if (profileError || !profile) {
-    const detail = profileError?.message ?? 'no_profile_row';
-    console.error('profile read failed', detail);
-    return reply(500, { error: 'profile_failed', detail: detail.slice(0, 120) });
+    console.error('profile read failed', profileError?.message ?? 'no_profile_row');
+    return reply(500, { error: 'profile_failed' });
   }
   const previousPath: string | null = profile.avatar_path;
   if (!shouldCopyGoogleAvatar(previousPath !== null, replace)) {
@@ -85,11 +84,11 @@ Deno.serve(async (req) => {
     downloaded = await download(photoUrl);
   } catch (cause) {
     console.error('google photo download failed', String(cause));
-    return reply(502, { error: 'download_failed', detail: String(cause).slice(0, 120) });
+    return reply(502, { error: 'download_failed' });
   }
   if ('failure' in downloaded) {
     console.error('google photo rejected', downloaded.failure);
-    return reply(502, { error: 'download_failed', detail: downloaded.failure });
+    return reply(502, { error: 'download_failed' });
   }
   const { bytes } = downloaded;
 
@@ -110,7 +109,7 @@ Deno.serve(async (req) => {
     await admin.storage.from('avatars').remove([path]);
     if (updateError) {
       console.error('profile update failed', updateError.message);
-      return reply(500, { error: 'profile_failed', detail: updateError.message.slice(0, 120) });
+      return reply(500, { error: 'profile_failed' });
     }
     return reply(200, { copied: false, reason: 'has_own_photo' });
   }
