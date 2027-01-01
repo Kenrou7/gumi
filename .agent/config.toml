@@ -11,10 +11,10 @@ test = "npm run check"       # lint + typecheck + tests
 build = "npm run build:web"
 
 [review.limits]
-# 2 cartas de trabajo (bug + task), 1 de tests y 1 de seguridad en revisión a la vez.
-work = { types = ["bug", "task"], max = 10 }
+# Cartas en To test + Testing a la vez, por tipo. Más lugar a seguridad que a desarrollo (Dani, 01/01/2027).
+work = { types = ["bug", "task"], max = 3 }
 test = { types = ["test"], max = 1 }
-security = { types = ["security"], max = 1 }
+security = { types = ["security"], max = 6 }
 
 [release]
 # El tren sale cuando todas sus cartas están en To deploy y Dani aprueba el PR de release
